@@ -1,3 +1,4 @@
+import {formatClock} from './display-units.js'
 import {hint as keyHint} from './key-hints.js'
 import {sideTalk} from './camp-talk.js'
 import {banners,insignia,rogueInk} from './allegiances.js'
@@ -99,7 +100,7 @@ export function response(action,text,tag='',note='',urgent=false){
 export function conversation(p,who,place,line,choices,question,answer){
  const faction=who.faction||'Draugr',name=escape(who.name)
  return '<section class="parley" role="dialog" aria-modal="true" aria-labelledby="speaker" data-team="'+teamTag(faction)+'">'+
-  '<div class="speakerPrint"><i class="signalPhoto" aria-hidden="true" style="'+photoStyle(who)+'"></i><small>'+escape(place)+'</small><time>'+escape(p.climate?.clock||'')+'</time></div>'+
+  '<div class="speakerPrint"><i class="signalPhoto" aria-hidden="true" style="'+photoStyle(who)+'"></i><small>'+escape(place)+'</small><time>'+escape(formatClock(p.climate?.clock||''))+'</time></div>'+
   '<div class="greeting"><div class="callSign"><strong id="speaker">'+name+'</strong><span>'+crest(faction,who)+escape(publicFaction(faction))+'</span><small>'+escape(who.role||'Trader')+'</small><button data-do="back" aria-label="End conversation" title="Leave (Esc)">×</button></div>'+
   '<p>'+escape(line.replace(/^“|”$/g,''))+'</p></div>'+
   '<div class="catalog"><section class="choices" aria-label="Your reply">'+choices+

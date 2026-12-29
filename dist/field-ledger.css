@@ -65,13 +65,12 @@
 .salvage footer button[data-scoop=all]{background:#b6a36d;color:#141711;border-color:#d4c38c}
 .salvage footer button:hover,.salvage header button:hover{color:#11150e;background:#d1c18e}
 .salvage footer kbd{font-weight:700;color:inherit;background:transparent;border-radius:0;border:1px solid currentColor;padding:0 .26em;margin-right:.18em}
-.dispatchGain{padding:.12em 0 .12em .45em;gap:.48em;animation:ledger-gain 2.92s steps(6,end) both}
+.dispatchGain{padding:.12em 0 .12em .45em;gap:.48em}
 .dispatchGain i{width:1.85em;height:1.85em;flex:none;filter:drop-shadow(0 1px 2px #000)}
 .dispatchGain i>.part9{width:100%}
 .dispatchGain small{color:var(--glow);letter-spacing:.045em;font-size:max(.71em,9px);white-space:normal}
 .dispatchGain b{color:#f5eed8;font-size:1.23em;overflow-wrap:anywhere;text-transform:none}
 .dispatchGain strong{color:var(--glow);font:600 1em var(--mono)}
-@keyframes ledger-gain{0%{transform:translateX(-12px);opacity:0}7%,87%{transform:none;opacity:1}100%{opacity:0}}
 @keyframes ledger-in{from{opacity:0;transform:translateY(4px)}}
 #overlay .exchange{width:min(940px,95vw);animation:ledger-in .12s steps(3,end) both}
 #overlay .exchange header{border-top:0;padding:.9em 1.1em;gap:.85em}
@@ -144,4 +143,4 @@
 @media(max-width:840px){#overlay.searching{padding-right:0}}
 @media(max-width:600px){#overlay .exchange .product{grid-template-columns:3.7em minmax(0,1fr) auto;gap:.4em}.exchange .product i{height:3.2em}.exchange .product em{font-size:1.05em}.exchange header .field-balance{padding:.3em}.exchange header strong{font-size:1.25em}.salvage footer button{font-size:.8em}.trade-columns{padding-inline:1em}}
 @media(max-height:580px){#overlay .salvage{font-size:12px}.salvage article{max-height:30vh}.salvage .spec{min-height:0}.salvage .spec span{display:block}}
-@media(prefers-reduced-motion:reduce){#overlay .salvage,#overlay .exchange,.dispatchGain{animation:none}}
+@media(prefers-reduced-motion:reduce){#overlay .salvage,#overlay .exchange{animation:none}}

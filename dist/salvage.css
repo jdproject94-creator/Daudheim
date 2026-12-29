@@ -43,5 +43,5 @@
 .gear .stashIt:hover{border-color:#ffb164;color:#ffbf77}
 @media(max-width:840px){#overlay.searching{justify-content:center;padding:0}.gear .items .stats b{font-size:1.45em}}
 @media(max-height:580px){.salvage{font-size:11px}.salvage .spec{min-height:5em}.salvage .spec span{display:none}.salvage header{padding:.57em 1em}.salvage article{max-height:42vh}}
-@media(prefers-reduced-motion:reduce){.dispatchGain,.salvage{animation:none}}
+@media(prefers-reduced-motion:reduce){.salvage{animation:none}}
 #pulse{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse,transparent 32%,rgb(255 52 9 / var(--storm)) 80%,rgb(86 13 5 / calc(var(--storm) * 2)));mix-blend-mode:screen}

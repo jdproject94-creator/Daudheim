@@ -1,3 +1,4 @@
+import {holdupNotice} from '../dist/holdup.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -10,7 +11,9 @@ import {guns} from '../dist/arsenal.js'
 import {fresh,stats,xpNext,itemIcon,items,use} from '../dist/gear.js'
 import {initRun} from '../dist/orders.js'
 import {field} from '../dist/field.js'
-import {conditions,inTor} from '../dist/sector.js'
+import {conditions} from '../dist/sector.js'
+import {fieldReadings} from '../dist/field-readings.js'
+import {formatClock,formatTemperature,setDisplayUnits} from '../dist/display-units.js'
 import {icon} from '../dist/icons.js'
 import {base,spec} from '../dist/rig.js'
 import {lightAttacks} from '../dist/knife-combo.js'
@@ -39,7 +42,7 @@ const main=source('main'),game=source('game')
 const script=`"use strict"
  let mode='play',t=0,altFire=false,touchAim=false,prevPrompt='',prevAmmo='',knifeTail=null
  const view=cam.clone(false),turns=frameLook(),cfg=preferences,abs=Math.abs
- const game={select,reload,equipPacked,tool:name=>actions.tool(p,name)},ui={draw,notify},nextLight=lightAttacks()
+ const game={select,reload,equipPacked,holdupNotice,tool:name=>actions.tool(p,name)},ui={draw,notify},nextLight=lightAttacks()
  ${main('let lastAimLeft','function clear()')}
  ${main('function pickSlot(i)','let cargo=null')}
  ${main("window.addEventListener('keydown'","window.addEventListener('pagehide'")}
@@ -86,8 +89,8 @@ function session({gun,eye}={},saved){
  const phys=collision([{x:3,z:4,w:6,h:3,y:0,d:.2}])
  const cover=coverTilt(cam,eye,gun,phys)
  const rounds=magazine(phys,[],new Ray(),noop,noop,noop,ray=>shots.push(ray.clone()))
- const env={commandKey,gameplayKey,hint,normalizeHotkeys,canLook,frameLook,simulationDelta:d=>d,lookScale:()=>1,preferences:{sense:50,hotkeys:normalizeHotkeys()},p,drawSlot,slotsFor,consumable,provisions,use,guns,actions:kitActions(scene,land,phys,cam,sound,{notify:s=>notes.push(s)}),window,input,keys:new Set(),notify:s=>notes.push(s),sound,session:true,study:false,studioMode:false,authorMode:false,
-  handleOptions:()=>false,$,xpNext,icon,itemIcon,items,base,spec,inTor,coarse:{matches:false},talk:(id,text)=>{$(id).textContent=text},drawTape:noop,
+ const env={holdupNotice,commandKey,gameplayKey,hint,normalizeHotkeys,canLook,frameLook,simulationDelta:d=>d,lookScale:()=>1,preferences:{sense:50,hotkeys:normalizeHotkeys()},p,drawSlot,slotsFor,consumable,provisions,use,guns,actions:kitActions(scene,land,phys,cam,sound,{notify:s=>notes.push(s)}),window,input,keys:new Set(),notify:s=>notes.push(s),sound,session:true,study:false,studioMode:false,authorMode:false,
+  handleOptions:()=>false,$,xpNext,icon,itemIcon,items,base,spec,readings:fieldReadings(),indoor:null,formatClock,formatTemperature,coarse:{matches:false},talk:(id,text)=>{$(id).textContent=text},drawTape:noop,
   crossingHint:p=>p.note,crossingNotice:note=>note,forecastDial:noop,showBodies:noop,observe:noop,equipmentHUD:noop,aimLeft,frameAim,
   cam,scene,land,phys,ground,stands:null,eye,cuesFor,joystick:{x:0,y:0},cover,lightning:0,dt:.016,
   prepareWorld:noop,metrics:null,hands,weapon:{},displayPatrols:{begin:noop,end:noop},packed:{begin:noop,end:noop},
@@ -129,6 +132,11 @@ test('World and hand submissions continue through remapped HUD prompts',t=>{
  p.inMessel=true;p.focus={what:'reader',text:'Intake'}
  render()
  assert.match($('prompt').innerHTML,/>U<.*Intake/)
+ assert.equal($('locationName').textContent,'Messel Pit')
+ assert.equal($('airTemperature').textContent,'9°C')
+ p.checkingIn=true
+ render()
+ assert.equal($('locationName').textContent,'Field Cam Intake')
 })
 
 test('The first timed supply notice cannot stall the field or hide the held weapon',()=>{
@@ -281,15 +289,15 @@ test('Wunder alerts, timed notices and hearth prompts clear independently of the
  }
  render()
  for(const id of ['hazardEntry','noticeEvent','hearth'])visible(id)
- assert.equal($('target').textContent,'The Tor')
+ assert.equal($('locationName').textContent,'The Tor')
  p.hazard={name:'Nadel'}
  p.event={name:'Lost supplies',until:p.elapsed+15}
  p.nearHeat=true;p.hp=70
  render()
  visible('hazardEntry',/Nadel/i)
  assert.match($('hazardEntry').textContent,/Move clear/i)
- assert.equal($('target').textContent,'The Tor')
- assert.equal($('range').textContent,p.climate.date)
+ assert.equal($('locationName').textContent,'The Tor')
+ assert.equal($('range').textContent,'')
  visible('noticeEvent',/Lost supplies/i)
  visible('hearth',/Crouch/i)
  p.nav={name:'Stonefall',kind:'Beacon'}
@@ -300,6 +308,7 @@ test('Wunder alerts, timed notices and hearth prompts clear independently of the
  render()
  visible('hazardEntry',/Kiln/i)
  assert.doesNotMatch($('hazardEntry').textContent,/Nadel/i)
+ assert.equal($('locationName').textContent,'The Tor')
  assert.equal($('target').textContent,p.nav.name)
  assert.match($('range').textContent,/Beacon.*40 m\s+E$/)
  visible('noticeEvent')
@@ -311,6 +320,42 @@ test('Wunder alerts, timed notices and hearth prompts clear independently of the
  p.nearHeat=p.warm=false
  render()
  for(const id of ['hazardEntry','noticeEvent','hearth'])visible(id)
+ assert.equal($('locationName').textContent,'The Tor')
  assert.equal($('target').textContent,p.nav.name)
  assert.match($('range').textContent,/Beacon.*40 m\s+E$/)
+})
+
+test('the PDA header and weather display follow live units without touching field time',t=>{
+ const {p,render,$,cfg}=session()
+ t.after(()=>setDisplayUnits({}))
+ p.climate=conditions(120)
+ render()
+ assert.equal($('logClock').textContent,'6:40 AM')
+ assert.match($('airTemperature').textContent,/^-?\d+°C$/)
+ assert.equal($('locationName').textContent,'The Tor')
+ assert.equal($('target').textContent,'')
+ Object.assign(cfg,{clockFormat:'24h',temperatureUnit:'F'})
+ setDisplayUnits(cfg)
+ render()
+ assert.equal($('logClock').textContent,'06:40')
+ assert.match($('airTemperature').textContent,/^-?\d+°F$/)
+ assert.equal(p.climate.clock,'06:40')
+ p.inMessel=true;p.focus={what:'reader'}
+ render()
+ assert.equal($('airTemperature').textContent,'48°F')
+})
+
+test('one nearby convoy result enters the timed log once while live holdups keep their bearing',()=>{
+ const {p,render,$,notes}=session()
+ const report={x:p.x,z:p.z,text:'Freight recovered',until:80}
+ p.life={at:74,holdupNews:report,holdups:[0],squads:[
+  {x:p.x,z:p.z-30,unit:'Clover',heldBy:1},{unit:'Jackdaw',holdup:{}}]}
+ render()
+ assert.match($('noticeEvent').textContent,/Jackdaw.*Clover.*30 m N/)
+ p.life.holdups=[]
+ render();render()
+ assert.equal(holdupNotice(p),report.text)
+ assert.deepEqual(notes.filter(n=>n===report.text),[report.text])
+ p.life.at=81
+ assert.equal(holdupNotice(p),null)
 })

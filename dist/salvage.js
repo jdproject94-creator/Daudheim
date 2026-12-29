@@ -1,3 +1,4 @@
+import {entryLifetime,showEntry} from './field-log.js'
 import {hint as keyHint,itemHelp} from './key-hints.js'
 import {tapeById} from './field-tapes.js'
 import {isCartridge,studyLine,surveyPay} from './survey-cartridge.js'
@@ -25,15 +26,22 @@ export function signals(el,sound){
   a.querySelector('strong').textContent=cash?'':('+'+n)
   sound.reward(cash);el.prepend(a)
   if(el.children.length>4)el.lastElementChild.remove()
-  setTimeout(()=>a.remove(),2960)
+  showEntry(a)
+  setTimeout(()=>a.remove(),entryLifetime)
   timer=setTimeout(send,lines.length>3?305:508)
  }
- return (id,n,name)=>{
+ function award(id,n,name){
   const same=lines.find(l=>l.id===id&&l.name===name)
   if(same)same.n+=n
   else lines.push({id,n,name})
   if(!timer)send()
  }
+ award.reset=()=>{
+  clearTimeout(timer);timer=null
+  lines.length=0
+  el.replaceChildren()
+ }
+ return award
 }
 export function lootWindow(panel,view,p,take,close){
  let at=0

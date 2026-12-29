@@ -1,3 +1,4 @@
+import {entryLifetime,showEntry} from './field-log.js'
 import {personalTape} from './field-tapes.js'
 import {payout} from './registry.js'
 import {clipSummary} from './recorder.js'
@@ -32,7 +33,7 @@ export function camMeter(node,gain){
   }
   if(rec!==last||priorRate!==p.identity?.faction){
    priorRate=p.identity?.faction
-   last=rec;from=shown=rec.total;start=0;cue=p.camCue&&p.elapsed-p.camCue.at>2.95?p.camCue:null
+   last=rec;from=shown=rec.total;start=0;cue=p.camCue&&p.elapsed-p.camCue.at>entryLifetime/1000?p.camCue:null
    total.textContent=money(payout(p,shown));gain.hidden=true
   }
   const now=performance.now()
@@ -40,16 +41,13 @@ export function camMeter(node,gain){
    cue=p.camCue;from=shown;start=now
    gain.textContent=clipSummary(cue,p)
    gain.hidden=false
-   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-    gain.getAnimations().forEach(a=>a.cancel())
-    gain.animate([{opacity:0,transform:'translateX(-5px)'},{opacity:1,transform:'none'}],{duration:155})
-   }
+   showEntry(gain)
   }
   if(shown!==rec.total){
    const step=Math.min(1,(now-start)/325)
    shown=step>=1?rec.total:from+Math.round((rec.total-from)*(1-(1-step)**3))
    total.textContent=money(payout(p,shown))
   }
-  if(!gain.hidden&&(!active||now-start>2950))gain.hidden=true
+  if(!gain.hidden&&(!active||now-start>=entryLifetime))gain.hidden=true
  }
 }

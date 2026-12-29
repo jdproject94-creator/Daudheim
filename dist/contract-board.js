@@ -1,3 +1,4 @@
+import {formatClock} from './display-units.js'
 import {closedBounties} from './bounties.js'
 import {crest} from './contacts.js'
 import {orum} from './orders.js'
@@ -28,7 +29,7 @@ function report(p,b){
  const tracked=p.chosen===b.id
  const evidence=b.incidents.map(i=>{
   const {clock,date}=conditions(i.at)
-  return '<li><time title="'+date+'">'+clock+'</time><div>'+action[i.crime]+' <b>'+text(i.victim)+'</b>'+
+  return '<li><time title="'+date+'">'+formatClock(clock)+'</time><div>'+action[i.crime]+' <b>'+text(i.victim)+'</b>'+
    '<small>'+role[i.victimTeam]+' · '+text(locality(i))+(i.cargo?' · '+text(i.cargo):'')+'</small></div></li>'
  }).join('')
  const status=b.reason?state[b.reason]+' · '+age(p,b.closedAt):'Open bounty'

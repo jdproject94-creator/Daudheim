@@ -26,7 +26,7 @@
 }
 #dispatch #fieldCam::before{left:calc(-.43em - 1px)}
 #hud #brief::before{right:calc(-.43em - 1px)}
-#hud #brief strong,#hud #ammo strong{color:var(--vellum)}
+#hud #ammo strong{color:var(--vellum)}
 #hud #skyDial{color:var(--vellum)}
 #hud #ammo small{color:#e0c792}
 #hud #ammo div:not(.bladeKey){color:#f7edd6}

@@ -248,8 +248,7 @@ article .secondary{margin-top:auto!important;min-width:9em;width:auto!important;
 
 #track{position:absolute;top:3em;width:.59em;height:.59em;background:#ff9b43;border:1px solid #ffdda9;transform:translateX(-50%) rotate(45deg);box-shadow:0 0 7px #ff992f}
 #brief{position:absolute;right:2.6%;top:4%;max-width:31vw;overflow-wrap:anywhere;text-align:right;border-right:2px solid #ffa659;padding:.15em .84em .25em 3em;background:linear-gradient(90deg,transparent,#07121994);text-transform:uppercase}
-#brief small,#brief span{color:#f2dfbc;font-size:.9em;letter-spacing:.04em}
-#brief strong{display:block;font:600 1.53em var(--head);letter-spacing:.044em;margin:.07em 0}
+#brief small{color:#f2dfbc;font-size:.9em;letter-spacing:.04em}
 #chatMerc{position:absolute;left:50%;top:57%;transform:translateX(-50%);background:#101619e8;padding:1em;color:#ffaf6d;border:1px solid;pointer-events:auto}
 .dispatch{width:min(92vw,640px)}
 .dispatch header button{font-size:2em;margin-left:auto}
@@ -322,7 +321,6 @@ article .secondary{margin-top:auto!important;min-width:9em;width:auto!important;
  .balance strong{font-size:3em}.balance{padding:1em}
  .entry small{font-size:.92em}
  #brief{font-size:.9em;padding-left:1em}
- #brief strong{font-size:1.26em}
 }
 @media(max-width:540px){.intel span,.terminal header img{display:none}.terminal footer span{max-width:67%}.terminal header{gap:.45em}.terminal header b{font-size:1.29em}.intel button{font-size:1em}#brief small{font-size:.81em}#brief strong{font-size:1.05em}#brief span{font-size:.76em}}
 

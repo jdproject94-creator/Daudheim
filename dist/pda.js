@@ -1,3 +1,4 @@
+import {formatClock} from './display-units.js'
 import {hint as keyHint} from './key-hints.js'
 import {broadcast,tune} from './wire-view.js'
 import {publicReports,confidence} from './field-intel.js'
@@ -55,14 +56,14 @@ export function terminal(overlay,id,p,game){
   '<div class="legend"><p><i class="obelisk-key"></i>Messel Obelisk</p><p><i>◆</i>Contractor</p><p><i class="rune-key"></i>Norse landmark</p><p><i>✚</i>Trade & rest</p><p><i>×</i>Hostile post</p><p><i>◇</i>Recorder</p><p><i>△</i>Wunders</p><p><i>╫</i>Timber bridge</p><p><i>⚑</i>Road control</p></div><p class="pinHint">Select a spot to mark a waypoint</p></aside>'
  const record=(label,meta,value)=>'<div class="entry"><i>✓</i><div>'+label+'<small>'+meta+'</small></div><em>'+(value>0?'+':value<0?'−':'')+orum(abs(value))+'</em></div>'
  if(id==='wallet')view='<div class="ledger"><div class="balance"><small>Orum &nbsp; / &nbsp; Balance</small><strong>'+orum(p.credits)+'</strong><span>'+status(p).toUpperCase()+' · '+(climate.daysInside||0)+' days inside</span></div>'+
-  '<div class="receipts">'+p.ledger.map(e=>record(e.title,e.date+' &nbsp; / &nbsp; '+e.time,e.amount)).join('')+
+  '<div class="receipts">'+p.ledger.map(e=>record(e.title,e.date+' &nbsp; / &nbsp; '+formatClock(e.time),e.amount)).join('')+
   (p.ledger.length?'':'<p class="tip">Payments and purchases will appear here.</p>')+'</div></div>'
  if(id==='factions')view=fieldGuide(p)
  if(id==='skills')view=skillView(p)
  if(id==='journal')view=journal(p,game)
  if(id==='contracts')view=board(p,open,game.holdupNotice?.(p))
  if(id==='radio')view=broadcast(p)
- overlay.innerHTML='<section class="terminal" aria-label="Field PDA"><header><img alt="" src="mark.svg"><b>'+status(p)+'</b><span>PDA</span><time>'+climate.date+' &nbsp; / &nbsp; '+climate.clock+'</time><button data-do="back" aria-label="Close PDA">×</button></header>'+
+ overlay.innerHTML='<section class="terminal" aria-label="Field PDA"><header><img alt="" src="mark.svg"><b>'+status(p)+'</b><span>PDA</span><time>'+climate.date+' &nbsp; / &nbsp; '+formatClock(climate.clock)+'</time><button data-do="back" aria-label="Close PDA">×</button></header>'+
   '<nav>'+Object.entries(tabs).map(([k,name])=>'<button aria-pressed="'+(k===id)+'" data-tab="'+k+'">'+icon(k)+name+(k==='contracts'&&open.length?'<sup>'+open.length+'</sup>':'')+'</button>').join('')+'</nav>'+
   '<section class="screen '+id+'">'+view+'</section>'+
   '<footer><span>'+(id==='map'?(room?.name||area)+' &nbsp; / &nbsp; '+String(round((-p.yaw*180/PI%360+360)%360)%360).padStart(3,'0')+'°':'Daudheim &nbsp; / &nbsp; '+area)+'</span><button data-do="back"><kbd>'+keyHint('KeyM')+'</kbd> Close</button></footer></section>'

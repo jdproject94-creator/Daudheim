@@ -93,7 +93,7 @@
 .hours button{display:grid;gap:.19em;padding:1.25em .21em;background:#101516;border:1px solid #8a958673}
 .hours button:hover{border-color:#ff9948;background:#3b3024}
 .hours span{color:#ffaf60}
-.hours b{font:700 2em var(--head)}
+.hours b{font:700 clamp(18px,3vw,1.8em) var(--head);white-space:nowrap}
 .restDetails p{margin:1.35em 0 0;color:#bac4bb;font-size:.96em;line-height:1.6}
 .risk{margin-top:1em;color:#ff8a58}
 @media(max-width:760px),(max-height:530px){

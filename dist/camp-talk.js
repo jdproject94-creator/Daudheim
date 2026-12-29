@@ -1,3 +1,4 @@
+import {formatClock} from './display-units.js'
 import {places,inTor} from './sector.js'
 import {locality} from './atlas.js'
 import {residents,horn} from './hearth-stories.js'
@@ -73,7 +74,7 @@ function fieldNews(p,where){
  const price=Object.entries(p.life?.prices||{}).find(([id,v])=>v.until>p.elapsed&&station.get(id)===where)?.[1]
  if(price)return price.rate<1?price.unit+' got through. Supplies are cheaper here for a while.':'We’re short on supplies. Prices are up until the next delivery.'
  const report=p.life?.news?.find(o=>o.date&&o.date===p.climate?.date&&o.urgent&&o.desc&&o.unit&&o.clock)
- if(report)return 'A message from '+report.unit+' at '+report.clock+'. “'+report.desc+'”'
+ if(report)return 'A message from '+report.unit+' at '+formatClock(report.clock)+'. “'+report.desc+'”'
  if(Math.hypot(p.x,p.z)<110&&!p.cacheState?.recordings?.[0])return 'There’s an overturned buggy southeast of the south gate. Look for the amber case. We left it for Rook Four.'
  if(p.cacheState?.lastRelay)return 'The last scout report gave these coordinates. '+p.cacheState.lastRelay
 }

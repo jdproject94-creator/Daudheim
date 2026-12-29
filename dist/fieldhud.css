@@ -82,7 +82,7 @@
 .wire-list,.wire aside{overflow:auto;min-height:0;scrollbar-width:thin;scrollbar-color:#817a60 #111916;touch-action:pan-y}
 .wire-list{padding:0 1.55em .6em;flex:1}
 .wire-list article[hidden]{display:none}
-.wire-list article:not([hidden]){display:grid;min-height:0;margin:0;border-top:0;grid-template-columns:4.35em 1fr;gap:.8em;padding:.91em 0;border-bottom:1px solid var(--rule)}
+.wire-list article:not([hidden]){display:grid;min-height:0;margin:0;border-top:0;grid-template-columns:6.1em minmax(0,1fr);gap:.8em;padding:.91em 0;border-bottom:1px solid var(--rule)}
 .wire-time{color:#f0dcc0;line-height:1;font:500 1.19em/1 var(--mono);font-variant-numeric:tabular-nums}
 .wire-time span{display:block;font:400 .7em/1.5 var(--mono);color:var(--fog);margin-top:.48em}
 .wire-by{display:flex;align-items:center;flex-wrap:wrap;gap:.68em;color:#a8d4cf;font:500 .84em/1.35 var(--mono);letter-spacing:.06em;text-transform:uppercase}
@@ -118,7 +118,7 @@
  .wire aside{border-left:0;display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--rule)}
  .wire aside>div{padding:1em}
  .wire-signal,.wire-alert,.wire-list{padding-inline:1em}
- .wire-list article:not([hidden]){grid-template-columns:3.7em 1fr;gap:.58em}
+ .wire-list article:not([hidden]){grid-template-columns:5.3em minmax(0,1fr);gap:.58em}
  .wire-time{font-size:1.04em}
  .wire-list h4{font-size:1.47em}
 }
@@ -155,24 +155,22 @@
 }
 #compass .returnNeedle:after{content:'';position:absolute;inset:22% 40% 19% 40%;background:#102635}
 
-/* Field recorder weather line, integrated into the existing objective. */
+/* Only the local weather, air temperature and active weather effects. */
 #skyDial{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:.55em;white-space:nowrap;color:#f0ddb9;font:600 clamp(11px,.95vw,16px)/1.1 monospace;letter-spacing:.055em}
 #skyDial svg{width:1.55em;height:1.55em;fill:none;stroke:#f6c17d;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(1px 1px #090e10)}
 #skyDial[data-front=Ashfall] svg,#skyDial[data-front=Night] svg{stroke:#c6e1ed}
 #skyName{font-weight:600}
-#hud #skyDial #now{border-left:1px solid #bf9c67a6;padding-left:.65em;font-size:1em;letter-spacing:.025em;color:#ccd2ca}
-#hud.earth #now{white-space:normal}
+#hud #skyDial #airTemperature{border-left:1px solid #bf9c67a6;padding-left:.65em;font-size:1em;letter-spacing:.025em;color:#ccd2ca}
 @media(max-width:620px),(max-height:480px){
  #hud #brief{top:2.5%;right:2%;padding:.3em .55em}
  #skyDial{gap:.36em;letter-spacing:0;font-size:10px}
  #skyDial svg{width:1.36em;height:1.36em}
- #hud #skyDial #now{padding-left:.42em}
- #hud.earth #skyDial #now{border:0}
+ #hud #skyDial #airTemperature{padding-left:.42em}
 }
 @media(max-width:680px),(max-width:710px) and (orientation:portrait){
- #hud #brief{max-width:42%}
+ #hud #brief{max-width:42%;padding-left:.55em}
 }
-@media(max-width:400px){#hud #skyDial #now{border:0}}
+@media(max-width:430px){#hud #skyDial #airTemperature{border:0;padding:0}#skyDial{gap:.32em}}
 
 #skyDial[data-front="Niflmist"] svg{stroke:#bcdbe5}
 #skyDial[data-front="Blodrain"] svg{stroke:#ef8971}
@@ -182,7 +180,7 @@
 #skyEffects .drain b{color:#ffab8e}
 #skyEffects .boon b{color:#b7d8a5}
 
-.weatherStudy #status,.weatherStudy #touchTools,.weatherStudy #hud:not(.earth) #brief #target,.weatherStudy #hud:not(.earth) #brief #range{display:none!important}
+.weatherStudy #status,.weatherStudy #touchTools,.weatherStudy #hud:not(.earth)~#dispatch #routeLine{display:none!important}
 #frontPicker{pointer-events:auto;position:absolute;z-index:12;bottom:3%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.18em;max-width:97vw;padding:.26em .38em;background:#081010dc;border-block:1px solid #ac926071;box-shadow:0 5px 25px #0005;white-space:nowrap;font:600 clamp(10px,.85vw,15px)/1.1 monospace}
 #frontPicker small{font:inherit;font-size:.88em;letter-spacing:.08em;text-transform:uppercase;color:#bda989;padding:0 .8em}
 #frontPicker button{border:1px solid transparent;padding:.56em .68em;font:inherit;letter-spacing:.025em;color:#d1caba;background:transparent;text-shadow:1px 1px #000}

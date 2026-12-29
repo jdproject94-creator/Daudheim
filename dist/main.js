@@ -21,11 +21,13 @@ import {crossingHint,crossingNotice} from './briefing.js'
 import {intakeScreen,reviewTape} from './intake.js'
 import {gapToStone} from './monument.js'
 import {registerTime,legalText} from './registry.js'
-import {inTor,broker} from './sector.js'
+import {broker} from './sector.js'
 import './title.js'
 import './orum.js'
 import {study,frontPicker} from './front-study.js'
 const selectFront=study?frontPicker():null
+import {displayDefaults,assignDisplayUnit,setDisplayUnits,formatClock,formatTemperature} from './display-units.js'
+import {entryLifetime,showEntry} from './field-log.js'
 import {forecastDial} from './weather-dial.js'
 import {gossip} from './voices.js'
 let fieldNotice,terminal,contracts
@@ -67,9 +69,10 @@ const $=s=>document.getElementById(s),canvas=$('world'),overlay=$('overlay'),sou
  reflectAudio()
 },reflectAudio)
 const lightingModes=['compat','balanced','high']
-let playing='',cfg={hotkeys:normalizeHotkeys(),inertia:inertiaMode(),lighting:'compat',water:'depth',volume:62,music:70,sense:42,fov:WORLD_FOV,lines:432,softWobble:true,coldPrint:false,fpsLimit:0,exposure:100},stored=62
+let playing='',cfg={...displayDefaults,hotkeys:normalizeHotkeys(),inertia:inertiaMode(),lighting:'compat',water:'depth',volume:62,music:70,sense:42,fov:WORLD_FOV,lines:432,softWobble:true,coldPrint:false,fpsLimit:0,exposure:100},stored=62
 try{for(const [key,value] of Object.entries(JSON.parse(localStorage.rogueSettings||'{}'))){
  if(key==='hotkeys')cfg.hotkeys=normalizeHotkeys(value)
+ else if(Object.hasOwn(displayDefaults,key))assignDisplayUnit(cfg,key,value)
  else if(key==='lighting'){if(lightingModes.includes(value))cfg.lighting=value}
  else if(key==='inertia')cfg.inertia=inertiaMode(value)
  else if(key==='fpsLimit'){if(frameLimits.includes(value))cfg.fpsLimit=value}
@@ -77,6 +80,7 @@ try{for(const [key,value] of Object.entries(JSON.parse(localStorage.rogueSetting
  else if(key==='softWobble'||key==='coldPrint'){if(typeof value==='boolean')cfg[key]=value}
  else if(Object.hasOwn(cfg,key)&&Number.isFinite(value))cfg[key]=value
 }}catch{}
+setDisplayUnits(cfg)
 wireHotkeys(overlay,cfg,save)
 // Keep the river viewer's comparison mode out of persistent settings.
 const savedWater=cfg.water
@@ -97,14 +101,14 @@ function onLoot(v){
 }
 let preparedKit=0
 let saves=listSaves(),lastSave=0,session=false,place=null,section='supply',fromSaves='menu',autoWarn=false
-const oldInfo=$('footerInfo').innerHTML
 function menuInfo(){
  saves=listSaves()
  if(saves[0]?.stamp!==preparedKit||!p.staged)preparedKit=0
  $('startName').textContent=saves.length?'Continue':'New game'
  $('loadSaves').hidden=$('rollHero').hidden=!saves.length
  const d=saves[0]?.data
- $('footerInfo').innerHTML=d?svg('pin')+(d.inMessel?'MESSEL PIT':identity(d.identity).name.toUpperCase())+'<b></b>LV '+d.level+'<b></b>'+d.credits.toLocaleString('en-US'):oldInfo
+ $('footerInfo').innerHTML=d?svg('pin')+(d.inMessel?'MESSEL PIT':identity(d.identity).name.toUpperCase())+'<b></b>LV '+d.level+'<b></b>'+d.credits.toLocaleString('en-US'):
+  svg('pin')+'THE TOR<b></b>'+formatClock('05:40')+'<b></b>'+svg('rain')+formatTemperature(8)
 }
 menuInfo()
 function checkpoint(slot='auto'){
@@ -195,7 +199,8 @@ function notify(text){
  const n=document.createElement('div'),list=$('notices')
  n.textContent=text;list.prepend(n)
  if(list.children.length>3)list.lastElementChild.remove()
- setTimeout(()=>n.remove(),3300)
+ showEntry(n)
+ setTimeout(()=>n.remove(),entryLifetime)
 }
 function slotted(){
  if(!p.swap)return
@@ -303,8 +308,12 @@ function toolHint(p){
  const note=p.disturbed?.until>p.elapsed?p.disturbed.text:p.echoReadout||'Sweeping'
  return note+' &nbsp; / &nbsp; <kbd>LMB</kbd> Toss bolt &nbsp; <kbd>'+hint('KeyY')+'</kbd> Stow'
 }
-let lastAimLeft,pickedAt=-Infinity
-function draw(p,lightning,left=50){
+let lastAimLeft,pickedAt=-Infinity,lastClock,lastDegrees,lastUnit,lastFormat,lastHoldup
+function reportHoldup(msg){
+ if(lastHoldup===msg)return
+ lastHoldup=msg;notify(msg.text)
+}
+function draw(p,lightning,left,field){
  if(p.opening){$('pulse').hidden=true;return}
  if(p.swap){swapScene();return}
  if(p.scene)return
@@ -313,7 +322,15 @@ function draw(p,lightning,left=50){
   lastAimLeft=left
  }
  drawTape(p)
- talk('logClock',p.climate.clock)
+ if(p.climate.clock!==lastClock||cfg.clockFormat!==lastFormat){
+  lastClock=p.climate.clock;lastFormat=cfg.clockFormat
+  talk('logClock',formatClock(lastClock))
+ }
+ talk('locationName',field.place)
+ if(field.celsius!==lastDegrees||cfg.temperatureUnit!==lastUnit){
+  lastDegrees=field.celsius;lastUnit=cfg.temperatureUnit
+  talk('airTemperature',formatTemperature(lastDegrees))
+ }
  const note=crossingHint(p),stoneHint=$('stoneHint')
  if(note!==stoneHint.dataset.note){
   stoneHint.dataset.note=note;stoneHint.hidden=!note;stoneHint.innerHTML=crossingNotice(note,p)
@@ -321,8 +338,7 @@ function draw(p,lightning,left=50){
  $('hud').classList.toggle('earth',!!p.inMessel)
  forecastDial(p.climate,p.inMessel)
  if(p.inMessel){
-  talk('now','Altland   /   280 m below the rim')
-  talk('target',p.checkingIn?'Field Cam Intake':'Messel Pit')
+  talk('target','')
   talk('range',p.focus?.what==='reader'?'Marta Dietz   ·   Altland clerk':p.intakeFocus||(p.byLift?'Rim lift   ·   Staff only':p.focus?.what==='samples'?'Mimir’s fossil collection':p.focus?'Walk in to enter Daudheim':(p.firstTape===1||p.recorder?.total)?'Field Cam Intake   ·   East trailer':'Obelisk   ·   '+Math.ceil(gapToStone(p.x,p.z))+' m'))
   $('aim').style.opacity=.55
   $('chatMerc').hidden=!p.focus||!coarse.matches
@@ -355,7 +371,7 @@ function draw(p,lightning,left=50){
  talk('alertText',p.alert>=.95?'Detected':p.alert>.07?'Suspicious':'Concealed')
  const mule=p.cacheState?.air,urgent=mule&&mule.until>p.elapsed&&(!p.cacheState.muleRead||p.chosen==='air'||Math.hypot(mule.x-p.x,mule.z-p.z)<70)
  const bulletin=urgent?mule:p.event?.until>p.elapsed?p.event:null
- const holdup=game.holdupNotice?.(p)
+ const holdup=game.holdupNotice?.(p,reportHoldup)
  $('noticeEvent').hidden=!bulletin&&!p.points&&!holdup
  if(bulletin||p.points||holdup){
   const news=bulletin?hint('KeyM')+'  /  '+bulletin.name+'  ·  '+Math.ceil((bulletin.until-p.elapsed)/2)+' min':''
@@ -379,14 +395,13 @@ function draw(p,lightning,left=50){
   $('adsBtn').textContent=p.tool?'Aim':p.gun==='knife'?'Stab':'Aim'
   $('ammo').innerHTML=blade?icon('knife')+'<strong>FM-500</strong><div class="bladeKey">'+(coarse.matches?'Attack':'LMB')+'  /  LIGHT</div><small>'+(coarse.matches?'Stab  /  REVERSE GRIP':'RMB  /  DOWNSTAB')+'</small>':gun?itemIcon(id,p.mounts[id])+'<strong>'+items[id][0]+'</strong><div><b class="'+(mag<=3?'low':'')+'">'+String(mag).padStart(2,'0')+'</b> / '+String(reserve).padStart(2,'0')+'</div><small>'+(p.reload?gun.ammo==='arrows'?'NOCKING':'RELOADING':gun.ammo==='arrows'?'HOLD FIRE · RELEASE':gun.label)+'</small>':'<strong>Unarmed</strong>'
  }
- const {climate,guide,nav}=p
+ const {guide,nav}=p
  const range=nav?Math.round(Math.hypot(guide.x-p.x,guide.z-p.z)):0,bearing=nav?Math.atan2(guide.x-p.x,p.z-guide.z)*180/Math.PI:0
  const diff=(bearing-yaw+540)%360-180
  $('track').style.left='clamp(14%,calc(50% + '+(diff*3.1/15)+'em),86%)'
  $('track').hidden=!nav
- talk('now',climate.clock)
- talk('target',nav?nav.name:inTor(p.x,p.z)?'The Tor':'Daudheim')
- talk('range',nav?(nav.kind||'Destination')+'   /   '+range+' m   '+['N','NE','E','SE','S','SW','W','NW'][Math.round((bearing+360)/45)%8]:climate.date)
+ talk('target',nav?nav.name:'')
+ talk('range',nav?(nav.kind||'Destination')+'   /   '+range+' m   '+['N','NE','E','SE','S','SW','W','NW'][Math.round((bearing+360)/45)%8]:'')
  $('hazardEntry').hidden=!p.hazard
  if(p.hazard)talk('hazardEntry',p.hazard.name+'   /   Move clear')
  $('chatMerc').hidden=!p.focus||!coarse.matches
@@ -667,7 +682,7 @@ async function deploy(slot,clean=false,draft=null){
  if(!draft&&mode!=='menu'||resume||clean){p=fresh();stats(p)}
  if(draft){assignKit(p,draft);stats(p)}
  session=false;autoWarn=false
- $('notices').innerHTML=''
+ $('notices').replaceChildren();award.reset()
  const locationName=resume?.location&&resume.location!=='Daudheim'?resume.location:'The valley'
  const studyQuery=study&&new URLSearchParams(location.search)
  $('loadPlace').textContent=study?(studyQuery.has('reach')?'The valley':studyQuery.has('bank')?'Dornwald':'The Tor'):resume?locationName:'The Eighth Horn'
@@ -720,7 +735,7 @@ async function deploy(slot,clean=false,draft=null){
   await Promise.race([audio,new Promise(done=>setTimeout(done,5000))])
   await progress(100,'Ready')
   session=true;lastSave=performance.now();show('play');metrics?.finish()
-  if(resume){notify('Resumed   /   '+p.climate.date+'  ·  '+p.climate.clock);checkpoint()}
+  if(resume){notify('Resumed   /   '+p.climate.date+'  ·  '+formatClock(p.climate.clock));checkpoint()}
  }catch(err){
   metrics?.finish(false)
   // A driver reset can interrupt a shader query before the loss event is
@@ -1075,6 +1090,9 @@ document.addEventListener('click',e=>{
  }
 })
 overlay.addEventListener('change',e=>{
+ if(assignDisplayUnit(cfg,e.target.id,e.target.value)){
+  setDisplayUnits(cfg);save();return
+ }
  if(e.target.id==='inertia'){cfg.inertia=inertiaMode(e.target.value);save()}
  if(e.target.id==='lighting'&&lightingModes.includes(e.target.value)){cfg.lighting=e.target.value;save()}
  if(e.target.id==='shorelines'){temporaryWater=false;cfg.water=e.target.value;save()}

@@ -10,7 +10,7 @@ const compass=['N','NE','E','SE','S','SW','W','NW']
 function notice(L,q,text){
  L.holdupNews={x:q.x,z:q.z,until:L.at+6,text:q.unit+'  /  '+text}
 }
-export function holdupNotice(p){
+export function holdupNotice(p,onResult){
  const L=p.life
  if(!L||p.inMessel)return null
  if(L.holdups?.length)for(const id of L.holdups){
@@ -20,7 +20,12 @@ export function holdupNotice(p){
   return s.unit+' is holding up '+q.unit+'  /  '+Math.round(dist(p,q))+' m '+compass[(bearing+8)%8]
  }
  const msg=L.holdupNews
- return msg?.until>L.at&&dist(p,msg)<85?msg.text:null
+ if(!msg||msg.until<=L.at||dist(p,msg)>=85)return null
+ // The tablet reads the recent result. In play, hand the one-off message
+ // to the timed log so it never replaces a live bearing or cuts off mid-fade.
+ if(!onResult)return msg.text
+ onResult(msg)
+ return null
 }
 // Both live sighting and distant combat use this decision. A valuable load
 // may attract an attack, but only a real interception can force surrender.

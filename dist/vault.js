@@ -1,3 +1,4 @@
+import {formatClock} from './display-units.js'
 import {newThermal} from './thermal.js'
 import {readBar} from './hotbar.js'
 import {study} from './front-study.js'
@@ -410,6 +411,6 @@ export function saveMenu(){
  return '<section class="panel dispatch"><header><img src="mark.svg" alt=""><h2>Load game</h2><button data-do="back" aria-label="Close">×</button></header><article>'+
  listSaves().map(({slot,data:d,stamp})=>{
   const a=conditions(d.elapsed)
-  return '<button class="offer" data-load="'+slot+'"><span><b>'+labels[slot]+'</b><em>'+identity(d.identity).name+' · Lv '+d.level+' · '+orum(d.credits)+'</em></span><span>'+a.date+' &nbsp; '+a.clock+' &nbsp; / &nbsp; '+(d.inMessel?'Messel Pit':Math.round(d.x)+', '+Math.round(d.z))+'</span><i>'+new Date(stamp).toLocaleString()+'</i></button>'
+  return '<button class="offer" data-load="'+slot+'"><span><b>'+labels[slot]+'</b><em>'+identity(d.identity).name+' · Lv '+d.level+' · '+orum(d.credits)+'</em></span><span>'+a.date+' &nbsp; '+formatClock(a.clock)+' &nbsp; / &nbsp; '+(d.inMessel?'Messel Pit':Math.round(d.x)+', '+Math.round(d.z))+'</span><i>'+new Date(stamp).toLocaleString()+'</i></button>'
  }).join('')+'<p>Your saves stay in this browser. A new game replaces your autosave after the rifle check.</p><button class="secondary" data-do="restart">New game</button></article></section>'
 }

@@ -2,6 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Scene,Vector3} from '../dist/lib/three.module.min.js'
 import {viewer,visibleGloves} from './talon-viewer.mjs'
+import {setDisplayUnits} from '../dist/display-units.js'
 import {terminal} from '../dist/pda.js'
 import {tabletFit} from '../dist/tablet.js'
 import {fresh} from '../dist/gear.js'
@@ -24,7 +25,8 @@ function screen(p,tab='contracts'){
  terminal(el,tab,p,game)
  return el.innerHTML
 }
-test('The tablet only lists actual cases and keeps the last crime location after the offender moves',()=>{
+test('The tablet only lists actual cases and keeps the last crime location after the offender moves',t=>{
+ t.after(()=>setDisplayUnits({clockFormat:'12h'}))
  const p=run()
  assert.match(screen(p),/No open bounties/)
  assert.doesNotMatch(screen(p),/data-case=/)
@@ -38,6 +40,10 @@ test('The tablet only lists actual cases and keeps the last crime location after
  reportRobbery(p,s,0,victim,2,point,0,share)
  const first=screen(p)
  assert.match(first,/Robbed/)
+ assert.match(first,/<time title="[^"]+">5:40 AM<\/time>/)
+ setDisplayUnits({clockFormat:'24h'})
+ assert.match(screen(p),/<time title="[^"]+">05:40<\/time>/)
+ setDisplayUnits({clockFormat:'12h'})
  assert.match(first,/5 × /)
  assert.match(first,/175/)
  assert.match(first,/data-goal="bounty1"/)

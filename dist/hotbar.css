@@ -51,7 +51,8 @@
  #hud #ammo{flex-direction:row}
  #hud #touch [data-do=swap],#hud #touch [data-do=reload]{bottom:max(15%,calc(min(9.4vw,8.6vh,59px) + 59px + env(safe-area-inset-bottom)))}
  #hud #touch [data-do=attack],#hud #touch [data-do=ads]{bottom:max(27%,calc(min(9.4vw,8.6vh,59px) + 102px + env(safe-area-inset-bottom)))}
- #hud #stick{bottom:max(15%,calc(min(9.4vw,8.6vh,59px) + 59px + env(safe-area-inset-bottom)))}
+ #hud,#dispatch{--stick-base:max(15vh,calc(min(9.4vw,8.6vh,59px) + 59px + env(safe-area-inset-bottom)))}
+ #hud #stick{bottom:var(--stick-base)}
  .beltEditor{padding:.6em}
 }
 .beltCell b{max-width:92%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}

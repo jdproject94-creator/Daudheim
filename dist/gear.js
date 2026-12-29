@@ -392,11 +392,17 @@ export function pixelOptions(cfg){
 export function settings(cfg,playing){
  const option=(id,name,desc)=>'<label class="printOption">'+name+'<small>'+desc+'</small><input type="checkbox" id="'+id+'" aria-label="'+name+'" '+(cfg[id]?'checked':'')+'></label>'
  const range=(id,n,min,max,unit='')=>'<label>'+n+'<input type="range" min="'+min+'" max="'+max+'" value="'+cfg[id]+'" data-setting="'+id+'"><output>'+cfg[id]+unit+'</output></label>'
+ const displayChoice=(id,label,choices)=>{
+  const selected=choices.find(([value])=>value===cfg[id])||choices[0]
+  return '<label>'+label+'<select id="'+id+'">'+choices.map(([value,name])=>'<option value="'+value+'"'+(value===selected[0]?' selected':'')+'>'+name+'</option>').join('')+'</select></label>'
+ }
  return '<section class="panel settings">'+head('Settings','')+settingsTabs+'<div id="generalPage">'+
  range('volume','Master volume',0,100,'%')+range('music','Music volume',0,100,'%')+
  '<label>Now playing<select id="soundtrack"><option disabled value="" '+(!playing?'selected':'')+'>Automatic</option>'+tracks.map(({id,title})=>'<option value="'+id+'" '+(playing===id?'selected':'')+'>'+title+'</option>').join('')+'</select></label>'+
  range('sense','Sensitivity',5,100)+range('fov','Field of view',60,100,'°')+
  '<label>Weapon inertia<select id="inertia">'+Object.entries(inertiaPresets).map(([mode,preset])=>'<option value="'+mode+'" '+(inertiaMode(cfg.inertia)===mode?'selected':'')+'>'+preset.label+'</option>').join('')+'</select></label>'+
+ displayChoice('clockFormat','Time format',[['12h','12-hour'],['24h','24-hour']])+
+ displayChoice('temperatureUnit','Temperature',[['C','Celsius'],['F','Fahrenheit']])+
  '<label>Frame limit<select id="fpsLimit">'+frameLimits.map(n=>'<option value="'+n+'" '+((cfg.fpsLimit||0)===n?'selected':'')+'>'+(n?n+' FPS':'Display refresh')+'</option>').join('')+'</select></label>'+
  option('softWobble','Soft wobble','36% vertex snap')+
  option('coldPrint','Cold print','15-bit Bayer dither')+

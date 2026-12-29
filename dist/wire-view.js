@@ -1,3 +1,4 @@
+import {formatClock} from './display-units.js'
 import {clockMinutes,daySeconds} from './sector.js'
 import {factionName} from './field-command.js'
 import {confidence} from './field-intel.js'
@@ -17,7 +18,10 @@ const weather={
 }
 const filters={all:'Latest',field:'Field',factions:'Factions',trade:'Trade'}
 const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-const clock=at=>[clockMinutes(at)/60,clockMinutes(at)%60].map(n=>String(Math.floor(n)).padStart(2,'0')).join(':')
+function clock(at){
+ const minutes=clockMinutes(at)
+ return formatClock([minutes/60,minutes%60].map(n=>String(Math.floor(n)).padStart(2,'0')).join(':'))
+}
 const age=(at,now)=>{
  const m=Math.max(0,Math.floor((now-at)/2))
  return !m?'Now':m<60?m+'m ago':Math.floor(m/60)+'h ago'

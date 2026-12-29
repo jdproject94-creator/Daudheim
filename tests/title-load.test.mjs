@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {readFileSync} from 'node:fs'
 import {showFigure,hideFigure,prepareFigure} from '../dist/figure-loader.js'
+import {formatClock,formatTemperature,setDisplayUnits} from '../dist/display-units.js'
 import {photoStyle} from '../dist/faces.js'
 
 // Follow the game's static imports and re-exports only. import() is reserved
@@ -40,7 +41,8 @@ test('sheet portraits work before loading the studio and a cancelled preview nev
  assert.equal(photoStyle(contact),sheet)
 })
 
-test('Model Viewer opens from a public or author menu, survives a cancelled load and restores focus',async()=>{
+test('Model Viewer opens from a public or author menu, survives a cancelled load and restores focus',async t=>{
+ t.after(()=>setDisplayUnits({}))
  const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8')
  assert.match(html,/<button data-do="models">[^]*?Model Viewer<\/button>/)
  const js=readFileSync(new URL('../dist/main.js',import.meta.url),'utf8')
@@ -57,7 +59,8 @@ test('Model Viewer opens from a public or author menu, survives a cancelled load
   }
   const scenes=[],events=[]
   let exit
-  const env={$,authorMode,mode:'menu',game:null,p:{},preparedKit:0,study:false,lockerPanel:null,metrics:null,
+  setDisplayUnits(authorMode?{clockFormat:'24h',temperatureUnit:'F'}:{})
+  const env={$,formatClock,formatTemperature,authorMode,mode:'menu',game:null,p:{},preparedKit:0,study:false,lockerPanel:null,metrics:null,
    canvas:$('world'),overlay:$('overlay'),sound:{scene:name=>scenes.push(name)},closeOptions(){},clear(){},unlock(){},
    listSaves:()=>saved?[{stamp:1,data:{level:1,credits:10,inMessel:true}}]:[],svg:()=>'',
    document:{querySelector:selector=>{assert.equal(selector,'[data-do="models"]');return {focus:()=>events.push('focus')}}},
@@ -76,6 +79,7 @@ test('Model Viewer opens from a public or author menu, survives a cancelled load
   assert.equal($('menu').hidden,false)
   assert.equal($('menu').inert,false)
   assert.equal($('loadSaves').hidden,!saved)
+  if(!saved)assert.match($('footerInfo').innerHTML,authorMode?/05:40.*46°F/:/5:40 AM.*8°C/)
   assert.equal($('startName').textContent,saved?'Continue':'New game')
  }
 })

@@ -13,8 +13,13 @@
 }
 @media (pointer:coarse),(max-width:740px){
  #hud{--vital-left:max(1.2vw,env(safe-area-inset-left));--vital-size:min(212px,40vw);
-  --vital-base:calc(max(15vh,min(9.4vw,8.6vh,59px) + 59px + env(safe-area-inset-bottom)) + 102px)}
+  --vital-base:calc(var(--stick-base) + 102px)}
 }
 @media (pointer:coarse) and (orientation:landscape),(max-width:740px) and (orientation:landscape){
  #hud{--vital-size:min(186px,27vw,42vh)}
+}
+/* Place vitals in the open space to the left of the touch toolbar. */
+@media (max-height:540px) and (orientation:landscape) and (pointer:coarse),
+       (max-height:540px) and (orientation:landscape) and (max-width:740px){
+ #hud{--vital-base:max(6px,env(safe-area-inset-bottom));--vital-size:min(23vw,36vh,168px,max(98px,46vw - 132px))}
 }

@@ -1,3 +1,4 @@
+import {formatClock} from './display-units.js'
 import {hint as keyHint,itemHelp} from './key-hints.js'
 import {inventory as vendorStock,merchant} from './provisions.js'
 import {brief,confidence} from './field-intel.js'
@@ -25,7 +26,7 @@ function hours(p){
   if(!h||shown.has(h))return ''
   shown.add(h)
   const a=conditions(plan.elapsed,plan.elapsed,p),expires=p.elapsed<deadline&&plan.elapsed>=deadline
-  return '<button data-hours="'+n+'"><span>'+h+' h'+(h<n?' · limit':'')+'</span><b>'+a.clock+'</b><small>'+a.date.replace(', 2042','')+'</small><em>'+a.weather+'</em><small>Food '+Math.ceil(plan.hunger)+'%<br>Water '+Math.ceil(plan.thirst)+'%</small>'+(expires?'<em>Becomes Draugr</em>':'')+'</button>'
+  return '<button data-hours="'+n+'"><span>'+h+' h'+(h<n?' · limit':'')+'</span><b>'+formatClock(a.clock)+'</b><small>'+a.date.replace(', 2042','')+'</small><em>'+a.weather+'</em><small>Food '+Math.ceil(plan.hunger)+'%<br>Water '+Math.ceil(plan.thirst)+'%</small>'+(expires?'<em>Becomes Draugr</em>':'')+'</button>'
  }).join('')+'</div>'
 }
 function registration(p){
@@ -36,7 +37,7 @@ export function sleepView(p,site=false){
  const fmt=n=>Math.ceil(n)+'%'
  const plan=restPlan(p,12),expires=p.elapsed<deadline&&plan.elapsed>=deadline
  const meals=restMeals.filter(id=>canConsume(p,id))
- const content='<div class="bunk"><div class="night"><small>Wake at</small><h2>Sleep & save</h2><div>Now &nbsp; '+p.climate.date+' · '+p.climate.clock+' · '+p.climate.phase+'</div></div>'+
+ const content='<div class="bunk"><div class="night"><small>Wake at</small><h2>Sleep & save</h2><div>Now &nbsp; '+p.climate.date+' · '+formatClock(p.climate.clock)+' · '+p.climate.phase+'</div></div>'+
  '<div class="restDetails"><div class="condition"><span>Rest &nbsp;'+fmt(p.sleep)+'</span><span>Food &nbsp;'+fmt(p.hunger)+'</span><span>Water &nbsp;'+fmt(p.thirst)+'</span></div>'+
  (expires?'<div class="risk">'+registration(p)+' Marked rests cross the deadline. Messel will then pay '+rate+'%.</div>':'')+
  hours(p)+(plan.hours<12?'<div class="risk">'+(plan.hours?'You’ll wake early if supplies run low.':'Too hungry or thirsty to rest.')+' Eat or drink first.</div>':'')+
@@ -252,7 +253,7 @@ export function journal(p,game){
  '<p class="tip"><b>Trade</b> · Press '+keyHint('KeyF')+' to skin a kill. Trossmen and the Remnant pay more for creature parts. Mimir pays a premium for artifacts. Stall 04 at Lindenmarkt offers cheaper armor repairs.</p>'+
  '<p class="tip"><b>Rest</b> · Crouch with '+keyHint('KeyC')+' beside a campfire and stay still to heal. Sleep at a camp or in Draugr lodging, west of the Feast Hall, to save a checkpoint.</p>'+
  fieldReport(p.life,true)+
- (p.life?.news?.length?'<h4>Patrol reports</h4>'+p.life.news.map(o=>'<p class="tip">'+o.date+' · '+o.clock+'   /   '+o.unit+' · '+o.desc+'</p>').join(''):'')+
+ (p.life?.news?.length?'<h4>Patrol reports</h4>'+p.life.news.map(o=>'<p class="tip">'+o.date+' · '+formatClock(o.clock)+'   /   '+o.unit+' · '+o.desc+'</p>').join(''):'')+
  (p.lore?.length?'<h4>Recovered records</h4>'+p.lore.map(o=>'<p class="tip">'+o.title+'  /  '+o.text+'</p>').join(''):'')+
- (p.calls.length?'<h4>Radio traffic</h4>'+p.calls.map(c=>'<p class="tip">'+c.clock+'   /   '+c.name+' · '+c.desc+'</p>').join(''):'')+'</div>'
+ (p.calls.length?'<h4>Radio traffic</h4>'+p.calls.map(c=>'<p class="tip">'+formatClock(c.clock)+'   /   '+c.name+' · '+c.desc+'</p>').join(''):'')+'</div>'
 }

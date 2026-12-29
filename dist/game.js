@@ -100,6 +100,8 @@ import {stats,use} from './gear.js'
 const {sin,cos,min,max,hypot,abs,random,PI,atan2,floor}=Math
 const V=(...v)=>new T.Vector3(...v)
 import {guns,gunSound,issueRifle} from './arsenal.js'
+import {fieldReadings} from './field-readings.js'
+import {formatClock} from './display-units.js'
 import {hourSeconds,places,crossesBoom} from './sector.js'
 import {field} from './field.js'
 import {factions} from './factions.js'
@@ -323,6 +325,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   await presented(renderer.getContext())
  }
  let sheet=null,distantThunder=false
+ const readings=fieldReadings()
  let lastStudy,p,t,lastStep,indoor,nextBolt,lightning,thunder,refresh=0
  function dismiss(m){
   if(m.type==='dog')sound.stopStray(m)
@@ -862,7 +865,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   p.lean=lean
   if(p.inMessel)return
   inertia.travel(p.yaw,travel?p.x-beforeX:0,travel?p.z-beforeZ:0,speed,crouch,ads,lean,takeoff,landing,contact,sprint)
-  let room=land.indoors(p.x,p.z)
+  const room=land.indoors(p.x,p.z)
   p.near=dist(p,broker)<3.34&&phys.clear(p,broker)
   const known=p.known.size
   survey(p,land)
@@ -871,7 +874,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
    xp(p,n*9,ui,sound);ui.notify('Map updated   /   +'+(n*9)+' XP')
   }
   if(t>=refresh){refresh=t+.42;world.events(p);populate()}
-  if(room&&room!==indoor)ui.notify(room.name);indoor=room
+  indoor=room
   if(abs(p.x)>LIMIT-3||abs(p.z)>LIMIT-3){if(!p.edge)ui.notify('You’ve reached the edge of the surveyed area.');p.edge=true}else p.edge=false
  }
  function inspect(){
@@ -1225,7 +1228,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   sound.weather?.(p.climate.rain,covered,p.climate.wind,p.climate.ashfall,p.climate.flurry,p.climate.pale)
   updateHabitat(p,dt,indoor,covered,entries?.doors)
   updateCampHud(p)
-  ui.draw(p,lightning*(1-.91*p.climate.blod),aimLeft(view))
+  ui.draw(p,lightning*(1-.91*p.climate.blod),aimLeft(view),readings(p,indoor))
   prepareWorld()
   metrics?.phase?.('effects and HUD')
   if(p.scene)outgoing.clear()
@@ -1348,7 +1351,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   sound.weather?.(.85,p.checkingIn,.66)
   updateHabitat(p,dt,p.checkingIn)
   updateCampHud(p)
-  ui.draw(p,0)
+  ui.draw(p,0,50,readings(p))
   print.draw(pit.scene,cam,null,eye,.45)
  }
  function update(dt,input){
@@ -1417,7 +1420,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   p.reload=0;p.blade=null;p.queuedCut=null;p.ads=p.walk=p.gait=p.sprint=p.kick=p.shake=0
   p.lean=0;p.hurt=0;zero(p)
   sound.cue('cloth',.31)
-  ui.scene?.(p.climate.clock+'   /   '+p.climate.date,'After '+h+(h===1?' hour':' hours'),p.climate.weather+'   ·   '+(f.what==='bed'?'Draugr lodging':f.obj.name),null,true)
+  ui.scene?.(formatClock(p.climate.clock)+'   /   '+p.climate.date,'After '+h+(h===1?' hour':' hours'),p.climate.weather+'   ·   '+(f.what==='bed'?'Draugr lodging':f.obj.name),null,true)
   return true
  }
  function work(a,job){const ok=task(p,a,job,land,ui,sound);populate();return ok}
