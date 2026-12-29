@@ -282,19 +282,19 @@ export function scouting(scene,land,cam,actors=[],posts=[],hostiles){
   if(!hostiles||!p.factions)return
   for(const home of hostiles.hideouts){
    if(p.life?.bases?.[home.id]?.taken)continue
-   if(abs(home.x-x0)>range+52||abs(home.z-z0)>range+52)continue
+   if((abs(home.x-x0)>range+52||abs(home.z-z0)>range+52)&&!p.life.runners?.some(r=>r.home===home.id))continue
    for(let i=0;i<home.count;i++){
     const id=home.id+'-'+i
     if(live.has(id))continue
     let q=p.factions.states[id]
     if(q&&!q.hp&&p.elapsed<q.until)continue
-    if(!q?.hp||p.elapsed-q.last>postLifetime(home.team)){
+    if(!q?.hp||q.born==null&&p.elapsed-q.last>postLifetime(home.team)){
      if(!vacancies.has(id))vacancies.set(id,hostiles.spot(home,i))
      q=vacancies.get(id)
     }
     if(!q)continue
     const elite=home.team===2
-    draw(home,i,id,q.x,q.z,q.facing??(home.seats?Math.atan2(home.x-q.x,home.z-q.z):Math.atan2(q.x-home.x,q.z-home.z)),0,q.hp||1,callsign(home,i),bountyRole(roles[home.team],q))
+    draw(home,i,id,q.x,q.z,q.facing??(home.seats?Math.atan2(home.x-q.x,home.z-q.z):Math.atan2(q.x-home.x,q.z-home.z)),q.trip?2.36:0,q.hp||1,callsign(home,i),bountyRole(roles[home.team],q))
    }
   }
  }

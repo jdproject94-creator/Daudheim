@@ -200,6 +200,7 @@ export function caches(scene,land,phys,sound,ui){
  // Search records, pending deliveries and current drop live in the save.
  function reset(p){
   const state=p.cacheState??={}
+  if(state.air&&!state.air.claimedBy)state.air.manifest??=roll(state.air,floor(p.elapsed/2880),false)
   bindDrops(p,placeStash)
   state.ledger??={};state.stashes??=[];state.seq??=0;state.storm??=stormIndex(p.elapsed)
   state.nextDrop??=p.elapsed+68;state.turn??=0
@@ -332,7 +333,8 @@ export function caches(scene,land,phys,sound,ui){
     refresh(p);return null
    }
    const damp=(o.kind==='truck'||o.kind==='burnt'||o.kind==='den'||o.kind==='nest')&&(water(o.x,o.z)>.06||wetClock(p.elapsed)-wetClock(state.started)>85)
-   rec.list=o.kind==='archive'?readArchive(p,o,ui,sound):roll(o,floor(p.elapsed/2880),damp);rec.damp=damp
+   rec.list=o.kind==='archive'?readArchive(p,o,ui,sound):o.manifest??roll(o,floor(p.elapsed/2880),damp);rec.damp=damp
+   if(o.manifest)delete o.manifest
    if(o.kind==='archive')capture(p,'log',o.i)
    if(o.trap){capture(p,'tripwire');sound.cue('click',.36);ui.notify('Tripwire disarmed');rec.list.push(['wire',1])}
    refresh(p)
@@ -437,10 +439,11 @@ export function caches(scene,land,phys,sound,ui){
   }
   if(!chosen){state.nextDrop=p.elapsed+14;return}
   const faction=pick(['Seeker','Merc','Scientist','Remnant'],r)
-  const desc='A Mule Drop just came through from Messel. Follow the red flare. Other patrols will have seen it too.'
+  const desc='A Mule Drop just came through from Messel. Follow the red flare. Nearby outlaws may investigate.'
   if(state.husk)delete state.ledger[state.husk.id]
   state.husk=null
   state.air={...chosen,faction,kind:'air',id:'air-'+(++state.turn),name:'Mule Drop',desc,until:p.elapsed+210}
+  state.air.manifest=roll(state.air,floor(p.elapsed/2880),false)
   state.nextDrop=p.elapsed+330+floor(r()*156)
   bulletin(p,state.air.name,'Red flare   ·   '+round(dist(p,chosen))+' m   ·   '+keyHint('KeyM')+'  Journal')
   sound.cue('threshold',.43,.78,0,state.air)
@@ -523,7 +526,7 @@ export function caches(scene,land,phys,sound,ui){
    }
    if(state.air&&(state.air.claimedBy||p.elapsed>=state.air.until||stateOf(p,state.air)?.list.length===0)){
     if(state.air.claimedBy){
-     state.air.cargo=stateOf(p,state.air)?.list??roll(state.air,floor(p.elapsed/2880),false)
+     delete state.air.manifest
      bulletin(p,'Mule Drop',state.air.claimedBy+' took the cargo. Intercept the carrier.')
     }
     if(p.chosen==='air')p.chosen=''

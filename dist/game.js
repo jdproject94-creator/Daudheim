@@ -1,3 +1,4 @@
+import {rememberAnimal} from './roaming.js'
 import {playerTrail} from './discharge.js'
 import {claimBounty} from './bounties.js'
 import {prepareChart} from './atlas.js'
@@ -333,14 +334,19 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   if(m.type==='dog')sound.stopStray(m)
   if(m.type==='boar')sound.stopBoar(m)
   m.active=m.root.visible=m.shadow.visible=false
-  if(m.slot)m.slot.m=null
+  if(m.slot){rememberAnimal(m,p);m.slot.m=null}
   m.slot=null;m.incursion=null
  }
  function spawn(m,slot,den){
-  const {x,z}=slot,hollow=m.type==='hollow',boar=m.type==='boar'
+  const saved=slot.record
+  const {x,z}=saved||slot,hollow=m.type==='hollow',boar=m.type==='boar'
   slot.m=m
   if(hollow)resetHunt(m)
   Object.assign(m,{slot,den,x,z,retaliate:null,seekAt:0,shot:false,cleanKill:false,impact:null,sx:x,sz:z,active:true,chase:false,hp:vitality[m.type],maxHP:vitality[m.type],attack:0,hit:0,death:0,walk:0,stride:m.type==='dog'?m.phase/(2*PI)%1:0,facing:m.phase,cool:.98,cry:0,speed:hollow?2.93:boar?boarGait.chase:runSpeed,pack:null,packGoal:null})
+  if(saved){
+   if(saved.hp>0){m.hp=saved.hp;m.shot=!!saved.shot;if(saved.last!=null)m.facing=saved.facing}
+   else{saved.hp=m.hp;saved.shot=false}
+  }
   if(boar)resetBoar(m)
   m.root.visible=m.shadow.visible=true;m.root.position.set(x,ground(x,z),z)
   m.pose({time:t})
@@ -348,9 +354,9 @@ export async function createGame(canvas,cfg,sound,ui,progress){
  function populate(){
   for(const m of enemies)if(m.active&&(dist(m,p)>(m.incursion?174:81)||m.hp<=0&&t-m.down>15))dismiss(m)
   for(const den of land.dens){
-   if(dist(p,den)>64||quietDen(p,den))continue
+   if(dist(p,den.patrol||den)>64||quietDen(p,den))continue
    for(const slot of den.slots){
-    if(slot.m||t<slot.until||dist(p,slot)<17)continue
+    if(slot.m||t<slot.until||dist(p,slot.record||slot)<17)continue
     const m=enemies.find(m=>!m.active&&m.type===den.type)
     if(m)spawn(m,slot,den)
    }
@@ -366,7 +372,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
    if(den.type!==job.type||quietDen(p,den))continue
    for(const slot of den.slots){
     if(t<slot.until)continue
-    const point=slot.m||slot,d=dist(point,p)
+    const point=slot.m||slot.record||slot,d=dist(point,p)
     if(d<best){best=d;goal=point}
    }
   }
@@ -450,7 +456,8 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   phys.crowd.begin()
   visitors.reset(p)
   localWatch.reset()
-  world.travel(p,true);hostiles.reset(p);wild.reset(p);deer.reset(p);extras.reset(p);life.reset(p);signs.reset();rider.reset();stories.reset()
+  p.wildlife.packSeed??=p.life?.seed??Math.floor(Math.random()*2147483647)
+  world.travel(p,true);life.reset(p);hostiles.reset(p);wild.reset(p);deer.reset(p);extras.reset(p);signs.reset();rider.reset();stories.reset()
   if(!p.inMessel)survey(p,land)
   if(saved){
    if(p.emission)updateEmission(p,land)
@@ -1062,7 +1069,8 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   if(p.hp>0)life.update(p,dt,t,enemies)
   metrics?.phase?.('patrols and world')
   if(p.hp>0)defense.guns(p,t,dt)
-  for(const m of enemies)if(m.active&&m.incursion){
+  for(const m of enemies)if(m.active){
+   if(!m.incursion){rememberAnimal(m,p);continue}
    const r=m.incursion
    r.hp=m.hp;r.shot=m.shot;r.x=m.x;r.z=m.z;r.facing=m.facing
   }
@@ -1324,7 +1332,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
    p.lastLanding=p.x+','+p.z
    p.tile=null;survey(p,land)
    phys.crowd.begin()
-   hostiles.reset(p);wild.reset(p);deer.reset(p);life.reset(p);signs.reset();rider.reset();stories.reset();extras.reset(p)
+   life.reset(p);hostiles.reset(p);wild.reset(p);deer.reset(p);signs.reset();rider.reset();stories.reset();extras.reset(p)
    refresh=t+.18;populate();indexBodies(p)
   }
   sound.cue('threshold',.45,.95)
@@ -1418,7 +1426,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   h=Math.round((p.elapsed-before)/hourSeconds)
   actions.clear(p);t+=p.elapsed-before;nextBolt=t+23;thunder=lightning=0
   phys.crowd.begin()
-  enemies.forEach(dismiss);world.travel(p);hostiles.reset(p);wild.reset(p);deer.reset(p);life.reset(p);signs.reset();rider.reset();stories.reset();rounds.clear();outgoing.clear();dynamics?.reset();populate();refresh=t+.35
+  enemies.forEach(dismiss);world.travel(p);life.reset(p);hostiles.reset(p);wild.reset(p);deer.reset(p);signs.reset();rider.reset();stories.reset();rounds.clear();outgoing.clear();dynamics?.reset();populate();refresh=t+.35
   indexBodies(p)
   visitors.update(p,view,t)
   p.reload=0;p.blade=null;p.queuedCut=null;p.ads=p.walk=p.gait=p.sprint=p.kick=p.shake=0

@@ -22,7 +22,7 @@ Daudheim is a single-player, first-person survival sandbox. The player chooses a
 ## Test a proposed feature
 Ask what the player can perceive, which decision changes, what it costs, who remembers it and how the outcome survives a reload. For example, a Trossman losing a pack should affect a delivery. A second hunger gauge with no distinct decision adds another obligation. Keep alternate engines, multiplayer and speculative modes outside the current baseline.
 
-> Edition 45 covers the Muninn FT-12, its two-handed draw and German radio traffic in v211. Edition 44 covers the four field meals in v210. Edition 43 covers the refillable field canteen in v209. Edition 42 covers the field clock, live location and local air temperature in v208. Edition 41 covers the field tablet, outlaw contracts and convoy robberies in v207. Edition 40 covers the A7 field injector in v206. Edition 39 covers the compact PDA feed in v205. Edition 38 covers survival and the field HUD in v204. Edition 37 covers the Muspelheim score in v203. Edition 36 covers first-person play and controls in v202. Edition 35 covers the Niflheim Vale score in v201. Edition 34 covers field prompts, hand visibility and outfit loading in v200. Edition 33 covers the ten-slot hotbar, conflict warnings and northern weather in v199. Edition 32 covers Mimir fieldwork, recovery and keyboard settings in v198. Edition 31 records the former field camera in v197. Edition 30 updates the Niflmist headwind penalty in v196. Edition 29 covers the v195 field camera controls. Edition 28 documents the v194 patrol shelters. Edition 27 documents the v193 field sites. Edition 26 records the v192 ruins at the Orchard Weir and Unterbrand. Edition 25 documents the v191 map and settlement register. Edition 24 remains the reference for v190. “Open” marks an unsettled question. Historical source records retain their original date and status.
+> Edition 46 covers the v212 A-Life changes, field incidents and Mule Drops. Edition 45 covers the Muninn FT-12, its two-handed draw and German radio traffic in v211. Edition 44 covers the four field meals in v210. Edition 43 covers the refillable field canteen in v209. Edition 42 covers the field clock, live location and local air temperature in v208. Edition 41 covers the field tablet, outlaw contracts and convoy robberies in v207. Edition 40 covers the A7 field injector in v206. Edition 39 covers the compact PDA feed in v205. Edition 38 covers survival and the field HUD in v204. Edition 37 covers the Muspelheim score in v203. Edition 36 covers first-person play and controls in v202. Edition 35 covers the Niflheim Vale score in v201. Edition 34 covers field prompts, hand visibility and outfit loading in v200. Edition 33 covers the ten-slot hotbar, conflict warnings and northern weather in v199. Edition 32 covers Mimir fieldwork, recovery and keyboard settings in v198. Edition 31 records the former field camera in v197. Edition 30 updates the Niflmist headwind penalty in v196. Edition 29 covers the v195 field camera controls. Edition 28 documents the v194 patrol shelters. Edition 27 documents the v193 field sites. Edition 26 records the v192 ruins at the Orchard Weir and Unterbrand. Edition 25 documents the v191 map and settlement register. Edition 24 remains the reference for v190. “Open” marks an unsettled question. Historical source records retain their original date and status.
 
 # Messel and the realm
 **Approved setting · 2047.** Altland administers entry through the Messel Obelisk. The government funds investigation, controlled settlement and resource work. Private and company-sponsored applicants can purchase Entry Permits. The permit price, screening process and precise residency rights remain open.
@@ -193,6 +193,20 @@ Friendly teams coexist. Rival groups can enter a timed truce against a common th
 Persistent people own injuries, ammunition, equipment and memory. A rendered actor is a temporary representation. Nearby play shows the encounter. Distant updates continue the same route and expenditure. A squad returning to view must retain losses, cargo and current orders. Cosmetic pooling must never reroll a loadout.
 
 JavaScript holds the clock, random sequence, roster order, memory and decisions about the world. C++ compiled to WebAssembly accelerates bounded queries and scoring. The JavaScript fallback must produce equivalent outcomes. Keep pathfinding, worker scheduling and visible pose choices separate from ownership of simulation state.
+
+## Patrol contact and evidence · v212
+
+The expedition keeps individual road, hideout and sentry records across distance. A wounded guard keeps the wound, magazine and possessions when the player leaves. A relief shift after a death receives its own identity. Sleep advances the field before the game restores nearby actors.
+
+Beyond the live perimeter, a firing crew checks the terrain and solid cover between positions. Intervening ground can stop a burst altogether. Partial exposure reduces hit probability. Distant exchanges still use timed bursts and probability. Close combat uses the live actors, weapon poses and traces. The field advances during play and sleep. Closing the game stops the clock.
+
+Patrol warnings now follow contact with a travelling crew. The old timed ambush beside the player is retired. The Tor still has scheduled night attacks on its perimeter. A red flare is a supply event and can go unanswered.
+
+## Mule Drops · v212
+
+Rogues, Black Toll and Wolfshead can investigate an active drop. Eligible patrols leave their road and a staffed outlaw post can send one runner while a partner stays behind. Crews within 138 m can hear the approach. Beyond that, the flare needs a clear line of sight out to 205 m. Up to three parties can divert. Fighting, travel time, impassable banks and the remaining lifetime of the signal matter.
+
+A survivor must be within 3.5 m to recover the load. The first 16 seconds allow an approach. Recovery takes ten uninterrupted seconds. A player within eight metres, an opponent within thirteen metres or fighting can stop it. Emptying the crate sends the searchers back. Killing the carrier gives access to the cargo the runner actually took, including a partially looted shipment.
 
 ## Mimir expeditions
 
@@ -372,6 +386,10 @@ Keep the ordered eight-entry registry consistent across survey data, saves, mode
 **Authority** · sector.js, movement.js, north-wind.js, wind-field.js, emission.js, wunder-names.js and tests/undr.test.mjs.
 
 # Monsters and wildlife
+## Travelling populations · v212
+
+Corpse Hounds, boars, Sheer, Horned Brutes, Static Hounds and Barrowmen travel in the field. A pack keeps its original membership and individual losses while its hunting ground moves. Distant patrols can fire on these animals and lose people to them. The first-day clearance around The Tor remains in force. Marsh Pike, Fog Lurkers and the Swamp Behemoth retain their water, weather and territory rules.
+
 ## Encounter design
 Give each threat a detectable approach, a commitment point and a recovery. The victim should be able to identify why an attack connected. Test humans as targets alongside the player. Off-screen actors should not be exempt from danger. Keep hostile encounters distinct from harmless wildlife and rare observed events.
 
@@ -615,6 +633,10 @@ Use dark steel, worn canvas, ivory type and small amber accents. Keep secondary 
 | Main menu | Keep the stair composition and natural hanging banners. No soldier. Model Viewer stays directly accessible. |
 | Model Viewer | Switching weapons resets the correct projection. Exit returns to the menu without altering a save. |
 
+## Field incidents · v212
+
+Open **Field incidents** in the journal for recorded deaths, completed roadside robberies, changes of camp ownership and Mule Drop recoveries. A record gives the time and location of the event. It can become visible through a nearby witness, direct observation or examining the remains. A witness count represents surviving observers at the time of the incident. The archive stays in the save after reports expire and bodies are cleared. It gives no current tracking position.
+
 ## Muninn FT-12 · v211
 
 Mimir manufactures the **Muninn FT-12** field terminal. The case bears the maker’s plate on the lower bezel. Use **Muninn** in the field log, dialogue, controls and job notices. Use the full model name on the terminal and in the Model Viewer.
@@ -762,6 +784,7 @@ Dialogue should be economical, specific to the speaker and intelligible without 
 | Muninn FT-12 · v211 | Mimir manufactures the Muninn field terminal. | Use Muninn in the field and retain the model name on the case. Recorded chatter has no effect on cases or freight. |
 | Field readouts · v208 | Keep the clock and current place under the tape tally. Show air temperature with the weather. | Separate current place from tracked destination and air temperature from accumulated exposure. Preserve the player’s preferred time and temperature formats. |
 | Field meals · v210 | Use two bites for the packet foods and two spoonfuls for the tins. | Retain the existing nutrition, action lengths and single inventory charge. |
+| A-Life · v212 | Keep identities and incident history through streaming, saves and sleep. Divert existing outlaws to supply drops. | Check sightlines, interrupted recovery, wounded survivors and a second gang reaching the same crate. |
 | Field canteen · v209 | Keep one permanent two-drink canteen. Allow free refills at reachable water and paid refills by the drink. | Preserve saved and recovered portions. Prevent resale or storage of free refills. The approved Sound substitution applies to the canteen effects. |
 | Field tablet · v207 | Open cases from actual outlaw killings and completed convoy robberies. Track the last report and pay once for a player kill. | Preserve separate trader jobs, freight balances and individual identities across saves. |
 | Field log · v205 | Group alerts and pickups under the upper-left tape tally. Use a narrow, translucent background and omit personal thoughts. | Preserve survival and hazard warnings, dialogue, targeting and the recording economy. |
@@ -787,7 +810,7 @@ The deployed game is a browser-based Three.js r172 application using WebGL2. Jav
 | Title and loading | main.js, title.js, asset-stage.js | Eager imports, a frozen progress screen or a first-encounter shader stall |
 | Hotkeys | main.js, hotkeys.js, hotkey-page.js, key-hints.js | A stuck input, duplicate keys or a prompt showing an old binding |
 | World and interiors | sector.js, terrain.js, village.js, hall-doors.js | Broken thresholds, invisible crowds, a hidden cell continuing to draw |
-| Field simulation | game.js, ecology.js, field-command.js, life-native.js | A second roster, duplicate consequences or divergent fallback logic |
+| Field simulation | game.js, ecology.js, field-command.js, life-native.js, post-roster.js, field-history.js, mule-trail.js, roaming.js | A second roster, duplicate consequences or divergent fallback logic |
 | Convoy robbery and payment | holdup.js, provisions.js, bounties.js, roadlife.js | A demand transferring through cover, double delivery or payment for a replacement |
 | Muninn FT-12 | tablet.js, pda.js, atlas.js, contract-board.js, ash-print.js | Detached controls, a moving chart, a lost grip after a reload or an invented target |
 | Muninn radio | muninn-receiver.js, muninn-calls.js, sound.js | Complete intelligible messages, unnatural speech, harsh static or a queued voice after exit |
@@ -809,6 +832,10 @@ At a two-tent post, enter each shelter from the fire and turn back at the bunks.
 Enter and leave the Eighth Horn. Turn as the door closes. Aim past both sides of the jamb, then repeat while crouching and leaning. Test the camp shelters, trees and stair rails at eye level. Compare the short and suppressed pistol. A blocked muzzle must prevent firing and preserve ammunition.
 
 Check a reload, a jump, a bow draw, an equipped knife attack and a return from the Muninn. Try V under the default layout, then remap a field action to it. Verify that pressing V changes nothing under the default layout and invokes only the new action after remapping. Check the same scene with Soft wobble and Cold print separately and together.
+
+Large local checkpoints use lossless compression to accommodate the persistent roster and incident history. Earlier JSON checkpoints remain readable. Verify recovery from a damaged slot using the previous checkpoint.
+
+Run field-life alongside the camp, convoy, Mimir and weapon recovery tests. Cross the streaming boundary with an injured runner, sleep during a contest, then search the carrier and check the incident against the recovered items. Compare the combat replay with the preceding release. Record any differences in background patrols.
 
 Check the empty board, a real convoy handover and an interrupted attempt. Reload during a demand and after a payment. Kill a bounty holder, allow a patrol to kill another and check the wallet and case numbers after a replacement. Open the Muninn during a reload, change tabs, resize the display and confirm the same weapon and remaining rounds on return.
 
@@ -945,3 +972,5 @@ The private project sources for this manual live in docs/manual. Edit the main c
 **Revision 44 · 29 December 2026.** Chapters 1, 3 and 11–15 cover the four field meals, packaging, hand contacts, eating sounds and verification for v210. The engine reference records timing, item identity and sound playback.
 
 **Revision 45 · 29 December 2026.** Chapters 1, 4, 7 and 12–15 document Mimir’s Muninn FT-12, the two-handed draw, map preparation and forty German transmissions in v211. This release retains the field readouts, canteen and meal changes from v208–210.
+
+**Revision 46 · 29 December 2026.** Chapters 1, 6, 9, 12, 14 and 15 document v212 guard persistence, visibility during distant encounters, travelling packs, the incident archive, patrol contact and recovery of Mule Drops by existing crews.

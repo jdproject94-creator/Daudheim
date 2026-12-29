@@ -1,3 +1,4 @@
+import {migration} from './roaming.js'
 import {bogCast} from './bog-cast.js'
 import {reconcileEye} from './guardian-reward.js'
 import {barrowStride,barrowGroan,advanceBarrow} from './barrows.js'
@@ -22,6 +23,7 @@ export const bestial={
 }
 const waterHoles=[[411,96],[428,48],[128,-4],[348,334],[-374,531],[374,-525],[-805,-412],[216,1370],[-667,1063],[262,-1230],[392,462],[115,-152],[152,-80],[-632,84],[877,-994],[374,1160],[480,878]]
 export function barrowCount(site,seed){
+ site=site.origin||site
  const mix=(seed^Math.imul(Math.round(site.x),73856093)^Math.imul(Math.round(site.z),19349663))>>>0
  return 2+Math.floor(rng(mix)()*3)
 }
@@ -200,7 +202,7 @@ export function wildlife(scene,land,phys,sound,ui){
  function appear(p,home,rank=0){
   const {type}=home,id=home.id+'/'+rank
   if(list.some(q=>q.active&&q.id===id))return
-  const variant=type==='shambler'?1+abs(round(home.x*17+home.z*29+rank))%2:null
+  const variant=type==='shambler'?1+abs(round((home.origin||home).x*17+(home.origin||home).z*29+rank))%2:null
   const m=(variant!==null&&list.find(q=>!q.active&&q.type===type&&q.variant===variant))||
     list.find(q=>!q.active&&q.type===type)
   if(!m)return
@@ -210,7 +212,7 @@ export function wildlife(scene,land,phys,sound,ui){
   }
   let q=p.wildlife[id]
   if(q?.hp<=0&&(type==='behemoth'||q.until>p.elapsed||dist(p,home)<35))return
-  if(!q||q.hp<=0||p.elapsed-q.last>560||safe(q.x,q.z)){
+  if(!q||q.hp<=0||safe(q.x,q.z)){
    let x=home.x,z=home.z
    for(let k=0;k<36;k++){
     const angle=k*.625+rank*2.4,r=k*.161+(rank?1.8:0)
@@ -218,7 +220,7 @@ export function wildlife(scene,land,phys,sound,ui){
     if((type!=='shambler'||water(x,z)<.16&&!list.some(v=>v.active&&v.home===home&&hypot(v.x-x,v.z-z)<1.08))&&!safe(x,z)&&!phys.blocked(x,z,m.radius*.8)&&(type!=='pike'||water(x,z)>.14))break
     if(k===35)return
    }
-   q=p.wildlife[id]={x,z,hp:m.maxHP,facing:home.x*.554,track:0,last:p.elapsed}
+   q=p.wildlife[id]={x,z,hp:q?.hp||m.maxHP,facing:home.x*.554,track:0,last:p.elapsed}
   }
   Object.assign(m,{x:q.x,z:q.z,hp:q.hp,facing:q.facing,active:true,retaliate:null,seekAt:0,provokedUntil:q.provokedUntil||0,bracedUntil:q.bracedUntil||0,impact:null,shot:!!q.shot,cleanKill:false,id,home,state:q,rank,
    distance:dist(q,p),phase:home.z*.413+rank*.83,chase:q.track>p.elapsed,
@@ -511,5 +513,13 @@ export function wildlife(scene,land,phys,sound,ui){
    pose(m,t);record(m,p)
   }
  }
- return {list,reset,update,alert,strike,sites,get flockNear(){return birds.nearby}}
+ function prepare(p){
+  p.wildlife??={};p.wildlife.packSeed??=p.life.seed
+  const species={...bestial}
+  for(const [type,name,damage,speed] of [['dog','Corpse Hound',17,5.9],['hollow','Sheer',26,2.93],['boar','Wild boar',32,3.6]]){
+   species[type]={name,hp:vitality[type],damage,speed,den:true}
+  }
+  return migration(p,[...sites,...(land.dens||[]).filter(d=>d.slots)],list,phys,species,barrowCount)
+ }
+ return {list,reset,update,alert,strike,sites,prepare,get flockNear(){return birds.nearby}}
 }

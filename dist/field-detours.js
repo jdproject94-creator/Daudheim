@@ -10,6 +10,7 @@ const {sin,cos,abs,atan2}=Math
 export function campOrder(s){
  const d=s.sortie
  if(!d)return
+ if(d.kind==='mule')return 'Investigating a Mule Drop'
  if(d.kind==='intercept')return 'Watching the supply road'
  if(d.kind==='return')return 'Rejoining the road'
  if(d.kind==='unloading')return 'Unloading supplies'
@@ -27,7 +28,7 @@ export function detourPosition(s,i,out){
  }
  return out
 }
-function begin(L,s,kind,target,home,limit){
+export function begin(L,s,kind,target,home,limit){
  if(water(s.x,s.z)>.36||!s.ally&&safe(s.x,s.z))return false
  const path=branch(s,target,s.ally)
  if(!path)return false

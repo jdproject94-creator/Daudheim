@@ -1,3 +1,4 @@
+import {incident,examine} from './field-history.js'
 import {hint as keyHint} from './key-hints.js'
 import {salvageSupplies} from './provisions.js'
 import {trackEye,claimEye,reconcileEye} from './guardian-reward.js'
@@ -95,7 +96,7 @@ export function field(scene,land,phys,sound,ui,unstable,factions,extras,cam){
   if(p.event?.id==='box'&&dist(p,p.event)<65)place(p.event)
   for(let i=count;i<cases.length;i++)cases[i].obj.visible=false
  }
- function drop(p,m){
+ function drop(p,m,source){
   sound.kill?.(m)
   const list=[],zeal=m.type==='zealot'
   const rifle=m.human||m.ally?m.rifle??issueFor(m.key,m.team):undefined
@@ -137,6 +138,7 @@ export function field(scene,land,phys,sound,ui,unstable,factions,extras,cam){
    list.push(...mule.cargo);delete mule.cargo
   }
   const body=addRemains(p,{signal:m.ally&&m.s?.hp===0?'lost'+m.s.id:undefined,x:m.x,z:m.z,type:m.type,facing:m.facing||0,team:m.team,rifle,born:p.elapsed,list,until:p.elapsed+210,human:!!m.human,name:m.name||publicFaction(m.faction)||({dog:'Corpse Hound',hollow:'Hollow',boar:'boar'}[m.type])})
+  body.incident=incident(p,'Killed',m,m.info?.name||body.name,m.record||m,source?.record)
   remains.fall(body,m,p)
   if(m.root)m.root.visible=false
   if(m.shadow)m.shadow.visible=false
@@ -193,6 +195,7 @@ export function field(scene,land,phys,sound,ui,unstable,factions,extras,cam){
  function open(p,f=focus(p)){
   if(!f)return null
   const {obj:o,what}=f
+  if(what==='drop')examine(p,o)
   let src=o,gain=0
   if(what==='orumChest'){
    if(!chest||o!==chest||focus(p)?.obj!==chest)return null
@@ -271,12 +274,15 @@ export function field(scene,land,phys,sound,ui,unstable,factions,extras,cam){
  }
  function events(p){
   expire(p);travel(p)
+  if(p.life?.contactReport){
+   const s=p.life.contactReport
+   delete p.life.contactReport
+   if(p.elapsed-s.at<3){news(p,'Patrol contact',s.unit+' has spotted you.');ui.say?.('ambush')}
+  }
   if(p.nextEvent>p.elapsed)return
   p.nextEvent=p.elapsed+145+random()*85
   const kind=p.eventNo++===0?0:floor(random()*5)
-  if((kind===1||kind===4)&&!safe(p.x,p.z)&&factions.raid(p,kind===4&&p.level>1?'zealot':'outlaw')){
-   news(p,'Hostile patrol','A hostile patrol is heading your way. Find cover.');ui.say?.('ambush');return
-  }
+  if(kind===1||kind===4)return
   if(kind===2){
    const a=nearest(land.fields,p,f=>f.artifact)
    if(a){

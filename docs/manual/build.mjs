@@ -29,7 +29,7 @@ const groups=[
  ['First-person view','muninn field-tablet camera-input player-body look-input play-pointer hotkey-input hotkey-page ballistics hall-doors patrol-shelters woodland'],
  ['EFP and combat','homecoming weapon-framing weapon-inertia equipment-transfer cover-tilt weapon-recoil shot-motion discharge combat-scheduling issued-arsenal field-issue stk-motion talon-rig kbp-rig knife-combo bow'],
  ['Settlement','hall-doors horn-cycle horn-table eighth-horn-seats orum-chest tor-defenses tor-fringe field-works'],
- ['A-Life and trade','bounties holdup holdup-cargo camp-control camp-flags camp-hud convoy-pack convoy-risk convoy-supply can-alarms field-logistics field-command'],
+ ['A-Life and trade','field-life bounties holdup holdup-cargo camp-control camp-flags camp-hud convoy-pack convoy-risk convoy-supply can-alarms field-logistics field-command'],
  ['Recording and travel','recorder field-recorder tape-swap'],
  ['River, travel and saves','watershed bridge-walk atlas-watershed watershed-save'],
  ['Regional terrain','woodland remnant-stone frozen-host ground-cover'],

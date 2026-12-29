@@ -1,3 +1,5 @@
+import {bindField,patrolContact} from './field-history.js'
+import {staffPosts} from './post-roster.js'
 import {campSeat} from './camp-control.js'
 import {campOrder} from './field-detours.js'
 import {avoidConvoy} from './convoy-risk.js'
@@ -74,6 +76,7 @@ export function ecology(scene,land,phys,sound,hostiles,world,wild){
   if(!m.ally&&safe(m.x,m.z)){m.active=false;return}
   m.facing=m.angle=resume||s.wait?q.facing:m.station.angle
   m.root.visible=m.shadow.visible=true
+  if(m.model.cargo)m.model.cargo.visible=!!q.cargo
   sit(name,m.head)
   followers.set(key,m)
   phys.crowd?.join(m)
@@ -122,7 +125,14 @@ export function ecology(scene,land,phys,sound,hostiles,world,wild){
  }
  function reset(p){
   for(const m of list)clear(m)
-  startLife(p);catchUp(p);stream(p)
+  startLife(p)
+  bindField(p,{phys,locate,staff:p.life.at+25,notify:hostiles.notify,spot:hostiles.spot,road:list,guards:hostiles.list,roam:wild?.prepare?.(p)})
+  staffPosts(p,hostiles.spot)
+  for(const post of posts){
+   const q=watchState(p,post)
+   if(q)person(q,'guard/'+post.id+'/'+q.at,post.tor?245:post.camp?126:156,p.life.camSeed)
+  }
+  catchUp(p);stream(p)
  }
  function pose(m,t,p){
   poseState(m,p,ground,land.footStairs)
@@ -211,6 +221,7 @@ export function ecology(scene,land,phys,sound,hostiles,world,wild){
   }
   if(scan.changed)m.cool=max(m.cool,.44)
   m.target=q;m.personal=false
+  if(q===p&&!m.ally&&!m.guard&&!m.arrival)patrolContact(p,s)
   if(!m.arrival)observe(m.record.mind,q,p.elapsed)
   if(m.searching&&!q&&!m.chase&&!m.battle?.plan&&!s.order?.until)return
   if(m.guard){
@@ -227,7 +238,7 @@ export function ecology(scene,land,phys,sound,hostiles,world,wild){
   // ordinary travel resume when the assignment ends.
   const idle=!point&&!q&&!lastContact(m)&&!m.arrival&&p.contact?.actor!==m
   const posted=idle&&(m.seat||s.order?.until>p.elapsed)
-  const goal=posted?m.station:idle&&!s.mimir&&!s.holdup&&intention(m,p.elapsed,combat.open)
+  const goal=posted?m.station:idle&&s.sortie?.kind!=='mule'&&!s.mimir&&!s.holdup&&intention(m,p.elapsed,combat.open)
   if(goal){
    m.personal=true
    if(dist(m,goal)>.26)destination(m,goal,1.45,t)
@@ -316,6 +327,7 @@ export function ecology(scene,land,phys,sound,hostiles,world,wild){
    if(!searching&&!m.searchProgress&&look)m.angle=atan2(look.x-m.x,look.z-m.z)
    turnTowards(m,dt,!!q)
    const record=m.record
+   if(record.cargo&&m.model.cargo)m.model.cargo.visible=true
    record.facing=m.facing;record.x=m.x;record.z=m.z;record.at=p.elapsed
    advanceDuck(m,m.cover>.1||calm&&takingCover(s,m.index),dt)
    m.ready+=((q||s.holdup||lastContact(m)||m.battle?.plan?1:m.suspect*.76)-m.ready)*min(1,dt*(m.rifle==='pm'?5.8:10))

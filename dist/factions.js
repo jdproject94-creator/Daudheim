@@ -1,3 +1,4 @@
+import {campsById} from './camp-sites.js'
 import {tracerPool,fieldFlash,ignite} from './discharge.js'
 import {noteNpcShot} from './npc-aim.js'
 import {avoidConvoy} from './convoy-risk.js'
@@ -23,11 +24,11 @@ import * as T from './lib/three.module.min.js'
 import {patrolPost} from './patrol.js'
 import {hoist} from './standards.js'
 import {takePatrol,takeRaider,returnRaider} from './patrol-warmup.js'
-import {safe,places,LIMIT} from './sector.js'
+import {safe,LIMIT} from './sector.js'
 import {dist,clamp} from './movement.js'
 
 const {sin,cos,atan2,hypot,min,max,abs,PI,random,round}=Math
-import {banners as names,outlaws,roles,callsign,postLifetime} from './allegiances.js'
+import {banners as names,roles,callsign,postLifetime} from './allegiances.js'
 import {post,hideouts} from './camp-sites.js'
 export {hideouts}
 const v=(...a)=>new T.Vector3(...a)
@@ -105,7 +106,7 @@ export function factions(scene,land,phys,sound,ui){
   const m=list.find(m=>!m.active&&m.team===home.team&&(home.seats||!m.seat))??list.find(m=>!m.active)
   if(!m)return
   const elite=home.type==='zealot'
-  if(!d||d.hp<=0||p.elapsed-d.last>postLifetime(home.team)){
+  if(!d||d.hp<=0){
    const pos=spot(home,i)
    if(!pos)return
    const ambush=home.raid&&!home.mule&&!home.gate
@@ -113,7 +114,7 @@ export function factions(scene,land,phys,sound,ui){
     suspect:ambush?.78:0,track:ambush?p.elapsed+16:0,tx:ambush?p.x:home.x,tz:ambush?p.z:home.z,last:p.elapsed}
   }
   if(dist(p,d)>liveRange+6)return
-  if(dist(d,home)>54||safe(d.x,d.z)||phys.blocked(d.x,d.z,.29)){
+  if(!d.trip&&(dist(d,home)>54||safe(d.x,d.z)||phys.blocked(d.x,d.z,.29))){
    const pos=spot(home,i)
    if(!pos)return
    Object.assign(d,pos)
@@ -126,6 +127,7 @@ export function factions(scene,land,phys,sound,ui){
    if(m.model)m.root.remove(m.model.root)
    m.model=ready||takePatrol(home.team,rifle);m.head=m.model.head;m.root.add(m.model.root)
   }
+  if(!home.raid)d.born??=d.last
   person(d,id+'/'+d.last,elite?175:home.team===7?87+7*i:96+7*i,p.life?.camSeed)
   const hot=d.track>p.elapsed
   Object.assign(m,{active:true,id,home,info:{name,faction:home.faction,role:roles[home.team],hostile:true},team:home.team,faction:home.faction,type:home.type,elite,data:d,record:d,rifle,
@@ -134,96 +136,17 @@ export function factions(scene,land,phys,sound,ui){
    chase:hot&&d.suspect>=1,suspect:hot?d.suspect:0,cool:.95+i*.17,think:0,burst:0,cover:0,
    dir:i%2===0?1:-1,pitch:0,scan:0,target:null,stepX:0,stepZ:0,move:0,
    angle:d.facing,index:i,searching:false,stuck:0,battle:null,holdFire:false,impact:null})
-  freight(m,p.cacheState?.husk?.carrierId===id||p.cacheState?.air?.carrierId===id)
+  freight(m,!!d.cargo||!!p.cacheState?.husk?.cargo&&p.cacheState.husk.carrierId===id)
   m.root.visible=m.shadow.visible=true
   phys.crowd?.join(m)
   pose(m,0,p)
  }
- // Spawn a pair of independently hostile crews on opposing approaches to
- // the signal. Stay outside the village, water, walls and the player's feet.
- // Keep the approach in the raid ledger so a reload never resurrects a crew.
- function dispatch(p,air){
-  if(!air||air.until<=p.elapsed||air.claimedBy||air.sortie!=null)return
-  const ledger=p.factions
-  const nearby=hideouts.find(h=>dist(h,air)<27)
-  const first=nearby?.team??outlaws[(p.cacheState.turn||0)%3]
-  const others=outlaws.filter(k=>k!==first)
-  const second=others[(p.cacheState.turn||0)%others.length]
-  const range=dist(p,air),remaining=air.until-p.elapsed
-  // Radio traffic precedes the local simulation radius. The flag and
-  // dispatch clock survive saving, stepping away and returning from Messel.
-  if(air.intercept==null&&(range<=95||remaining<192)){
-   air.intercept=p.elapsed
-   const desc=names[first]+' and '+names[second]+' are closing on the red flare.'
-   p.calls.unshift({name:'Mule Drop',desc,clock:p.climate.clock,date:p.climate.date})
-   if(p.calls.length>12)p.calls.pop()
-   ui.notify('Radio   /   '+desc)
-  }
-  if(range>48&&remaining>45||air.intercept==null||p.elapsed-air.intercept<3)return
-  const angle=atan2(p.x-air.x,p.z-air.z)+PI/2
-  let axis=angle
-  const crews=[]
-  for(let side=0;side<2;side++){
-   const team=side?second:first
-   const count=!side&&nearby?1:2
-   const start=[]
-   for(let i=0;i<count;i++){
-    let best=null,score=-Infinity
-    for(let n=0;n<42;n++){
-     const a=axis+side*PI+(i?.21:0)+(n%2?-1:1)*n*.068
-     const r=17-(n%6)*1.65
-     const q={x:air.x+sin(a)*r,z:air.z+cos(a)*r}
-     if(!valid(q.x,q.z)||water(q.x,q.z)>.33||dist(q,p)<8||start.some(b=>dist(q,b)<2.6))continue
-     const weight=(phys.clear(q,air)?14:0)-n*.4
-     if(weight>score){score=weight;best=q}
-     if(weight>=10)break
-    }
-    if(best){
-     if(!side&&!i)axis=atan2(best.x-air.x,best.z-air.z)
-     start.push(best)
-    }
-   }
-   if(!start.length)return
-   const home=post('raid-'+(++ledger.seq),air.x,air.z,team,start.length)
-   crews.push({...home,raid:true,mule:air.id,start,end:air.until})
-  }
-  ledger.raids.push(...crews)
-  air.sortie=p.elapsed
-  if(dist(p,air)<70)ui.notify(names[first]+'  /  '+names[second]+'  ·  Mule Drop contested')
- }
- function capture(p,air,dt){
-  if(!air||air.claimedBy||air.sortie==null||p.elapsed>=air.until)return
-  // Give the player time to read the first encounter and decide whether to
-  // get involved. An empty site or a wiped squad never consumes the cargo.
-  if(p.elapsed-air.sortie<16)return
-  let looter=null
-  for(const m of list){
-   if(!m.active||m.hp<=0||m.home.mule!==air.id||m.target||m.hit||m.battle?.plan||dist(m,air)>3.5)continue
-   if(!looter||dist(m,air)<dist(looter,air))looter=m
-  }
-  const occupied=m=>m.active&&m.hp>0&&m.team!==looter.team&&dist(m,air)<13
-  if(!looter||dist(p,air)<8||list.some(occupied)||roadCrew?.list.some(occupied)){
-   air.hold=0;air.contender=null
-   return
-  }
-  if(air.contender!==looter.faction){
-   air.hold=0;air.contender=looter.faction
-   if(dist(p,air)<75&&p.elapsed>(air.warned||0)){
-    ui.notify(air.contender+'  /  Taking the Mule Drop')
-    air.warned=p.elapsed+20
-   }
-  }
-  air.hold+=dt
-  looter.cover=max(looter.cover,.28)
-  if(air.hold>=10){
-   air.claimedBy=looter.faction
-   air.carrierId=looter.id
-   freight(looter,true)
-  }
- }
  function populate(p){
   const ledger=p.factions
-  dispatch(p,p.cacheState?.air)
+  if(p.life?.runners?.length)for(const r of p.life.runners){
+   const home=campsById.get(r.home)
+   if(home)appear(p,home,r.i)
+  }
   for(const home of ledger.raids){
    if(home.end>p.elapsed)continue
    for(let i=0;i<home.count;i++)delete ledger.states[home.id+'-'+i]
@@ -260,7 +183,7 @@ export function factions(scene,land,phys,sound,ui){
    for(let i=0;i<h.count;i++){
     const state=p.factions.states[h.id+'-'+i]
     if(state?.hp<=0&&(p.elapsed<state.until||dist(p,h)<27))continue
-    const q=state?.hp>0&&p.elapsed-state.last<postLifetime(h.team)?state:h
+    const q=state?.hp>0?state:h
     const range=dist(p,q)
     if(range<d){best=q;d=range}
    }
@@ -271,21 +194,6 @@ export function factions(scene,land,phys,sound,ui){
   const home=post('gate-'+(++p.factions.seq),gate.x,gate.z,team,start.length)
   p.factions.raids.push({...home,start,gate,raid:true,end})
   populate(p)
- }
- function raid(p,type='outlaw'){
-  if(safe(p.x,p.z)||p.factions.raids.filter(r=>!r.mule).length>=2||list.filter(m=>!m.active).length<2)return false
-  const k=type==='zealot'?2:outlaws[Math.floor(random()*outlaws.length)],a=random()*PI*2
-  for(let n=0;n<30;n++){
-   const f=a+n*2.38,r=26+random()*8
-   const x=p.x+sin(f)*r,z=p.z+cos(f)*r
-   if(!valid(x,z)||places.some(s=>hypot(s.x-x,s.z-z)<s.radius+8))continue
-   const home=post('raid-'+(++p.factions.seq),x,z,k,2)
-   home.raid=true;home.end=p.elapsed+165
-   p.factions.raids.push(home)
-   populate(p)
-   return true
-  }
-  return false
  }
  function record(m,p){
   const d=m.data
@@ -416,7 +324,7 @@ export function factions(scene,land,phys,sound,ui){
     reportKill(p,m,q)
     const {x,y,z}=ray.direction
     q.impact={x,y,z,strength:1}
-    const body=drop?.(p,q)
+    const body=drop?.(p,q,m)
     if(!m.mounted)claim(m,body,p)
    }
    if(q.road){if(roadCrew.strike(q,hitPoints,p,m))down();return}
@@ -467,7 +375,7 @@ export function factions(scene,land,phys,sound,ui){
   const signal=clamp(((p.noise??1)*(1-(p.climate?.effects?.stealth||0)*.01)),.26,1.25)
   const vision=eyes*(p.lit?1:Math.sqrt(signal))*(1+.19*p.sprint)
   const hearing=(1.85+p.walk*(5.5+10.2*p.sprint))*(1-.69*p.stance)*signal*(1-.43*p.climate.rain)
-  const leaving=dist(m,m.home)>43
+  const leaving=!m.data.trip&&dist(m,m.home)>43
   const watch=!leaving&&canThreaten&&d<max(3,vision*(m.chase?1.38:1))&&(facing>.16||m.rest<.1&&(m.chase||d<2.5||p.lit&&d<14))&&sees(m,p,p)
   const heard=!leaving&&canThreaten&&d<hearing
   const prev=m.chase
@@ -490,7 +398,7 @@ export function factions(scene,land,phys,sound,ui){
   }
   const scan=scanContacts(m,t)
   const air=p.cacheState?.air
-  const seeking=m.home.mule&&m.home.mule===air?.id&&!air.claimedBy
+  const seeking=air&&!air.claimedBy&&(m.data.trip?.air===air.id||m.home.mule===air.id)
   if(m.chase)scan.see(p,d*(seeking&&d>9?1.4:.69),watch)
   // Reject only outside the maximum possible sight box before comparing
   // affiliations. Keep the incumbent check and exact radial test below.
@@ -543,7 +451,12 @@ export function factions(scene,land,phys,sound,ui){
    dx=point.x-m.x;dz=point.z-m.z
    m.angle=atan2(dx,dz);m.pitch=0
    speed=dist(m,m.home.gate)>1.3?2.82:0
-  }else if(seeking){
+  }else if(m.data.trip?.path.length){
+   const goal=m.data.trip.path[0]
+   dx=goal.x-m.x;dz=goal.z-m.z
+   m.angle=atan2(dx,dz);m.pitch=0
+   speed=min(2.6,hypot(dx,dz)*3)
+  }else if(seeking&&!m.data.trip){
    // One kneels at the seal, the other watches the flank. Either survivor
    // can finish the recovery if the point man goes down.
    const sentry=m.index&&list.some(n=>n.active&&n.hp>0&&n.home===m.home&&n.index===0&&dist(n,air)<3.5)
@@ -607,11 +520,12 @@ export function factions(scene,land,phys,sound,ui){
    }
   }
   boots.x=p.x;boots.z=p.z;boots.y=p.y
-  capture(p,p.cacheState?.air,dt)
+
   p.alert=0
   shots.advance(dt,t)
   for(const m of list){
    if(!m.active)continue
+   if(m.data.cargo&&!m.model.cargo.visible)freight(m,true)
    const far=dist(m,p)>75
    m.root.visible=true;m.shadow.visible=!far
    if(m.hp<=0){
@@ -650,5 +564,5 @@ export function factions(scene,land,phys,sound,ui){
    if(cos(diff)>.985&&m.team!==q.team&&sees(m,q,p))fire(m,q,p,t,drop)
   }
  }
- return {list,primeContact,hideouts,spot,tripWires,reset,update,alert,strike,assault,raid,objective,road,sees,fire,combat}
+ return {list,notify:message=>ui.notify(message),primeContact,hideouts,spot,tripWires,reset,update,alert,strike,assault,objective,road,sees,fire,combat}
 }

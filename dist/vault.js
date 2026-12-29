@@ -1,3 +1,4 @@
+import {strFromU8,strToU8,zlibSync,unzlibSync} from './lib/m01-fflate.js'
 import {formatClock} from './display-units.js'
 import {newThermal} from './thermal.js'
 import {readBar} from './hotbar.js'
@@ -384,8 +385,20 @@ function checked(s){
  const save={...s,data:currentArms(s.data)}
  return valid(save)?save:null
 }
+// localStorage is shared by the four slots and their previous checkpoints.
+// Leave exported snapshots and small saves as plain JSON. A binary string
+// round-trips through DOMString without the additional base64 expansion.
+function packCheckpoint(save){
+ const json=JSON.stringify(save)
+ return json.length<65536?json:'DH1:'+strFromU8(zlibSync(strToU8(json),{level:3}),true)
+}
 function read(key){
- try{return checked(JSON.parse(localStorage.getItem(key)))}catch{return null}
+ try{
+  const raw=localStorage.getItem(key)
+  if(!raw)return null
+  const json=raw.startsWith('DH1:')?strFromU8(unzlibSync(strToU8(raw.slice(4),true))):raw
+  return checked(JSON.parse(json))
+ }catch{return null}
 }
 export function listSaves(){
  return Object.keys(labels).map(slot=>{
@@ -401,7 +414,7 @@ export function writeSave(slot,s){
  try{
   const save=checked(s)
   if(!save)return false
-  const k=root+slot,packed=JSON.stringify(save)
+  const k=root+slot,packed=packCheckpoint(save)
   if(read(k))localStorage.setItem(k+'.previous',localStorage.getItem(k))
   localStorage.setItem(k,packed)
   return true

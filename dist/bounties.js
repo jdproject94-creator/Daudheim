@@ -1,3 +1,4 @@
+import {incident as logEvent} from './field-history.js'
 import {banners,callsign,outlaws,postLifetime} from './allegiances.js'
 import {roadTeam} from './field-issue.js'
 import {items} from './gear.js'
@@ -12,7 +13,7 @@ function status(p,b,t){
  const q=owner(p,b)
  if(q?.bounty!==b.id)return 'expired'
  if(b.post&&(b.until!=null?b.until<=t||!p.factions.raids.some(h=>h.id===b.post):
-    p.life.bases?.[b.post]?.taken||t-q.last>postLifetime(b.team)))return 'expired'
+    p.life.bases?.[b.post]?.taken||q.born==null&&t-q.last>postLifetime(b.team)))return 'expired'
  if(q.hp<=0)return 'dead'
 }
 function incident(b,crime,at,{x,z},victim,victimTeam,cargo){
@@ -58,6 +59,7 @@ export function reportRobbery(p,s,i,o,j,point,at,share){
  if(!share||!(victim?.hp>0)||p.life.squads[o.id]!==o)return
  const [id,count]=share
  if(!Number.isSafeInteger(count)||count<=0||!items[id])return
+ logEvent(p,'Robbery',point,victim.name,victim,record)
  report(p,{s,index:i,team:roadTeam(s,i),record,x:point.x,z:point.z},
   'robbery',at,victim.name,roadTeam(o,j),count+' × '+items[id][0])
 }

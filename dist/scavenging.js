@@ -20,6 +20,7 @@ export function addRemains(p,body){
  return body
 }
 export function emptyPack(record,list){
+ if(record?.cargo){list.push(...record.cargo);delete record.cargo}
  if(record?.salvage?.length)list.push(...record.salvage.splice(0))
 }
 export function claim(m,body,p){

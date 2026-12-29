@@ -1,9 +1,11 @@
+import {banners} from './allegiances.js'
+import {fieldSession,exposure,incident} from './field-history.js'
+import {fallenPost} from './mule-trail.js'
 import {candidates} from './field-jobs.js'
 import {reportRoadKill} from './bounties.js'
-import {postLifetime} from './allegiances.js'
 import {neighbors} from './life-native.js'
 import {campRadius,campSites,campsById} from './camp-sites.js'
-import {rivals,casualty} from './field-command.js'
+import {rivals} from './field-command.js'
 import {releaseRange} from './ranging.js'
 import {dist} from './sector.js'
 import {dry} from './provisions.js'
@@ -29,21 +31,27 @@ function exchange(p,h,b,s,guards,injure,roll){
  b.volley=L.at+4.5
  const i=s.members.findIndex(m=>m.hp&&!dry(m))
  const guard=guards[0].record
+ const aim=fieldSession(p)?.locate
+ const first=s.members.findIndex(m=>m.hp)
+ const view=exposure(p,aim?.(s,i>=0?i:first)||s,guard)
+ if(!view)return
  s.combat=L.at+5
  if(i>=0){
   spendRounds(s.members[i],roadIssue(s,i),3)
-  const hit=roll(L)<.79?45+roll(L)*42:0
+  const hit=roll(L)<.79*view?45+roll(L)*42:0
   guard.hp=max(0,guard.hp-hit);guard.last=L.at
   if(!guard.hp){
-   guard.until=L.at+postLifetime(h.team);casualty(L,h.team,s.team)
+   fallenPost(p,h,guards[0].index,guard,s.members[i],s.team)
   }
  }
  const n=s.members.findIndex(m=>m.hp)
  const shooter=guards.find(({record})=>record.hp&&!dry(record))
  if(shooter&&n>=0){
   const {record,index}=shooter
+  const sight=exposure(p,record,aim?.(s,n)||s)
+  if(!sight)return
   spendRounds(record,issueFor(index,h.team),2)
-  if(roll(L)<.59&&injure(p,s,n,19+roll(L)*26,h.team)){
+  if(roll(L)<.59*sight&&injure(p,s,n,19+roll(L)*26,h.team,record)){
    reportRoadKill(p,{home:h,index,team:h.team,record,x:record.x,z:record.z},s,n)
   }
  }
@@ -55,7 +63,8 @@ function defenders(p,h,remote){
   const key=h.id+'-'+i
   let q=ledger?.[key]
   if(q&&!q.hp&&(q.until>p.life.at||!remote))continue
-  if(!q?.hp||remote&&p.life.at-q.last>postLifetime(h.team)){
+  if(q?.hp&&q.trip)continue
+  if(!q?.hp){
    const pt=h.seats?.[i]||h
    q={x:pt.x,z:pt.z,hp:(h.team===7?87:96)+7*i,last:p.life.at,facing:Math.atan2(h.x-pt.x,h.z-pt.z),
     suspect:0,track:0,tx:h.x,tz:h.z}
@@ -118,6 +127,7 @@ export function advanceCamps(p,dt,asleep,spawn,injure,roll){
    if(b.progress<1-1e-8)continue
    Object.assign(b,{owner:lead.team,player:here&&lead.team===3,taken:true,sent:false,
     hold:0,waiting:0,attacker:null,progress:0,changed:L.at})
+   incident(p,'Camp taken',h,banners[lead.team])
    const garrison=units?.find(s=>!s.mimir&&s.team===lead.team&&s.members.length===2&&s.ambush==null)
    if(garrison)assign(garrison,h,L,true,136)
    continue

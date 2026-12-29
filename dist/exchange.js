@@ -1,3 +1,4 @@
+import {fieldHistory} from './field-history.js'
 import {formatClock} from './display-units.js'
 import {hint as keyHint,itemHelp} from './key-hints.js'
 import {inventory as vendorStock,merchant} from './provisions.js'
@@ -240,7 +241,7 @@ export function journal(p,game){
  return '<div class="page logbook"><div class="lineTitle"><h3>Field journal</h3><b>'+p.kills+' kills</b></div>'+list+
  (p.pin?'<button class="unpin" data-pin="clear">Remove waypoint</button>':'')+
  (!p.job&&!p.side?'<p class="tip">Looking for work? Metzger offers hunts at the Feast Hall. Traders at camps and settlements offer deliveries, recovery jobs and other work.</p>':'')+
- tapeLog(p)+
+ fieldHistory(p)+tapeLog(p)+
  (p.identity?.faction==='Draugr'?'<button class="contactCard" data-pin="hall"><span><b>Skadi’s Mill · Missing patrol</b><small>'+(p.life?.trace?'Awaiting the next delivery.':'The Remnant buy damaged road patrol tapes instead of Messel. Take one to the mill to help a supply crew search.')+'</small></span></button>':'')+
  (borrowed(p,'bow')?'<p class="tip"><b>Metzger’s bow</b> · Return it under Hunting gear in the Feast Hall for '+orum(p.work.brokerBow)+'.'+(p.work.brokerClean?'':' Bring two clean cuts for a one-time '+orum(deliveryPay)+' payment. Firearm wounds spoil the meat.')+'</p>':'')+
  (p.firstTape===0?'<p class="tip"><b>Camera on standby</b> · Take the north steps to the Obelisk. Marta at Messel Pit pays '+orum(payout(p,personalTape.price))+' for the loaded recording and issues a blank reel. New footage earns nothing until you exchange it.</p>':'')+

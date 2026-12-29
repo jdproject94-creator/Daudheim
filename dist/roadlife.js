@@ -1,3 +1,6 @@
+import {fieldSession,incident,exposure} from './field-history.js'
+import {staffPosts} from './post-roster.js'
+import {advanceMule} from './mule-trail.js'
 import {candidates} from './field-jobs.js'
 import {reportRoadKill,reconcileBounties} from './bounties.js'
 import {neighbors} from './life-native.js'
@@ -314,16 +317,22 @@ export function injury(p,s,index,points,killer){
 }
 export {rivals}
 const memberPoint={}
+// A stopped or displaced crew can be off the route's centreline. Preserve
+// formation offsets relative to its current leader for both aim and remains.
+export function fieldPoint(s,i){
+ if(!i&&!s.mimir&&!s.sortie)return {x:s.x,z:s.z,angle:s.angle}
+ const pt=locate(s,i)
+ if(!s.mimir&&!s.sortie){
+  const root=locate(s,0)
+  pt.x+=s.x-root.x;pt.z+=s.z-root.z
+ }
+ return pt
+}
 function remoteCombat(p,s,o,dt){
  const L=p.life
  if(L.at<(s.rearm||0)||!s.hp||!o.hp)return
- sighting(L,s,o)
  const i=s.members.findIndex(q=>q.hp&&!dry(q))
  if(i<0)return
- s.rearm=L.at+3+roll(L)*3;s.brake=max(s.brake,2.9)
- spendRounds(s.members[i],roadIssue(s,i),2)
- s.rearm+=(100-s.members[i].wear)*.012
- if(roll(L)>.79)return
  // Flanking an exposed column can cost it a load even if both guards survive.
  let idx=o.members.findIndex(q=>q.hp)
  if(o.members.length>2){
@@ -333,35 +342,43 @@ function remoteCombat(p,s,o,dt){
    if(d<closest){idx=j;closest=d}
   }
  }
+ const visibility=exposure(p,fieldPoint(s,i),fieldPoint(o,idx))
+ if(!visibility)return
+ sighting(L,s,o)
+ s.rearm=L.at+3+roll(L)*3;s.brake=max(s.brake,2.9)
+ spendRounds(s.members[i],roadIssue(s,i),2)
+ s.rearm+=(100-s.members[i].wear)*.012
+ if(roll(L)>.79*visibility)return
  const team=roadTeam(s,i)
  const damage=(team===2?71:team===5?36:48)*(.74+roll(L)*.55)
- if(remoteInjury(p,o,idx,damage,team)){
-  const shooter={s,index:i,team,record:s.members[i],...locate(s,i)}
+ if(remoteInjury(p,o,idx,damage,team,s.members[i])){
+  const shooter={s,index:i,team,record:s.members[i],...fieldPoint(s,i)}
   reportRoadKill(p,shooter,o,idx)
  }
 }
-function remoteInjury(p,o,idx,damage,killer){
+function remoteInjury(p,o,idx,damage,killer,source){
  const L=p.life
  if(!injury(p,o,idx,damage,killer))return
+ const event=incident(p,'Killed',fieldPoint(o,idx),o.members[idx].name,o.members[idx],source)
  // The off-screen casualty and its actual possessions occupy the road until
  // the next recovery shift. Skip incidents that expired while the player slept.
  if(p.drops&&L.at+(hasStudy(o.members[idx].salvage)?2*daySeconds:235)>p.elapsed){
-  const {x,z,angle}=locate(o,idx)
+  const {x,z,angle}=fieldPoint(o,idx)
   const rifle=roadIssue(o,idx),team=roadTeam(o,idx)
   const contents=team===5?[['battery',1],['sample',1]]:team===3?[['wire',1]]:team===7?[['battery',1]]:[['tobacco',1]]
   salvageSupplies(o,contents)
   recoverRifle(contents,rifle,o.members[idx],8)
   if(team===3)recoverTape(L,o.members[idx],contents)
   emptyPack(o.members[idx],contents)
-  const casualty={x,z,facing:angle,rifle,group:o.mimir?'Mimir expeditions':o.shift&&team===3?'Relief pool':'Road crews',list:contents,type:team===2?'zealot':o.ally?'outrider':'outlaw',team,born:L.at,until:L.at+235,human:true,name:o.members[idx].name+' · '+o.unit}
+  const casualty={incident:event,x,z,facing:angle,rifle,group:o.mimir?'Mimir expeditions':o.shift&&team===3?'Relief pool':'Road crews',list:contents,type:team===2?'zealot':o.ally?'outrider':'outlaw',team,born:L.at,until:L.at+235,human:true,name:o.members[idx].name+' · '+o.unit}
   if(o.ally&&!o.hp)casualty.signal='lost'+o.id
   addRemains(p,casualty)
  }
  return true
 }
-function campInjury(p,s,i,damage,killer){
+function campInjury(p,s,i,damage,killer,source){
  // Recoverable surveys must also survive an off-screen sentry kill.
- return (s.mimir?remoteInjury:injury)(p,s,i,damage,killer)
+ return remoteInjury(p,s,i,damage,killer,source)
 }
 function reinforce(L,h,b,units){
  const team=b.owner,ally=friendly(team),road=exits[h.id][Number(ally)]
@@ -382,6 +399,16 @@ function reinforce(L,h,b,units){
 export function advanceLife(p,dt,asleep=false,handover){
  const L=p.life
  L.at+=dt
+ const scene=fieldSession(p)
+ if(scene){
+  scene.sleeping=asleep
+  if(!(scene.staff>L.at)){
+   staffPosts(p,scene.spot,asleep)
+   scene.staff=L.at+25
+  }
+  scene.roam?.(p,asleep,remoteInjury)
+ }
+ if(p.cacheState?.air||L.mule||L.runners?.length)advanceMule(p,dt,asleep,locate,remoteInjury)
  const until=emissionIn(L.at),urgent=until>0&&until<45
  const local=clockMinutes(L.at),night=local<358||local>1220
  for(const s of L.squads){
@@ -417,7 +444,7 @@ export function advanceLife(p,dt,asleep=false,handover){
   if(!urgent&&!(s.escape>L.at))consider(L,s)
   if(s.sortie){
    s.brake=max(0,s.brake-step)
-   march(L,s,s.brake?0:step*(s.ambush!=null||s.escape>L.at?2.5:1.53),urgent)
+   march(L,s,s.brake?0:step*(s.sortie.kind==='mule'||s.ambush!=null||s.escape>L.at?2.5:1.53),urgent)
    continue
   }
   if(s.to==='hall'&&s.ally&&Boolean(L.trace)!==(s.order?.kind==='search'))s.order=plan(L,s,route(s),s.meters)
@@ -455,6 +482,7 @@ export function advanceLife(p,dt,asleep=false,handover){
    if(!b.hp||!b.ally&&b.id>=i)continue
    if((!near||nearby)&&(abs(a.x-b.x)>27||abs(a.z-b.z)>27||dist(a,b)>27))continue
    if(!rivals(a,b,L)||!asleep&&dist(b,p)<releaseRange)continue
+   if(!exposure(p,a,b))continue
    if(avoidConvoy(L,a,b))continue
    if(!urgent&&a.ambush===b.id&&challenge(L,a,b,locate))continue
    if(a.members.every(q=>!q.hp||dry(q))&&b.members.every(q=>!q.hp||dry(q)))continue
@@ -472,6 +500,8 @@ export function advanceLife(p,dt,asleep=false,handover){
 export function catchUp(p){
  const L=p.life
  while(p.elapsed-L.at>.0001)advanceLife(p,min(4,p.elapsed-L.at),true)
+ const scene=fieldSession(p)
+ if(scene)scene.sleeping=false
 }
 export function routeInfo(s){
  const dest=terminalName(s),task=s.mimir?orders(s):campOrder(s)

@@ -405,6 +405,15 @@ node tools/operative-model.mjs /absolute/path/Trossman.glb --trossman
 - JS owns the simulation clock, random sequence, personal memory, guard duties, affiliations, combat outcomes and inventory. Apply changes in roster order. Keep the two local cell probes in order, the midpoint retry rule, float32 heap ranks, the field search's lowest-slot tie break, and the exact JS distance and clearance callbacks. No fast math.
 - Run `node --test tests/life-native.test.mjs` for the compiled module and disabled-WASM fallback. Run `node tests/life-compare.mjs /absolute/path/to/reference/dist 15` to compare decisions, steering, detours and hourly world state with save/restore. It times main-thread CPU work when supported, otherwise elapsed time. Use `node tests/life-bench.mjs` on each distribution in alternating fresh processes for Tor, contact and sleep. These are simulation benchmarks and exclude display FPS.
 
+## A-Life persistence and Mule Drops · v212
+
+- Bind the collision grid and actor lists to a simulation session in field-history.js. Keep runtime objects outside serialized data. Hydrate guard records before catch-up and stream survivors afterwards. A new mind belongs to a replacement after death.
+- Distant fire checks ground at intervals of at most one metre and tests world obstruction. Hold ammunition until a clear shot is possible. The same injury and inventory records feed physical remains. Incident IDs are one-based offsets in the append-only save history. Do not sort or truncate the stored array when reading the journal.
+- Migration uses independent seeded goals, staggered four-second updates and saved animal records. Keep the original den and slot indices for saves. Bind patrol anchors to den slots without changing the terrain registry. A rendered animal owns its own movement and attacks.
+- Mule travel uses validated branches and reverse traces. Live actors steer and fight locally. Distant runners advance by distance on the field clock. Transfer the remaining manifest once to the saved individual. The spent crate owns no second copy. Keep the scripted night assault separate from ordinary road contact.
+- The save API still accepts JSON snapshots. The storage adapter keeps small saves in JSON and compresses larger ones with the bundled zlib codec above 65,535 characters. Decode both generations before validating. Preserve the previous backup when the current slot cannot be read.
+- Run node --test tests/field-life.test.mjs and replay tools/combat-bench.mjs on both builds. Record roster, shots, death frames, poses and any differences in off-duty movement before comparing timings.
+
 ## Mimir expeditions and recovery · v198
 
 - Regenerate `dist/mimir-routes.js` with `node tools/mimir-routes.mjs` after changing approach terrain, obstacles, hazards or objectives. Check the ten approaches and the standing positions at each of the three labs. Keep the two Nadel site IDs distinct. Use the generated points in both directions and for the search.
