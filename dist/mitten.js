@@ -50,13 +50,15 @@ export function bindMitten(mesh,layout=sections.get(mesh.geometry),free=false){
  const {palm,thumb,knife}=layout
  const fingers=layout.fingers.slice()
  const radius=mesh.parent?.userData.gripRadius
+ const gripEnd=mesh.parent?.userData.gripEnd??Infinity
  if(mesh.parent?.userData.focusGrip)fingers.unshift(fingers.pop())
  const start=free?1:0,group=fingers.slice(start)
  const channel=(i,x,y)=>uv.setXY(i,(2+123*x+(free&&(y<55||y>83)?128:0))/256,(128+y)/256)
  mesh.userData.b8=true
  // Packed models have duplicate seam vertices rather than a ninth corner.
  mesh.userData.wristRows=palm.map(row=>row.slice(0,8))
- mesh.userData.thumbWeb=thumb?.slice(0,4).flat()??[]
+ const webRows=mesh.parent?.userData.thumbWebRows??4
+ mesh.userData.thumbWeb=thumb?.slice(0,webRows).flat()??[]
  const seams=mesh.userData.uvPairs=[]
  if(knife){
   // Include the welded thumb seam on the packed grip as well as the heel.
@@ -153,6 +155,7 @@ export function bindMitten(mesh,layout=sections.get(mesh.geometry),free=false){
   // Keep the curved pad and the base of the thumb outside the shell
   // of a can or bottle, even between the authored open and closed keys.
   if(radius)for(let i=0;i<p.count;i++){
+   if(p.getY(i)>gripEnd)continue
    const d=Math.hypot(p.getX(i),p.getZ(i))
    if(d>0&&d<radius){p.setX(i,p.getX(i)*radius/d);p.setZ(i,p.getZ(i)*radius/d)}
   }

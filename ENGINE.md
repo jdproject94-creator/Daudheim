@@ -449,3 +449,10 @@ Regenerate the universal 37-frame plate and its fill bounds together with node t
 Keep the tape tally and field log at the same upper-left anchor. Show one compact group only while it has entries. Prioritize emissions and contact with Wunders above timed messages. Keep the emission vignette in the world HUD. Preserve the loot feed during an inventory transfer and clear field-only notices in Messel. The eight-day registration notice and opened records retain their close action. Keep dialogue, identification, tool controls and aiming cues independent.
 
 Pass the tape counter and clip entry separately to camMeter. Write message text as plain text and let orum.js stamp the currency. The HUD consumes existing events without awarding money or recording a second clip. Keep the old thought timers out of both the simulation and the checkpoint key list. Ignore those keys when loading an older character.
+
+## A7 field injector · v206
+
+- `hands9.js` uses the same 1.48 s `kit` action from the ready pose and quick first aid. Keep a held injector in place at phase zero. When the action first crosses 64%, `fieldkit.js` calls `use` once to spend a kit and restore up to 45 HP within the current cap. Preserve the existing checkpoint and redraw rules.
+- Solve the left cuff first. Cache the contact point and normal per sleeve geometry. Seat the pressure face on that moving surface before fitting the right wrist. Limit `thumbWebRows` to one on the injector hand and two on the bracing hand. Keep the thumb pad on the button throughout its stroke.
+- Drive `stim-injector.js` from the action phase. The needle extends before contact and retracts by 75.9%. Compress the guard independently of the piston and fluid level. Keep the dose spent through release at 82.4%. Carry the wrist velocity into the throw without creating world loot.
+- `field-audio.js` sets the pop, stim and cloth cues at 32.3%, 55.8% and 81% respectively. Fire each once on crossing. Run `node --test tests/stim-injector.test.mjs tests/hotbar.test.mjs tests/thermal.test.mjs` and check both sleeve profiles during forward and reverse playback.

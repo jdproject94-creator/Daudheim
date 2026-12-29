@@ -14,7 +14,7 @@ export const reports={
 // Match hand contact in the view model. Crossing a keyframe, even on a
 // long frame, plays its cue once. Interrupted animations leave no timers.
 export const eating={
- kit:[[.267,'pop',.19,.81],[.615,'stim',.3],[.81,'cloth',.15,.84]],
+ kit:[[.323,'pop',.15,1.28],[.558,'stim',.3],[.81,'cloth',.15,.84]],
  water:[[.23,'cap',.21],[.33,'pop',.16],[.56,'glug',.23],[.70,'glug',.19,.86],[.88,'cap',.16,1.18]],
  coffee:[[.23,'tab',.235],[.54,'glug',.19,1.18],[.68,'glug',.16]],
  stew:[[.22,'pierce',.24],[.32,'slice',.18],[.42,'slice',.19,.88],[.49,'peel',.18],[.69,'gulp',.21],[.77,'gulp',.16,.85]],

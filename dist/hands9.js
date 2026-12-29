@@ -6,6 +6,7 @@ import {equipmentHand} from './field-arms.js'
 import {group,kit,surface,stencil} from './weapon.js'
 import {seatWrist} from './sleeve-motion.js'
 import {consumable,implementsById,provisions} from './hotbar.js'
+import {makeInjector} from './stim-injector.js'
 import {playerRig} from './player-rig.js'
 
 export const durations={ale:5.8,kit:1.48,water:3.15,coffee:2.75,ration:3.5,stew:4.1}
@@ -35,16 +36,19 @@ function dot(k,x,y,z,r=.15){
 }
 // A reusable palm for round grips. The thenar pad nests against the near
 // side, four independent finger chains follow the far side of the shell.
-function wrap(parent,mats,r,side=-1,release=false){
- const g=group(parent,'Wrapped glove')
- g.userData.gripRadius=r-.045
+function roundPalm(g,r,side){
  const x=side*(r+1.53)
  g.wrist=V(x,-1.5,4.46)
- const openHand=equipmentHand(g,mats,[
+ return [
   [x,-1.85,5.75,2.78,2.86],[...g.wrist.toArray(),3.34,2.89],
   [x,-.77,3.1,3.85,2.64],[x,-.37,1.67,4.21,2.04],
   [x-.25*side,-.06,.35,4.12,1.66],[x-.53*side,.05,-.83,3.8,1.32]
- ],[0,side,0],(digit,open)=>{
+ ]
+}
+function wrap(parent,mats,r,side=-1,release=false){
+ const g=group(parent,'Wrapped glove')
+ g.userData.gripRadius=r-.045
+ const openHand=equipmentHand(g,mats,roundPalm(g,r,side),[0,side,0],(digit,open)=>{
   for(let i=0;i<4;i++){
    const y=3.05-2*i,d=r+.9-.04*i
    const p=(u,dy=0)=>open?[side*(d-.2*u),y+dy,-d*.89*u]:[side*d*cos(u),y+dy,-d*sin(u)]
@@ -761,76 +765,171 @@ function foodRig(root,mats,id,knifeModel){
  }
 }
 
-// Local -Y is the working end. The safety boot tracks the body until the
-// left glove tears it clear. The right hand carries the injector across the
-// plate carrier, compressing the guard before the piston fires.
+// Locate the inner forearm on the worn M01 sleeve, in cuff centimetres.
+// Only the body profile changes the mesh. The wrist can move every frame.
+const sleeveContacts=new WeakMap()
+function injectionSite(cuff){
+ const shape=cuff.children[0].geometry
+ if(!sleeveContacts.has(shape)){
+  const ray=new T.Ray(V(14,8.68,12.4),V(-1,-.62,0).normalize())
+  const a=V(),b=V(),c=V(),hit=V(),site=V(),normal=V()
+  const {position}=shape.attributes,index=shape.index
+  const vertex=(out,i)=>out.fromBufferAttribute(position,index?index.getX(i):i)
+  for(let i=0;i<(index||position).count;i+=3){
+   if(ray.intersectTriangle(vertex(a,i),vertex(b,i+1),vertex(c,i+2),false,hit)&&hit.x>site.x){
+    site.copy(hit)
+    T.Triangle.getNormal(a,b,c,normal)
+   }
+  }
+  sleeveContacts.set(shape,{site,normal})
+ }
+ return sleeveContacts.get(shape)
+}
+
+// Register the index just below the crown. Unlike a bottle grip, the
+// thumb must be able to cross the axis above the end of the barrel.
+function injectorGrip(palm,mats,{pen,thumb,stroke}){
+ const hand=group(palm,'Wrapped glove'),r=1.38
+ // Only the root is part of the cuff seam. The next rings articulate
+ // independently as the thumb crosses the end of the injector.
+ hand.userData.thumbWebRows=1
+ hand.position.y=4.96
+ hand.userData.gripRadius=r
+ hand.userData.gripEnd=9.09*pen.scale.y-hand.position.y
+ const top=thumb.position.y*pen.scale.y-hand.position.y
+ // The shaft sits against the bent fingers. Keep the heel a palm
+ // length behind them so the binding clears the moving thumb joint.
+ hand.wrist=V(4.21,-1.87,7.35)
+ const rows=[
+  [4.34,-2.12,8.64,2.78,2.86],[...hand.wrist.toArray(),3.34,2.89],
+  [3.65,-.98,5.47,3.85,2.64],[3.2,-.24,3.38,4.21,2.04],
+  [2.75,-.06,1.12,4.12,1.66],[2.35,.05,-.83,3.8,1.32]
+ ]
+ const reach=equipmentHand(hand,mats,rows,[0,1,0],(digit,key)=>{
+  for(let i=0;i<4;i++){
+   const y=3.03-2*i,d=r+.96-.035*i
+   const pad=(u,dy=0)=>[d*cos(u),y+dy,-d*sin(u)]
+   const extend=(x,z)=>[x+.07*z*i,y+(.099*i-.14)*z,z*(1-.048*i)+.31*max(0,i-1)]
+   digit(key===4?[extend(d,0),extend(d,-1.68),extend(2.11,-3.45),extend(1.5,-4.85),
+    extend(.53,-5.88),extend(-.15,-6.27),extend(-.51,-6.36)]
+    :[pad(.01),pad(.88),pad(1.68,.03),pad(2.38,-.1),pad(2.92-.12*i,-.27),
+      pad(3.12-.13*i,-.38),pad(3.26-.14*i,-.45)],1.04-.043*i)
+  }
+  // Oppose the thumb across the barrel at rest. Roll over the rim and
+  // flex at the knuckle to keep the pad planted for the entire stroke.
+  const down=key===3?stroke*pen.scale.y:0,h=top+.73-down
+  const base=[[2.62,.72,2.96],[1.65,2.02,3.23]]
+  const rest=[[-.02,2.42,3.04],[-1.42,2.71,2.41],[-2.16,2.94,1.45],[-2.41,3.12,.5],[-2.42,3.18,-.16]]
+  const raised=[[.41,3.31,3.18],[-.34,4.64,2.77],[-.91,5.51,1.83],[-1.22,5.68,.96],[-1.3,5.65,.51]]
+  const push=[[.94,3.35-.21*down,3.05+.35*down],[.42,h-.64+.4*down,2.21+.34*down],
+   [.04,h+.09,1.22],[-.15,h,.01],[-.24,h-.11,-.38]]
+  const open=[[.38,2.96,3.85],[-.95,3.72,4.01],[-2.11,4.16,3.8],[-2.83,4.43,3.35],[-3.31,4.53,2.83]]
+  digit.thumb([...base,...[rest,raised,push,push,open][key]],1.24,[1,0,0],[1.16,1.4,1.29,1.05])
+ },4)
+ hand.pose=(p,spent,release)=>{
+  const lift=s(.11,.31,p),seat=s(.31,.451,p),away=s(.694,.77,p)
+  const onButton=seat*(1-away)
+  reach(lift-seat+away-release,onButton*(1-spent),onButton*spent,release)
+ }
+ return hand
+}
+
 function stimRig(root,mats){
- const pen=group(root,'A7  /  Field injector'),k=kit(pen,mats),red=0xa83421,white=0xe1dfc8
- barrel(k,-7.18,2.36,1.45,metal,1.74)
- barrel(k,-5.8,11.65,1.86,soft,1.86,1)
- for(let i=0;i<17;i++)ring(k,0,-4.66+.55*i,0,1.86,.062,ink)
- barrel(k,-6.27,1.37,1.93,orange)
- for(const y of [-6.38,-4.9,4.72,8.43])ring(k,0,y,0,1.88,.13,ink)
- barrel(k,4.76,3.67,1.94,red)
- k.box(.06,6.57,1.81,.67,2.59,.48,white,.05)
- k.box(.06,6.57,1.81,2.44,.69,.48,white,.05)
- for(let i=0;i<4;i++){
-  const a=i*q
-  // The ten-sided housing has a flat face on X and a vertex on Z.
-  k.box(1.93*cos(PI/10)*sin(a),-5.59,1.95*cos(a),.78,.18,.11,ink,.03,1,[0,a,0])
- }
- barrel(k,8.56,.59,1.84,metal,1.48)
- barrel(k,9.15,.25,1.47,ink)
- k.finish()
- const piston=group(pen,'Spring'),pk=kit(piston,mats)
- barrel(pk,9.28,1.46,1.15,brass)
- barrel(pk,10.41,.64,1.47,red,1.38)
- ring(pk,0,10.41,0,1.35,.13,metal)
- pk.finish()
- const guard=group(pen,'Pressure sleeve'),gk=kit(guard,mats)
- barrel(gk,-8.61,1.82,1.05,white,1.52);barrel(gk,-8.83,.32,.96,soft,1.08)
- ring(gk,0,-8.4,0,1,.091,ink)
- gk.finish()
- const cap=group(root,'Safety boot'),ck=kit(cap,mats)
- barrel(ck,-3.1,5.18,1.7,red,1.74);barrel(ck,1.8,.32,1.87,orange)
- for(let i=0;i<9;i++)ring(ck,0,-2.69+i*.45,0,1.71,.073,ink)
- ck.finish()
- const right=wrap(pen,mats,1.91,1),left=wrap(cap,mats,1.75,-1)
- left.position.y=-1.36
- const vest=group(root,'Left chest'),vk=kit(vest,mats,'plate')
- vk.oval(0,0,0,12,6.2,11,nylon,2,null,24)
- vk.box(1.6,5.23,0,6.94,1.26,12.4,0x30372f,.53,2)
- for(let i=0;i<3;i++){
-  vk.box(1.61,5.97,3.74-3.92*i,6.22,.59,2.69,0x525448,.13,2)
-  for(const a of [-1,1])vk.box(1.61+2.81*a,6.29,3.74-3.92*i,.09,.035,2.51,0x887c5a,0,2)
- }
- vk.finish()
- return ({consume:{phase:p},bob,step,carry=0,drop=0})=>{
-  const draw=s(0,.203,p),grip=pulse(.21,.26,.27,.35,p),pull=s(.25,.361,p)
-  const reach=pulse(.377,.614,.721,.899,p),hit=pulse(.577,.633,.705,.773,p)
-  const pocket=s(.799,1,p),away=s(.329,.54,p)
-  const shiver=.13*hit*sin(176*p)
-  // Roll around the injector barrel as the tip comes across the chest.
-  // The pads stay planted and the elbow clears the camera.
-  right.rotation.y=1.22*reach
-  place(pen,5.5+3.33*pull+.71*grip+.29*bob-13.46*reach-1.04*hit+shiver+7*pocket,
-   -3.42-36*(1-draw)+.25*step+1.32*pull+.7*grip-1.82*reach-.84*hit-37*pocket,
-   -37.4-4*grip+4.5*pull+8.12*reach+hit, .083-.73*reach,.06+.16*grip-.09*reach,
-   -.39-.35*pull-.27*reach+.12*grip+.025*shiver)
-  pen.position.x+=carry*(3.15+.36*bob)
-  pen.position.y-=drop+carry*(4.8-.31*step)
-  pen.rotation.z+=carry*(.19+.018*bob)
-  cap.quaternion.copy(pen.quaternion)
-  cap.position.set(0,-8.49,0).applyQuaternion(cap.quaternion).add(pen.position)
-  cap.position.x-=pull*12.8+away*4
-  cap.position.y-=pull*3.76+away*25
-  cap.position.z+=pull*2.3
-  cap.rotateY(.43*grip-.51*pull);cap.rotateZ(-.41*pull)
-  guard.position.y=1.61*hit;piston.position.y=-1.55*s(.62,.658,p)
-  place(vest,-15.73,-14.02-19*(1-reach)-.72*hit,-19.35,.19,-.21,-.12)
-  vest.visible=reach>.02
+ const injector=makeInjector(root,mats),{pen,tip,setDose}=injector
+ const palm=group(root,'Injector grip')
+ const right=injectorGrip(palm,mats,injector),left=group(root,'Wrapped glove')
+ left.userData.thumbWebRows=2
+ left.wrist=V(-2.42,-1.5,4.86)
+ left.open=equipmentHand(left,mats,[
+  [-2.42,-1.85,6.15,2.78,2.86],[...left.wrist.toArray(),3.34,2.89],
+  [-2.42,-.77,3.32,3.85,2.64],[-2.42,-.37,1.67,4.21,2.04],
+  [-2.17,-.06,.35,4.12,1.66],[-1.89,.05,-.83,3.8,1.32]
+ ],[0,-1,0],(digit,open)=>{
+  for(let i=0;i<4;i++){
+   const y=3.08-2.04*i,d=1.9-.09*i
+   const bend=u=>[ -d*cos(u),y-.084*u,-d*sin(u)]
+   const reach=(x,z)=>[x-z*.099*i,y-z*(.091-.069*i),z*(1-.081*i)+.43*max(0,i-1)]
+   digit(open?[reach(-2.05,-.35),reach(-2.13,-2.2),reach(-1.73,-4.1),
+    reach(-.76,-5.53),reach(.51,-6.41),reach(1.29,-6.63),reach(1.73,-6.58)]
+    :[bend(.04),bend(.98),bend(1.76),bend(2.62),bend(3.69),bend(4.24-.1*i),bend(4.74-.18*i)],1.08-.046*i)
+  }
+  digit.thumb(open?[[-2,0,2],[-.5,1,1.9],[1.3,1.7,1.65],[2.86,2.3,1.07],
+   [4.12,2.59,.34],[4.68,2.72,-.25],[4.9,2.75,-.57]]
+   :[[-2,0,2],[-.7,1.34,2.45],[.73,2.57,2.48],[2.05,3.07,1.98],
+   [3.06,2.86,1.1],[3.36,2.58,.26],[3.47,2.36,-.1]],1.24)
+ })
+ const target=V(),offset=V(),axis=V(0,0,1)
+ // The equipment pass has no shadow maps. Shade a small patch of the
+ // cloth under the nose only while it is close enough to occlude light.
+ const patch=new T.CircleGeometry(1.87,12)
+ const colors=new Float32Array(4*patch.attributes.position.count)
+ colors[3]=.88
+ patch.setAttribute('color',new T.BufferAttribute(colors,4))
+ const shadow=new T.Mesh(patch,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false}))
+ root.add(shadow)
+ // The left hand drives the arm. Seat that wrist before finding the point
+ // where the sliding guard stops, then solve the gripping hand from the pen.
+ function pose({consume:{phase:p}}){
+  const brace=pulse(0,.33,.793,.99,p),relax=s(.69,.81,p)
+  const jolt=pulse(.494,.537,.542,.65,p)
+  place(left,-14+10.8*brace-.42*jolt-1.8*relax,
+   -29+37.5*brace-.59*jolt-.92*relax,
+   -35-5*brace-.51*jolt,.43+.23*brace-.26*relax,-.91-.32*brace+.48*relax,.6-.39*brace-.49*relax)
+  left.open(.51*(1-s(.03,.255,p))+.78*relax)
   return [left,right]
  }
+ function seat(cuff,{consume:{phase:p},time,bob,step,drop}){
+  const aim=s(.04,.36,p),rush=s(.39,.515,p),back=s(.705,.783,p)
+  const press=pulse(.51,.549,.695,.727,p),spent=s(.558,.693,p)
+  const release=s(.774,.861,p),cast=.824,fall=s(cast,1,p)
+  const sway=1-aim,breath=sin(2.28*time)
+  setDose(spent,press,pulse(.29,.355,.7,.759,p))
+  place(palm,12.7+sway*(.38*bob+.11*breath),
+   -6.97+sway*(.36*step+.25*breath),-32.4,
+   .11+.09*aim-.15*back,-.39+.22*aim,-.22-.92*aim+.013*bob*sway+.38*back)
+  const {site,normal}=injectionSite(cuff)
+  target.copy(site).applyQuaternion(cuff.quaternion).add(cuff.position)
+  shadow.material.opacity=pulse(.456,.511,.708,.747,p)
+  shadow.visible=shadow.material.opacity>0
+  if(shadow.visible){
+   offset.copy(normal).applyQuaternion(cuff.quaternion)
+   shadow.position.copy(target).addScaledVector(offset,.065)
+   shadow.quaternion.setFromUnitVectors(axis,offset)
+  }
+  offset.copy(tip.position).multiply(pen.scale)
+  offset.y-=8.25*(1-rush)
+  target.sub(offset.applyQuaternion(palm.quaternion))
+  target.lerp(offset.set(8.65,2.25,-30),back)
+  target.lerp(offset.set(9,3,-31),1-s(.19,.365,p))
+  palm.position.lerp(target,aim)
+  palm.position.x+=2.6*sin(PI*aim)
+  palm.position.y+=2.8*sin(PI*aim)+1.41*sin(PI*back)-drop
+  palm.position.z+=1.5*sin(PI*aim)+1.1*sin(PI*back)
+
+  // The wrist flick supplies the release velocity. Sample the follow-through
+  // and ballistic flight from the same instant, including on a reverse seek.
+  const dt=(p-cast)*durations.kit,flick=.068*durations.kit
+  const arc=max(0,min(flick,dt+flick)),travel=arc*arc/(2*flick)
+  const velocity=offset.set(-25,-45,-14)
+  palm.position.addScaledVector(velocity,travel)
+  palm.rotateZ(6.9*travel)
+  right.rotation.y=1.14+.17*aim-.21*back+.28*release
+  right.pose(p,spent,release)
+  pen.position.copy(palm.position)
+  pen.quaternion.copy(palm.quaternion)
+  if(dt>0){
+   pen.position.addScaledVector(velocity,dt)
+   pen.position.y-=490.5*dt*dt
+   pen.rotateZ(6.9*dt)
+   pen.rotateX(2.8*dt)
+   palm.position.addScaledVector(velocity,dt*(1-s(0,.115,dt)))
+   palm.position.x+=9*fall
+   palm.position.y-=36*fall
+   palm.rotateZ(.39*sin(PI*fall))
+   palm.rotateY(-.81*s(cast,.88,p))
+  }
+ }
+ return Object.assign(pose,{seat})
 }
 
 export function makeTools(eye){
@@ -877,16 +976,21 @@ export function makeTools(eye){
   const bob=walk*sin(stride),step=walk*cos(2*stride)
   const lower=1-s(0,1,draw)
   const pose={...data,time,bob,step,lower:27*lower,aspect:eye.aspect}
-  if(held||consume?.held){
+  if(id==='kit'){
+   pose.consume=consume||{phase:0}
+   pose.drop=34*(held||consume?.held?lower:1-s(0,.19,consume.phase))
+  }else if(held||consume?.held){
    // Blend into the normal use clip after its draw. Keep the original
    // clock for interaction, sound cues and the one inventory debit.
-   const start=id==='kit'?.203:.139,u=consume?.phase||0
+   const start=.139,u=consume?.phase||0
    pose.carry=1-s(0,start,u)
    pose.drop=34*lower*pose.carry
    pose.consume={phase:max(start,u)}
   }
-  const [a,b]=cache.get(id).pose(pose)
+  const animate=cache.get(id).pose
+  const [a,b]=animate(pose)
   sleeveAt(left,a,-26.6)
+  animate.seat?.(left.cuff,pose)
   if(b&&b.visible)sleeveAt(right,b,27.1)
   else right.cuff.visible=false
  }

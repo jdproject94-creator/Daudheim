@@ -234,14 +234,15 @@ const tablet = entry('gear-tablet', 'Field terminal', 'PDA tuned to Mimir’s br
 function equipment([id, name, detail, action, duration]) {
   const clips = {Profile:0, Held:0, [action]:duration ?? durations[id]}
   return entry('gear-'+id, name, detail, clips, (rig, clip, t, phase) => {
-    const consume = durations[id] ? {id, phase:clip === action ? phase : .15} : null
+    const consume = id === 'kit' ? (clip === action ? {id, phase, held:true} : null)
+      : durations[id] ? {id, phase:clip === action ? phase : .15} : null
     rig.tool({
       tool:id, time:t, consume, signal:.67, throwPhase:id === 'echo' ? phase : null,
       zoom:id === 'binoculars' ? .785 * Math.sin(Math.PI*phase)**2 : 0
     })
     if (clip === 'Profile') {
       const item = rig.find('Field equipment').getObjectByName(id)
-      // The two halves of the capped injector live on different glove nodes.
+      if (id === 'kit') return rig.isolate(item.children[0])
       rig.isolate(item, item.children[0])
       item.traverse(node => { if (palms.has(node.name)) rig.hide(node) })
     }
@@ -270,7 +271,7 @@ export const arms = [
   ...[
     ['echo','Echo detector','Tracks nearby Wunders. Comes with a bolt.','Throw',.82],
     ['binoculars','K-6 field glasses','6×42 binoculars','Focus',1.2],
-    ['kit','Trauma kit','A7 field injector','Inject'],
+    ['kit','Trauma kit','A7 field stimpack · SPEC-2047','Inject'],
     ['ale','Horn Helles','Brown glass · 5.2% ABV · The Tor','Drink'],
     ['water','Filtered water','Field canteen with a screw cap','Drink'],
     ['coffee','Tinned coffee','Pull-tab can','Drink'],

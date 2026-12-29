@@ -22,7 +22,7 @@ Daudheim is a single-player, first-person survival sandbox. The player chooses a
 ## Test a proposed feature
 Ask what the player can perceive, which decision changes, what it costs, who remembers it and how the outcome survives a reload. For example, a Trossman losing a pack should affect a delivery. A second hunger gauge with no distinct decision adds another obligation. Keep alternate engines, multiplayer and speculative modes outside the current baseline.
 
-> Edition 39 covers the compact PDA feed in v205. Edition 38 covers survival and the field HUD in v204. Edition 37 covers the Muspelheim score in v203. Edition 36 covers first-person play and controls in v202. Edition 35 covers the Niflheim Vale score in v201. Edition 34 covers field prompts, hand visibility and outfit loading in v200. Edition 33 covers the ten-slot hotbar, conflict warnings and northern weather in v199. Edition 32 covers Mimir fieldwork, recovery and keyboard settings in v198. Edition 31 records the former field camera in v197. Edition 30 updates the Niflmist headwind penalty in v196. Edition 29 covers the v195 field camera controls. Edition 28 documents the v194 patrol shelters. Edition 27 documents the v193 field sites. Edition 26 records the v192 ruins at the Orchard Weir and Unterbrand. Edition 25 documents the v191 map and settlement register. Edition 24 remains the reference for v190. “Open” marks an unsettled question. Historical source records retain their original date and status.
+> Edition 40 covers the A7 field injector in v206. Edition 39 covers the compact PDA feed in v205. Edition 38 covers survival and the field HUD in v204. Edition 37 covers the Muspelheim score in v203. Edition 36 covers first-person play and controls in v202. Edition 35 covers the Niflheim Vale score in v201. Edition 34 covers field prompts, hand visibility and outfit loading in v200. Edition 33 covers the ten-slot hotbar, conflict warnings and northern weather in v199. Edition 32 covers Mimir fieldwork, recovery and keyboard settings in v198. Edition 31 records the former field camera in v197. Edition 30 updates the Niflmist headwind penalty in v196. Edition 29 covers the v195 field camera controls. Edition 28 documents the v194 patrol shelters. Edition 27 documents the v193 field sites. Edition 26 records the v192 ruins at the Orchard Weir and Unterbrand. Edition 25 documents the v191 map and settlement register. Edition 24 remains the reference for v190. “Open” marks an unsettled question. Historical source records retain their original date and status.
 
 # Messel and the realm
 **Approved setting · 2047.** Altland administers entry through the Messel Obelisk. The government funds investigation, controlled settlement and resource work. Private and company-sponsored applicants can purchase Entry Permits. The permit price, screening process and precise residency rights remain open.
@@ -59,7 +59,7 @@ Food, water and rest decline over time. Sprinting accelerates all three. Crossin
 | Recovery | Conditions | Result |
 |---|---|---|
 | Fire | Injured, grounded and crouched beside heat, calm and nearly stationary | One HP every half second while eligible. Combat or an incompatible action interrupts it. |
-| Treatment | Available medical item and valid action state | The item and its animation must resolve together. Avoid duplicate consumption on interruption. |
+| Trauma kit | Injured and carrying a kit | One kit restores up to 45 HP, subject to the current maximum. Cold can still limit recovery. |
 | Bed | Choose 1, 4, 8 or 12 hours | Shorten to the last safe whole hour before hunger or thirst would hit zero. Recalculate the weather, stamina and legal timer. |
 | Before sleep | Check the projected food and water cost | At base rates eight hours cost 13.6 food and 19.2 water, restoring up to 96 rest. |
 
@@ -88,6 +88,8 @@ Body, head and backpack define the wearable silhouette. Two long-gun slots, a si
 Food, water, ammunition and parts are resources with consequences. Quote quantity, cost and outcome before commitment. A unique item cannot exist in the player’s hands and a locker at the same time. Preserve the distinction between loose rounds and loaded ammunition. Check both full and nearly full packs.
 
 The ten hotbar slots are shortcuts to carried items. Any position can hold a gun, knife, field tool, injector, food or drink. Drawing a packed weapon equips its actual instance. Reassigning an item already on the bar swaps positions. A depleted stack keeps its position and becomes usable again on restock. Drawing a provision shows it in the first-person hands. Only using it spends a unit.
+
+**A7 field injector.** Select the trauma kit on the hotbar to hold it ready. Left-click or press J to use it. Quick first aid (G by default) starts treatment directly from the pack. Both routes take 1.48 seconds. About 0.95 seconds into the action, the player spends one kit and recovers health. Using a held kit readies the next one if supplies remain.
 
 **Authority** · thermal.js, field-shade.js, movement.js, gear.js, hotbar.js, hotkeys.js, fieldkit.js, orders.js, game.js, vault.js, rig.js and field-issue.js.
 
@@ -441,6 +443,8 @@ For new base-mesh work, use the quad authoring reference, with three compact def
 
 **First-person framing in v200.** On portrait screens the knife moves inward as the player runs and a raised rifle stays closer to the centre at cover. Keep the visible grip inside the frame without moving the sight line. Check the return to a held weapon after using binoculars or eating. Prepare each held item before play, including roast and porridge.
 
+**A7 · v206.** The right hand holds the etched barrel with the needle retracted. There is no safety pin to pull. The left forearm rises as the needle extends. Keep the pressure sleeve against the jacket while the right thumb depresses the plunger. The fluid level falls behind fixed graduations. The needle retracts before the fingers open and the spent injector spins clear. Check the thumb joint and cuff seam on both builds.
+
 **NPCs and equipment previews.** Use tapered PS1 mitts with a separate index and thumb. Join the other three fingers into a curved mass, with painted separations. Preserve thumb opposition and weapon contacts. Do not replace the first-person rig with the distant hand.
 
 **Motion.** Use fixed link lengths and reachable targets, with elbow poles, distributed forearm twist and wrist limits. Correct an unreachable grip by moving the prop or shoulder. A stretched wrist, detached cuff, flaring seam or extra hand fails the pose. At release, preserve velocity and ease into the next contact. Keep the magazine rigid in the gripping palm.
@@ -626,6 +630,7 @@ Choose a clear transient, a body and a decay appropriate to the material and spa
 
 | Event | Sound requirement | Reject when |
 |---|---|---|
+| A7 injector | Match the existing pop to needle extension, the injector sound to the plunger stroke and cloth to the release. | A cue repeats or the pop suggests a separate safety pin. |
 | StK | Unsuppressed report with weight, mechanical return, magazine latch and an empty-only charge | Every exchange ends in the same chambering cue |
 | Talon | Tight bolt action, low-mid pressure, short gas chuff, restrained first-round bark and dry outdoor tail | A synthetic whistle, long rifle boom or louder reload overwhelms the suppressed report |
 | KBP | Sharper service-pistol report, short slide return and distinct retention, seat and release | Slide sound precedes hand contact or repeats on a partial exchange |
@@ -669,6 +674,7 @@ Dialogue should be economical, specific to the speaker and intelligible without 
 | Local climate | Regional lighting, particles and ambient balance follow the landscape. The northern weather event is Niflmist. | Greenrain and revised hazard frequencies remain open. |
 | Field log · v205 | Group alerts and pickups under the upper-left tape tally. Use a narrow, translucent background and omit personal thoughts. | Preserve survival and hazard warnings, dialogue, targeting and the recording economy. |
 | Field conditions · v204 | Read one health pool on a universal soldier and stamina on the surrounding arc. Heat, cold, wet clothing, wind and shade affect route planning. | Preserve actual damage on warming and preserve the ten inventory shortcuts. |
+| Trauma kit · v206 | Use the approved A7 without a safety pin for both held and quick treatment. | Preserve healing, cost and timing. The discarded injector is a visual effect. |
 | Score · v201 | Reserve *Beneath the Drift* for Niflheim Vale during automatic playback. Allow manual selection anywhere. | Keep footsteps and hazard warnings audible over the score. |
 | Score · v203 | Use *Skardaz* throughout the Volcanic Foothills and the Muspelheim rift. | Preserve the same playback position where the two areas overlap. Ashfall alone cannot trigger the music. |
 | Equipment | EFP on two-handed guns. B.8 in first person. M01 shared human base. | The pistol and knife retain independent poses. Keep the player’s bow. |
@@ -739,6 +745,8 @@ Run weapon-framing, cover-tilt, sleeve-motion and equipment-transfer. Check knif
 For the regional scores in v201 and v203, run music, field-mix and field-sound. Cross the northern edge of the Muspelheim rift, continue into the foothills and leave the region. Select a track manually and cross a boundary before it ends. Check the return to automatic playback. Lower Music volume to zero and check that field sounds remain audible.
 
 Run field-vitals, belt-visibility, field-shade and thermal with the hotbar, save and weather tests. Check the arc at full, half and zero stamina. Reverse a crouch and recover from cold after taking damage. Verify that the same equipment and bindings survive a reload.
+
+Run stim-injector with hotbar and thermal. Try both treatment paths at full health, near the cold limit and with one kit left. Interrupt before and after the healing point and check the saved kit count and HP.
 
 {{tests}}
 
@@ -822,3 +830,5 @@ The private project sources for this manual live in docs/manual. Edit the main c
 **Revision 38 · 29 December 2026.** Chapters 3, 8, 12, 14 and 15 record the v204 exposure rules, universal health figure, stamina arc and compact hotbar. The engine reference covers shade sampling, save compatibility and stance rendering.
 
 **Revision 39 · 29 December 2026.** Chapters 12, 14 and 15 cover the upper-left PDA feed, explicit dismissal of longer entries and removal of the Operative’s thought bubbles in v205. The engine reference covers saving and loading older characters.
+
+**Revision 40 · 29 December 2026.** Chapters 1, 3, 11 and 13–15 cover the A7 field injector in v206. The engine reference records sleeve contact, thumb travel, sound timing and release. Treatment balance is unchanged.

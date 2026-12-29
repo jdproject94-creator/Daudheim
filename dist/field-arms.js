@@ -1074,23 +1074,26 @@ export function supportHand(root,mats,pm=false,stk=false,talon=false){
 
 // Tool and knife grips use the same sweep as the rifle. Each prop supplies
 // only a palm profile and five digit paths, in its own contact frame.
-export function equipmentHand(hand,mats,rows,axis,draw,animated=true){
+// Additional keys let one digit actuate a control while the grip stays seated.
+// A static grip (false) and the usual closed/open pair (true) still work.
+export function equipmentHand(hand,mats,rows,axis,draw,keyCount=1){
  function pose(open){
   const g=surface()
   sweep(g,rows,axis)
   const finger=(path,r,wide=axis)=>digit(g,path,r,wide)
-  finger.thumb=(path,r,wide=axis)=>thumb(g,path,r,wide)
+  finger.thumb=(path,r,wide=axis,volume)=>thumb(g,path,r,wide,volume)
   draw?.(finger,open)
   return g.finish()
  }
- if(!animated){
+ if(!keyCount){
   const mesh=new T.Mesh(pose(0),clothSet(mats).mitten)
   mesh.name='Padded field glove';hand.add(mesh)
   bindMitten(mesh)?.()
   return mesh
  }
  const origin=V()
- return morph(hand,mats,pose(0),[pose(1)],origin,[origin.clone()],'equipment')
+ const keys=Array.from({length:keyCount},(_,i)=>pose(i+1))
+ return morph(hand,mats,pose(0),keys,origin,keys.map(()=>origin.clone()),'equipment')
 }
 
 // The packed rigs have split cap vertices. Keep their original offsets for
