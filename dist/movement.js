@@ -40,7 +40,9 @@ function mistPace(p,land,x,z){
  // the actual wind axes in the same bands, blending between them.
  const along=(x*northX+z*northZ)/length
  const fraction=clamp((abs(along)-northX)/(northZ-northX),0,1)
- return 5*p.climate.pale*(Math.sign(along)*fraction-1)
+ // Blend from 5% across the wind to 20% upwind or zero downwind.
+ const penalty=along<0?5+15*fraction:5*(1-fraction)
+ return -p.climate.pale*penalty
 }
 
 // Input length has already been capped by the controller. Normalize only

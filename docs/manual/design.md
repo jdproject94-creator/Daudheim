@@ -21,7 +21,7 @@ Daudheim is a single-player survival sandbox. Play begins in first person. Press
 ## Test a proposed feature
 Ask what the player can perceive, which decision changes, what it costs, who remembers it and how the outcome survives a reload. For example, a Trossman losing a pack should affect a delivery. A second hunger gauge with no distinct decision adds another obligation. Keep alternate engines, multiplayer and speculative modes outside the current baseline.
 
-> Edition 29 covers the v195 field camera controls. Edition 28 documents the v194 patrol shelters. Edition 27 documents the v193 field sites. Edition 26 records the v192 ruins at the Orchard Weir and Unterbrand. Edition 25 documents the v191 map and settlement register. Edition 24 remains the reference for v190. “Open” marks an unsettled question. Historical source records retain their original date and status.
+> Edition 30 updates the Niflmist headwind penalty in v196. Edition 29 covers the v195 field camera controls. Edition 28 documents the v194 patrol shelters. Edition 27 documents the v193 field sites. Edition 26 records the v192 ruins at the Orchard Weir and Unterbrand. Edition 25 documents the v191 map and settlement register. Edition 24 remains the reference for v190. “Open” marks an unsettled question. Historical source records retain their original date and status.
 
 # Messel and the realm
 **Approved setting · 2047.** Altland administers entry through the Messel Obelisk. The government funds investigation, controlled settlement and resource work. Private and company-sponsored applicants can purchase Entry Permits. The permit price, screening process and precise residency rights remain open.
@@ -237,7 +237,7 @@ The perpetual eclipse sets the daylight silhouette. Keep a readable daily light 
 | Valley fog | Shorter visual reach | Test sighting distance, silhouettes and headlights without exposing distant spawns. |
 | Ashfall | Stamina recovery −15% | Ash falls as it blows north from the volcano. Loose ash lifts from surfaces in the same direction. Keep equipment residue restrained. |
 | Rainfall | Movement −5% | Wet ground, drips and directional sound. Shelter stops fresh exposure. |
-| Niflmist | Stealth +5%. Movement −10% north, −5% crosswind, 0% south | Cold ground mist and chaff travel south with slight eastward drift. Use displacement, not look direction. |
+| Niflmist | Stealth +5%. Movement −20% against the wind (north), −5% crosswind, 0% downwind (south) | Cold ground mist and chaff travel south with slight eastward drift. Use displacement, not look direction. |
 | Blodrain | Sprint +5% and melee damage +15% | Blood-coloured sheen, runoff and residue. Follow with a heavy storm that washes the stain away. |
 | Thunderstorm | Poor visibility, wind and a late emission threat | Separate thunder, falling rain, cover and the actionable warning. |
 
@@ -669,3 +669,5 @@ The private project sources for this manual live in docs/manual. Edit the main c
 **Revision 28 · 29 December 2026.** Chapters 6, 7, 12, 14 and 15 cover the v194 patrol shelters and how to read control after a handover. The engine reference records the distribution of duty tents and sleeping shelters, the Black Toll fittings and the local camera limit during a jump.
 
 **Revision 29 · 29 December 2026.** Chapters 1, 10–12, 14 and 15 cover the optional shoulder view in v195, the removal of quick melee and the collision and aiming checks for both perspectives.
+
+**Revision 30 · 29 December 2026.** Chapter 8 raises the full Niflmist headwind penalty from 10% to 20% in v196. Crosswind and downwind speeds, shelter and stealth stay unchanged.

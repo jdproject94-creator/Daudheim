@@ -13,8 +13,8 @@ const step=(p,f,r,land=open,sprint=false)=>travelStep(p,land,f,r,.1,sprint,{})
 
 test('Niflmist applies the live HUD percentage to compass and wind-relative travel',()=>{
  const p=player()
- for(const [f,r,move] of [[1,0,-10],[0,1,-5],[0,-1,-5],[-1,0,0],
-   [northZ,-northX,-10],[northX,northZ,-5],[-northX,-northZ,-5],[-northZ,northX,0]]){
+ for(const [f,r,move] of [[1,0,-20],[0,1,-5],[0,-1,-5],[-1,0,0],
+   [northZ,-northX,-20],[northX,northZ,-5],[-northX,-northZ,-5],[-northZ,northX,0]]){
   const d=step(p,f,r)
   close(p.climate.effects.move,move)
   close(d.speed,.1*(1+move/100))
@@ -24,7 +24,7 @@ test('Niflmist applies the live HUD percentage to compass and wind-relative trav
  const a=Math.SQRT1_2
  for(const side of [a,-a]){
   const into=step(p,a,side),away=step(p,-a,side)
-  assert.ok(.09<into.speed&&into.speed<.095&&.095<away.speed&&away.speed<.1)
+  assert.ok(.08<into.speed&&into.speed<.09&&.095<away.speed&&away.speed<.1)
  }
  assert.equal(p.climate.effects.stealth,5)
 })
@@ -35,9 +35,9 @@ test('backpedalling and strafing north match forward travel, including partial s
   p.yaw=yaw
   const d=step(p,f*.4,r*.4)
   close(d.x,0)
-  close(d.z,-.036)
-  close(d.speed,.09)
-  close(p.climate.effects.move,-10)
+  close(d.z,-.032)
+  close(d.speed,.08)
+  close(p.climate.effects.move,-20)
  }
  const still=step(p,0,0)
  close(Math.hypot(still.x,still.z),0)
@@ -47,7 +47,7 @@ test('backpedalling and strafing north match forward travel, including partial s
 test('strength ramps in both directions without compounding across movement steps',()=>{
  for(const time of [651,819]){
   const p=player(time)
-  for(let n=0;n<8;n++)close(step(p,1,0,open,true).speed,.095)
+  for(let n=0;n<8;n++)close(step(p,1,0,open,true).speed,.09)
   close(step(p,0,1).speed,.0975)
   close(p.climate.effects.move,-2.5)
   close(p.climate.effects.stealth,2.5)
@@ -62,8 +62,8 @@ test('rooms and overhangs shelter the player, standing on the roof restores expo
  close(step(p,1,0,porch).speed,.1)
  close(p.climate.effects.move,0)
  p.y=3
- close(step(p,1,0,porch).speed,.09)
- close(step(p,1,0,{...porch,indoors:()=>({ridge:3})}).speed,.09)
+ close(step(p,1,0,porch).speed,.08)
+ close(step(p,1,0,{...porch,indoors:()=>({ridge:3})}).speed,.08)
  p.inMessel=true
  close(step(p,1,0).speed,.1)
 })
@@ -84,7 +84,7 @@ test('the dial shows only active penalties and keeps the stealth bonus while at 
  t.after(()=>{if(original)globalThis.document=original;else delete globalThis.document})
  globalThis.document={getElementById:id=>nodes[id]}
  const p=player()
- for(const [f,r,inside,penalty] of [[1,0,false,10],[0,1,false,5],[-1,0,false,0],[1,0,true,0],[0,0,false,0]]){
+ for(const [f,r,inside,penalty] of [[1,0,false,20],[0,1,false,5],[-1,0,false,0],[1,0,true,0],[0,0,false,0]]){
   step(p,f,r,inside?{...open,indoors:()=>({})}:open)
   forecastDial(p.climate,false)
   assert.equal(dial.dataset.front,'Niflmist')

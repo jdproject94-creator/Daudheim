@@ -23,7 +23,7 @@ test('the returning patrol has three distinct grounded seats, conversations and 
  // Cross the edge of the real canopy and step back into the open.
  const walker={x:0,z:18.36,y:0,yaw:0,stance:0,climate:conditions(720)}
  const land={indoors:()=>null,shelterMap:tile}
- for(const [x,pace] of [[0,.9],[3.6,1],[0,.9]]){
+ for(const [x,pace] of [[0,.8],[3.6,1],[0,.8]]){
   walker.x=x
   assert.equal(travelStep(walker,land,1,0,1,false,{}).speed,pace)
  }
