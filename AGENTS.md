@@ -21,7 +21,7 @@ Use the wild boar, revised Corpse Hounds and Barrowmen as visual and sound refer
 - Keep ground flora in the shared pixel atlas. Anchor each crown to the terrain, leave paths clear and require nearby water for reeds. Check both sides of a plant under daylight and the hand lamp.
 - Use the shared head, skin palette and wardrobe for the player and human NPCs, including service roles. Fit hair to the scalp, facial hair to the jaw and upper lip, and use the same hair colour throughout. Keep body, helmet and backpack as the three gear slots. Check the fitted profile on both rigs in motion.
 - Route NPC firearms through field-issue.js. The live pool is StK-47, SP-Talon and KBP-9. Preserve the compound bow and arrows for the player.
-- Use tapered PS1 mitts on third-person player and NPC hands. Join the lower three fingers, paint the separations and keep the thumb and index free for gripping. Preserve the first-person B.8 hands.
+- Use tapered PS1 mitts on NPCs and full-body equipment previews. Join the lower three fingers, paint the separations and keep the thumb and index free for gripping. Preserve the first-person B.8 hands.
 - Paint eyes, lids and catchlights directly on the face texture. Keep eyes flush or recessed, with no protruding eyeballs or raised eye discs. Use a restrained emissive mask for supernatural light. Check the silhouette from the side.
 - Show weight through planted feet, anticipation and recovery. Tie organic sounds to contact frames, surface, speed and distance. Keep individual movement audible around other creatures without masking attack cues.
 - Render showcases at native 1920 × 1080. Stage them in Daudheim environments with natural ambience, close detail and readable action. End with the Daudheim logo.

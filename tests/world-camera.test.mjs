@@ -24,7 +24,7 @@ test('terrain, scenery, forest and weather follow the lens while the lamp stays 
  canvas(t)
  const scene=new FieldScene(),aim=new T.PerspectiveCamera(65,1,.045,192),view=aim.clone()
  aim.position.set(0,1.67,0)
- view.position.set(.74,1.85,2.18)
+ view.position.set(.014,1.66,.02)
  const land=finishSteps(landscapeSteps(scene,view,true,true,aim))
  const {torch,U,sun,spot}=land.illumination
  const [sky,,floor]=land.outdoors
@@ -51,7 +51,7 @@ test('terrain, scenery, forest and weather follow the lens while the lamp stays 
  assert.notDeepEqual(back.town,front.town)
  assert.deepEqual(frame(0),front)
  // Turning the gameplay eye alone must not select a new batch or upload
- // the stationary terrain again. A separate lens can spin around the player.
+ // the stationary terrain again. Only the rendered view drives culling.
  const version=terrain.index.version
  aim.rotation.y=Math.PI
  assert.deepEqual(frame(0),front)
@@ -78,7 +78,7 @@ test('terrain, scenery, forest and weather follow the lens while the lamp stays 
  assert.ok(torch.shadow.needsUpdate)
 })
 
-test('free look culls distant Wunders without changing contact or sound',t=>{
+test('turning culls distant Wunders without changing contact or sound',t=>{
  canvas(t)
  const scene=new FieldScene(),view=new T.PerspectiveCamera(65,1,.045,192)
  view.position.set(400,1.85,200)

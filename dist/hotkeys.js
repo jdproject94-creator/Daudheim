@@ -16,7 +16,7 @@ export const hotkeyGroups=[
   ['Tab','Inventory'],['KeyI','Inventory (alternate)'],['KeyM','PDA']
  ]},
  {name:'View',bindings:[
-  ['KeyV','Toggle camera'],['ArrowLeft','Look left'],['ArrowRight','Look right'],['ArrowUp','Look up'],['ArrowDown','Look down']
+  ['ArrowLeft','Look left'],['ArrowRight','Look right'],['ArrowUp','Look up'],['ArrowDown','Look down']
  ]},
  {name:'Game',bindings:[['KeyP','Pause'],['F5','Quick save'],['F9','Quick load']]}
 ]
@@ -82,21 +82,9 @@ export function gameplayKey(bindings,physical){
  }
  return actions.includes(physical)?'':physical
 }
-export function commandKey(e,bindings,mode,session,scripted=false,freeLook=false){
+export function commandKey(e,bindings,mode,session,scripted=false){
  const code=e.code
- if(e.isComposing||e.defaultPrevented||e.metaKey)return ''
- // Left Alt is a held camera control. During free look, resolve movement
- // by action while leaving browser shortcuts and AltGr alone.
- if(e.altKey){
-  if(mode!=='play'||e.getModifierState?.('AltGraph'))return ''
-  if(code==='AltLeft')return code
-  if(!freeLook||code==='Tab')return ''
-  const action=gameplayKey(bindings,code)
-  if(!['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','ControlLeft','Space',
-   'ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyJ','KeyV','Escape'].includes(action))return ''
-  e.preventDefault()
-  return action
- }
+ if(e.isComposing||e.defaultPrevented||e.metaKey||e.altKey)return ''
  if(code==='Escape')return code
  // F5 must never refresh a running session, even on repeat, in a menu, or
  // after quick save has moved. Leave deliberate browser shortcuts alone.

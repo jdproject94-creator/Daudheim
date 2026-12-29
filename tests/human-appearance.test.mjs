@@ -85,7 +85,7 @@ test('M01 temple, ear and jaw seams close for every cut, with painted UVs',()=>{
   assert.equal(whiskers.size,gender?1:catalog.beard.length)
  }
 })
-test('shoulder camera swaps the shared head without losing the sealed gear or changing a neighbour',t=>{
+test('player wardrobe swaps the shared head without losing the sealed gear or changing a neighbour',t=>{
  const body=patrolModel(3),other=patrolModel(3)
  t.after(()=>{body.dispose();other.dispose()})
  const look=bindPlayerLook(body)

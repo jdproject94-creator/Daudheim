@@ -135,14 +135,13 @@ export function playerTrail(scene){
   tail.copy(head).addScaledVector(ray.direction,-Math.min(d,velocity.length()*.003))
   pending=true
  }
- function draw(muzzle,eye,cam,flash){
+ function draw(muzzle,eye,cam){
   mesh.visible=false
   if(!pending)return
   pending=false
   if(first){
    first=false
-   if(flash)flash.getWorldPosition(tail)
-   else projectedTip(tail,muzzle,eye,cam)
+   projectedTip(tail,muzzle,eye,cam)
    // A hit between the camera and the gun must never leave a backward streak.
    if(head.distanceToSquared(cam.position)<=tail.distanceToSquared(cam.position))return
   }

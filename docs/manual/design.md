@@ -2,7 +2,7 @@
 A Field Operative has two days of footage in a chest camera, a bed at the Eighth Horn and a reason to walk north. At Messel the recording is worth 900 Orum. The trip back through the stone can put the Operative anywhere in Daudheim. That asymmetry makes even a routine payday a decision about supplies, daylight and the return route.
 
 ## What the game promises
-Daudheim is a single-player survival sandbox. Play begins in first person. The camera key (V by default) switches to a view over the right shoulder. The player chooses a livelihood in an unsettled realm. Jobs, a recording economy, field research, hunting, trade and a changing balance of power give a journey purpose. There is no mandatory search for a missing scientist. A quiet return with useful intelligence can be a successful expedition.
+Daudheim is a single-player, first-person survival sandbox. The player chooses a livelihood in an unsettled realm. Jobs, a recording economy, field research, hunting, trade and a changing balance of power give a journey purpose. There is no mandatory search for a missing scientist. A quiet return with useful intelligence can be a successful expedition.
 
 | Decision | Information the player needs | What should persist |
 |---|---|---|
@@ -22,7 +22,7 @@ Daudheim is a single-player survival sandbox. Play begins in first person. The c
 ## Test a proposed feature
 Ask what the player can perceive, which decision changes, what it costs, who remembers it and how the outcome survives a reload. For example, a Trossman losing a pack should affect a delivery. A second hunger gauge with no distinct decision adds another obligation. Keep alternate engines, multiplayer and speculative modes outside the current baseline.
 
-> Edition 35 covers the Niflheim Vale score in v201. Edition 34 covers field prompts, hand visibility and outfit loading in v200. Edition 33 covers the ten-slot hotbar, conflict warnings and northern weather in v199. Edition 32 covers Mimir fieldwork, recovery and keyboard settings in v198. Edition 31 covers shoulder aiming, movement and camera clearance in v197. Edition 30 updates the Niflmist headwind penalty in v196. Edition 29 covers the v195 field camera controls. Edition 28 documents the v194 patrol shelters. Edition 27 documents the v193 field sites. Edition 26 records the v192 ruins at the Orchard Weir and Unterbrand. Edition 25 documents the v191 map and settlement register. Edition 24 remains the reference for v190. “Open” marks an unsettled question. Historical source records retain their original date and status.
+> Edition 36 covers first-person play and controls in v202. Edition 35 covers the Niflheim Vale score in v201. Edition 34 covers field prompts, hand visibility and outfit loading in v200. Edition 33 covers the ten-slot hotbar, conflict warnings and northern weather in v199. Edition 32 covers Mimir fieldwork, recovery and keyboard settings in v198. Edition 31 records the former field camera in v197. Edition 30 updates the Niflmist headwind penalty in v196. Edition 29 covers the v195 field camera controls. Edition 28 documents the v194 patrol shelters. Edition 27 documents the v193 field sites. Edition 26 records the v192 ruins at the Orchard Weir and Unterbrand. Edition 25 documents the v191 map and settlement register. Edition 24 remains the reference for v190. “Open” marks an unsettled question. Historical source records retain their original date and status.
 
 # Messel and the realm
 **Approved setting · 2047.** Altland administers entry through the Messel Obelisk. The government funds investigation, controlled settlement and resource work. Private and company-sponsored applicants can purchase Entry Permits. The permit price, screening process and precise residency rights remain open.
@@ -334,14 +334,10 @@ The world camera’s default vertical FOV is 75° and the player may change it. 
 
 **Fitting procedure.** Measure the receiver-local sight height and rear Z. Put the root at X = 0, Y = −height and Z = −relief − rear Z, with zero rotation. A physical optic supplies its own relief. Measure a new front post and aperture together before adjusting a socket. Keep the cover probe, physical ejection and Model Viewer on the same projection.
 
-## Shoulder view
-Press the camera key (**V** by default) or tap **View** to change perspective. The choice lasts for the session. Mouse movement turns the Operative and the camera together. Hold **Left Alt** to look around while keeping the same direction of travel. Release it to return smoothly. Aiming or attacking returns the view to the Operative’s heading immediately. If the browser denies pointer lock, drag to turn or drag with the right button held to aim.
+## First-person controls
+Move the mouse to turn. If the browser denies pointer lock, drag to look around or drag with the right mouse button held to aim. The arrow keys also control the view. Crouching lowers the eye. Lean to check a corner, keeping the muzzle clear before firing.
 
-Hold the right mouse button with a firearm or bow to bring the view closer over the shoulder. The shoulder camera moves from 1.36 m to 0.94 m behind the eye and magnifies the view by at least 1.27×. In open space the centre of the reticle stays on the same line as the weapon comes up. Adjust a powered optic with the wheel. A shot starts at the Operative and travels towards the point under the reticle. A barred ring means the weapon or the path to that point is obstructed. Clear the obstruction or lower high ready to fire. Spread, recoil, drag and drop still apply. Drawing the bowstring remains a separate action.
-
-The camera follows a crouch and shifts to the left shoulder during a left lean. Looking almost straight down moves the camera outwards to clear a running stride. Inside a doorway it pulls forward immediately, keeps lateral clearance when possible and eases back out. Only the Operative fades when the pack or arms would obscure the view. Aiming, high ready, a blocked muzzle and steep slopes keep the selected camera. Swimming, equipment such as binoculars and interiors without continuous overhead collision still use the eye view. Keep the authored perspective for the opening, treatment, skinning, scripted scenes, death and Messel Pit.
-
-Use the same clothing, helmet and pack as the inventory figure. In the field, use planted steps during slow travel, a jog at normal speed and a longer running stride during a sprint. Blend into a low walk and then a kneel as a crouching Operative slows to a stop. The chest recorder stays with the wearer. Interaction distance, melee reach and the sound listener stay with the Operative during free look.
+With a firearm or bow equipped, hold the right mouse button to aim. Use the wheel to adjust a powered optic. Draw the FM-500 from the hotbar before attacking with it. V is unassigned by default.
 
 ## Weapon inertia
 
@@ -424,11 +420,11 @@ For new base-mesh work, use the quad authoring reference, with three compact def
 
 **First-person framing in v200.** On portrait screens the knife moves inward as the player runs and a raised rifle stays closer to the centre at cover. Keep the visible grip inside the frame without moving the sight line. Check the return to a held weapon after using binoculars or eating. Prepare each held item before play, including roast and porridge.
 
-**Third person.** Use tapered PS1 mitts with a separate index and thumb. Join the other three fingers into a curved mass, with painted separations. Preserve thumb opposition and weapon contacts. Do not replace the first-person rig with the distant hand.
+**NPCs and equipment previews.** Use tapered PS1 mitts with a separate index and thumb. Join the other three fingers into a curved mass, with painted separations. Preserve thumb opposition and weapon contacts. Do not replace the first-person rig with the distant hand.
 
 **Motion.** Use fixed link lengths and reachable targets, with elbow poles, distributed forearm twist and wrist limits. Correct an unreachable grip by moving the prop or shoulder. A stretched wrist, detached cuff, flaring seam or extra hand fails the pose. At release, preserve velocity and ease into the next contact. Keep the magazine rigid in the gripping palm.
 
-The visible Operative shares the first-person shadow rig. Use the same face, clothing and gear fittings in both views. Keep both grips on the selected weapon during movement and check the bow grip, serving and nock during release. With empty hands, return the gloves to the walking pose.
+The field shadow follows the equipped Operative. Check the silhouette during a crouch, a reload and a climb. The full character remains visible in the inventory and character creator. Keep the field view clear of the shadow model.
 
 ## NPC aim and recoil
 
@@ -527,23 +523,23 @@ Use dark steel, worn canvas, ivory type and small amber accents. Keep secondary 
 
 ## Desktop controls
 
-**Hotkeys in v200.** From the main menu or pause screen, open **Settings → Hotkeys**. Select the key next to an action, then press its replacement. Choosing an occupied key names the other action and offers a swap. For example, assigning R to Interact on a fresh setup moves Reload to F only when you confirm. Select Cancel or press Escape to keep both keys.
+**Hotkeys in v202.** From the main menu or pause screen, open **Settings → Hotkeys**. Select the key next to an action, then press its replacement. Choosing an occupied key names the other action and offers a swap. For example, assigning R to Interact on a fresh setup moves Reload to F only when you confirm. Select Cancel or press Escape to keep both keys.
 
 Press **Escape** to cancel a pending change. Outside a key change, Escape leaves Settings. **Restore defaults** resets all keyboard assignments. Select **Undo reset** to recover the previous layout before closing Settings or changing another key.
 
-The browser remembers the layout across character saves. If storage is unavailable, changes last for the session. Left Alt for free look, Escape, Enter, menu navigation, mouse and touch controls keep their usual behaviour.
+The browser remembers the layout across character saves. If storage is unavailable, changes last for the session. Escape, Enter, menu navigation, mouse and touch controls keep their usual behaviour. Older layouts retain valid custom bindings. V remains available for reassignment.
 
 The lower-left tutorial buttons are gone from the desktop HUD. Show the assigned keys in contextual prompts. Above 1080 pixels wide the HUD still reports lamp, swimming and crouch status. On a touch screen, the lower toolbar provides Inventory, the trauma kit, View, Crouch and Light.
 
 | Action | Default | Action | Default |
 |---|---|---|---|
 | Move / sprint | WASD / either Shift | Lean / jump | Q, E / Space |
-| Toggle crouch / hold crouch | C / left Ctrl | Look / toggle camera | Arrow keys / V |
+| Toggle crouch / hold crouch | C / left Ctrl | Look | Arrow keys |
 | Interact / quick first aid | F / G | Flashlight / Echo / binoculars | T / Y / Z |
 | Inventory / PDA | Tab or I / M | Select hotbar item | 1–9, 0 |
 | Use held item | Left click or J | Fire / reload | J / R |
 | StK-47 selector / high ready | B / hold H | Pause | P |
-| Turn / look around in third person | Mouse / hold Left Alt and move mouse | Aim / fire | Right / left mouse button |
+| Turn and look | Move mouse | Aim / fire | Right / left mouse button |
 | Quick save / quick load | F5 / F9 | Leave menu | Escape (fixed) |
 
 In inventory, drag onto any slot or select an item and press its hotbar key. Right-click a slot to clear it. The wheel cycles available items and adjusts zoom while aiming. Item assignments travel with the save.
@@ -630,7 +626,7 @@ Dialogue should be economical, specific to the speaker and intelligible without 
 | Local climate | Regional lighting, particles and ambient balance follow the landscape. The northern weather event is Niflmist. | Greenrain, additional survival costs and revised hazard frequencies remain open. |
 | Score · v201 | Reserve *Beneath the Drift* for Niflheim Vale during automatic playback. Allow manual selection anywhere. | Keep footsteps and hazard warnings audible over the score. |
 | Equipment | EFP on two-handed guns. B.8 in first person. M01 shared human base. | The pistol and knife retain independent poses. Keep the player’s bow. |
-| Camera · v197 | The camera key (V by default) toggles the shoulder view. Left Alt permits free look. Right mouse brings the shoulder aim closer. | Preserve muzzle clearance, a clear route to the target, interaction distance and recording rules. Draw the knife before attacking. |
+| Camera · v202 | Play in first person. Leave V unassigned by default. | Preserve aiming, muzzle clearance, shadow casting and the inventory figure. |
 | Controls · v198 | Change keyboard controls in Settings → Hotkeys. Remove the lower-left tutorial buttons. | Preserve contextual prompts and access to touch actions. |
 | Mimir · v198 | Send escorted researchers to Wunders and unusual sites, then home to rest. Search for overdue crews. Reward the return of recovered survey data at a lab or through a search party. | Track payment, delivery and the fate of the crew separately. Keep the recording economy independent. |
 | Roster | Corpse Hound, two Barrowmen variants and revised boar are reference assets. | Pendulum removed. Do not revive shelved variants through an old table. |
@@ -650,7 +646,7 @@ The deployed game is a browser-based Three.js r172 application using WebGL2. Jav
 | Field simulation | game.js, ecology.js, field-command.js, life-native.js | A second roster, duplicate consequences or divergent fallback logic |
 | Mimir surveys | roadlife.js, mimir-duty.js, survey-cartridge.js, survey-intake.js | A second copy of a reading, a repeated payment or a field handoff mistaken for delivery |
 | Combat | weapon.js, cover-tilt.js, ballistics.js, rig.js | Firing from a blocked muzzle or aiming down a different axis |
-| Character and camera | player-body.js, player-carry.js, shoulder-camera.js, movement.js, viewmodel.js, weapon-hud.js | Clipping, a blocked reticle or a displaced gameplay eye |
+| Character and camera | player-body.js, game.js, movement.js, viewmodel.js, weapon-hud.js | Missing hands, a visible shadow model, clipping during a lean or displaced sights |
 | Persistence and intake | vault.js, registry.js, recorder.js, intake.js | Lost ownership, duplicate currency, resurrected loot or a reset deadline |
 | Rendering and audio | field-style.js, frame-budget.js, sound.js, music.js, field-bank.js | Hidden geometry cost, repeated allocations or masked threat cues |
 
@@ -663,9 +659,9 @@ The v193 field survey adds five working yards, seven trader camps and four repre
 
 At a two-tent post, enter each shelter from the fire and turn back at the bunks. Compare the inside and outside under rain, darkness and torchlight. Revisit after a change of ownership and check both exits. The eight Patrol shelters views are for observation. Use ordinary travel to reach an occupied post on foot.
 
-For both views, enter and leave the Eighth Horn, turn at the door as it closes, back into a tree and a stair rail, and let another person walk behind the shoulder. Repeat while crouching. Check the camp shelters from the entrance and under the fly. Test controls during a reload, a jump, a bow draw, a knife attack and a return from the PDA. Compare a close shot with the short and suppressed pistol. No ammunition may be spent when the muzzle is blocked.
+Enter and leave the Eighth Horn. Turn as the door closes. Aim past both sides of the jamb, then repeat while crouching and leaning. Test the camp shelters, trees and stair rails at eye level. Compare the short and suppressed pistol. A blocked muzzle must prevent firing and preserve ammunition.
 
-In shoulder view, aim past each side of a jamb. Compare the barred reticle with the actual path from the eye. Hold still against a post, reverse and cross the doorway with the door moving. Look up into the rafters, down past the pack and back over both shoulders. Check a slow walk, ordinary travel, sprint, crouch and a stop against a wall. Compare the same view with Soft wobble and Cold print separately and together.
+Check a reload, a jump, a bow draw, an equipped knife attack and a return from the PDA. Try V under the default layout, then remap a field action to it. Verify that pressing V changes nothing under the default layout and invokes only the new action after remapping. Check the same scene with Soft wobble and Cold print separately and together.
 
 Follow one Mimir survey through departure, fieldwork, return and rest. Repeat out of sight. Delay a crew long enough to trigger a search and reload while both groups are travelling. Try taking a cartridge before the searchers find it and again after they do. Compare the offer at all three labs with a field handoff. Reload after payment and check the cartridge, Orum balance and tape inventory.
 
@@ -690,7 +686,7 @@ For the v193 works and field sites, include market-industry, trader-works, ruin-
 
 For v198, run mimir-duty, mimir-work and survey-cartridge alongside field-issue, field-logistics and camp-control. Check a saved cartridge after a locker transfer and again after a field handoff.
 
-Run hotkey-input and hotkey-page with camera-input. Check both paths into Settings and return to play with a changed layout. In both views verify that movement and weapon drawing continue while field prompts appear. On a fresh start, follow the first supply notice from its arrival around 82 seconds until it expires. Include a shot and a camera change while it is visible.
+Run hotkey-input and hotkey-page with camera-input. Check both paths into Settings and return to play with a changed layout. Verify that movement and weapon drawing continue while field prompts appear. On a fresh start, follow the first supply notice from its arrival around 82 seconds until it expires. Fire a shot and reload a checkpoint while it is visible.
 
 Run weapon-framing, cover-tilt, sleeve-motion and equipment-transfer. Check knife sprint and raised rifles at 9∶16 as well as landscape. Check the first approach to a patrol and use uniforms to confirm that the shared fabric cache preserves the colours of earlier outfits.
 
@@ -770,3 +766,5 @@ The private project sources for this manual live in docs/manual. Edit the main c
 **Revision 34 · 29 December 2026.** Chapters 11, 12 and 15 cover the v200 fix for interrupted rendering during field prompts, portrait hand placement, held items and patrol outfit checks.
 
 **Revision 35 · 29 December 2026.** Chapters 1, 8 and 13–15 cover *Beneath the Drift* in Niflheim Vale, the soundtrack controls and outstanding listening checks for v201. The engine reference records the playback and transition rules.
+
+**Revision 36 · 29 December 2026.** Chapters 1, 10–12, 14 and 15 document the return to first-person play in v202. This supersedes the alternate camera controls in revisions 29 and 31. The FM-500 still requires equipping. Save data is unchanged.

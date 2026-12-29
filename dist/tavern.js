@@ -153,11 +153,9 @@ function craft(root,rand,walls){
   walls.push({x,y:0,z,w,h,d})
   flat(x,.072,z,w*2.32,d*2.1,shadow)
  }
- // World-space fittings can project into a clear boom path above the
- // movement walls. Use the same centre convention as box() and wood().
- function cameraBounds(x,y,z,w,h,d,player=false){
-  const top=y+h*.5,base=player?0:y-h*.5
-  ;(walls.cameraPanels??=[]).push({x,y:base,z,w,h:top-base,d,player})
+ // Match the centre convention of wood() and block up to the fixture top.
+ function playerBounds(x,y,z,w,h,d){
+  ;(walls.playerFixtures??=[]).push({x,y:0,z,w,h:y+h*.5,d})
  }
  const flares=[]
  function bulb(x,y,z,size,opacity=.56){
@@ -185,12 +183,11 @@ function craft(root,rand,walls){
   }
   groups.clear()
  }
- return {box,wood,rod,link,cyl,plaque,flat,wall,cameraBounds,bulb,finish,articulated,board,timber,fire,shadow,sheen,flares}
+ return {box,wood,rod,link,cyl,plaque,flat,wall,playerBounds,bulb,finish,articulated,board,timber,fire,shadow,sheen,flares}
 }
 
 function bottle(k,x,y,z,c,h,band,rich=false){
  const {cyl,box,fire}=k,r=h*.127
- k.cameraBounds(x,y+h*.5,z,2.08*r,h,2.08*r)
  const n=rich?10:6
  const tube=(start,len,a,b,col)=>cyl(x,y+start*h,z,a*r,len*h,col,b*r,undefined,n)
  tube(0,.62,1,1,c);tube(.619,.12,1,.46,c);tube(.738,.231,.46,.465,c)
@@ -207,7 +204,6 @@ function bottle(k,x,y,z,c,h,band,rich=false){
 }
 function oilLamp(k,x,y,z){
  const {cyl,bulb,rod,fire,flat,sheen,shadow}=k
- k.cameraBounds(x,y+.2,z,.204,.4,.204)
  flat(x,y+.002,z,.54,.42,shadow)
  cyl(x,y,z,.093,.034,iron,.102)
  cyl(x,y+.034,z,.102,.041,brass,.065)
@@ -234,13 +230,11 @@ function structure(k,art,cells){
  for(let i=0;i<8;i++)wood(9.45+i*1.73,2.963,23,1.732,.083,13.81,i%2?0x3b3531:0x342d29)
  for(let i=0;i<6;i++){
   const x=8.91+i*2.64
-  k.cameraBounds(x,2.783,23,.23,.25,13.826)
   wood(x,2.787,23,.164,.241,13.826,dark)
   box(x,2.671,23,.23,.026,13.8,iron)
   for(const side of [-1,1]){
    const z=23+side*6.71
-   k.cameraBounds(x,1.396,z,.157,2.714,.164,true)
-   k.cameraBounds(x,2.46,z-side*.33,.097,.68,.76)
+   k.playerBounds(x,1.396,z,.157,2.714,.164)
    wood(x,1.396,z,.157,2.714,.164,oakShade)
    link(V(x,2.18,z),V(x,2.743,z-side*.66),.097,iron,.121)
    box(x,2.71,z-side*.677,.245,.166,.174,rust)
@@ -249,7 +243,6 @@ function structure(k,art,cells){
  }
  for(let j=0;j<5;j++)wood(15.5,2.887,16.57+j*3.21,13.801,.082,.113,oakShade)
  for(const z of [19.54,26.46]){
-  k.cameraBounds(15.495,2.52,z,13.69,.154,.154)
   rod(V(8.65,2.52,z),V(22.34,2.52,z),.056,iron)
   for(let i=0;i<6;i++){
    const x=8.91+i*2.64
@@ -265,10 +258,8 @@ function structure(k,art,cells){
   const beam=(u,d,y,w,h,b,col)=>wood(15.5+u*c+d*s,y,23-u*s+d*c,w,h,b,col,a)
   for(const side of [-1,1]){
    const open=i===3?(cells?1.82:1.53):0,span=6.91-open,at=side*(open+span/2)
-   // Includes the lower planking, plaster and window surrounds. The
-   // glass behind the open bays already blocks the lens.
-   k.cameraBounds(15.5+at*c+6.85*s,1.396,23-at*s+6.85*c,
-    i%2?.18:span,2.7,i%2?span:.18,true)
+   k.playerBounds(15.5+at*c+6.85*s,1.396,23-at*s+6.85*c,
+    i%2?.18:span,2.7,i%2?span:.18)
    face(at,6.858,.491,span,.853,art.iron)
    beam(at,6.829,.953,span,.094,.121,oak)
    beam(at,6.829,.138,span,.137,.115,dark)
@@ -281,7 +272,6 @@ function structure(k,art,cells){
  // Heavy steel shades with an amber rim and a protected glass tube.
  for(const i of [1,2,3,6,7,8]){
   const [x,level,z]=glow[i],y=Math.max(2.209,level)
-  k.cameraBounds(x,y+.03,z,.524,.326,.524)
   rod(V(x,y+.128,z),V(x,2.933,z),.016,ink)
   cyl(x,y+.046,z,.262,.172,iron,.076)
   cyl(x,y+.055,z,.261,.021,brass)
@@ -326,7 +316,7 @@ function counter(k,art,rand){
  flat(14.266,1.084,18.38,1.83,.79,sheen)
  // Deep niches frame Emil. Bottle rows and chipped labels share one atlas.
  // Only the loose bottles nearest the player need a full silhouette.
- k.cameraBounds(13.361,1.824,16.554,6.85,1.84,.41,true)
+ k.playerBounds(13.361,1.824,16.554,6.85,1.84,.41)
  wood(13.361,1.824,16.41,6.85,1.84,.122,dark)
  for(const [u,w,bay] of [[10.405,1.04,1],[12.444,2.89,0],[15.373,2.82,1]]){
   const middle=bay===0
@@ -348,7 +338,7 @@ function counter(k,art,rand){
  wood(13.377,1.339,16.724,.411,.577,.06,dark)
  plaque(13.377,1.339,16.757,.388,.549,art.menu)
  // Steel service chase, parallel pipes and an oil-stained pressure dial.
- k.cameraBounds(17.329,1.508,16.526,.901,2.656,.4,true)
+ k.playerBounds(17.329,1.508,16.526,.901,2.656,.4)
  wood(17.329,1.617,16.402,.901,1.9,.153,oakShade)
  for(const s of [-1,1]){
   const u=17.345+s*.197
@@ -363,7 +353,6 @@ function counter(k,art,rand){
   rod(V(u,1.89,16.753),V(u+s*.045,1.944,16.753),.009,red)
  }
  // Three draught taps, brass swan necks, porcelain handles, drip tray.
- k.cameraBounds(14.518,1.36,18.399,.801,.56,.452)
  box(14.518,1.101,18.399,.801,.038,.452,iron)
  for(let i=0;i<9;i++)box(14.204+i*.078,1.121,18.397,.027,.016,.356,brass)
  for(let i=0;i<3;i++){
@@ -479,7 +468,6 @@ function booth(k,art,rand){
   plaque(x+s*.547,.844,z,.639,.318,art.damper,s*PI/2)
  }
  cyl(x,1.456,z,.148,1.478,iron)
- k.cameraBounds(x,2.577,z,.334,.714,.334)
  for(const h of [1.603,2.292,2.813])cyl(x,h,z,.167,.071,dark)
  flat(x,.092,z-.581,2.67,2.113,sheen)
  for(const s of [-1,1])bulb(x,.792,z+s*.587,1.952,.68)
@@ -488,7 +476,7 @@ function booth(k,art,rand){
  for(let j=0;j<4;j++)rod(V(16.231+j*.214,.633,z-.37),V(16.231+j*.214,.633,z+.38),.101,oakShade)
  wall(16.556,z,.959,.78,.676)
  // A notice pinned to the wall over the bench.
- k.cameraBounds(12.92,1.644,29.713,1.479,1.228,.075,true)
+ k.playerBounds(12.92,1.644,29.713,1.479,1.228,.075)
  wood(12.92,1.644,29.713,1.479,1.228,.075,pine)
  for(let j=0;j<2;j++){
   plaque(12.57+.674*j,1.641,29.661,.565,.832,j?art.menu:art.note,PI)
@@ -568,8 +556,6 @@ function commonRoom(root,k,art,rand){
   const actor=guest(index,x,y,z,angle)
   patrons.push(actor);root.add(actor.root)
   wall(x,z,.553,.462,y+.884)
-  // The seated patrons reach forward over the edge of the table.
-  k.cameraBounds(x+.32*sin(angle),y+.542,z+.32*cos(angle),.72,.365,.498)
  }
  seat(0,10.734,19.13,PI-.38,.814)
  seat(2,16.294,19.13,PI-.18,.814)
@@ -608,14 +594,11 @@ function commonRoom(root,k,art,rand){
    for(const s of [-1,1])box(x+s*.146,h,z,.016,.035,.036,brass)
   }
   for(const s of [-1,1]){
-   k.cameraBounds(x+s*.3,2.49,z,.71,.68,.16)
-   k.cameraBounds(x,2.49,z+s*.3,.16,.68,.72)
    link(V(x,2.205,z),V(x+s*.596,2.778,z),.133,oakShade,.16,timber)
    link(V(x,2.205,z),V(x,2.778,z+s*.608),.133,oakShade,.16,timber)
   }
  }
  wood(18.014,2.683,23,.245,.21,13.757,oakShade)
- k.cameraBounds(18.014,2.683,23,.245,.21,13.757)
  // Staved kegs under the east window. Bulge at the belly, blackened
  // hoops and stamped bung plugs on the lids.
  function keg(x,z,h){
@@ -633,7 +616,7 @@ function commonRoom(root,k,art,rand){
  oilLamp(k,19.331,.886,16.693)
  oilLamp(k,9.16,1.039,27.193)
  // The obelisk mural is framed in a retired steel sign tray.
- k.cameraBounds(22.19,1.938,22.985,.22,1.58,3.44,true)
+ k.playerBounds(22.19,1.938,22.985,.22,1.58,3.44)
  wood(22.24,1.938,22.985,.112,1.53,3.326,dark)
  plaque(22.172,1.938,22.985,3.246,1.46,art.mural,-PI/2)
  for(const y of [1.182,2.693])box(22.15,y,22.985,.14,.067,3.416,iron)
@@ -644,7 +627,7 @@ function commonRoom(root,k,art,rand){
  wall(22.034,22.52,.57,2.465,1.183)
  oilLamp(k,21.9,1.181,22.03)
  // Closed shutters on the rear wall, carved service numbers and a faded route plan.
- k.cameraBounds(15.58,1.793,29.639,3.308,1.515,.124,true)
+ k.playerBounds(15.58,1.793,29.639,3.308,1.515,.124)
  wood(15.58,1.793,29.639,3.308,1.515,.124,oakShade)
  plaque(15.58,1.793,29.566,2.383,1.34,art.map,PI)
  for(const s of [-1,1])plaque(15.58+s*1.398,1.794,29.557,.295,.426,art.note,PI)
@@ -727,7 +710,6 @@ function forecourt(root,k,rand,patrons,dynamic,seats){
   worn(g,w,h,rand,1600)
  }))
  const z=25.47
- k.cameraBounds(6.94,2.86,z,1.86,1.51,.161)
  // Cut-down rail, with the web braced back to a plate on the gable.
  box(8.237,3.47,z,.136,1.085,.205,steel)
  box(7.089,3.913,z,2.441,.127,.06,tar)

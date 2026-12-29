@@ -215,17 +215,3 @@ test('A near NPC presses the actual trigger on the accepted frame and clears it 
   assert.equal(gun.geometry,bind)
  }
 })
-
-test('Shoulder tracers start at the posed world muzzle, then follow the simulated round',()=>{
- const scene=new Group(),trail=playerTrail(scene),salvo={}
- const cam=new PerspectiveCamera(),gun=new Group(),tip=new Group()
- cam.position.set(.74,1.85,2.18)
- gun.add(tip);gun.position.set(.17,1.37,0);tip.position.set(0,0,-.8)
- const ray=new Ray(V(0,1.67,0),V(0,0,-1))
- trail.start(salvo)
- trail.sweep(ray,6,V(0,0,-800),salvo);trail.draw(null,null,cam,tip)
- assert.ok(scene.children[0].position.distanceTo(tip.getWorldPosition(V()))<1e-7)
- ray.origin.z=-6
- trail.sweep(ray,6,V(0,0,-800),salvo);trail.draw(null,null,cam,tip)
- assert.ok(scene.children[0].position.distanceTo(V(0,1.67,-9.6))<1e-7)
-})

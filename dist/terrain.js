@@ -281,37 +281,6 @@ export function groundCeiling(x,z,r){
  for(let j=b;j<=d;j++)for(let i=a+j*side,end=c+j*side;i<=end;i++)ceiling=max(ceiling,heights[i])
  return ceiling+1e-7
 }
-// Highest point of one terrain triangle inside a rectangle. The two
-// coordinates share a budget of 1. Spend it first on the steeper uphill edge.
-function triangleTop(a,b,c,x0,x1,z0,z1){
- if(x0+z0>1)return -Infinity
- if(b>=c){
-  if(b>a)x0=min(x1,1-z0)
-  if(c>a)z0=min(z1,1-x0)
- }else{
-  if(c>a)z0=min(z1,1-x0)
-  if(b>a)x0=min(x1,1-z0)
- }
- return a+(b-a)*x0+(c-a)*z0
-}
-// Tight version for the camera when the coarse cell ceiling is too high.
-// Include the water and pump surface, bridge decks and both stair profiles.
-export function groundPatchCeiling(x,z,r){
- let high=0
- const b=bridgeAt(x,z,r)
- if(b)high=max(high,crown(b,max(0,abs(b.ew?x-b.x:z-b.z)-r)))
- if(abs(x)<=2.91+r&&z+r>=-126&&z-r<=-88)high=max(high,descent(min(-88,z+r)))
- if(abs(x)<=3.96+r&&z+r>=-70&&z-r<=-32)high=max(high,ascent(max(-70,z-r)))
- const left=(x-r+edge)*.5,right=(x+r+edge)*.5,top=(z-r+edge)*.5,bottom=(z+r+edge)*.5
- for(let j=max(0,floor(top));j<=bottom&&j<side-1;j++)
- for(let i=max(0,floor(left));i<=right&&i<side-1;i++){
-  const k=i+j*side,ne=heights[k+1],sw=heights[k+side]
-  const x0=max(0,left-i),x1=min(1,right-i),z0=max(0,top-j),z1=min(1,bottom-j)
-  high=max(high,triangleTop(heights[k],ne,sw,x0,x1,z0,z1),
-   triangleTop(heights[k+side+1],sw,ne,1-x1,1-x0,1-z1,1-z0))
- }
- return high
-}
 export function ground(x,z){
  const b=bridgeAt(x,z)
  if(b)return crown(b,b.ew?x-b.x:z-b.z)

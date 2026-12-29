@@ -312,7 +312,7 @@ export function frontier(scene,kit){
     for(let k=0;k<4;k++)box(s*(1.14+k*.121),3.657,3.436,.059,.07,.079,pal.band,lit)
    }
   }
-  kit.cameraPanel(0,3.07,2.86,2.12,.85,.17,tint,coat)
+  box(0,3.07,2.86,2.12,.85,.17,tint,coat)
   box(0,2.691,3.008,.109,.098,.336,pitch)
   bulb(0,2.54,3.12,pal.light)
   // Hang the lamp from the flat roof or the timber tie beam.
@@ -321,7 +321,7 @@ export function frontier(scene,kit){
   bulb(0,3.3,0,pal.light)
   wall(0,3.45,0,10,.23,5.8)
   const p=world(0,0,0)
-  kit.rooms.push({x:p.x,z:p.z,w:10,d:5.8,cameraCeiling:true,name:lab?'Mimir Station':'Freyja’s Hearth',doorX:p.x,doorZ:p.z+2.9})
+  kit.rooms.push({x:p.x,z:p.z,w:10,d:5.8,name:lab?'Mimir Station':'Freyja’s Hearth',doorX:p.x,doorZ:p.z+2.9})
  }
  function radar(){
   pipe(V(0,3.84,0),V(0,5.96,0),2.77,0xb7c1bb,tin,16)

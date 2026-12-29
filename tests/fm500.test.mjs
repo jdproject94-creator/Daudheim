@@ -7,7 +7,7 @@ import {fm500,tip} from '../dist/fm500.js'
 import {Vector3,NearestFilter} from '../dist/lib/three.module.min.js'
 import {items,fresh,settings} from '../dist/gear.js'
 
-test('the FM-500 starts on slot 1, can move and leaves V to the camera',()=>{
+test('the FM-500 starts on slot 1 and can move without reserving V',()=>{
  const controls=settings({})
  const p=fresh()
  assert.equal(slotsFor(p)[0],'knife')
@@ -15,8 +15,7 @@ test('the FM-500 starts on slot 1, can move and leaves V to the camera',()=>{
  assert.ok(assignSlot(p,3,'knife'))
  assert.equal(slotsFor(p)[3],'knife')
  assert.doesNotMatch(items.knife[2],/Press 1/)
- assert.match(controls,/Toggle camera<kbd>V<\/kbd>/)
- assert.equal(controls.match(/<kbd>V<\/kbd>/g).length,1)
+ assert.doesNotMatch(controls,/<kbd>V<\/kbd>/)
  assert.doesNotMatch(items.knife[2],/\bV\b/)
 })
 

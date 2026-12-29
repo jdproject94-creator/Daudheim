@@ -116,8 +116,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
  const print=fieldLight(renderer,cfg,soft),lab=fieldTools(renderer,print,ui.notify)
  const lighting=print.prepare()
  const scene=new FieldScene(),cam=new T.PerspectiveCamera(cfg.fov,1,.045,192)
- // The field has a persistent render lens. Gameplay, sound and the
- // recorder retain the Operative's eye even when looking back.
+ // Apply visual inertia to a copy so the gameplay eye and audio stay steady.
  const view=cam.clone(false)
  const cinema=fieldCinema({cam})
  const hands=new T.Scene(),eye=new T.PerspectiveCamera(EYE_FOV,1,.01,6)
@@ -167,19 +166,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
  const phys=collision(land.walls,jobs)
  const cover=coverTilt(cam,eye,weapon,phys,sound)
  const refuge=shelterGuide(land,phys)
- // The camera is a session preference, independent of inventory and character saves.
- let shoulder=new URLSearchParams(globalThis.location?.search).get('body')==='1'
- const avatar=playerBody(scene,cam,phys,ground,stands,land.footStairs,land.illumination)
- const orbit={yaw:0,pitch:0}
- function centreLook(){orbit.yaw=orbit.pitch=0}
- function canFreeLook(){
-  return shoulder&&canLook(p)&&avatar.available(p,indoor)&&p.ads<.02&&!p.bowDraw
- }
- function toggleCamera(){
-  centreLook()
-  shoulder=!shoulder
-  ui.notify(shoulder?'Third person':'First person')
- }
+ const shadowBody=playerBody(scene,cam,ground,stands,land.footStairs,land.illumination)
  const dynamics=physicsEnabled?fieldDynamics(scene,land.walls,bar,ground):null
  stories.flight.bind(phys)
  await progress(36,'Preparing the settlement')
@@ -295,7 +282,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   clearTimeout(resizeTimer);resizeTimer=setTimeout(resize,120)
  })
  function prepareWorld(){
-  avatar.update(p,t,cover)
+  shadowBody.update(p,t)
   land.illumination.update(t,p,weapon.muzzle,eye)
   lightHands(t,indoor)
   wakes.update(t,cam.position)
@@ -384,7 +371,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   cover.reset();inertia.reset();weapon.transfer.reset()
   shotWeapon=null
   beads.reset()
-  turns.reset();centreLook()
+  turns.reset()
   p=player;p.emission=null;p.fall=null;cam.position.opticZoom=0;cam.far=192;actions.clear(p);stats(p);p.award=ui.award;rounds.clear();outgoing.clear();dynamics?.reset()
   if(!saved&&!p.gear.val)use(p,issueRifle)
   // The weapon check is keyed to this absolute clock, as are saved runs.
@@ -510,12 +497,10 @@ export async function createGame(canvas,cfg,sound,ui,progress){
  const emitter=new T.Mesh(new T.SphereGeometry(.012,8,6),new T.MeshBasicMaterial({color:0xff3016,transparent:true,depthWrite:false}))
  const lightRay=new T.Ray()
  scene.add(emitter)
- function laser(id,third){
+ function laser(id){
   emitter.visible=false
   if(cover.lift>.04||!p.mounts[id]?.rail||p.blade||p.scene||p.consume||p.tool||p.skin||p.reload||p.opening||p.sprint>.45)return
-  const sight=third?avatar.aim:cam
-  if(third&&(sight.blocked||orbit.yaw||orbit.pitch))return
-  lightRay.origin.copy(cam.position);lightRay.direction.set(0,0,-1).applyQuaternion(sight.quaternion)
+  lightRay.origin.copy(cam.position);cam.getWorldDirection(lightRay.direction)
   const reach=phys.trace(lightRay,62)
   if(reach>=62)return
   emitter.visible=true;lightRay.at(max(.15,reach-.034),emitter.position)
@@ -530,10 +515,6 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   if(!p.mag[id]){sound.empty();p.delay=.21;reload();return}
   const bow=g.ammo==='arrows'
   if(!bow&&!cover.ready(ui.notify))return
-  // Refit after movement, changing doors and the current mouse sample.
-  // A visible target over a parapet still needs a clear line from the eye.
-  const sight=shoulder&&avatar.frame(p,t,view,indoor,true,rounds.aimDepth)?avatar.aim:cam
-  if(sight.blocked){ui.notify('Line of fire blocked');p.delay=.18;return}
   p.mag[id]--;p.delay=g.delay
   shotWeapon=id
   if(bow)sound.cue('loose',.48,.96+random()*.1)
@@ -543,7 +524,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   const salvo={}
   if(!bow&&g.pellets===1)outgoing.start(salvo)
   const projectile=bow?{...g,velocity:g.velocity*(.58+.42*p.bowDraw),dmg:g.dmg*(.35+.65*p.bowDraw)}:g
-  for(let i=0;i<g.pellets;i++)rounds.fire(projectile,spread+(g.pellets>1?.061:0),sight,salvo)
+  for(let i=0;i<g.pellets;i++)rounds.fire(projectile,spread+(g.pellets>1?.061:0),cam,salvo)
   hostiles.alert(p,g.range);life.alert(p,g.range);wild.alert(p,g.range);deer.alert(p,g.range)
   for(const m of enemies)if(m.active&&m.hp>0&&dist(m,p)<g.range)m.chase=true
   trace?.beforeShot(p)
@@ -1119,17 +1100,10 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   if(!p.inMessel&&p.y>0)stories.limitPatrolEye(cam.position)
   frameAim(cam,p,cfg.fov)
  }
- // Both views submit the same world passes. Only the first-person draw
- // projects the viewmodel tip and overlays the separate hands scene.
- const fieldPass={draw(world,view,held,lens,light,flash){
-  if(p.scene)outgoing.clear()
-  else outgoing.draw(weapon.muzzle,lens,view,flash)
-  try{
-   displayPatrols.begin(view)
-   packed.begin()
-   print.draw(world,view,held,lens,light)
-  }finally{packed.end();displayPatrols.end()}
- }}
+ function syncView(){
+  view.copy(cam,false)
+  view.position.opticZoom=cam.position.opticZoom
+ }
  let warmed1,warmed2,warmed3
  function render(dt){
   metrics?.phase?.('physics and events')
@@ -1141,7 +1115,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   }
   camera()
   if(p.fall){
-   avatar.frame(p,t,view,indoor,false)
+   syncView();view.updateMatrixWorld(true)
    land.shallows.bind(p)
    land.update(t,lightning,p.lit,false,p.climate,lab.state)
    home.update(t,view);ui.fall?.(p.fall.age)
@@ -1176,10 +1150,10 @@ export async function createGame(canvas,cfg,sound,ui,progress){
    fireMode:stkMode(p,id),shot:shotWeapon!==null&&shotWeapon===id,shotTime})
   if(!stowing)inertia.handling(weapon,dt,p.ads,reloadPhase,p.mounts[id]?.optic,t)
   shotWeapon=null
-  const third=avatar.frame(p,t,view,indoor,shoulder,rounds.aimDepth,orbit)
   if(weapon.transfer.moving)emitter.visible=false
-  else laser(id,third)
-  if(!third)inertia.applyView(view)
+  else laser(id)
+  syncView()
+  inertia.applyView(view)
   weapon.setHidden(!stowing&&!!(p.tool||p.consume||(p.opening&&t<drawRifle)))
   if(!stowing)tools.update({time:t,dt,gear:p.gear,identity:p.identity,tool:p.tool,zoom:p.opticZoom,throwPhase:p.throwPhase,consume:p.consume,signal:p.echoSignal||0,walk:carryGait,stride:p.stride})
   land.shallows.bind(p)
@@ -1217,12 +1191,16 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   sound.weather?.(p.climate.rain,covered,p.climate.wind,p.climate.ashfall,p.climate.flurry,p.climate.pale)
   updateHabitat(p,dt,indoor,covered,entries?.doors)
   updateCampHud(p)
-  ui.draw(p,lightning*(1-.91*p.climate.blod),aimLeft(view),third,
-   third&&p.gun!=='knife'&&(avatar.aim.blocked||cover.blocked||cover.manual||cover.lift>.12),third&&!!(orbit.yaw||orbit.pitch))
+  ui.draw(p,lightning*(1-.91*p.climate.blod),aimLeft(view))
   prepareWorld()
   metrics?.phase?.('effects and HUD')
-  if(third)avatar.draw(p,t,fieldPass,eye,view)
-  else fieldPass.draw(scene,view,p.scene?null:hands,eye,p.climate.light)
+  if(p.scene)outgoing.clear()
+  else outgoing.draw(weapon.muzzle,eye,view)
+  try{
+   displayPatrols.begin(view)
+   packed.begin()
+   print.draw(scene,view,p.scene?null:hands,eye,p.climate.light)
+  }finally{packed.end();displayPatrols.end()}
   metrics?.phase?.('render submission')
  }
  // The Messel cordon has its own geometry and movement. While outside,
@@ -1292,7 +1270,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   return true
  }
  function arrive(dest,returning){
-  turns.reset();centreLook();inertia.reset()
+  turns.reset();inertia.reset()
   actions.clear(p);zero(p);rounds.clear();outgoing.clear();dynamics?.reset()
   Object.assign(p,dest,{inMessel:returning,crossings:(p.crossings||0)+1,
    y:0,vy:0,pitch:returning?.23:-.04,yaw:returning?0:atan2(dest.x,dest.z-stone.z),
@@ -1342,16 +1320,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
  function update(dt,input){
   // Consume exactly once, before movement, weapon traces and every substep.
   const yaw=p.yaw,pitch=p.pitch
-  const free=input.freeLook&&canFreeLook()&&!input.fire&&!input.tap&&!input.aim&&!input.heavy
-  if(!free&&(orbit.yaw||orbit.pitch)){
-   if(input.aim||input.tap||input.fire||input.heavy||!canFreeLook())centreLook()
-   else{
-    const decay=Math.exp(-16*simulationDelta(dt))
-    orbit.yaw*=decay;orbit.pitch*=decay
-    if(abs(orbit.yaw)+abs(orbit.pitch)<.001)centreLook()
-   }
-  }
-  turns.apply(p,cfg.sense*.000053*lookScale(p),free?orbit:null)
+  turns.apply(p,cfg.sense*.000053*lookScale(p))
   inertia.look(p.yaw-yaw,p.pitch-pitch,simulationDelta(dt))
   if(metrics){
    metrics.begin(renderer.info)
@@ -1423,5 +1392,5 @@ export async function createGame(canvas,cfg,sound,ui,progress){
  function mark(id){p.chosen=id;guide()}
  function save(){return snapshot(p,land,t)}
  ui.benchmark?.attach(scene,canvas)
- return {lab,ready,refuge,toggleCamera,canFreeLook,swapCaption,cashTapes,registry,reset,update,select,equipPacked,casualties:land.casualties,dial:(aim,delta)=>turnDial(p,aim,delta),tool:name=>actions.tool(p,name),consume:id=>actions.consume(p,id),heal,skip,reload,look,mouseLook,pointerEvidence,clearLook:turns.reset,contract,save,rest,work,deliver,loot,inspect,takeLoot,deposit:id=>extras.deposit(p,id),mark,landmarks:land.landmarks,ruins:land.ruins,fields:land.fields,rooms:land.rooms,walls:land.walls}
+ return {lab,ready,refuge,swapCaption,cashTapes,registry,reset,update,select,equipPacked,casualties:land.casualties,dial:(aim,delta)=>turnDial(p,aim,delta),tool:name=>actions.tool(p,name),consume:id=>actions.consume(p,id),heal,skip,reload,look,mouseLook,pointerEvidence,clearLook:turns.reset,contract,save,rest,work,deliver,loot,inspect,takeLoot,deposit:id=>extras.deposit(p,id),mark,landmarks:land.landmarks,ruins:land.ruins,fields:land.fields,rooms:land.rooms,walls:land.walls}
 }

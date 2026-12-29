@@ -2,7 +2,6 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from '../dist/lib/three.module.min.js'
 import {collision} from '../dist/movement.js'
-import {ground} from '../dist/terrain.js'
 import {buildVillage} from '../dist/village.js'
 import {tavern} from '../dist/tavern.js'
 import {hallDoors,hallView} from '../dist/hall-doors.js'
@@ -41,26 +40,8 @@ test('Tor sliding doors and the two camera-local interior cells',async t=>{
  assert.equal(entries.doors.length,2)
  const actors=[]
  scene.traverse(o=>{if(o.userData.contact)actors.push(o)})
- await t.test('the camera stops at both faces of glass, fittings and overhead panels',()=>{
-  let open=0
-  for(const w of town.walls.cameraPanels){
-   const axis=w.w<w.d?new T.Vector3(1,0,0):new T.Vector3(0,0,1)
-   const center=new T.Vector3(w.x,ground(w.x,w.z)+w.y+w.h/2,w.z)
-   for(const sign of [-1,1]){
-    const offset=.5+Math.min(w.w,w.d)/2
-    const ray=new T.Ray(center.clone().addScaledVector(axis,-offset*sign),axis.clone().multiplyScalar(sign))
-    assert.ok(phys.cameraSweep(ray,offset*2,.16)<=.341)
-    if(phys.trace(ray,offset*2)===offset*2)open++
-   }
-  }
-  assert.ok(open>0)
-  for(const room of town.rooms)if(room.cameraCeiling){
-   const up=new T.Ray(new T.Vector3(room.x,ground(room.x,room.z)+1.65,room.z),new T.Vector3(0,1,0))
-   assert.ok(phys.cameraSweep(up,6,.16)<6,room.name)
-  }
- })
  // Verify the physical surface independently against rendered triangles.
- // These fittings had no movement, sight or ammunition hitboxes.
+ // Projecting details leave sight and ballistic paths open.
  function checkFitting(group,x,z,dy,dz,reach,height=1.67,dx=0){
   group.updateWorldMatrix(true,true)
   const cast=new T.Raycaster(new T.Vector3(x,height,z),new T.Vector3(dx,dy,dz).normalize(),0,reach)
@@ -68,12 +49,10 @@ test('Tor sliding doors and the two camera-local interior cells',async t=>{
   group.traverse(o=>{if(o.isMesh&&o.material.depthWrite)meshes.push(o)})
   const hit=cast.intersectObjects(meshes,false)[0]
   assert.ok(hit,`missing fitting at ${x}, ${z}`)
-  const distance=phys.cameraSweep(cast.ray,reach,.16)
-  assert.ok(distance>0&&distance<=hit.distance-.14,`camera ${distance}, fitting ${hit.distance}`)
   assert.equal(phys.trace(cast.ray,reach),reach)
   assert.equal(phys.player.blocked(x,z),false,`unreachable ${x}, ${z}`)
  }
- await t.test('the lens clears Horn beams, piping, shelves and Feast Hall fittings',()=>{
+ await t.test('Horn beams, piping, shelves and Feast Hall fittings leave the aisles accessible',()=>{
   checkFitting(bar.inside,11.55,20.7,1,0,1.1)
   checkFitting(bar.inside,12.82,19.54,1,0,.95)
   checkFitting(bar.inside,11.5,17.36,0,-1,.93)
@@ -120,7 +99,6 @@ test('Tor sliding doors and the two camera-local interior cells',async t=>{
   entries.reset(p)
  })
  for(const door of entries.doors){
-  assert.equal(door.room.cameraCeiling,true)
   const {x,z,room}=door,s=Math.sign(x-room.x)
   const at=(d,u=0)=>new T.Vector3(x+s*d,1.65,z+u)
   const inside=s===1?town.feast:bar.inside
@@ -135,7 +113,6 @@ test('Tor sliding doors and the two camera-local interior cells',async t=>{
     const distance=phys.trace(cast.ray,2)
     assert.equal(!!hit,distance<2)
     if(hit)assert.ok(Math.abs(hit.distance-distance)<.02)
-    if(hit)assert.ok(phys.cameraSweep(cast.ray,2,.16)<hit.distance-.13)
    }
   }
   const approach=d=>({x:x+s*d,z,yaw:Math.sign(d)*s*Math.PI/2})
@@ -153,11 +130,6 @@ test('Tor sliding doors and the two camera-local interior cells',async t=>{
    checkPanel()
    assert.ok(phys.blocked(x,z))
    assert.ok(phys.trace(ray,2)<1)
-   assert.ok(Math.abs(phys.cameraSweep(ray,2,.16)-(1-.119/2-.16))<.001)
-   // Between the door track and first low rafter in either room.
-   const upward=new T.Ray(at(-.72),new T.Vector3(0,1,0))
-   const ceiling=room.ridge-room.rise-.21
-   assert.ok(Math.abs(phys.cameraSweep(upward,6,.16)-(ceiling-1.65-.16))<.001)
    assert.equal(phys.clear(at(1),at(-1)),false)
    const facingAway=approach(1.6);facingAway.yaw*=-1
    entries.focus(facingAway);assert.equal(facingAway.focus,undefined)
@@ -171,7 +143,6 @@ test('Tor sliding doors and the two camera-local interior cells',async t=>{
    assert.equal(door.amount,1)
    assert.deepEqual(cues.slice(-2),['hallSlide','hallBump'])
    assert.equal(phys.trace(ray,2),2)
-   assert.equal(phys.cameraSweep(ray,2,.16),2)
    checkFitting(door.root,x,z,1,0,1)
    checkFitting(town.root,x+s*1.14,z,1,0,1.26)
    const camera=new T.PerspectiveCamera(68,1.78,.045,160)
@@ -197,7 +168,6 @@ test('Tor sliding doors and the two camera-local interior cells',async t=>{
    wait(1,approach(.56));assert.equal(door.amount,1)
    assert.deepEqual(cues.slice(-3),['hallReturn','hallSlide','hallBump'])
    wait(5);assert.ok(door.closed)
-   assert.ok(phys.cameraSweep(ray,2,.16)<.8)
    entries.reset(approach(.04));assert.equal(door.amount,1)
    entries.reset(p)
    wait(1,p,[{x:x-s*1.4,z,human:true,active:true,hp:80}])

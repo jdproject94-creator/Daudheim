@@ -9,33 +9,9 @@ function ramp(t){
  t=max(0,min(1,t))
  return t*t*(3-2*t)
 }
-// Resolve gait from ground travel. The 2.28 m/s aimed walk keeps double
-// support. Normal 3.68 m/s travel reaches a jog with a short flight, then
-// sprint lengthens the stride and adds the last of the forward drive.
-export function playerTravel(m,x,z,dt,sprint=0){
- const prev=m.stride
- const speed=patrolTravel(m,x,z,dt)
- if(!m.footGround){
-  m.stride=prev;m.run=0;m.walk=0
-  return
- }
- const jog=ramp((speed-2.5)/1.1),drive=sprint*ramp((speed-3.68)/1.9)
- const target=jog*(.8+.2*drive),weight=m.run||0
- m.run=weight+max(-dt*8,min(dt*7,target-weight))
- if(m.run){
-  const stairs=m.footStairs?.(m.x,m.z,m.root.position.y)
-  if(stairs)m.run=min(m.run,ramp((stairs.distance-.52)/.68))
-  m.run=min(m.run,1-ramp(m.duck/.55))
- }
- // Ease reach independently, but use the same length for the planted
- // foot trajectory and the phase clock, including through a wall slide.
- m.walkLength=1.3+.26*ramp((speed-2)/1.68)*(1-m.duck)
- const reach=1.8+.48*ramp((speed-2.7)/2.6)
- m.runLength=weight?m.runLength+(reach-m.runLength)*min(1,dt*12):reach
- const length=m.walkLength+(m.runLength-m.walkLength)*m.run*m.walk
- m.stride=prev+(m.stride-prev)*(1.3/length)
-}
-// NPCs switch gait from resolved distance and pursuit direction.
+// Only field NPCs switch gait. Keep the player's shadow, indoor actors and
+// workshop walk on their original clock. Integrate phase from resolved
+// distance so blocked movement cannot keep pumping the legs.
 export function npcTravel(m,x,z,dt){
  const prev=m.stride
  const speed=patrolTravel(m,x,z,dt)

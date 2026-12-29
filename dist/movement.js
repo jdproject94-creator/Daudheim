@@ -1,29 +1,12 @@
 import {fillRoute,width} from './field-jobs.js'
 import {timber} from './timber.js'
 import * as T from './lib/three.module.min.js'
-import {ground,water,groundCeiling,groundPatchCeiling} from './terrain.js'
+import {ground,water} from './terrain.js'
 import {LIMIT,dist} from './sector.js'
 import {northX,northZ} from './north-wind.js'
 const {abs,round,floor,max,min,hypot}=Math
 export const clamp=(n,a,b)=>min(b,max(a,n))
 export {dist}
-
-// Enclose all four near-plane corners even during a zoom or resize.
-export function cameraRadius(cam){
- const half=cam.near*Math.tan(cam.fov*Math.PI/360)/cam.zoom
- return max(.16,hypot(cam.near,half,half*cam.aspect)+.02)
-}
-
-// Reject whole intervals above the highest terrain under the swept lens.
-// Visit the pivot end first, stopping on the safe side within 4 mm.
-function terrainSweep(ray,lo,hi,r){
- const {origin:p,direction:d}=ray,m=(lo+hi)*.5,span=(hi-lo)*.5
- const width=r+span*max(abs(d.x),abs(d.z))
- if(p.y+d.y*m-abs(d.y)*span-r>groundPatchCeiling(p.x+d.x*m,p.z+d.z*m,width))return hi
- if(span<=.002)return lo
- const first=terrainSweep(ray,lo,m,r)
- return first<m?first:terrainSweep(ray,m,hi,r)
-}
 
 function mistPace(p,land,x,z){
  const length=hypot(x,z)
@@ -73,7 +56,7 @@ export function collision(walls,jobs){
  let size=walls.length*6
  if(walls.trees)for(const a of walls.trees.values())size+=a.length
  const stems=timber(walls,size)
- if(walls.cameraPanels)size+=6*walls.cameraPanels.length
+ if(walls.playerFixtures)size+=6*walls.playerFixtures.length
  const bounds=new Float32Array(size),counts=new Int32Array(cells+1)
  const fill=(slots)=>{
   for(let n=0;n<boundCount;n+=6){
@@ -85,19 +68,11 @@ export function collision(walls,jobs){
    }
   }
  }
- // The grid indexes tree bases. A high camera may reach leaning bark
- // beyond the usual one metre of padding, including rotated instances.
- let boundCount=0,overhang=0
- const reaches=walls.trunkTable?.map(({bounds:{min:a,max:b}})=>
-  hypot(max(abs(a.x),abs(b.x)),max(abs(a.z),abs(b.z))))
+ let boundCount=0
  function addWall(w){
   const n=boundCount,y=w.y+ground(w.x,w.z);boundCount+=6
   bounds[n]=w.x-w.w*.5;bounds[n+1]=y;bounds[n+2]=w.z-w.d*.5
   bounds[n+3]=w.x+w.w*.5;bounds[n+4]=y+w.h;bounds[n+5]=w.z+w.d*.5
-  if(w.trunk){
-   const {min:a,max:b}=w.trunk.bounds
-   overhang=max(overhang,w.x-a.x,b.x-w.x,w.z-a.z,b.z-w.z)
-  }
  }
  for(const w of walls)addWall(w)
  if(walls.trees)for(const a of walls.trees.values()){
@@ -106,22 +81,19 @@ export function collision(walls,jobs){
    if(abs(x)>LIMIT+1||abs(z)>LIMIT+1)continue
    const y=a[j+2],r=.27*a[j+3],n=boundCount;boundCount+=6
    stems.record(n,a[j+4],a[j+5])
-   if(reaches)overhang=max(overhang,reaches[a[j+5]*2]*a[j+3])
    bounds[n]=x-r;bounds[n+1]=y-.11;bounds[n+2]=z-r
    bounds[n+3]=x+r;bounds[n+4]=y+13*a[j+3];bounds[n+5]=z+r
   }
  }
- // Share one grid. Only the player and camera touch projecting fixtures,
- // and only the camera touches the final glass, trim and lintel slice.
- const panelStart=boundCount
- if(walls.cameraPanels)for(const w of walls.cameraPanels)if(w.player)addWall(w)
- const playerEnd=boundCount
- if(walls.cameraPanels)for(const w of walls.cameraPanels)if(!w.player)addWall(w)
+ // Projecting indoor fixtures stop the player and leaning eye without
+ // changing NPC paths, sight lines or projectile collisions.
+ const worldEnd=boundCount
+ if(walls.playerFixtures)for(const w of walls.playerFixtures)addWall(w)
  fill(null)
  for(let i=1;i<=cells;i++)counts[i]+=counts[i-1]
  const slots=new Int32Array(counts[cells])
  fill(slots)
- function blocked(x,z,r=.315,y=0,h=1.8,end=panelStart){
+ function blocked(x,z,r=.315,y=0,h=1.8,end=worldEnd){
   // Ordinary characters fit in a single padded cell. A wider clearance
   // probe (operative landing, patrol camp or drop) can reach over its edge.
   if(r<=1)return inCell(key(x,z),x,z,r,y,h,end)
@@ -138,7 +110,7 @@ export function collision(walls,jobs){
   for(let i=counts[k];i<counts[k+1];i++){
    const n=slots[i]
    if(n>=end)continue
-   const trunk=high&&n<panelStart&&stems.exists(n)
+   const trunk=high&&n<worldEnd&&stems.exists(n)
    if(!trunk){
     const dx=x-clamp(x,bounds[n],bounds[n+3]),dz=z-clamp(z,bounds[n+2],bounds[n+5])
     if(dx*dx+dz*dz>=r*r)continue
@@ -163,35 +135,11 @@ export function collision(walls,jobs){
  }
  const player={
   worldBlocked:blocked,clear,
-  blocked:(x,z,r,y,h)=>blocked(x,z,r,y,h,playerEnd),
+  blocked:(x,z,r,y,h)=>blocked(x,z,r,y,h,boundCount),
   move:(p,dx,dz,r,y,h)=>move(p,dx,dz,r,y,h,player.blocked)
  }
  const tmp=new T.Vector3(),sight=new T.Ray()
  const box=new T.Box3()
- // Normalized world ray from eye to desired camera. Expand each obstacle
- // by the lens radius and sweep the full segment, including the shoulder
- // offset and both endpoints. Sliding leaves use the live bounds below.
- function cameraSweep(ray,length,radius=.16){
-  const {origin:p,direction:d}=ray
-  const x=p.x+d.x*length,z=p.z+d.z*length,pad=radius+max(0,overhang-1)
-  const left=max(0,floor((min(p.x,x)-pad)*.2)+o),right=min(N-1,floor((max(p.x,x)+pad)*.2)+o)
-  const top=max(0,floor((min(p.z,z)-pad)*.2)+o),bottom=min(N-1,floor((max(p.z,z)+pad)*.2)+o)
-  for(let j=top;j<=bottom;j++)
-  for(let i=counts[left+j*N];i<counts[right+j*N+1];i++){
-   const n=slots[i]
-   if(n<panelStart&&stems.exists(n))length=stems.cast(n,bounds,ray,length,radius)
-   else{
-    box.min.fromArray(bounds,n);box.max.fromArray(bounds,n+3)
-    box.expandByScalar(radius)
-    if(box.containsPoint(p))return 0
-    if(ray.intersectBox(box,tmp))length=min(length,tmp.distanceTo(p))
-   }
-   if(!length)return 0
-  }
-  const half=length*.5
-  if(min(p.y,p.y+d.y*length)-radius>groundCeiling(p.x+d.x*half,p.z+d.z*half,half+radius))return length
-  return terrainSweep(ray,0,length,radius)
- }
  function trace(ray,length){
   const {origin:o,direction:d}=ray
   let prev=-1
@@ -215,7 +163,7 @@ export function collision(walls,jobs){
    prev=k
    for(let i=counts[k];i<counts[k+1];i++){
     const n=slots[i]
-    if(n>=panelStart)continue
+    if(n>=worldEnd)continue
     if(stems.exists(n)){length=stems.cast(n,bounds,ray,length);continue}
     box.min.fromArray(bounds,n);box.max.fromArray(bounds,n+3)
     if(ray.intersectBox(box,tmp))length=min(length,tmp.distanceTo(o))
@@ -357,6 +305,6 @@ export function collision(walls,jobs){
    for(const g of grids)if(abs(g.cx-walls[i].x)<43&&abs(g.cz-z)<46)g.changed.add(i)
   })
  }
- const api={move,blocked,player,trace,cameraSweep,clear,route,scheduleRoute,prepareRoutes,crowd:null}
+ const api={move,blocked,player,trace,clear,route,scheduleRoute,prepareRoutes,crowd:null}
  return api
 }

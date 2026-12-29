@@ -328,30 +328,22 @@ export function patrolShelter(kind,k){
  return support
 }
 
-// The eye and the shoulder lens share the measured fly and overhangs.
-// Quarter-turn pitches swap the axes of the ground footprint.
-export function shelterBounds(mesh,x,y,z,c,s=0){
- const geo=mesh.children[0].geometry
- if(!geo.boundingBox)geo.computeBoundingBox()
- const {min,max}=geo.boundingBox
- const u=(max.x+min.x)*.5,v=(max.z+min.z)*.5
- const w=(max.x-min.x)*.5,d=(max.z-min.z)*.5
- return {x:x+c*u+s*v,z:z+c*v-s*u,w:c?w:d,d:c?d:w,y:y+1.77,h:max.y-1.77}
-}
-
 // A standing jump can lift the view to 2.46 m. Duck the eye under the
 // lowest binding and pendant without changing the jump or the room box.
 // Index the real span, including hoods outside the room and reversed bunks.
 export function patrolCover(){
  const buckets=new Map(),cell=v=>Math.floor(v/8),key=(x,z)=>x+z*1024
  function add(mesh,x,y,z,dir){
-  const b=shelterBounds(mesh,x,y,z,dir),{w,d}=b
+  const geo=mesh.children[0].geometry
+  if(!geo.boundingBox)geo.computeBoundingBox()
+  const {min,max}=geo.boundingBox
+  const w=(max.x-min.x)*.5,d=(max.z-min.z)*.5
+  const b={x:x+dir*(max.x+min.x)*.5,z:z+dir*(max.z+min.z)*.5,w,d,y:y+1.77}
   for(let i=cell(b.x-w-1);i<=cell(b.x+w+1);i++)for(let j=cell(b.z-d-1);j<=cell(b.z+d+1);j++){
    const k=key(i,j)
    if(!buckets.has(k))buckets.set(k,[])
    buckets.get(k).push(b)
   }
-  return b
  }
  function limitEye(eye){
   const list=buckets.get(key(cell(eye.x),cell(eye.z)))

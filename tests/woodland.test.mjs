@@ -94,25 +94,6 @@ test('trunk ray hits agree with the rendered mesh at both distances for each typ
  }
 })
 
-test('the camera clears town and instanced bark above and below the eye',()=>{
- const town=walls.find(w=>w.x===-9.74),data=[]
- for(const [type] of types.entries())data.push(type*10,0,0,1.18,.71,type)
- const world=Object.assign([town],{trunkTable:walls.trunkTable,trees:new Map([[0,data]])})
- const phys=collision(world)
- for(const type of [-1,0,1,2,3,4,5]){
-  const profile=type<0?town.trunk:walls.trunkTable[type*2]
-  for(const point of profile.points.slice(2,-1)){
-   const stem=point.clone()
-   if(type>=0)stem.multiplyScalar(1.18).applyAxisAngle(new T.Vector3(0,1,0),.71).setX(stem.x+type*10)
-   const ray=new T.Ray(stem.clone().add(new T.Vector3(0,0,2)),new T.Vector3(0,0,-1))
-   const limit=phys.cameraSweep(ray,3,.16)
-   assert.ok(limit>.1&&limit<1.84)
-   ray.origin.copy(stem)
-   assert.equal(phys.cameraSweep(ray,3,.16),0)
-  }
- }
-})
-
 test('the regional tree line, blast forest and solid erratics spare every road and bridge',t=>{
  globalThis.document={createElement:canvas}
  t.after(()=>{delete globalThis.document})

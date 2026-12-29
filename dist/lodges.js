@@ -61,9 +61,9 @@ export function lodges(scene,kit){
  function solid(x,y,z,w,h,d,c,m){
   box(x,y+h*.5,z,w,h,d,c,m);wall(x,y,z,w,h,d)
  }
- function room(x,z,w,d,surface='stone',cameraCeiling=true){
+ function room(x,z,w,d,surface='stone'){
   const p=world(x,0,z),door=world(x,0,z+d/2),corner=world(x+w/2,0,z+d/2)
-  rooms.push({surface,cameraCeiling,x:p.x,z:p.z,w:2*abs(p.x-corner.x),d:2*abs(p.z-corner.z),name:site.a.name,doorX:door.x,doorZ:door.z})
+  rooms.push({surface,x:p.x,z:p.z,w:2*abs(p.x-corner.x),d:2*abs(p.z-corner.z),name:site.a.name,doorX:door.x,doorZ:door.z})
   wall(x,3.44,z,w,.15,d)
  }
  function shadow(x,z,w,d,y=.064){flat(x,y,z,w,d,0x160f0b,shade)}
@@ -356,7 +356,7 @@ export function lodges(scene,kit){
    solid(u,2.51,0,.17,h-2.51,d*2,c,wood)
    for(let i=-d;i<d;i++){
     if((i+d)%3!==1)solid(u,1.24,i+.502,.17,1.27,.998,c,wood)
-    else kit.cameraPanel(u,1.848,i+.5,.052,1.22,.948,0x8b9794,glass)
+    else box(u,1.848,i+.5,.052,1.22,.948,0x8b9794,glass)
     if(i%2===0)box(u,1.913,i,.252,3.837,.11,bark,wood)
    }
    for(const y of [.233,1.238,2.523,h-.122])box(u,y,0,.32,.127,2*d+.18,tar,wood)
@@ -367,7 +367,7 @@ export function lodges(scene,kit){
     strut(t*1.829,.369,f+.112,t*(w-.105),2.3,f+.112,.147,ash,wood)
     solid(1.69*t,0,f,.291,h,.33,bark,wood)
    }
-   kit.cameraPanel(0,(2.735+h)/2,f,3.451,h-2.735,.216,c,wood)
+   box(0,(2.735+h)/2,f,3.451,h-2.735,.216,c,wood)
    surface([V(-w,h,f),V(w,h,f),V(0,h+rise,f)],hall?c:0xe8d8bb,hall?wood:plaster)
    kit.isolate(()=>{
     for(const t of both){
@@ -732,7 +732,7 @@ export function lodges(scene,kit){
     solid(3.089*s,2.555,4,3.931,.957,.214,steel,plaster)
     for(let j=0;j<4;j++){
      const x=(1.624+j*.943)*s
-     kit.cameraPanel(x,1.869,4,.913,1.325,.066,0x637a7e,glass)
+     box(x,1.869,4,.913,1.325,.066,0x637a7e,glass)
      box(x+s*.457,1.854,4,.064,1.427,.14,iron,metal)
     }
     solid(1.147*s,0,4,.193,3.497,.323,green,metal)
@@ -761,7 +761,7 @@ export function lodges(scene,kit){
     for(let i=0;i<7;i++)box(-2.662,2.135+i*.123,.164,1.539,.058,.068,steel,metal)
     box(0,1.858,.029,7.778,.162,.049,0x557f77)
    })
-   kit.cameraPanel(0,3.065,4,2.316,.886,.198,iron,metal)
+   box(0,3.065,4,2.316,.886,.198,iron,metal)
    jar(0,2.544,4.282,3.534)
    // Sheet metal vent stack and aerial above the sleeping quarters.
    box(-1.229,4.231,-1.183,3.671,1.029,1.653,0x71827d,tin)
@@ -852,8 +852,7 @@ export function lodges(scene,kit){
    if(i!==3+crop)surface([p(i,-d),p(i+1,-d),p(i+1,d),p(i,d)],0xc9e5d2,film)
    for(let j=-3;j<=3;j++)pipe(p(i,d*j/3),p(i+1,d*j/3),.044,iron,metal,5)
   }
-  // The curved film dips below the flat collision slab near both sides.
-  room(0,0,5.283,10.728,'dirt',false)
+  room(0,0,5.283,10.728,'dirt')
   for(const s of both){
    solid(w*s,0,0,.093,.396,2*d,bark,wood)
    wall(w*s,.31,0,.073,1.47,d*2)

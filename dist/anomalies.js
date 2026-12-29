@@ -56,8 +56,7 @@ export function anomalies(scene,land,sound,phys,ui,cam){
   const time=Number.isFinite(p.elapsed)?p.elapsed:t
   if(time!==sampled||p.x!==sx||p.z!==sz)sample(p,t)
   if(nearby.length>pool.length)nearby.sort((a,b)=>a.range-b.range)
-  // The render camera is already in its final pose for either perspective.
-  // Keep contacts and audio centred on the player during free look.
+  // Cull particles against the rendered view. Contact and audio use the player.
   if(nearby.length)view?.update(cam)
   for(let i=0;i<pool.length;i++){
    const f=nearby[i]

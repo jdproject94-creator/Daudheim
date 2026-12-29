@@ -7,7 +7,7 @@ import {convoyLoad} from './convoy-pack.js'
 import {sit} from './likeness.js'
 import {houses,issued,thighCut,dressFace,breadth,seatNeck,chestFor,clothFor,layers,kitFor} from './wardrobe.js'
 
-// Combat, the inventory turntable and the shoulder camera use the same
+// Combat, the inventory turntable and the player shadow use the same
 // joints. Keep the arm, hand and ankle sockets alive across wardrobe swaps.
 const shell=joint=>joint.children.find(o=>o.isMesh&&!o.name)
 // Cargo is unloaded in place on arrival. Include the current load in

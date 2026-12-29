@@ -71,11 +71,7 @@ test('all 99 primary and 23 reverse shelters register a lit room with solid wall
   const tent=camp.children.find(o=>o.position.x===x&&o.position.z===z)
   assert.ok(tent?.children[0].geometry===expeditionProp(kind,h.team).children[0].geometry,label)
   assert.equal(tent.position.y,0,label)
-  const up=new Ray(new Vector3(X,h.floor+1.08,Z),new Vector3(0,1,0))
-  assert.ok(Math.abs(phys.cameraSweep(up,2,.16)-.53)<.001,label+' overhead canvas')
-  // Coming up behind a player leaving the tent, the lens meets the fly.
   const rear=new Ray(new Vector3(X,h.floor+1.67,Z+2.65*dir),new Vector3(0,0,-dir))
-  assert.ok(phys.cameraSweep(rear,2.2)<1.15,label+' approaching the fly')
   assert.equal(phys.trace(rear,2.2),2.2,label+' open aisle')
   assert.equal(Math.cos(tent.rotation.y),dir,label)
   const room=rooms.find(r=>r.x===X&&r.z===Z)

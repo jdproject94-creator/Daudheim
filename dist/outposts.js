@@ -120,7 +120,7 @@ export function outposts(scene,k){
  function solid(x,z,w,h,d,c,m=metal,y=0){box(x,y+h/2,z,w,h,d,c,m);wall(x,y,z,w,h,d)}
  function room(name,w,d){
   const p=world(0,0,0),door=world(0,0,d/2),side=abs(door.x-p.x)>.1
-  rooms.push({surface:'metal',cameraCeiling:true,x:p.x,z:p.z,w:side?d:w,d:side?w:d,name,doorX:door.x,doorZ:door.z})
+  rooms.push({surface:'metal',x:p.x,z:p.z,w:side?d:w,d:side?w:d,name,doorX:door.x,doorZ:door.z})
  }
  function lamp(x,y,z,color=0xffb341){
   pipe(V(x,y-.13,z),V(x,y+.12,z),.076,color,lit,7)

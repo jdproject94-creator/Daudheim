@@ -950,7 +950,7 @@ export function landscape(scene,cam,soft){
 }
 // cam is the persistent field render camera. All camera-dependent streaming,
 // weather and culling below must see the exact view used for this frame.
-// Keep the hand lamp attached to the player's aim when the lens moves back.
+// The hand lamp stays on the gameplay eye through visual effects.
 export function* landscapeSteps(scene,cam,soft,cells=false,aimEye=cam){
  yield 'Building the villages'
  const {ruins,dens,fields}=regions()

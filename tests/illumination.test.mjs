@@ -70,7 +70,7 @@ test('actor and terrain receivers, reload-safe player visibility, lateral muzzle
  const {rig,scene,cam,renderer,terrain,river,far,sun,U,torch}=setup([], [f],true)
  const player={x:0,y:0,z:0,hp:100,gait:0,kick:.81,gun:'val',gear:{val:'stk47'}}
  const dog=makeBeast('dog'),actor={active:true,root:new T.Group()}
- const preview=playerBody(scene,cam,{},()=>0,null,undefined,rig,false)
+ const preview=playerBody(scene,cam,()=>0,null,undefined,rig)
  scene.add(actor.root,dog.root)
  let proxy,visible
  renderer.shadowMap.render=()=>{visible=proxy.visible}
@@ -82,7 +82,6 @@ test('actor and terrain receivers, reload-safe player visibility, lateral muzzle
  rig.update(0,player)
  assert.ok(rig.slots[0].intensity>0&&rig.muzzle.intensity>0)
  assert.equal(proxy.visible,false)
- assert.equal(preview.draw(player,0),false)
  assert.ok(terrain.receiveShadow&&!terrain.castShadow)
  assert.ok(!far.receiveShadow&&!far.castShadow&&!river.receiveShadow&&!river.castShadow)
  assert.ok(sun.castShadow&&torch.castShadow&&arm.castShadow&&arm.receiveShadow)

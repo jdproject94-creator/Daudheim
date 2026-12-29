@@ -144,10 +144,6 @@ article .secondary{margin-top:auto!important;min-width:9em;width:auto!important;
 #hit,#aim{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:white;width:3px;height:3px;border-radius:50%;background:currentColor;filter:drop-shadow(0 1px 1px #0009)}
 #aim:before,#aim:after,#hit:before,#hit:after{content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:25px;height:1.5px;background:linear-gradient(90deg,currentColor 0 25%,transparent 25% 75%,currentColor 75% 100%)}
 #hit:after,#aim:after{transform:translate(-50%,-50%) rotate(90deg)}
-#aim.focused:before,#aim.focused:after{width:17px}
-#aim.blocked{color:#ff9567;background:none;border:1.5px solid currentColor;width:15px;height:15px}
-#aim.blocked:before{width:15px;background:currentColor;transform:translate(-50%,-50%) rotate(-45deg)}
-#aim.blocked:after{display:none}
 #hit{transform:translate(-50%,-50%) rotate(45deg);background:none}
 #hit:before,#hit:after{width:31px;height:2.3px}
 #notices{position:absolute;left:2.7%;bottom:13%;display:flex;align-items:flex-start;flex-direction:column;gap:6px}
@@ -178,7 +174,7 @@ article .secondary{margin-top:auto!important;min-width:9em;width:auto!important;
  #touch [data-do=pda]{bottom:var(--tool-row);right:7%;color:var(--ora)}
  #brief [data-do=pause]{top:calc(100% + 10px);right:0;font-size:max(11px,1em)}
  /* Centre the touch controls when possible, reserving 12em for weapon info. */
- #touchTools{position:absolute;bottom:max(.6em,env(safe-area-inset-bottom));left:clamp(1em,100% - 38em,50% - 13em);width:min(26em,100% - 13em);display:grid;grid-template-columns:repeat(5,1fr);gap:.4em}
+ #touchTools{position:absolute;bottom:max(.6em,env(safe-area-inset-bottom));left:clamp(1em,100% - 38em,50% - 13em);width:min(26em,100% - 13em);display:grid;grid-template-columns:repeat(4,1fr);gap:.4em}
  #touchTools button{position:static;display:flex;align-items:center;justify-content:center;gap:.2em;border-radius:2px;width:auto;height:3em;font:600 1.25em var(--head);background:#0a1013aa;color:#ffe3c9}
  #touchTools svg{font-size:1.4em}
  #touchTools [data-do=heal] svg{color:#ffa08e}
@@ -198,7 +194,6 @@ article .secondary{margin-top:auto!important;min-width:9em;width:auto!important;
  .long svg{height:45%;top:27%}
 }
 #ammo .bladeKey{font:500 .8em var(--mono);color:#f6dbc2;letter-spacing:.07em}
-#toggleCamera:focus-visible{outline:1px solid var(--ora)}
 @media(pointer:coarse),(max-width:740px){
  #touch [data-do=swap]{font-size:.96em;width:3.55em;height:3.55em}
 }

@@ -19,12 +19,12 @@ export function bakeTrunk(b,start,points,radii,sides){
 export function timber(walls,size){
  const first=walls.length
  const rot=new Float32Array(Math.max(0,size/6-first)),types=new Uint8Array(rot.length)
- const local=new T.Ray(),hit=new T.Vector3(),padded=new T.Box3(),near=walls.trunkTable
+ const local=new T.Ray(),hit=new T.Vector3(),near=walls.trunkTable
  function record(n,angle,type){
   const i=n/6-first;rot[i]=angle;types[i]=type
  }
  const exists=n=>n<first*6?!!walls[n/6].trunk:!!near
- function cast(n,bounds,ray,distance,radius){
+ function cast(n,bounds,ray,distance){
   let profile,scale=1
   if(n<first*6){profile=walls[n/6].trunk;local.copy(ray)}
   else{
@@ -32,22 +32,10 @@ export function timber(walls,size){
    const c=Math.cos(rot[i]),s=Math.sin(rot[i]),dx=ray.origin.x-x,dz=ray.origin.z-z,d=ray.direction
    scale=(bounds[n+4]-bounds[n+1]-.11)/13
    const view=walls.treeView
-   const far=radius==null&&view&&(view.x-x)**2+(view.z-z)**2>=view.close*view.close
+   const far=view&&(view.x-x)**2+(view.z-z)**2>=view.close*view.close
    profile=near[types[i]*2+(far?1:0)]
    local.origin.set(dx*c-dz*s,ray.origin.y-bounds[n+1]-.11,dz*c+dx*s).divideScalar(scale)
    local.direction.set(d.x*c-d.z*s,d.y,d.z*c+d.x*s)
-  }
-  // The camera follows the near stem through its lean and taper. Each
-  // expanded band encloses the bark as well as the lens. Shots stay exact.
-  if(radius!=null){
-   const r=radius/scale
-   if(!local.intersectsBox(padded.copy(profile.bounds).expandByScalar(r)))return distance
-   for(const {box} of profile.bands){
-    padded.copy(box).expandByScalar(r)
-    if(padded.containsPoint(local.origin))return 0
-    if(local.intersectBox(padded,hit))distance=Math.min(distance,local.origin.distanceTo(hit)*scale)
-   }
-   return distance
   }
   if(!local.intersectsBox(profile.bounds))return distance
   const o=local.origin,step=profile.sides+1

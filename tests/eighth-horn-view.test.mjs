@@ -95,7 +95,7 @@ function monitor(t){
  globalThis.document={createElement:()=>({getContext:()=>({clearRect:noop,fillRect:noop,fillText:noop})})}
  const scene=new FieldScene(),root=new T.Group()
  scene.add(root)
- const update=securityMonitor(root,{box:noop,rod:noop,link:noop,cameraBounds:noop})
+ const update=securityMonitor(root,{box:noop,rod:noop,link:noop,playerBounds:noop})
  const screen=root.children[0],normal=V(0,0,1).applyQuaternion(screen.quaternion)
  const cam=new T.PerspectiveCamera(40,16/9,.05,160)
  function look(distance=2.4,pitch=0){

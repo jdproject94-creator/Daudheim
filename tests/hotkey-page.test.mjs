@@ -9,7 +9,7 @@ import {normalizeHotkeys,hotkeyGroups,keyName} from '../dist/hotkeys.js'
 import {useKeyHints,itemHelp} from '../dist/key-hints.js'
 
 test('Settings exposes all keyboard actions on a separate page, preserving other options',()=>{
- const hotkeys=normalizeHotkeys({KeyV:'KeyG',KeyR:'KeyT'})
+ const hotkeys=normalizeHotkeys({KeyG:'KeyV',KeyR:'KeyT'})
  const html=settings({hotkeys,volume:43,softWobble:true})
  assert.match(html,/aria-controls="generalPage">General/)
  assert.match(html,/aria-controls="bindingsPage">Hotkeys/)
@@ -20,6 +20,8 @@ test('Settings exposes all keyboard actions on a separate page, preserving other
  assert.equal(buttons.size,Object.keys(hotkeys).length)
  for(const group of hotkeyGroups)for(const [id,name] of group.bindings)
   assert.deepEqual(buttons.get(id),[name,keyName(hotkeys[id])])
+ assert.deepEqual(buttons.get('KeyG'),['Quick first aid','V'])
+ assert.equal(buttons.has('KeyV'),false)
  assert.deepEqual(buttons.get('KeyT'),['Flashlight','R'])
 })
 test('current keys replace interaction, weapon, medical and PDA hints independently of saves',()=>{
@@ -40,6 +42,6 @@ test('the field HUD has no desktop tutorial strip and keeps touch actions and st
  const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8')
  assert.doesNotMatch(html,/id="hotkeys"/)
  assert.match(html,/id="status"/)
- const touch=html.slice(html.indexOf('id="touch"'),html.indexOf('id="loading"'))
- for(const action of ['camera','gear','heal','stance','lamp'])assert.ok(touch.includes('data-do="'+action+'"'),action)
+ const tools=html.match(/<div id="touchTools">([^]*?)<\/div>/)[1]
+ assert.deepEqual([...tools.matchAll(/data-do="(\w+)"/g)].map(m=>m[1]),['gear','heal','stance','lamp'])
 })

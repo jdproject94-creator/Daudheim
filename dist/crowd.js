@@ -79,34 +79,6 @@ export class Crowd {
   }else if(!other)b.retry=0
   this.link(b)
  }
- // The shoulder boom shares the live actor grid, including stationary
- // service staff. Never run the movement solver or push an actor on a draw.
- cameraSweep({origin:o,direction:d},length,radius){
-  const range=radius+this.widest
-  const x=o.x+d.x*length,z=o.z+d.z*length
-  const left=cell(min(o.x,x)-range),right=cell(max(o.x,x)+range)
-  const top=cell(min(o.z,z)-range),bottom=cell(max(o.z,z)+range)
-  const planar=d.x*d.x+d.z*d.z
-  for(let j=top;j<=bottom;j++)for(let i=left;i<=right;i++){
-   for(let q=this.cells.get(key(i,j));q;q=q.next){
-    if(q.a===this.player||!q.fixed&&!live(q.a))continue
-    const u=q.a.x-o.x,v=q.a.z-o.z,r=radius+q.r
-    const gap=u*u+v*v-r*r,along=u*d.x+v*d.z
-    const disc=along*along-planar*gap
-    if(disc<0||!planar&&gap>0)continue
-    const half=sqrt(disc)
-    let enter=planar?max(0,(along-half)/planar):0
-    let exit=planar?min(length,(along+half)/planar):length
-    const low=q.y-radius-o.y,high=q.y+q.h+radius-o.y
-    if(d.y){
-     enter=max(enter,(d.y>0?low:high)/d.y)
-     exit=min(exit,(d.y>0?high:low)/d.y)
-    }else if(low>0||high<0)continue
-    if(enter<=exit)length=enter
-   }
-  }
-  return length
- }
  // Zero-length requests test occupancy. Otherwise solve for the first time
  // a moving disc contacts another disc along the requested segment.
  neighbor(b,x,z,dx,dz){

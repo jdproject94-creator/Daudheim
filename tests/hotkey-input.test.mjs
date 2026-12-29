@@ -100,16 +100,26 @@ test('gameplay shortcuts follow their overlays without leaking into text or key 
  assert.deepEqual(d.log,['heal','interact','pda','pda','KeyF','KeyR','Tab','ArrowDown','gear'])
 })
 
-test('Left Alt free look uses rebound movement without consuming Alt+Tab or AltGr',()=>{
- const map=normalizeHotkeys({KeyW:'KeyK',KeyV:'KeyG'})
- const key=(code,free=true,altGr=false)=>commandKey({
-  code,altKey:true,preventDefault(){},getModifierState:()=>altGr
- },map,'play',true,false,free)
- assert.equal(key('AltLeft',false),'AltLeft')
- assert.equal(key('KeyK'),'KeyW')
- assert.equal(key('KeyW'),'')
- assert.equal(key('KeyG'),'KeyV')
- assert.equal(key('KeyK',false),'')
- assert.equal(key('KeyK',true,true),'')
- assert.equal(key('Tab'),'')
+test('V is unassigned by default and remains available for player bindings',()=>{
+ const d=driver()
+ assert.equal(d.press('KeyV'),false)
+ assert.deepEqual(d.log,[])
+ assert.ok(!d.probe().tap&&!d.probe().altFire)
+ assert.deepEqual(normalizeHotkeys({KeyV:'KeyG'}),defaults)
+ const layout=setHotkey(defaults,'KeyR','KeyV')
+ assert.equal(gameplayKey(layout,'KeyV'),'KeyR')
+ const rebound=driver({...layout,KeyV:'KeyR'})
+ rebound.press('KeyV')
+ rebound.press('KeyR')
+ assert.deepEqual(rebound.log,['reload'])
+})
+
+test('Alt combinations leave movement, fire and system shortcuts alone',()=>{
+ const d=driver({KeyW:'KeyK'})
+ for(const code of ['AltLeft','AltRight','KeyK','ArrowLeft','KeyJ','Tab','F4']){
+  assert.equal(d.press(code,{altKey:true}),false)
+ }
+ assert.equal(d.probe().forward,0)
+ assert.ok(!d.probe().tap&&!d.probe().altFire)
+ assert.deepEqual(d.log,[])
 })

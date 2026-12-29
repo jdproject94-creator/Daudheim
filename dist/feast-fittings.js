@@ -12,7 +12,7 @@ export function frontPorch(k){
   // Mount the fascia on outriggers beyond the low sheet-metal eave.
   for(const s of sides)box(1.86*s,3.063,.536,.164,.163,.77,tar,wood)
   local(0,.724,0,()=>{
-   k.cameraPanel(0,3.17,.206,5.01,.892,.109,tar,wood)
+   box(0,3.17,.206,5.01,.892,.109,tar,wood)
    for(const y of [2.752,3.584])box(0,y,.288,5.125,.084,.151,steel,metal)
    for(const s of sides){
     // Narrow iron straps clamp the three planks against the backing.
@@ -42,12 +42,12 @@ export function frontPorch(k){
   box(x,3.181,1.155,.123,.114,1.972,steel,metal)
   beam(V(x,2.644,.31),V(x,3.167,1.093),.091,.079,steel,metal)
   for(const z of [1.102,1.811])pipe(V(x,3.191,z),V(x,2.919,z),.023,brass,metal,5)
-  k.cameraPanel(x,2.566,1.456,.09,.836,.906,oak,wood)
+  box(x,2.566,1.456,.09,.836,.906,oak,wood)
   for(const s of sides)print('boar',x+.049*s,2.566,1.456,.815,.803,s*H)
   box(x,2.998,1.456,.177,.063,.976,steel,metal)
   box(x,2.954,1.456,.149,.021,.749,0xffbc68,lit)
   // Retired tally beside the door. Keep the original notice on the other jamb.
-  k.cameraPanel(1.685,1.573,.215,.769,1.006,.139,tar,wood)
+  box(1.685,1.573,.215,.769,1.006,.139,tar,wood)
   print('tally',1.685,1.573,.292,.665,.86)
   for(const s of sides){
    box(s*1.326,2.586,1.112,.127,.154,.135,oxide,metal)
@@ -61,18 +61,17 @@ export function frontPorch(k){
 export function rafters(k){
  const {box,beam,wood,metal,front}=k
  for(const z of [-4.58,-1.69,1.085,4.787]){
-  k.cameraPanel(0,3.323,z,13.66,.219,.194,tar,wood)
+  box(0,3.323,z,13.66,.219,.194,tar,wood)
   box(0,3.207,z,13.66,.034,.222,steel,metal)
   for(const s of sides){
    const x=s*6.694
    if(z===-1.69||z===1.085)continue
-   k.cameraBounds(s*6.227,2.856,z,1.043,.92,.157)
    beam(V(x,2.46,z),V(s*5.761,3.253,z),.157,.157,oak,wood)
    box(s*5.762,3.298,z,.197,.281,.242,steel,metal)
    box(s*5.762,3.25,z+.13,.068,.068,.022,brass,metal)
   }
  }
- for(const s of sides)k.cameraPanel(s*6.763,2.826,0,.164,.239,front*2-.56,oak,wood)
+ for(const s of sides)box(s*6.763,2.826,0,.164,.239,front*2-.56,oak,wood)
 }
 
 export function messRoom(k){
@@ -80,19 +79,19 @@ export function messRoom(k){
  // Raised frames sit clear of the two side windows, their sills and shutters.
  for(const s of sides)local(s*6.803,0,-s*H,()=>{
   const rails=(x,w)=>{
-   k.cameraPanel(x,.486,.011,w,.815,.087,0x41352b,wood)
-   k.cameraPanel(x,.852,.05,w,.082,.127,oak,wood)
+   box(x,.486,.011,w,.815,.087,0x41352b,wood)
+   box(x,.852,.05,w,.082,.127,oak,wood)
    box(x,.163,.045,w,.108,.119,steel,metal)
   }
   rails(0,11.68)
   for(const x of [-5.45,-4.33,-2.447,-1.28,0,1.28,2.447,4.33,5.45]){
    box(x,.495,.062,.067,.668,.048,tar,wood)
-   if(Math.abs(x)>2)k.cameraPanel(x,1.979,.013,.119,2.136,.138,oak,wood)
+   if(Math.abs(x)>2)box(x,1.979,.013,.119,2.136,.138,oak,wood)
   }
   if(s===1){
    // Fit the frame between the kitchen partition and the window jamb.
    local(.362,0,0,()=>{
-    k.cameraBounds(0,1.919,.118,3.873,1.704,.19,true)
+    k.playerBounds(0,1.919,.118,3.873,1.704,.19)
     box(0,1.919,.05,3.873,1.704,.089,tar,wood)
     print('hunt',0,1.919,.101,3.66,1.525)
     for(const d of sides){
@@ -103,12 +102,12 @@ export function messRoom(k){
      for(const x of [-1.846,1.846])box(x,1.919+d*.781,.201,.104,.1,.017,steel,metal)
     }
     print('brass',0,1.105,.201,.712,.137)
-    k.cameraPanel(0,2.831,.208,3.293,.069,.372,steel,metal)
+    box(0,2.831,.208,3.293,.069,.372,steel,metal)
     box(0,2.781,.326,3.116,.03,.056,0xffca87,lit)
    })
   }else{
    // Six occupied places, five tags returned. The remaining tag is still on a kit.
-   k.cameraBounds(0,1.978,.101,4.396,1.96,.258,true)
+   k.playerBounds(0,1.978,.101,4.396,1.96,.258)
    box(0,1.978,.071,4.354,1.902,.168,oak,wood)
    print('rack',0,1.978,.164,4.18,1.824)
    for(const x of [-1.456,.242,.727]){
@@ -121,7 +120,6 @@ export function messRoom(k){
  // The number on the wall is missing its tag. Its brass counterpart hangs
  // from a repaired pack at the end of the bench, inside the seat footprint.
  const x=-3.352,z=4.267
- k.cameraBounds(x,.744,z,.38,.45,.526)
  box(x,.733,z,.269,.422,.491,0x535243,wood)
  box(x,.876,z,.314,.159,.514,0x64604a,wood)
  for(const a of sides)box(x,.737,z+a*.132,.325,.455,.048,tar,wood)
@@ -147,8 +145,8 @@ export function messRoom(k){
   for(const y of [.226,.87,2.009,2.753])box(x,y,.466,.166,.061,.144,brass,metal)
  }
  box(.98,.94,.462,2.577,.047,.067,brass,metal)
- k.cameraPanel(1.005,2.407,.298,2.846,.676,.21,enamel,metal)
- k.cameraPanel(1.005,2.768,.426,2.992,.087,.418,steel,metal)
+ box(1.005,2.407,.298,2.846,.676,.21,enamel,metal)
+ box(1.005,2.768,.426,2.992,.087,.418,steel,metal)
  box(1.005,2.705,.571,2.766,.041,.062,0xffca7c,lit)
  box(1.083,1.075,.233,.244,.028,.284,oak,wood)
  k.rect(V(1.083,1.091,.233),V(.21,0,0),V(0,0,-.248),0xffffff,k.ink,...k.uv.tally)

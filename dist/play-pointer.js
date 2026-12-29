@@ -4,20 +4,9 @@ export function playPointer({canvas,stick,joystick,game,input,player,playing,loc
  const pointer=new Map()
  const dragging=m=>m?.type==='drag'||m?.type==='dragAim'
  let owns=doc.pointerLockElement===canvas,mouseAim=false
- function canOrbit(){
-  return playing()&&!game.lab.isEditing()&&!input.fire&&!input.tap&&!input.heavy&&!input.aim&&game.canFreeLook()
- }
- function setFreeLook(on){
-  if(!!input.freeLook===on||on&&!canOrbit())return
-  input.freeLook=on
-  game.clearLook()
-  // The left button may be the only way to move an unlocked camera.
-  // A look gesture must never become a click when Alt is released.
-  if(on)for(const m of pointer.values())if(dragging(m))m.fired=true
- }
  function reset(){
   pointer.clear();game.clearLook()
-  input.freeLook=mouseAim=false
+  mouseAim=false
   joystick.x=joystick.y=0;stick.firstChild.style.transform=''
  }
  // The DOM owner can change before the event is dispatched. Accept the first
@@ -29,14 +18,9 @@ export function playPointer({canvas,stick,joystick,game,input,player,playing,loc
   game.clearLook()
   for(const [id,m] of pointer)if(dragging(m))pointer.delete(id)
   input.aim=input.fire=input.tap=input.heavy=mouseAim=false
-  if(!owns)input.freeLook=false
   return owns
  }
  function inTransition(){return locked()!==lockChanged()||doc.pointerLockElement&&!owns}
- function checkLock(){
-  lockChanged()
-  if(input.freeLook&&!canOrbit())setFreeLook(false)
- }
  function canFireDrag(m){
   return !m.fired&&m.moved<8&&playing()&&!pending()&&!doc.pointerLockElement
  }
@@ -50,13 +34,11 @@ export function playPointer({canvas,stick,joystick,game,input,player,playing,loc
    (!game.lab.isEditing()||e.target===canvas)
  }
  function aim(){
-  setFreeLook(false)
   const p=player()
   if(!p.tool&&p.gun==='knife')input.heavy=true
   else input.aim=mouseAim=true
  }
  function fire(){
-  setFreeLook(false)
   input.fire=input.tap=true
  }
  doc.addEventListener('pointerdown',e=>{
@@ -82,7 +64,7 @@ export function playPointer({canvas,stick,joystick,game,input,player,playing,loc
    return
   }
   if(doc.pointerLockElement)return
-  const m={type:e.button===0?'drag':'dragAim',x:e.clientX,y:e.clientY,moved:0,fired:!!input.freeLook}
+  const m={type:e.button===0?'drag':'dragAim',x:e.clientX,y:e.clientY,moved:0,fired:false}
   pointer.set(id,m)
   try{canvas.setPointerCapture(id)}catch{}
   if(e.button===2)return
@@ -150,5 +132,5 @@ export function playPointer({canvas,stick,joystick,game,input,player,playing,loc
  doc.addEventListener('pointerup',endPointer)
  doc.addEventListener('pointercancel',cancel)
  doc.addEventListener('lostpointercapture',cancel)
- return {reset,lockChanged,checkLock,setFreeLook,aiming:()=>mouseAim}
+ return {reset,lockChanged,aiming:()=>mouseAim}
 }

@@ -118,7 +118,7 @@ test('Both StK exchanges rock the magazine with the palm attached, then only emp
 })
 
 test('The player body uses scaled reload time, and an interrupted patrol drops the intact equipped rifle',t=>{
- const scene=new Scene(),player=playerBody(scene,new PerspectiveCamera(),{},()=>0)
+ const scene=new Scene(),player=playerBody(scene,new PerspectiveCamera(),()=>0)
  const p={x:0,z:0,hp:100,gun:'val',gear:{val:'stk47'},mag:{stk47:0},mounts:{stk47:{optic:'holo1'}}}
  player.update(p,0)
  const g=scene.getObjectByName('weapon').children.find(o=>o.isMesh)

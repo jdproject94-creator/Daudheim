@@ -141,7 +141,7 @@ function finish(){
 }
 let controls
 const keys=new Set(),coarse=matchMedia('(pointer:coarse)')
-const input={heavy:false,aim:false,fire:false,tap:false,jump:false,forward:0,right:0,crouch:false,run:false,freeLook:false}
+const input={heavy:false,aim:false,fire:false,tap:false,jump:false,forward:0,right:0,crouch:false,run:false}
 let altFire=false,tab='map',resizeMap
 let joystick={x:0,y:0},touchAim=false,prevAmmo='',prevPrompt=''
 const talk=(id,text)=>{if($(id).textContent!==String(text))$(id).textContent=text}
@@ -306,12 +306,10 @@ function toolHint(p){
  return note+' &nbsp; / &nbsp; <kbd>LMB</kbd> Toss bolt &nbsp; <kbd>'+hint('KeyY')+'</kbd> Stow'
 }
 let lastAimLeft
-function draw(p,lightning,left=50,third=false,blocked=false,orbit=false){
+function draw(p,lightning,left=50){
  if(p.opening){$('pulse').hidden=true;return}
  if(p.swap){swapScene();return}
  if(p.scene)return
- $('aim').classList.toggle('blocked',blocked)
- $('aim').classList.toggle('focused',third&&p.ads>.5)
  if(left!==lastAimLeft){
   $('aim').style.left=$('hit').style.left=left+'%'
   lastAimLeft=left
@@ -373,7 +371,7 @@ function draw(p,lightning,left=50,third=false,blocked=false,orbit=false){
  talk('meds',p.kit)
  talk('status',[p.lit?'Light on':'',p.afloat>.55?'Swimming':p.stance>.5?'Crouched':''].filter(Boolean).join('  ·  '))
  equipmentHUD(p)
- $('aim').style.opacity=orbit||p.consume||p.tool&&p.tool!=='echo'?0:p.tool==='echo'?.58:third&&p.gun?1:p.gun?Math.max(0,1-p.ads*2):0
+ $('aim').style.opacity=p.consume||p.tool&&p.tool!=='echo'?0:p.tool==='echo'?.58:p.gun?Math.max(0,1-p.ads*2):0
  $('hit').style.opacity=p.hit*7;$('hit').style.color=p.red?'#ff6139':p.plated?'#ffc149':'white'
  $('wound').style.opacity=p.hurt+(p.hp<31?.34:0)
  $('flash').style.opacity=lightning*.078
@@ -826,12 +824,6 @@ function action(a){
    pickSlot(cycleSlot(p,1))
    break
   }
-  case 'camera':
-   if(mode==='play'&&!p.opening&&!p.scene&&!p.skin&&p.hp>0){
-    if(input.freeLook)controls.setFreeLook(false)
-    game.toggleCamera()
-   }
-   break
   case 'reload':game.reload();break
   case 'heal':game.heal();break
   case 'ads':if(!p.tool&&p.gun==='knife')input.heavy=true;else touchAim=!touchAim;break
@@ -1094,13 +1086,8 @@ overlay.addEventListener('input',e=>{
  cfg[k]=Number(e.target.value);if(k==='music'||k==='volume')wakeAudio();e.target.nextElementSibling.textContent=e.target.value+(k==='volume'||k==='music'||k==='exposure'?'%':k==='fov'?'°':'');save()
 })
 window.addEventListener('keydown',e=>{
- const k=commandKey(e,cfg.hotkeys,mode,session,p.opening||p.swap||p.scene,e.altKey&&input.freeLook)
+ const k=commandKey(e,cfg.hotkeys,mode,session,p.opening||p.swap||p.scene)
  if(!k)return
- if(k==='AltLeft'&&mode==='play'&&!e.metaKey&&(!e.ctrlKey||keys.has('ControlLeft'))&&!e.target.closest?.('[data-instrument]')){
-  if(!e.repeat&&!altFire&&!touchAim)controls.setFreeLook(true)
-  if(input.freeLook){keys.add(k);e.preventDefault()}
-  return
- }
  if(k==='F5'&&session){
   if(!e.repeat&&['pause','play'].includes(mode)&&!p.fall&&!p.skin&&!p.swap&&!p.scene&&!p.opening&&!p.consume)checkpoint('manual')
   return
@@ -1147,7 +1134,7 @@ window.addEventListener('keydown',e=>{
  if(mode==='play'&&p.skin){if(k==='F5'||k==='Tab')e.preventDefault();return}
  if(mode==='menu'&&k==='Enter'&&document.activeElement.tagName!=='BUTTON'){sound.unlock();deploy();return}
  if(mode==='play'&&(p.swap||p.scene)){if(k==='Enter'||k==='Space')action('skip');return}
- if(mode==='play'&&p.consume&&['KeyI','Tab','KeyF','KeyM','KeyV','KeyJ','KeyG'].includes(k))return
+ if(mode==='play'&&p.consume&&['KeyI','Tab','KeyF','KeyM','KeyJ','KeyG'].includes(k))return
  if(mode==='reader'){if(k==='KeyF'){e.preventDefault();back()}return}
  if(mode==='chat'&&k==='KeyF'){back();return}
  if(/^(?:Digit|Numpad)[1-9]$/.test(k)&&['chat','contract','market'].includes(mode)){
@@ -1186,7 +1173,6 @@ window.addEventListener('keydown',e=>{
   return
  }
  if(k==='KeyR')game.reload()
- if(k==='KeyV')action('camera')
  if(k==='KeyG'&&!e.repeat)game.heal()
  if(k==='KeyF'){e.preventDefault();interact()}
  if(k==='KeyT')action('lamp')
@@ -1195,13 +1181,9 @@ window.addEventListener('keydown',e=>{
  if(k==='KeyZ')action('glass')
  if(k==='F9'){e.preventDefault();if(listSaves().some(s=>s.slot==='manual'))deploy('manual');else notify('You haven’t made a manual save yet')}
  if(k==='Space')input.jump=true
- if(k==='KeyJ'){
-  if(input.freeLook)controls.setFreeLook(false)
-  altFire=true;input.tap=true
- }
+ if(k==='KeyJ'){altFire=true;input.tap=true}
 })
 window.addEventListener('keyup',e=>{
- if(e.code==='AltLeft'&&keys.has(e.code)){e.preventDefault();controls.setFreeLook(false)}
  // Release even after focus moved to an overlay or a modifier was pressed.
  const k=gameplayKey(cfg.hotkeys,e.code)
  keys.delete(k)
@@ -1245,7 +1227,7 @@ function loop(now){
  input.run=has('ShiftLeft')||has('ShiftRight')||joystick.y<-.8
  if(coarse.matches)input.aim=touchAim||controls.aiming()
  if(has('ArrowLeft')||has('ArrowRight')||has('ArrowUp')||has('ArrowDown'))game.look((has('ArrowRight')-has('ArrowLeft'))*dt*850,(has('ArrowDown')-has('ArrowUp'))*dt*550)
- controls.checkLock()
+ controls.lockChanged()
  const pointerFire=input.fire
  if(altFire)input.fire=true
  game.lab.begin()

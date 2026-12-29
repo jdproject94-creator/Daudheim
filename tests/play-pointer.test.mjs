@@ -1,8 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
 import {mouseCapture} from '../dist/mouse-capture.js'
-import {commandKey,gameplayKey,normalizeHotkeys} from '../dist/hotkeys.js'
 import {playPointer} from '../dist/play-pointer.js'
 import {frameLook} from '../dist/look-input.js'
 
@@ -19,9 +17,9 @@ function fixture(request){
  const joystick={x:0,y:0},stick={firstChild:{style:{}},contains:el=>el===stick,
   getBoundingClientRect:()=>({x:0,y:0,width:80,height:80})}
  const p={hp:100,gun:'val',yaw:0,pitch:0},input={aim:false,fire:false,tap:false,heavy:false}
- const turns=frameLook(),orbit={yaw:0,pitch:0}
+ const turns=frameLook()
  const game={look:turns.add,mouseLook:turns.locked,pointerEvidence:turns.evidence,
-  canFreeLook:()=>true,clearLook:turns.reset,lab:{isEditing:()=>false}}
+  clearLook:turns.reset,lab:{isEditing:()=>false}}
  let locked=false
  const mouse=mouseCapture(canvas,()=>true,doc)
  const controls=playPointer({doc,canvas,joystick,stick,game,input,player:()=>p,
@@ -35,8 +33,8 @@ function fixture(request){
   locked=on;doc.pointerLockElement=on?canvas:null
   mouse.changed();controls.lockChanged()
  }
- return {p,input,joystick,stick,send,lock,doc,mouse,captures,requests,canvas,controls,game,orbit,
-  frame:()=>{controls.checkLock();turns.apply(p,.001,input.freeLook?orbit:null)}}
+ return {p,input,joystick,stick,send,lock,doc,mouse,captures,requests,canvas,controls,
+  frame:()=>{controls.lockChanged();turns.apply(p,.001)}}
 }
 
 const raw={unadjustedMovement:true}
@@ -133,73 +131,20 @@ test('a DOM lock change accepts the first movement before notification and never
  assert.equal(p.yaw,0)
 })
 
-test('unlocked free look can start or finish during a drag and cannot send a click on release',t=>{
- t.mock.timers.enable({apis:['setTimeout']})
- for(const altFirst of [true,false]){
-  const {controls,p,orbit,send,frame,input}=fixture()
-  if(altFirst)controls.setFreeLook(true)
-  send('pointerdown',{buttons:1})
-  if(!altFirst)controls.setFreeLook(true)
-  send('pointermove',{buttons:1,clientX:3,clientY:2})
-  frame()
-  assert.equal(p.yaw,0);assert.ok(orbit.yaw<0&&orbit.pitch<0)
-  controls.setFreeLook(false)
-  t.mock.timers.tick(200)
-  send('pointerup')
-  assert.ok(!input.fire&&!input.tap)
- }
-})
-
-test('a locked shot, ADS, touch attack or view blocker cancels free look without turning the player',()=>{
- const touch={closest:selector=>selector==='button'?touch:null,dataset:{do:'attack'}}
- for(const exit of ['fire','aim','touch','blocked','release','reset']){
-  const {controls,p,game,send,lock,frame,input}=fixture()
-  lock(true);controls.setFreeLook(true)
+test('aim and attack preserve the turn sampled before the button press',()=>{
+ for(const button of [0,2]){
+  const {p,send,lock,frame,input}=fixture()
+  lock(true)
   send('mousemove',{movementX:300})
-  if(exit==='aim')send('pointerdown',{button:2,buttons:2})
-  if(exit==='fire')send('pointerdown',{buttons:1})
-  if(exit==='touch')send('pointerdown',{pointerType:'touch',target:touch})
-  if(exit==='blocked')game.canFreeLook=()=>false
-  if(exit==='release')controls.setFreeLook(false)
-  if(exit==='reset')controls.reset()
+  send('pointerdown',{button,buttons:button===0?1:2})
   frame()
-  assert.equal(p.yaw,0)
-  assert.equal(input.freeLook,false)
-  assert.equal(input.aim,exit==='aim')
-  assert.equal(input.fire,exit==='fire'||exit==='touch')
+  assert.equal(p.yaw,-.3)
+  assert.equal(input.aim,button===2)
+  assert.equal(input.fire,button===0)
   send('mousemove',{movementX:100})
   frame()
-  assert.equal(p.yaw,-.1)
+  assert.equal(p.yaw,-.4)
  }
-})
-
-test('Left Alt permits movement and arrow keys while held, without consuming unrelated shortcuts',()=>{
- const {input,game,p,controls}=fixture(),window=new EventTarget(),keys=new Set()
- const src=readFileSync(new URL('../dist/main.js',import.meta.url),'utf8')
- const handlers=src.slice(src.indexOf("window.addEventListener('keydown'"),src.indexOf("window.addEventListener('pagehide'"))
- new Function('window','input','controls','p','keys','cfg','commandKey','gameplayKey',
-  "let altFire=false;const mode='play',touchAim=false,study=false,session=true,studioMode=false,authorMode=false,handleOptions=()=>false;"+handlers
- )(window,input,controls,p,keys,{hotkeys:normalizeHotkeys()},commandKey,gameplayKey)
- const key=(code,type='keydown',repeat=false)=>{
-  const e=Object.assign(new Event(type,{cancelable:true}),{altKey:true,code,repeat})
-  window.dispatchEvent(e)
-  return e.defaultPrevented
- }
- game.canFreeLook=()=>false
- assert.ok(!key('AltLeft')&&!input.freeLook)
- game.canFreeLook=()=>true
- assert.ok(!key('AltRight')&&!input.freeLook)
- assert.ok(key('AltLeft')&&input.freeLook)
- assert.ok(key('KeyW')&&keys.has('KeyW'))
- assert.ok(key('ArrowLeft')&&keys.has('ArrowLeft'))
- assert.equal(key('Tab'),false)
- assert.equal(key('F4'),false)
- assert.ok(key('AltLeft','keyup')&&!input.freeLook)
- assert.ok(keys.has('KeyW'))
- key('AltLeft');key('KeyJ')
- assert.ok(input.tap&&!input.freeLook)
- input.tap=false;key('KeyJ','keyup');key('AltLeft','keydown',true)
- assert.ok(!input.freeLook)
 })
 
 test('left drag uses displacement and never schedules a shot after dragging or gaining lock',t=>{

@@ -25,12 +25,11 @@ function housing(k){
   box(p.x,p.y,p.z,w,h,z,c,m,angle)
  }
  // The screen sits on a cantilever, angled into the room.
- // Keep the boom close to the sloping bezel instead of blocking the
- // empty space in front of one corner with a single wide rectangle.
+ // Follow the angled bezel to keep the aisle beside the monitor open.
  const span=2.034/4,depth=.27
  for(let i=0;i<4;i++){
   const p=pos((i-1.5)*span,-.033,-.057)
-  k.cameraBounds(p.x,p.y,p.z,span*ca+depth*sa,1.26,span*sa+depth*ca,true)
+  k.playerBounds(p.x,p.y,p.z,span*ca+depth*sa,1.26,span*sa+depth*ca)
  }
  box(8.512,Y,Z,.112,.627,.302,metal)
  for(const s of [-1,1]){
@@ -46,11 +45,7 @@ function housing(k){
  for(let i=0;i<3;i++)piece(.603+i*.072,-.609,.065,.052,.021,.013,metal)
  piece(.889,-.608,.068,.031,.019,.017,0xf05537,fire)
  const cord=[pos(.731,-.527,-.151),pos(.731,-.789,-.153),point(8.81,1.03,16.74),point(8.7,.869,16.8)]
- for(let i=1;i<cord.length;i++){
-  const a=cord[i-1],b=cord[i],p=a.clone().lerp(b,.5)
-  k.cameraBounds(p.x,p.y,p.z,Math.abs(a.x-b.x)+.034,Math.abs(a.y-b.y)+.034,Math.abs(a.z-b.z)+.034)
-  rod(a,b,.017,dark)
- }
+ for(let i=1;i<cord.length;i++)rod(cord[i-1],cord[i],.017,dark)
 }
 
 function label(){

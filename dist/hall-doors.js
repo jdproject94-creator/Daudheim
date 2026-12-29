@@ -4,7 +4,6 @@ import {drinkingHorn} from './eighth-horn.js'
 
 const {abs,max,min}=Math
 const leafWidth=.874,travel=.875,depth=.119
-const track={y:2.447,w:.215,h:.133,d:3.636}
 const signs=[-1,1]
 
 // One painted pair per establishment. Both faces read correctly when the
@@ -86,7 +85,7 @@ function fittings(mat,side){
    for(const y of [.236,2.207])box(s*.063,y,0,.014,.052,leafWidth-.01,steel)
   }
  }else{
-  box(0,track.y,0,track.w,track.h,track.d,steel)
+  box(0,2.447,0,.215,.133,3.636,steel)
   for(const s of signs){
    box(s*.111,2.446,0,.026,.023,3.64,rim)
    box(s*.106,2.395,0,.036,.045,3.64,0x191b1c)
@@ -110,8 +109,6 @@ export function hallDoors(scene,land,sound){
   const root=fittings(mat,0)
   root.name=room.name+' • sliding doors'
   root.position.set(x,0,z);scene.add(root)
-  // The fixed track stays over the entrance when the leaves retract.
-  ;(land.walls.cameraPanels??=[]).push({...track,x,z,y:track.y-track.h/2})
   const panels=signs.map(s=>{
    const mesh=fittings(mat,s)
    mesh.name=room.name+' • sliding panel'

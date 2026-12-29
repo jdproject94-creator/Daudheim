@@ -29,7 +29,6 @@ import {friendly,rogueTrim} from './allegiances.js'
 // Four hostile and four friendly silhouettes. Distant instances share bind meshes.
 const {sin,cos,PI,max,min,abs}=Math
 const V=(...args)=>new T.Vector3(...args)
-const braced=new T.Quaternion(),shoulderPitch=new T.Quaternion(),shoulderAxis=V(1,0,0)
 const ink=0x181b1d,metal=0x3b4144,olive=0x454635,webbing=0x35352e,steel=0x89918d
 const palette=[
  {coat:0x3b4246,accent:rogueTrim,pants:0x45433c,pack:0x66513e,plate:0x2a3032},
@@ -136,18 +135,17 @@ export function patrolModel(k,initialRifle=issueFor(0,k)){
    feed=feedMotion(torso)
   }
   wear?.(m)
-  const w=m.walk,c=m.duck,r=m.recoil
-  let a=m.stride,sway=sin(a)*w
+  const a=m.stride,w=m.walk,c=m.duck,r=m.recoil
   const run=(m.run||0)*w
   // The AI also sets ready while chasing a last known position. Keep
   // the rifle at low ready until a live target requires the sights.
   const ready=m.ready*(1-run*(m.runCarry||0))
   const reload=!m.rest&&!m.searchProgress?m.reloadProgress||0:0
-  const motion=m.handPose?null:reloadMotion(reloadSample,m,weapon.userData.rifle,reload)
+  const motion=reloadMotion(reloadSample,m,weapon.userData.rifle,reload)
   const aim=npcAim(aimSample,m,t,ready,weapon.userData.rifle)
   const s=aim?aim.ready:ready
   const guard=npcStance(guardSample,m,t,ready,weapon.userData.rifle,aim,motion)
-  const breath=sin(t*2.4+m.phase)
+  const sway=sin(a)*w,breath=sin(t*2.4+m.phase)
   const glanceYaw=.11*sin(t*.71+m.phase)*(1-s)
   hips.position.y=.91+.026*abs(sway)+.003*breath-.074*c-.116*c*c
   hips.rotation.x=0
@@ -158,16 +156,13 @@ export function patrolModel(k,initialRifle=issueFor(0,k)){
   hips.position.x=((detailed?0:.021*sway)+.005*breath)
   hips.position.z=0
   hips.rotation.y=.086*sway
-  const idle=m.controlled?null:standingIdle(idleSample,m,t)
+  const idle=standingIdle(idleSample,m,t)
   // The patrol rig already has a flexed standing knee. Let the planted
   // feet set the extension limit, with a small dip between supports.
   if(idle)idle.drop=.003*(1-Math.abs(idle.balance))
   const walk=detailed?steps.update(m,true,idle,guard):walkWeight(m)
   const lowPose=detailed?steps.low:lowMotion(m)
   const beat=detailed?steps.beat:a
-  // Shorter crouch and strafe steps change the contact clock. Keep the
-  // upper body and opposite arm on the same beat as the supporting boot.
-  if(m.controlled){a=beat;sway=sin(beat)*w}
   const creep=lowPose*T.MathUtils.smoothstep(w,.02,.35)
   if(!detailed){
    if(idle){
@@ -292,30 +287,15 @@ export function patrolModel(k,initialRifle=issueFor(0,k)){
    head.rotation.x+=.29*glance
    head.rotation.y+=.115*glance
   }
+  bendNeck()
   const shot=m.aimShots
   const known=shot&&shot.serial===m.serial&&shot.rifle===m.rifle
   // Use the same accepted shot for the glove, action and flash. A recycled
   // actor must never borrow the previous occupant's trigger motion.
   const shotAge=known&&t>=shot.last?t-shot.last:shot?1:m.shotAge??(1-r)/7.4
   const shoulderBeat=climbing?sway*(1-climbing)+steps.swing:sway
-  // Keep a shouldered weapon on the player's sight line while the belt
-  // turns over the planted leg. Counter before solving both glove contacts.
-  if(m.controlled&&aim?.hold){
-   shoulderPitch.setFromAxisAngle(shoulderAxis,torso.rotation.x)
-   braced.copy(hips.quaternion).invert().multiply(shoulderPitch)
-   torso.quaternion.slerp(braced,aim.hold)
-  }
-  if(m.controlled&&m.peek){
-   // Shift above the planted hips. The gun solve below compensates for
-   // the bank so the cheek follows the stock through a corner peek.
-   torso.rotation.z+=.43*m.peek
-  }
-  if(m.handPose)m.handPose(m,t,shoulderBeat,m.pitch-incline)
-  else{
-   const stroke=carry(t,w,s,m.pitch-incline,r,shoulderBeat,shotAge,false,seated,grip,reload,m.poseNear,m.searchProgress>0||m.tapeHand,m.partialReload,run,walk,lowPose,idle,aim,motion,m.controlled?m:null)
-   feed.update(stroke)
-  }
-  bendNeck()
+  const stroke=carry(t,w,s,m.pitch-incline,r,shoulderBeat,shotAge,false,seated,grip,reload,m.poseNear,m.searchProgress>0||m.tapeHand,m.partialReload,run,walk,lowPose,idle,aim,motion)
+  feed.update(stroke)
   if(detailed){
    drape()
    near=true

@@ -52,18 +52,14 @@ export function frameLook(trace){
    for(const s of list)if(Number.isFinite(s.movementX)&&Number.isFinite(s.movementY))samples.push(s.movementX,s.movementY,s.timeStamp)
   }else if(valid)samples.push(e.movementX,e.movementY,e.timeStamp)
  }
- function apply(p,scale,orbit=null){
+ function apply(p,scale){
   if(!canLook(p)){reset();return}
   const source=!mouse.motion&&pointer.motion?pointer:mouse
   const fine=source.count>0&&samples.count>source.count&&samples.x===source.x&&samples.y===source.y
   const data=fine?samples:source
   const dx=source.x-data.spikeX+otherX,dy=source.y-data.spikeY+otherY
-  trace?.begin(p,orbit?0:dx,orbit?0:dy,scale,data.count,invalid,data.spikeX,data.spikeY)
-  if(orbit){
-   const yaw=orbit.yaw-dx*scale
-   orbit.yaw=Math.atan2(Math.sin(yaw),Math.cos(yaw))
-   orbit.pitch=Math.min(1.43,Math.max(-1.43,p.pitch+orbit.pitch-dy*scale))-p.pitch
-  }else if(dx||dy){
+  trace?.begin(p,dx,dy,scale,data.count,invalid,data.spikeX,data.spikeY)
+  if(dx||dy){
    p.yaw-=dx*scale
    p.pitch=Math.min(1.43,Math.max(-1.43,p.pitch-dy*scale))
   }

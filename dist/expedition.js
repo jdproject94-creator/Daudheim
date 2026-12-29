@@ -8,7 +8,7 @@ import {notices,impound} from './field-signs.js'
 import {sentryGear} from './hearthside.js'
 import {relic27} from './relics27.js'
 import {ruinWorks} from './ruin-works.js'
-import {patrolCover,shelterBounds} from './patrol-shelter.js'
+import {patrolCover} from './patrol-shelter.js'
 import {patrolPitches} from './camp-sites.js'
 import {stations,patrolKind,fortification,worksite,scenes} from './field-works.js'
 import {expeditionProp} from './expedition-kit.js'
@@ -61,15 +61,10 @@ export function* expeditionSteps(scene,land,sound,ui){
   if(fieldNote[k])note(g,k,x,z)
   const lab=k==='bunker'||k==='stationSix'
   const patrol=k.startsWith('patrol/')
-  // Keep the boom below the canvas even when the eye is still outside
-  // a doorway. These roof volumes must not affect hits or navigation.
-  if(patrol||k==='tent'||k==='zipped'){
-   const b=patrol?cover.add(o,g.x+x,g.y,g.z+z,c):shelterBounds(o,g.x+x,g.y,g.z+z,c,s)
-   ;(land.walls.cameraPanels??=[]).push({x:b.x,z:b.z,y:b.y-ground(b.x,b.z),w:2*b.w,d:2*b.d,h:b.h})
-  }
+  if(patrol)cover.add(o,g.x+x,g.y,g.z+z,c)
   if(k==='tent'||patrol||lab){
    const w=lab?5.35:2.31,d=lab?4.43:3.11
-   land.addRoom({surface:lab?'metal':'dirt',cameraCeiling:lab,survey:g.site,x:g.x+x,z:g.z+z,w:c?w:d,d:c?d:w,name:k==='stationSix'?'Station Six':lab?'Mimir • Field lab':'Insulated shelter',doorX:g.x+x+s*d/2,doorZ:g.z+z+c*d/2})
+   land.addRoom({surface:lab?'metal':'dirt',survey:g.site,x:g.x+x,z:g.z+z,w:c?w:d,d:c?d:w,name:k==='stationSix'?'Station Six':lab?'Mimir • Field lab':'Insulated shelter',doorX:g.x+x+s*d/2,doorZ:g.z+z+c*d/2})
   }
  }
  function board(g,x,z,tally=false){

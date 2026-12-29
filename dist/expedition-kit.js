@@ -773,7 +773,7 @@ export function installProp(kit,kind,x=0,z=0,yaw=0,faction='Merc',y=0){
    // Interior bounds drive the map and weather. The zipped fly is sealed.
    const lab=kind==='bunker',p=kit.world(0,y,0),door=kit.world(0,y,lab?2.23:1.574)
    const side=abs(door.x-p.x)>abs(door.z-p.z),w=lab?5.35:2.31,d=lab?4.43:3.11
-   kit.rooms.push({surface:lab?'metal':'dirt',cameraCeiling:lab,x:p.x,z:p.z,w:side?d:w,d:side?w:d,
+   kit.rooms.push({surface:lab?'metal':'dirt',x:p.x,z:p.z,w:side?d:w,d:side?w:d,
     name:lab?'Mimir • Lab 04':'Feld 07 • Shelter',doorX:door.x,doorZ:door.z})
   }
  })

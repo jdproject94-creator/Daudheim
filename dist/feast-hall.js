@@ -31,7 +31,7 @@ export function dinner(root,position,facing){
 }
 
 export function feastHall(k,review){
- const {root,local,world,wall,cameraPanel,cameraBounds,box,beam,pipe,rect,surface,flat,plaque,wood,metal,shade,spill,lit,brick,plaster,ink,uv,print,lights,h,facing}=k
+ const {root,local,world,wall,playerBounds,box,beam,pipe,rect,surface,flat,plaque,wood,metal,shade,spill,lit,brick,plaster,ink,uv,print,lights,h,facing}=k
  const r=rng(23099)
  k.isolate(()=>messRoom(k))
  const shadow=(x,z,w,d,y=.07)=>flat(x,y,z,w,d,0x150f0c,shade)
@@ -64,7 +64,6 @@ export function feastHall(k,review){
   vessel(x,y,z,[[0,.052],[.112,.058,0x58716c],[.121,.06,bone],[.122,0,0x332319]],metal)
  }
  function lamp(x,y,z){
-  cameraBounds(x,y+.116,z,.328,.428,.328)
   vessel(x,y,z,[[0,.065],[.12,.083,0x343933],[.19,.164,0x36504a],[.33,.058,iron],[h-y,.019,iron]],metal)
   pipe(V(x,y-.083,z),V(x,y+.05,z),.071,0xffdc9b,lit,6)
   pipe(V(x,y-.084,z),V(x,y-.098,z),.071,0xffe9bf,lit,6,0)
@@ -102,25 +101,22 @@ export function feastHall(k,review){
   for(const dz of [-.94,.94])lamp(x,2.29,z+dz)
   // The corked flask and weight of the serving jug hold down the cloth.
   vessel(x,top,z,[[0,.098],[.18,.111,0x4a685f],[.23,.052,0x45554d],[.289,.049,0x2e4335],[.298,0,soot]],metal)
-  for(const j of [-1,1]){
-   cameraBounds(x,top+.195,z+j*1.62,.126,.39,.126)
-   vessel(x,top,z+j*1.62,[[0,.063],[.23,.063,0x3b4132],[.29,.024,0x465443],[.376,.023,0x394130],[.39,0,oak]],metal)
-  }
+  for(const j of [-1,1])vessel(x,top,z+j*1.62,[[0,.063],[.23,.063,0x3b4132],[.29,.024,0x465443],[.376,.023,0x394130],[.39,0,oak]],metal)
  }
  const feed=review?null:dinner(root,world,facing)
  // Open the old partition into the service aisle. Keep the load bearing header.
  const divide=(x,z,w,d)=>solid(x,.055,z,w,h-.055,d,0x52392d,wood)
- cameraPanel(-.32,2.954,-1.75,.135,1.432,5.5,iron)
+ box(-.32,2.954,-1.75,.135,1.432,5.5,iron)
  divide(-3.51,-1.75,.135,5.5)
  divide(-1.915,-4.46,3.19,.127)
  divide(-.86,.99,1.08,.124)
  divide(-3.16,.99,.7,.124)
- cameraPanel(-2.106,2.91,.99,1.42,1.5,.12,oak,wood)
+ box(-2.106,2.91,.99,1.42,1.5,.12,oak,wood)
  plaque('MEATS',-2.106,2.43,1.104,1.16,.272,'#55271e')
  lamp(-2.49,2.23,-2.48)
  // Clerk counter, sightline to the kitchen and an open service door.
  solid(.98,.055,.135,2.47,.919,.608,0x524031,wood)
- cameraPanel(.98,1.016,.135,2.61,.086,.68,pine,wood)
+ box(.98,1.016,.135,2.61,.086,.68,pine,wood)
  shadow(1.08,.135,3.51,1.46)
  for(const x of [-.17,2.12]){
   box(x,1.85,.37,.133,3.61,.143,iron,metal)
@@ -131,19 +127,18 @@ export function feastHall(k,review){
  mug(.06,1.061,.21)
  bowlStation()
  function bowlStation(){
-  cameraBounds(1.91,1.156,.06,.262,.19,.262)
   for(let i=0;i<5;i++)vessel(1.91,1.061+.027*i,.06,[[0,.087],[.081,.131,0x728485],[.0811,0,iron]],metal)
   print('menu',2.116,1.62,.485,.697,.786)
   // Keep the body off the menu post while preserving the service aisle.
-  cameraBounds(2.12,1.62,.44,.39,.83,.068,true)
-  cameraPanel(2.116,1.62,.44,.764,.83,.068,soot,wood)
+  playerBounds(2.12,1.62,.44,.39,.83,.068)
+  box(2.116,1.62,.44,.764,.83,.068,soot,wood)
  }
  solid(.976,.055,-1.71,2.46,.944,.115,oak,wood)
- cameraPanel(.976,2.967,-1.71,2.46,1.397,.115,0x614533,wood)
- cameraPanel(.976,1.015,-1.71,2.52,.062,.313,pine,wood)
+ box(.976,2.967,-1.71,2.46,1.397,.115,0x614533,wood)
+ box(.976,1.015,-1.71,2.52,.062,.313,pine,wood)
  divide(2.49,-1.71,.566,.135)
  divide(5.43,-1.71,3,.135)
- cameraPanel(3.356,2.927,-1.71,1.167,1.49,.135,oak,wood)
+ box(3.356,2.927,-1.71,1.167,1.49,.135,oak,wood)
  plaque('KITCHEN',3.354,2.353,-1.59,1.062,.264,'#55271e')
  // Iron kettle on a brick range. Smoke and heat reuse the hearth shader.
  const cx=.72,cz=-3.96
@@ -158,8 +153,6 @@ export function feastHall(k,review){
   stew(0,1.289,0,.402)
   for(const s of sides)box(.49*s,1.206,0,.18,.079,.095,iron,metal)
   pipe(V(.13,1.282,.134),V(.361,1.714,.165),.024,oak,wood)
-  cameraBounds(0,2.45,0,1.736,.694,1.736)
-  cameraBounds(0,(h+2.792)/2,0,.522,h-2.792,.522)
   vessel(0,2.103,0,[[0,.868],[.167,.864,iron],[.689,.261,0x474440],[h-2.103,.261,iron]],metal)
   const flame=campLight({name:'Feast Hall'},null,2)
   flame.position.copy(world(0,-.137,.262))
@@ -169,16 +162,15 @@ export function feastHall(k,review){
  lamp(2.97,2.64,-3.34)
  // Crates, a weathered prep block and two tiers of tins and stoneware.
  solid(3.67,.056,-5.388,4.81,.814,.876,0x67513f,wood)
- cameraPanel(3.67,.924,-5.388,4.93,.108,.981,pine,wood)
+ box(3.67,.924,-5.388,4.93,.108,.981,pine,wood)
  for(const y of [1.418,1.923]){
-  cameraPanel(2.57,y,-5.793,2.79,.067,.396,oak,wood)
+  box(2.57,y,-5.793,2.79,.067,.396,oak,wood)
   for(let j=0;j<10;j++){
    const x=1.45+.242*j
    vessel(x,y+.034,-5.744,[[0,.093],[.177,.103,j%3?0x896d4b:0x696055],[.216,.061,bone],[.219,0,0x5b3929]],metal,5)
   }
  }
  box(3.54,1.004,-5.32,.916,.052,.52,oak,wood)
- cameraBounds(3.54,1.099,-5.32,.916,.14,.52)
  for(let i=0;i<6;i++){
   const x=3.309+.225*(i%3),z=-5.421+.202*(i%2)
   vessel(x,1.03,z,[[0,.064],[.064,.098,0x8d5127],[.139,.043,i%2?pine:clay],[.145,0,0xad8e46]],plaster)

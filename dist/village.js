@@ -243,16 +243,9 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
  function wall(x,y,z,w,h,d){
   walls.push(bounds(x,y,z,w,h,d))
  }
- // Match box() centre coordinates without changing traversal or shots.
- function cameraBounds(x,y,z,w,h,d,player=false){
-  const base=player?0:y-h*.5
-  const panel=bounds(x,base,z,w,y+h*.5-base,d)
-  if(player)panel.player=true
-  ;(walls.cameraPanels??=[]).push(panel)
- }
- function cameraPanel(x,y,z,w,h,d,col,m){
-  box(x,y,z,w,h,d,col,m)
-  cameraBounds(x,y,z,w,h,d)
+ // Match the centre convention of box() and block up to the fixture top.
+ function playerBounds(x,y,z,w,h,d){
+  ;(walls.playerFixtures??=[]).push(bounds(x,0,z,w,y+h*.5,d))
  }
 
  function surface(points,col,m=plain,u,v,w,h){
@@ -425,8 +418,8 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
    sheet(cursor,a,0,h)
    if(entry){
     sheet(a,b,2.4,h)
-    for(const s of [-1,1])cameraPanel(s*.892,1.238,0,.116,2.47,.324,trim,wood)
-    cameraPanel(0,2.45,0,1.97,.141,.33,trim,wood)
+    for(const s of [-1,1])box(s*.892,1.238,0,.116,2.47,.324,trim,wood)
+    box(0,2.45,0,1.97,.141,.33,trim,wood)
     box(0,.057,0,1.68,.081,.38,tar,wood)
     // Retain the same UV random draws for the rest of the village.
     const swung=bins
@@ -771,7 +764,7 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
  for(const [i,[x,z,w,d,h,rise,style,paint,trim,name]] of dwellings.entries()){
   historic(i>=2&&i<=10)
   const s=x<0?1:-1,front=d/2,facing=s*H
-  rooms.push({x,z,w:d,d:w,name,cameraCeiling:true,ridge:h+rise,rise,across:i===1||i===4,doorX:x+s*front,doorZ:z})
+  rooms.push({x,z,w:d,d:w,name,ridge:h+rise,rise,across:i===1||i===4,doorX:x+s*front,doorZ:z})
   local(x,z,facing,()=>{
    flat(0,.017,0,w+2.55,d+2.72,0x0e1211,shade)
    const n=ceil(d/.263)
@@ -787,7 +780,7 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
    interior(w,d,h,i<2,i===11)
    let hall
    if(i===0){
-    hall={isolate,root,local,world,wall,cameraPanel,cameraBounds,box,beam,pipe,rect,surface,flat,plaque,wood,metal,shade,spill,lit,brick,plaster,canvas,lights,front,h,facing,...hallPrint({canvas,rect})}
+    hall={isolate,root,local,world,wall,playerBounds,box,beam,pipe,rect,surface,flat,plaque,wood,metal,shade,spill,lit,brick,plaster,canvas,lights,front,h,facing,...hallPrint({canvas,rect})}
     isolate(()=>rafters(hall))
     // Isolate the furnished cutaway in the workshop only.
     separate('hall-shell')
@@ -817,7 +810,7 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
     for(const side of [-1,1])box(.847*side,.06,zz,.055,.012,.033,0x414541)
    }
    for(const side of [-1,1]){
-    cameraPanel(side*.94,1.277,front+.211,.115,2.55,.115,i===0?0x5c4230:0xd9a86a,fir)
+    box(side*.94,1.277,front+.211,.115,2.55,.115,i===0?0x5c4230:0xd9a86a,fir)
     for(const y of [.2,2.24])box(side*.94,y,front+.211,.129,.177,.129,0x40484b,metal)
     beam(V(side*1.188,2.428,front+.32),V(side*.755,2.816,front+.32),.075,.087,0xcf9c64,fir)
    }
@@ -826,14 +819,9 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
    box(0,2.613,front+.13,hood,.109,.148,worn,wood)
    const pitch=.27
    const angle=V(0,-pitch,1.123)
-   // Enclose the pitched sheet and drip edge. The two slanted braces
-   // flank the landing, leaving the full opening under the canopy.
-   cameraBounds(0,2.69,front+.6,hood+.08,.4,1.22)
-   cameraBounds(0,2.463,front+.4,.292,.41,.292)
    rect(V(0,2.75,front+.56),V(-hood,0,0),angle,0x937763,tin,0,0,1,.32)
    box(0,2.585,front+1.105,hood+.05,.101,.096,grey,metal)
    for(const j of [-1,1]){
-    cameraBounds(j*1.16,2.29,front+.49,.127,.66,.88)
     beam(V(j*1.16,2.808,front),V(j*1.16,2.535,front+1.13),.127,.092,trim,wood)
     beam(V(j*1.16,2.005,front+.095),V(j*1.16,2.58,front+.879),.075,.086,trim,wood)
    }
@@ -841,7 +829,7 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
    face(0,2.313,front+.174,3.9,2.86,0xae601e,spill)
    if(i===2||i===0||i===1){
     const X=i===1?1.56:-1.54,Y=i===2?1.566:1.451
-    cameraPanel(X,Y,front+.205,.746,1.001,.064,tar,wood)
+    box(X,Y,front+.205,.746,1.001,.064,tar,wood)
     rect(V(X,Y,front+.243),V(.716,-.014,0),V(.02,.96,0),white,posterInk,0,0,1,1)
    }
    if(i===0){
@@ -1217,7 +1205,7 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
   const zone=new T.Group();zone.name=r.name;outskirts.add(zone);wrecks.push({x,z,zone})
   flush(zone)
  }
- const kit={repeat,staticWorld,historic,isolate,footStairs,local,world,wall,cameraPanel,box,beam,pipe,rect,surface,face,flat,plaque,label,pennant,flush,wood,metal,tin,shingles,shade,spill,fire,lit,lampTex,rooms,canvas,lights,brick,plaster,glass,wire}
+ const kit={repeat,staticWorld,historic,isolate,footStairs,local,world,wall,box,beam,pipe,rect,surface,face,flat,plaque,label,pennant,flush,wood,metal,tin,shingles,shade,spill,fire,lit,lampTex,rooms,canvas,lights,brick,plaster,glass,wire}
  yield 'Preparing landmarks'
  const monuments=parts?null:mythSites(scene,walls)
  const camps=frontier(scene,kit)
