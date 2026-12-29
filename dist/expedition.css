@@ -1,13 +1,8 @@
-#awareness,#noticeEvent{letter-spacing:.08em;color:#ffcc89;text-transform:uppercase;font-size:.88em;background:linear-gradient(90deg,transparent,#0a1014bb 65%);padding:.6em 1em}
-/* The notice follows the forecast, effects and objective in normal flow. */
-#noticeEvent{white-space:pre-line;margin:.32em 0 .12em auto;padding:.36em 0 0;width:fit-content;max-width:100%;font-size:max(10px,.86em);line-height:1.32;letter-spacing:.045em;background:none;border-top:1px solid #bda57157}
-#hud.earth #noticeEvent{display:none}
+#awareness{letter-spacing:.08em;color:#ffcc89;text-transform:uppercase;font-size:.88em;background:linear-gradient(90deg,transparent,#0a1014bb 65%);padding:.6em 1em}
 #awareness{position:absolute;left:50%;top:14%;transform:translateX(-50%);background:#09101480;text-align:center}
 #awareness div{width:11em;background:#b7cad331;margin-top:.42em}
 #detection{display:block;height:3px;background:#ff8649;transform-origin:left}
 #touch [data-do=scan]{bottom:var(--tool-row);right:calc(7% + 50px);color:#94ffe0}
-#notices{max-width:min(510px,49vw)}
-#notices div{line-height:1.65}
 #storyScene{position:fixed;inset:0;z-index:2;display:flex;align-items:end;isolation:isolate;background:linear-gradient(90deg,#07101791,transparent 78%),linear-gradient(transparent 42%,#010507df);box-shadow:inset 0 0 100px #0007;animation:iris .94s both}
 #storyScene:before,#storyScene:after{content:"";position:absolute;width:100%;height:10%;background:#020304;z-index:-1}
 #storyScene:before{top:0}

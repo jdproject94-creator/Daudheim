@@ -3,8 +3,8 @@ import {payout} from './registry.js'
 import {clipSummary} from './recorder.js'
 // No world scanning or sound here. This only displays footage already
 // accepted by the recording system, independently of wallet notifications.
-export function camMeter(node){
- const total=node.querySelector('output'),gain=node.querySelector('span'),light=node.querySelector('b')
+export function camMeter(node,gain){
+ const total=node.querySelector('output'),light=node.querySelector('b')
  const money=n=>''+n.toLocaleString('en-US')
  let priorRate,last,shown=0,from=0,start=0,cue,standbyAmount
  return function draw(p){
@@ -12,12 +12,13 @@ export function camMeter(node){
   if(!rec){
    const starter=!p.opening&&(p.firstTape===0||p.firstTape===1)
    if(node.hidden===starter)node.hidden=!starter
+   if(!gain.hidden)gain.hidden=true
    last=null
    if(starter){
     const due=payout(p,personalTape.price)
     if(due!==standbyAmount){
      standbyAmount=due;node.classList.add('standby')
-     light.textContent='Intake due';total.textContent=money(due);gain.hidden=true
+     light.textContent='Intake due';total.textContent=money(due)
     }
    }
    return

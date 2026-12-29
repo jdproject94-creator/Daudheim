@@ -34,8 +34,8 @@ export function vendorPhoto(p,a,game){
  return '<i aria-hidden="true" class="vendorPhoto" data-team="'+teamTag(a?.faction||'Merc')+'" style="'+photoStyle(seller(p,a,game))+'"></i>'
 }
 const droneSeal='<svg class="luchsMark" aria-hidden="true" viewBox="0 0 32 32"><g stroke="currentColor" fill="none" stroke-width="1.8"><path d="m5 6 22 20M27 6 5 26"/><circle cx="6" cy="6" r="4"/><circle cx="26" cy="6" r="4"/><circle cx="6" cy="26" r="4"/><circle cx="26" cy="26" r="4"/><path d="M16 8l7 8-7 8-7-8z" fill="#101919"/><circle cx="16" cy="16" r="1.5"/></g></svg>'
-let id='',text='',photo=''
-export function observe(p,idTag,bubble){
+let id='',photo=''
+export function observe(p,idTag){
  const c=p.consume?null:p.contact,person=c?c.name+c.faction+c.role+(c.actor?.key??c.actor?.id??''):'',now=person+(c?.range??'')+(c?.reach??'')+(c?.state??'')+(c?.hostile?'!':'')
  if(now!==id){
   id=now;idTag.hidden=!c
@@ -49,14 +49,6 @@ export function observe(p,idTag,bubble){
    idTag.querySelector('strong').textContent=c.drone?c.name+' drone':c.name
    idTag.querySelector('small').textContent=c.drone?'Altland government · '+c.range+' m\n'+c.detail+'\n'+c.state:c.undr?'Wunder · '+(c.moving?'Drifting':'Anchored')+' · '+c.range+' m · Max reach '+c.reach+' m\n'+c.role:publicFaction(c.hostile?c.faction:key)+'  /  '+c.role+' · '+c.range+' m'
   }
- }
- const thought=p.thought?.text||''
- if(text!==thought){text=thought;bubble.hidden=!text;bubble.textContent=text}
- if(thought&&bubble.style){
-  // Start the transition once. Updating a transition target every frame
-  // made the last part snap off as soon as the thought expired.
-  const opacity=p.thought.until-p.elapsed<.96?'0':'1'
-  if(bubble.style.opacity!==opacity)bubble.style.opacity=opacity
  }
 }
 

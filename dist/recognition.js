@@ -3,8 +3,7 @@ import {postureDrop} from './posture.js'
 import {searchHeight} from './search-pose.js'
 import {idRange} from './ranging.js'
 import * as T from './lib/three.module.min.js'
-import {dist,clamp} from './movement.js'
-import {places} from './sector.js'
+import {clamp} from './movement.js'
 const {max,min,abs}=Math
 
 // Collision deliberately leaves cloth, stall backs and signboards walkable.
@@ -146,54 +145,4 @@ export function recognition(scene,phys,cam,actors,fields=[]){
   p.contact=label
  }
  return {identify,registry,staff}
-}
-
-// Thoughts are silent. Remember recently used observations and their own
-// cooldowns so loading a checkpoint or taking two steps never repeats a line.
-export function think(p){
- if(p.opening||p.scene||!p.hp)return
- const t=p.elapsed,log=p.inner??={last:t-42,seen:{},next:t+6}
- if(p.thought&&p.thought.until<=t)p.thought=null
- if(p.skin||p.ads>.3||p.thought||t<log.next)return
- log.next=t+.47
- const say=(id,text,delay=1250)=>{
-  if(t<(log.seen[id]||0))return false
-  log.seen[id]=t+delay;log.last=t;log.next=t+51
-  p.thought={id,text,until:t+6.4}
-  return true
- }
- if(p.emission&&!p.emission.sheltered){say('front','Emission warning. I need to get inside or reach a campfire.',885);return}
- if(p.hazard){say('core',p.hazard.hint||'I’m too close. I need to back off.');return}
- if(p.hp<33){say('blood',p.kit?'I’m hurt. I should use my medical kit.':'No medical kits left. I can heal by crouching next to a campfire.',390);return}
- if(p.alert>.4){if(p.lit)say('light','My flashlight’s giving me away.',600);return}
- if(p.thirst<24||p.hunger<20||p.sleep<17){
-  if(p.thirst<24)say('thirst',p.water?'I need a drink. I’ve got water in my pack.':'I’m out of water. I need to find a trader.',460)
-  else if(p.hunger<20)say('food','I need something to eat.',530)
-  else say('tired','I’m exhausted. I need to find a bed.',600)
-  return
- }
- if(!p.locker?.length&&t<110&&(p.focus?.what==='bed'||p.focus?.what==='locker')&&say('locker','I can leave spare gear in the footlocker.'))return
- if(p.find&&say('find',p.cacheState?.luchs?.surface===p.find.key?(p.cacheState.luchs.mission?.phase==='retrieve'?'If I grab that artifact first, the drone will fire on me.':'I can pick that one up by hand.'):'There it is. I’d better keep Echo on till I’ve got it.'))return
- if(p.afloat>.48&&say('channel','I can’t feel the bottom. I’ll watch for pike when I reach the shallows.'))return
- if(p.nearHeat&&p.hp<p.maxHP&&say('hearth','I can heal here if I crouch by the fire and stay still.',490))return
- if(p.job?.done>=p.job?.count&&say('cull','That’s the last one Metzger wanted. Time to get paid.',700))return
- if(p.focus?.what==='drop'&&!p.focus.obj.human&&say('skin','I can still get something useful off this one.'))return
- if(p.life?.squads?.some(s=>s.hp>0&&s.ally&&dist(s,p)<14)&&say('crew','Friendly patrol. I can stop and trade.'))return
- if(!p.scanning&&[...p.known].some(o=>o.core&&dist(o,p)<20)&&say('echo','There’s a Wunder nearby. I should turn on my Echo detector.'))return
- const place=places.find(a=>dist(a,p)<a.radius)
- const lines={
-  hall:'Skadi’s Mill. Yrsa buys hunting trophies here.',
-  spire:'I can sell artifacts to Mimir here.',
-  depot:'If my armor needs repairs, I can take it to stall 04.',
-  pump:'I’ll stay out of the water. There could be pike in the shallows.',
-  train:'I should check for courier work while I’m here.',
-  radio:'Heimdall Relay. I’ll check whether they need supplies.',
-  quarry:'Steinbruch. Other Field Operatives work here.',
-  green:'Idunn’s Garden. I should check my food supply.',
-  haven:'The Trossmen pay well for hides.'
- }
- if(lines[place?.id]&&say(place.id,lines[place.id],7200))return
- if(p.climate.fog>.04&&say('mist','Thick fog. I need to watch for Fog Lurkers.'))return
- if(!p.lit&&p.climate.light<.08&&say('dusk','I’ll leave my light off till I know who’s out here.'))return
- if(p.climate.rain>.4)say('rain','By the time I get home I’ll be pouring water out of my boots.')
 }

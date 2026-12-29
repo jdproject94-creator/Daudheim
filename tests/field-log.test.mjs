@@ -1,0 +1,93 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {camMeter} from '../dist/cam-hud.js'
+
+const read=name=>readFileSync(new URL('../dist/'+name,import.meta.url),'utf8')
+const main=read('main.js'),html=read('index.html')
+
+test('one upper-left field log hosts transients and paid loot outside the inventory-hidden HUD',()=>{
+ const start=html.indexOf('<aside id="dispatch"'),end=html.indexOf('<aside id="overlay"')
+ assert.ok(start>html.indexOf('id="lastLight"')&&end>start)
+ const log=html.slice(start,end)
+ for(const id of ['fieldCam','fieldLog','noticeEvent','tapeEntry','gains','notices','pulseText','hazardEntry','stoneHint','hearth']){
+  assert.equal(html.split('id="'+id+'"').length,2,id)
+  assert.ok(log.includes('id="'+id+'"'),id)
+ }
+ assert.doesNotMatch(main+html,/\binstinct\b|\.thought\b/)
+ assert.match(log,/role="log"/)
+ assert.match(log,/role="alert"/)
+ assert.match(html,/id="pulse" hidden><\/div>/)
+ assert.match(html,/href="field-log\.css/)
+})
+
+test('ordinary updates are plain text, newest first, and expiring old rows cannot remove new ones',()=>{
+ const timers=[],children=[],list={children,prepend:n=>children.unshift(n),get lastElementChild(){return children.at(-1)}}
+ const document={createElement:()=>({remove(){const index=children.indexOf(this);if(index>=0)children.splice(index,1)}})}
+ const start=main.indexOf('function notify(text)'),end=main.indexOf('function slotted()',start)
+ assert.ok(start>=0&&end>start)
+ const notify=Function('document','$','setTimeout',main.slice(start,end)+';return notify')(document,id=>id==='notices'?list:null,fn=>timers.push(fn))
+ for(const s of ['old','a','b','<C>'])notify(s)
+ assert.deepEqual(children.map(n=>n.textContent),['<C>','b','a'])
+ timers[0]()
+ assert.equal(children.length,3)
+ for(const timer of timers)timer()
+ assert.equal(children.length,0)
+})
+
+test('tape clip entries clear independently of the tally in storage and on fresh issue',t=>{
+ const total={},light={},gain={},classes=new Set()
+ const meter={querySelector:k=>k==='output'?total:light,classList:{add:k=>classes.add(k),contains:k=>classes.has(k),toggle:(k,on)=>on?classes.add(k):classes.delete(k)}}
+ const prior=globalThis.matchMedia
+ globalThis.matchMedia=()=>({matches:true})
+ t.after(()=>{if(prior)globalThis.matchMedia=prior;else delete globalThis.matchMedia})
+ const draw=camMeter(meter,gain),p={elapsed:12,firstTape:2,recorder:{total:15},camCue:{at:11,counts:{wind:1}}}
+ draw(p)
+ assert.match(total.textContent,/15/)
+ assert.match(gain.textContent,/Niflmist/)
+ assert.equal(gain.hidden,false)
+ p.inMessel=true;draw(p)
+ assert.equal(gain.hidden,true)
+ assert.equal(light.textContent,'Stored')
+ p.inMessel=false;p.camCue={at:12,counts:{skin:1}};draw(p)
+ assert.equal(gain.hidden,false)
+ p.firstTape=1;draw(p)
+ assert.equal(gain.hidden,true)
+ assert.equal(light.textContent,'Intake due')
+ p.firstTape=2;p.camCue=null;p.recorder={total:0};draw(p)
+ assert.equal(light.textContent,'Tape')
+ assert.equal(gain.hidden,true)
+})
+
+test('a readable field entry stays open for dismissal and uses its record title as plain text',()=>{
+ const parts={h2:{},p:{},button:{focus(){this.focused=true}}},overlay={querySelector:id=>parts[id]}
+ let mode
+ const start=main.indexOf('function showInfo('),end=main.indexOf('function beginScene(',start)
+ assert.ok(start>=0&&end>start)
+ const showInfo=Function('show','overlay',main.slice(start,end)+';return showInfo')(value=>mode=value,overlay)
+ showInfo('Read <B>','Report A')
+ assert.equal(mode,'info')
+ assert.equal(parts.h2.textContent,'Report A')
+ assert.equal(parts.p.textContent,'Read <B>')
+ assert.ok(parts.button.focused)
+ assert.match(overlay.innerHTML,/role="dialog"/)
+ assert.match(overlay.innerHTML,/data-do="back"/)
+ assert.ok(!overlay.innerHTML.includes('<B>'))
+})
+
+test('pickup entries retain amounts, recovery destinations and payer without a redundant second line',async t=>{
+ const {signals}=await import('../dist/salvage.js')
+ const prior=globalThis.document
+ globalThis.document={createElement:()=>{const elements={};return {style:{setProperty(){}},querySelector:key=>elements[key]??={}}}}
+ t.after(()=>{if(prior)globalThis.document=prior;else delete globalThis.document})
+ t.mock.method(globalThis,'setTimeout',()=>1)
+ for(const [id,name,n,caption] of [['water','Filtered water',2,''],['cr','Field Cam Intake',100,'Field Cam Intake'],['firstFieldTape','Your first patrol',1,'Redeem at Messel Pit'],['surveyCartridge','Cartridge',1,'Return to a Mimir lab or search party']]){
+  const rows={children:[],prepend(item){this.children.unshift(item)}}
+  signals(rows,{reward(){}})(id,n,name)
+  const row=rows.children[0]
+  assert.equal(row.querySelector('small').hidden,!caption)
+  assert.equal(row.querySelector('small').textContent,caption)
+  assert.equal(row.querySelector('strong').textContent,id==='cr'?'':'+'+n)
+  assert.equal(row.querySelector('b').textContent,id==='cr'?'+\ue071100':name)
+ }
+})

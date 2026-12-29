@@ -7,8 +7,6 @@
 }
 #fieldVitals{position:absolute;left:var(--vital-left);bottom:var(--vital-base);width:var(--vital-size);height:auto;pointer-events:none}
 #hud #status{bottom:var(--vital-top);font-style:normal}
-#hud:not(.earth) #notices{bottom:calc(var(--vital-top) + 1.8em)}
-#hud:not(.earth):has(#status:empty) #notices{bottom:var(--vital-top)}
 #hud:has(#optic9:not([hidden])) #fieldVitals{opacity:.35}
 @media (max-width:880px){
  #hud{--vital-size:22vw}
@@ -16,9 +14,7 @@
 @media (pointer:coarse),(max-width:740px){
  #hud{--vital-left:max(1.2vw,env(safe-area-inset-left));--vital-size:min(212px,40vw);
   --vital-base:calc(max(15vh,min(9.4vw,8.6vh,59px) + 59px + env(safe-area-inset-bottom)) + 102px)}
- #hud:not(.earth) #notices{bottom:var(--vital-top);max-width:66vw}
 }
 @media (pointer:coarse) and (orientation:landscape),(max-width:740px) and (orientation:landscape){
  #hud{--vital-size:min(186px,27vw,42vh)}
- #hud:not(.earth) #notices{bottom:calc(var(--vital-base) - 93px);left:calc(6vw + 108px);max-width:calc(86vw - 235px)}
 }

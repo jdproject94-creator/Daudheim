@@ -251,3 +251,66 @@ test('number keys draw the remapped weapon instance, held supplies and tools aft
  next.key('Digit4');next.key('Digit8');assert.equal(next.p.gun,'knife')
  next.key('KeyX');assert.equal(next.p.gear[next.p.gun],'stk47')
 })
+
+test('emission text follows the pulse through warning, exposure, shelter and all clear',()=>{
+ const {p,render,$}=session()
+ function check(pattern){
+  render()
+  assert.equal($('pulse').hidden,!pattern)
+  assert.equal($('pulseText').hidden,$('pulse').hidden)
+  if(pattern)assert.match($('pulseText').textContent,pattern)
+ }
+ check()
+ p.emission={left:35.2,sheltered:false}
+ check(/Emission in 20s.*Find shelter/i)
+ p.emission.sheltered=true
+ check(/Emission in 20s.*Sheltered/i)
+ p.emission.left=12
+ check(/Gjallarhorn.*Sheltered.*12s/i)
+ p.emission.sheltered=false
+ check(/Gjallarhorn.*Exposed.*12s/i)
+ p.emission=null
+ check()
+})
+
+test('Wunder alerts, timed notices and hearth prompts clear independently of the navigation readout',()=>{
+ const {p,render,$}=session()
+ const visible=(id,pattern)=>{
+  assert.equal($(id).hidden,!pattern,id)
+  if(pattern)assert.match($(id).textContent,pattern)
+ }
+ render()
+ for(const id of ['hazardEntry','noticeEvent','hearth'])visible(id)
+ assert.equal($('target').textContent,'The Tor')
+ p.hazard={name:'Nadel'}
+ p.event={name:'Lost supplies',until:p.elapsed+15}
+ p.nearHeat=true;p.hp=70
+ render()
+ visible('hazardEntry',/Nadel/i)
+ assert.match($('hazardEntry').textContent,/Move clear/i)
+ assert.equal($('target').textContent,'The Tor')
+ assert.equal($('range').textContent,p.climate.date)
+ visible('noticeEvent',/Lost supplies/i)
+ visible('hearth',/Crouch/i)
+ p.nav={name:'Stonefall',kind:'Beacon'}
+ p.guide={x:p.x+40,z:p.z}
+ p.hazard={name:'Kiln'}
+ p.elapsed=p.event.until
+ p.warm=true
+ render()
+ visible('hazardEntry',/Kiln/i)
+ assert.doesNotMatch($('hazardEntry').textContent,/Nadel/i)
+ assert.equal($('target').textContent,p.nav.name)
+ assert.match($('range').textContent,/Beacon.*40 m\s+E$/)
+ visible('noticeEvent')
+ visible('hearth',/Healing/i)
+ p.hazard=null
+ render()
+ visible('hazardEntry')
+ visible('hearth',/Healing/i)
+ p.nearHeat=p.warm=false
+ render()
+ for(const id of ['hazardEntry','noticeEvent','hearth'])visible(id)
+ assert.equal($('target').textContent,p.nav.name)
+ assert.match($('range').textContent,/Beacon.*40 m\s+E$/)
+})

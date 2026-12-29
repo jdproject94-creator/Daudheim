@@ -1,23 +1,22 @@
 /* Field trim. The same pierced clasp binds the two upper readouts.
    Keep the game’s weather tints, low-ammo warnings and focus rings. */
-#hud{--vellum:#ebdfbf;--bronze:#bfa16a}
-#hud #fieldCam,#hud #brief{
+#hud,#dispatch{--vellum:#ebdfbf;--bronze:#bfa16a}
+#dispatch #fieldCam,#hud #brief{
  --binding:linear-gradient(180deg,var(--bronze) calc(50% - .62em),transparent calc(50% - .62em) calc(50% + .62em),var(--bronze) calc(50% + .62em))
 }
-#hud #fieldCam{
+#dispatch #fieldCam{
  border-left-color:transparent;
  background:var(--binding) left/2px 100% no-repeat border-box,
-  linear-gradient(100deg,#0d1211f5,#121917e6 84%,transparent)
+  linear-gradient(100deg,#0d1211a3,#12191770 68%,transparent)
 }
-#hud #fieldCam b{color:var(--vellum);text-transform:uppercase}
-#hud #fieldCam.standby{--bronze:#938971}
+#dispatch #fieldCam b{color:var(--vellum);text-transform:uppercase}
+#dispatch #fieldCam.standby{--bronze:#938971}
 #hud #brief{
  border-right-color:transparent;
  background:var(--binding) right/2px 100% no-repeat border-box,
   linear-gradient(90deg,transparent,#0b1111ba 25%,#0a100feb)
 }
-#hud #brief.danger{--bronze:#ff8667}
-#hud #fieldCam::before,#hud #brief::before{
+#dispatch #fieldCam::before,#hud #brief::before{
  content:"";position:absolute;top:50%;transform:translateY(-50%);width:.86em;height:1.74em;
  background:var(--bronze);pointer-events:none;
  clip-path:polygon(evenodd,0 0,50% 11%,100% 0,100% 8%,66% 16%,100% 24%,100% 32%,68% 25%,
@@ -25,9 +24,9 @@
   0 92%,34% 84%,0 76%,0 68%,32% 75%,0 50%,32% 25%,0 32%,0 24%,34% 16%,0 8%,0 0,
   50% 30%,20% 50%,50% 70%,80% 50%,50% 30%,0 0)
 }
-#hud #fieldCam::before{left:calc(-.43em - 1px)}
+#dispatch #fieldCam::before{left:calc(-.43em - 1px)}
 #hud #brief::before{right:calc(-.43em - 1px)}
-#hud #brief:not(.danger) strong,#hud #ammo strong{color:var(--vellum)}
+#hud #brief strong,#hud #ammo strong{color:var(--vellum)}
 #hud #skyDial{color:var(--vellum)}
 #hud #ammo small{color:#e0c792}
 #hud #ammo div:not(.bladeKey){color:#f7edd6}

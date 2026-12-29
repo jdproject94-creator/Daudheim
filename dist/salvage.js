@@ -17,7 +17,10 @@ export function signals(el,sound){
   const a=document.createElement('div')
   a.className='dispatchGain';a.style.setProperty('--glow',tint(id))
   a.innerHTML='<i>'+icon(id)+'</i><div><small></small><b></b></div><strong></strong>'
-  a.querySelector('small').textContent=cash?name:isCartridge(id)?'Return to a Mimir lab or search party':tapeById[id]?'Redeem at Messel Pit':(guns[id]?'Weapon recovered':tiers[id]?'Gear secured':'Added to pack')
+  // Only add a second line when it identifies the payer or gives a destination.
+  const caption=a.querySelector('small')
+  caption.textContent=cash?name:isCartridge(id)?'Return to a Mimir lab or search party':tapeById[id]?'Redeem at Messel Pit':''
+  caption.hidden=!caption.textContent
   a.querySelector('b').textContent=cash?'+'+n.toLocaleString('en-US'):name
   a.querySelector('strong').textContent=cash?'':('+'+n)
   sound.reward(cash);el.prepend(a)

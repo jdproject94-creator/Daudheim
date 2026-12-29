@@ -70,15 +70,12 @@
 }
 #resonator .aerial:after{content:'';position:absolute;top:12%;left:0;right:0;height:.3em;background:#c1874d;box-shadow:0 .1em #171c18}
 #resonator .resonator-dial{left:auto;right:1.4em;width:3.45em;height:1.88em;border-top:3px solid #797664;background:repeating-linear-gradient(90deg,#111612 0 .18em,#343731 .18em .35em)}
-#hud:has(#resonator:not([hidden])) #notices{left:max(23%,calc(16 * clamp(9px,min(.94vw,1.52vh),16px) + 4vw))}
 @media(pointer:coarse),(max-width:740px){
  #resonator{font-size:clamp(6.6px,1.23vh,9.5px);bottom:calc(16% + 110px);left:2.4%}
  #resonator .aerial,#resonator .resonator-dial,#resonator .handle{display:none}
- #hud:has(#resonator:not([hidden])) #notices{left:25%;max-width:50%}
 }
 @media(max-height:510px) and (orientation:landscape){
  #resonator{bottom:12%;left:calc(6% + 106px);font-size:6.8px}
- #hud:has(#resonator:not([hidden])) #notices{bottom:12%;left:37%}
 }
 @media(max-height:380px) and (orientation:landscape){
  #resonator{bottom:22%;left:2.3%;font-size:6.2px}

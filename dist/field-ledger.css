@@ -45,7 +45,7 @@
 .salvage article button b{min-width:0;overflow-wrap:anywhere;font-size:1.2em;text-transform:none;font-weight:600}
 .salvage article button :is(strong,small){text-align:right;font:500 .85em var(--mono);color:var(--ledger-paper)}
 .salvage article button small{color:var(--ledger-muted)}
-.salvage article i,.dispatchGain i,.salvage .spec-body>i{
+.salvage article i,.salvage .spec-body>i{
  background:#111510;border:1px solid #4a4d3e;border-left:2px solid var(--glow);color:var(--glow);border-radius:0
 }
 .salvage article svg,.dispatchGain svg{filter:none}
@@ -65,16 +65,12 @@
 .salvage footer button[data-scoop=all]{background:#b6a36d;color:#141711;border-color:#d4c38c}
 .salvage footer button:hover,.salvage header button:hover{color:#11150e;background:#d1c18e}
 .salvage footer kbd{font-weight:700;color:inherit;background:transparent;border-radius:0;border:1px solid currentColor;padding:0 .26em;margin-right:.18em}
-#gains{gap:3px;font-size:clamp(12px,.9vw,15px)}
-.dispatchGain{width:clamp(235px,20vw,345px);padding:.42em .65em .42em .45em;gap:.55em;color:var(--ledger-paper);background:var(--ledger-grain),#1a1e18;
- border:1px solid #595d4b;border-left:3px solid var(--glow);box-shadow:2px 3px #080a07;
- animation:ledger-gain 2.92s steps(6,end) both}
-.dispatchGain i{width:2.7em;height:2.7em;flex:none}
+.dispatchGain{padding:.12em 0 .12em .45em;gap:.48em;animation:ledger-gain 2.92s steps(6,end) both}
+.dispatchGain i{width:1.85em;height:1.85em;flex:none;filter:drop-shadow(0 1px 2px #000)}
 .dispatchGain i>.part9{width:100%}
-.dispatchGain small{color:var(--ledger-muted);letter-spacing:.075em;font-size:.68em}
-.dispatchGain b{color:var(--ledger-paper);font-size:1.32em;overflow-wrap:anywhere;text-transform:none}
-.dispatchGain strong{color:var(--glow);font:600 1.13em var(--mono)}
-#notices div{background:#1b1e17;border:1px solid #555849;border-left:3px solid var(--ledger-brass);color:var(--ledger-paper);box-shadow:2px 2px #080a07;padding:.45em .8em}
+.dispatchGain small{color:var(--glow);letter-spacing:.045em;font-size:max(.71em,9px);white-space:normal}
+.dispatchGain b{color:#f5eed8;font-size:1.23em;overflow-wrap:anywhere;text-transform:none}
+.dispatchGain strong{color:var(--glow);font:600 1em var(--mono)}
 @keyframes ledger-gain{0%{transform:translateX(-12px);opacity:0}7%,87%{transform:none;opacity:1}100%{opacity:0}}
 @keyframes ledger-in{from{opacity:0;transform:translateY(4px)}}
 #overlay .exchange{width:min(940px,95vw);animation:ledger-in .12s steps(3,end) both}

@@ -26,7 +26,7 @@ export const lots=(p,id)=>stackIds.includes(id)?p[id]||0:+owns(p,id)
 export const label=id=>id==='detector'?'Echo detector':items[id]?.[0]||id
 export function initRun(p){
  p.legalNotice=null;p.bowDraw=0;p.recorder=p.camCue=p.swap=null
- Object.assign(p,{inMessel:false,crossings:0,lastLanding:null,life:null,inner:null,bivouac:null,crouch:false,cacheState:{},wildlife:{},fieldCases:{},lore:[],skin:null,warm:false,harvest:{},searched:{},drops:[],detector:1,scanning:false,find:null,hazard:null,focus:null,chosen:'',pin:null,firstTape:0,side:null,event:null,eventNo:0,nextEvent:82,work:{},reputation:{Merc:0,Seeker:0,Scientist:0,Remnant:0},calls:[],learned:[],discovered:[],alert:0,attrition:0,travel:0,scene:null,factions:undefined})
+ Object.assign(p,{inMessel:false,crossings:0,lastLanding:null,life:null,bivouac:null,crouch:false,cacheState:{},wildlife:{},fieldCases:{},lore:[],skin:null,warm:false,harvest:{},searched:{},drops:[],detector:1,scanning:false,find:null,hazard:null,focus:null,chosen:'',pin:null,firstTape:0,side:null,event:null,eventNo:0,nextEvent:82,work:{},reputation:{Merc:0,Seeker:0,Scientist:0,Remnant:0},calls:[],learned:[],discovered:[],alert:0,attrition:0,travel:0,scene:null,factions:undefined})
  for(const id of stackIds)p[id]??=0
 }
 export function xp(p,value,ui,sound){

@@ -1,16 +1,4 @@
 /* Field readouts. Keep the lettering on its own unfiltered pixel grid. */
-#instinct{
- position:absolute;left:2.7%;top:calc(3.6% + 3.2em);max-width:min(21.5em,34vw);
- padding:.72em 1.22em .82em 2.46em;font:500 clamp(15px,1.16vw,18px)/1.4 system-ui,sans-serif;
- color:#faf4e6;text-wrap:pretty;letter-spacing:.006em;text-shadow:none;
- background:linear-gradient(105deg,#182022f7,#0e1316ea 65%,#0d1214cc);
- border-left:2px solid #d7b677;box-shadow:inset 0 1px #eed69840,inset 0 -1px #0009;
- clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%);
- animation:thoughtIn .23s ease-out
-}
-#instinct:before{content:'“';font:700 2.38em/1 Georgia,serif;position:absolute;left:.24em;top:.26em;color:#dcc190}
-#instinct:after{content:'';position:absolute;left:0;top:0;width:1.92em;height:1px;background:#f9de9c}
-@keyframes thoughtIn{from{opacity:0}to{opacity:1}}
 #compass{width:min(29vw,460px);height:4.78em;mask-image:linear-gradient(90deg,transparent,#000 6% 94%,transparent);text-shadow:0 1px 2px black,0 0 5px #000d;z-index:2;background:none}
 #compass b{border-top-color:#e6c78c;filter:drop-shadow(0 1px 1px #000)}
 #compass:before{content:'';position:absolute;left:2%;width:96%;top:.78em;height:1px;background:#e2ddce88;box-shadow:0 1px 2px #0009}
@@ -26,12 +14,11 @@
 #scopeInfo small{text-transform:uppercase;letter-spacing:.11em;font:.75em var(--mono);transition:opacity .26s}
 #scopeInfo:not(.set) small{opacity:.75}
 #scopeInfo.set{opacity:1;color:#ffdf9a}
-@media(max-width:900px){#instinct{max-width:37vw;font-size:14px}#compass{width:32vw}}
+@media(max-width:900px){#compass{width:32vw}}
 @media(max-width:710px) and (orientation:portrait){
- #instinct{top:calc(14% + 4em);max-width:min(75vw,22em);font-size:13px}#compass{top:14%;width:58vw}
+ #compass{top:14%;width:58vw}
 }
-@media(max-height:520px){#instinct{top:calc(3.6% + 82px);font-size:12px;padding:.64em .9em .65em 2.4em}#scopeInfo{bottom:15%}}
-@media(prefers-reduced-motion:reduce){#instinct{animation:none}}
+@media(max-height:520px){#scopeInfo{bottom:15%}}
 
 
 /* Mimir field receiver. Keep the contact trace above the scan-line glass. */

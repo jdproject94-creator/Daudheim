@@ -85,8 +85,3 @@
  #overlay .parley>.catalog{grid-column:2}
  #overlay .parley .choices .answer{min-height:1.9em}
 }
-
-
-#overlay .parley.fieldNote{display:flex;align-items:flex-start;width:min(92vw,40em);max-height:70dvh;overflow:auto;gap:1em;padding:1.2em 1.4em}
-.fieldNote p{margin:0;white-space:pre-line;color:#e2dac9;font:1.08em/1.55 system-ui}
-.fieldNote button{color:var(--glint);font:1.5em/1 var(--mono);background:none;border:none;cursor:pointer}

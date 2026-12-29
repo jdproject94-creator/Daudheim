@@ -443,3 +443,9 @@ Advance the signed thermal value on the simulation clock in dist/thermal.js. Kee
 Use resolved horizontal travel for wind exposure. In heat, sample the world-space solar direction from torso height against fixed roof tiles, terrain and nearby tree cells. Cache the 32 m test for up to one sixth of a second during ordinary travel. Keep the result independent of camera orientation, rain texture uploads and shadow settings.
 
 Regenerate the universal 37-frame plate and its fill bounds together with node tools/vital-plates.mjs. The field HUD reads the interpolated crouch state and one health pool. Preserve the same percentage through a stance reversal. Stamina appears only on the arc. Keep the accessible description and inventory values. Use the input clock for the compact desktop hotbar, including wheel selections and rapid taps between rendered frames. Touch targets remain available while aiming.
+
+## PDA field log · v205
+
+Keep the tape tally and field log at the same upper-left anchor. Show one compact group only while it has entries. Prioritize emissions and contact with Wunders above timed messages. Keep the emission vignette in the world HUD. Preserve the loot feed during an inventory transfer and clear field-only notices in Messel. The eight-day registration notice and opened records retain their close action. Keep dialogue, identification, tool controls and aiming cues independent.
+
+Pass the tape counter and clip entry separately to camMeter. Write message text as plain text and let orum.js stamp the currency. The HUD consumes existing events without awarding money or recording a second clip. Keep the old thought timers out of both the simulation and the checkpoint key list. Ignore those keys when loading an older character.

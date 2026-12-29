@@ -4,10 +4,12 @@ import {conversationData,sideTalk} from '../dist/camp-talk.js'
 import {residents,horn} from '../dist/hearth-stories.js'
 import {groups,skies,local} from '../dist/field-stories.js'
 import {conditions,places,weather} from '../dist/sector.js'
-import {outstanding,settle} from '../dist/contacts.js'
+import {observe,outstanding,settle} from '../dist/contacts.js'
 import {fieldGuide} from '../dist/bulletin.js'
 import {gossip} from '../dist/voices.js'
-import {think} from '../dist/recognition.js'
+import {fresh,stats} from '../dist/gear.js'
+import {initRun,survive} from '../dist/orders.js'
+import {restore,snapshot} from '../dist/vault.js'
 
 const player=()=>({x:12,z:19,elapsed:0,hp:100,climate:conditions(0),known:new Set(),identity:{name:'Lea Vogel'},hunger:80,thirst:70,sleep:90,cacheState:{}})
 const guard={name:'Lynx',faction:'Merc',role:'Field Operative'}
@@ -83,10 +85,53 @@ test('dialogue follows live warnings and reports without inventing a missing pat
  assert.equal(conversationData(p,guard).alarm,undefined)
 })
 
-test('the player does not think about a lost home or a main quest near the bar or Obelisk',()=>{
- for(const z of [19,-80]){
-  const p={...player(),story:0,x:0,z,crossings:0,elapsed:30,inner:{seen:{},next:0}}
-  think(p)
-  assert.doesNotMatch(p.thought?.text||'',/Metzger|Falk|house|tape/i)
+test('recognition updates without a thought display, even with old player data',()=>{
+ const p={...player(),contact:{...guard,range:9},thought:{text:'legacy line',until:20}}
+ const labels={strong:{},small:{}}
+ const tag={dataset:{},firstChild:{},querySelector:key=>labels[key]}
+ observe(p,tag)
+ assert.equal(tag.hidden,false)
+ assert.equal(labels.strong.textContent,guard.name)
+ assert.match(labels.small.textContent,/Field Operative.*9 m/)
+ assert.match(tag.firstChild.innerHTML,/sightPhoto/)
+ p.consume={item:'water'}
+ observe(p,tag)
+ assert.equal(tag.hidden,true)
+ p.consume=null;p.contact.range=6
+ observe(p,tag)
+ assert.equal(tag.hidden,false)
+ assert.match(labels.small.textContent,/6 m/)
+ p.contact=null
+ observe(p,tag)
+ assert.equal(tag.hidden,true)
+})
+
+test('old observation cooldowns are ignored on restore and never enter new checkpoints',()=>{
+ const land={features:[],ruins:[],dens:[],indoors:()=>null}
+ const make=()=>{
+  const p=fresh()
+  initRun(p);stats(p)
+  return Object.assign(p,{x:0,z:19,elapsed:30,known:new Set(),seen:new Set()})
  }
+ const p=make()
+ assert.ok(!('inner' in p)&&!('thought' in p))
+ const saved=snapshot(p,land,0)
+ saved.data.inner={last:25,seen:{front:910},next:76}
+ saved.data.thought={text:'legacy line',until:31}
+ const q=make()
+ restore(q,saved,land,0,()=>{})
+ assert.ok(!('inner' in q)&&!('thought' in q))
+ Object.assign(q,{inner:saved.data.inner,thought:saved.data.thought})
+ const {data}=snapshot(q,land,0)
+ assert.ok(!('inner' in data)&&!('thought' in data))
+})
+
+test('survival notifications still fire once when needs cross the warning threshold',()=>{
+ const p=Object.assign(fresh(),{sprint:0,hunger:20,thirst:20,sleep:20})
+ const messages=[],ui={notify:text=>messages.push(text)}
+ survive(p,.03,ui)
+ survive(p,.03,ui)
+ assert.equal(messages.length,3)
+ for(const pattern of [/hungry/,/thirsty/,/exhausted/])assert.ok(messages.some(text=>pattern.test(text)))
+ assert.ok(!('inner' in p)&&!('thought' in p))
 })

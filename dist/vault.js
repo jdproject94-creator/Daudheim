@@ -18,7 +18,7 @@ import {stats,stackIds,items,register,restoreReserves} from './gear.js'
 import {currentArms} from './arsenal-migration.js'
 import {guns} from './arsenal.js'
 import {registerTime} from './registry.js'
-const keys='legalNotice identity x z y vy yaw pitch st hp locker torClearUntil hollowPacks lensSettings mounts stkModes serial positions boltLog boltFinds gear bag gun mag level xp kills credits lit ledger job side chosen pin elapsed hunger thirst sleep skills points firstTape recorder event nextEvent eventNo drops searched harvest detector factions work reputation calls learned discovered mods scanning attrition bivouac wildlife crouch cacheState fieldCases lore condition life inner inMessel crossings lastLanding courtyard'.split(' ')
+const keys='legalNotice identity x z y vy yaw pitch st hp locker torClearUntil hollowPacks lensSettings mounts stkModes serial positions boltLog boltFinds gear bag gun mag level xp kills credits lit ledger job side chosen pin elapsed hunger thirst sleep skills points firstTape recorder event nextEvent eventNo drops searched harvest detector factions work reputation calls learned discovered mods scanning attrition bivouac wildlife crouch cacheState fieldCases lore condition life inMessel crossings lastLanding courtyard'.split(' ')
 const serialFields=['hp','shot','x','z','chase','cool','facing','walk','stride','cloak','veilTime','veilDelay','flankTime','hunting','angle','spin','reveal']
 const pick=(obj,names)=>Object.fromEntries(names.map(k=>[k,obj[k]]))
 function featureKey(o,pos=o){return (o.core?.kind!=null?'wunder':o.id||o.name)+'@'+Math.round(pos.x*10)+','+Math.round(pos.z*10)}

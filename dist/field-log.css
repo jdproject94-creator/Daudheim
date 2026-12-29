@@ -1,0 +1,84 @@
+/* One upper-left anchor. Let the scene show through the open edge of the
+   log. Acquisitions stay visible while the inventory hides the play HUD. */
+#dispatch{
+ position:absolute;top:max(3.6%,env(safe-area-inset-top));left:max(2.3%,env(safe-area-inset-left));
+ width:min(31vw,clamp(238px,18vw,282px));z-index:12;pointer-events:none;
+ display:flex;flex-direction:column;align-items:flex-start;gap:.25em;
+ font:500 clamp(11.5px,.77vw,14px)/1.32 var(--mono);color:#f3efda;
+ text-shadow:0 1px 2px #000,0 0 4px #000,1px 1px 1px #040604
+}
+#hud[hidden]~#dispatch #fieldCam,
+#hud[hidden]~#dispatch #fieldLog>:not(header,#gains),
+#hud.earth~#dispatch :is(.fieldAlert,#noticeEvent,#hearth,#tapeEntry),
+#dispatch:has(+ #overlay:not([hidden]) .fieldNote),
+#storyScene:not([hidden])~#dispatch,#cinema:not([hidden])~#dispatch,
+#menu:not([hidden])~#dispatch,#crossing:not([hidden])~#dispatch,#lastLight:not([hidden])~#dispatch{display:none}
+#fieldLog{
+ display:none;width:fit-content;max-width:100%;overflow-wrap:anywhere;
+ background:linear-gradient(90deg,#080f0d80,#090e0c50 68%,transparent);
+ padding:.18em .85em .3em 0
+}
+#dispatch #fieldLog:has(#gains:not(:empty,[hidden])),
+#hud:not([hidden])~#dispatch #fieldLog:has(#notices:not(:empty),#stoneHint:not([hidden])),
+#hud:not([hidden],.earth)~#dispatch #fieldLog:has(:is(.fieldAlert,#noticeEvent,#hearth,#tapeEntry):not([hidden])){display:block}
+#fieldLog header,.fieldNote header{
+ display:flex;align-items:center;gap:.52em;color:#e1c791;padding:.15em 0 .28em .56em;
+ font:600 max(10px,.8em)/1 var(--mono);letter-spacing:.09em;text-transform:uppercase
+}
+#fieldLog header svg{width:1.22em;height:1.22em}
+#fieldLog header i{width:.38em;height:.38em;background:#d6be8a;transform:rotate(45deg)}
+#fieldLog time{margin-left:.32em;color:#d4dfc9;font-variant-numeric:tabular-nums;letter-spacing:.035em}
+#fieldLog>:not(header,#gains,#notices),#notices>div{padding:.18em 0 .18em .56em;white-space:pre-line}
+#fieldLog .fieldAlert{
+ color:#ffcfad;background:linear-gradient(90deg,#7b2f2266,transparent);
+ border-left:2px solid #ff865f;font-weight:700
+}
+.fieldAlert:before{content:"!";color:#ffaf7d;padding-right:.52em}
+#noticeEvent{color:#f5d599}
+#hearth{color:#ebddbb}
+#tapeEntry{color:#b3f2cf}
+#stoneHint{display:flex;align-items:center;gap:.56em}
+#stoneHint svg{width:2.36em;height:2.36em}
+#stoneHint strong{display:block;font:800 1.18em var(--head);letter-spacing:.045em;text-transform:uppercase}
+#stoneHint b,#stoneHint strong{color:#f6ca89}
+#stoneHint p{margin:0;white-space:normal}
+#notices>div{position:relative;text-indent:.98em}
+#notices>div:before{
+ content:"";width:.38em;height:.38em;position:absolute;left:.58em;top:.59em;
+ border-top:2px solid #c9debb;border-right:2px solid #c9debb;transform:rotate(45deg)
+}
+@media(prefers-reduced-motion:no-preference){
+ #notices>div{animation:log-entry 3.3s both}
+ @keyframes log-entry{0%,100%{opacity:0}5%,89%{opacity:1}}
+}
+@media(max-width:840px),(max-height:590px){
+ #dispatch{font-size:11px;gap:2px}
+ #stoneHint svg{display:none}
+}
+@media(max-width:710px) and (orientation:portrait){
+ #dispatch{width:min(50vw,225px);left:max(3.6%,env(safe-area-inset-left))}
+ #hud #compass{left:auto;right:2%;width:40vw;transform:none;top:max(21%,163px)}
+ #hud #awareness{left:78%;top:max(28%,212px)}
+}
+@media(max-height:490px){
+ #fieldLog{line-height:1.22}
+ #fieldLog>:not(header,#gains,#notices),#notices>div{padding-block:.12em}
+ #gains .dispatchGain:nth-child(n+3),#notices>div:nth-child(n+3){display:none}
+}
+
+/* Readable records and the eight-day decision keep their close action.
+   Leave conversations in their own dialogue layout. */
+#overlay:has(>.fieldNote){
+ place-items:start;padding:max(3.6vh,env(safe-area-inset-top)) max(2.3vw,env(safe-area-inset-left));
+ background:none;backdrop-filter:none
+}
+.fieldNote{
+ width:min(90vw,28em);max-height:85dvh;display:grid;grid-template-rows:auto auto minmax(0,1fr);
+ font:500 clamp(12px,.88vw,15px)/1.5 var(--mono);color:#f4efdb;
+ padding:.42em 1em 1em;background:linear-gradient(100deg,#091211bf,#0c141399);
+ text-shadow:0 1px 2px #000,0 0 4px #000
+}
+.fieldNote header{padding:0}
+.fieldNote h2{color:#f7da9d;font:600 1.22em var(--head);letter-spacing:.045em;margin-bottom:.25em}
+.fieldNote p{overflow:auto;white-space:pre-line;overflow-wrap:anywhere;scrollbar-width:thin}
+.fieldNote button{margin-left:auto;color:#f2d5a4;font:1.8em/1 var(--mono);width:1.85em;height:1.85em}

@@ -50,12 +50,9 @@
 @media(max-height:510px){.locker11>header{padding:.43em 1em}.locker11 h2{font-size:1.35em}.locker11 footer{display:none}.hold11{padding:.36em}.locker11>aside{margin:.4em;min-height:3.3em}.casePrint{top:38%}.casePrint svg{width:2em;height:2em}}
 
 
-#instinct{transition:opacity .72s ease-in-out;animation-duration:.4s}
-body:has(#gains>*:not([hidden])) #instinct{transition-duration:.16s}
 #glassHint{position:absolute;bottom:6.6%;right:3.3%;color:#e0dbba;font:500 clamp(11px,.84vw,15px) var(--mono);text-shadow:0 1px 3px #000,0 1px 5px #000;letter-spacing:.015em;padding:.4em .7em;background:linear-gradient(90deg,transparent,#09110f96);pointer-events:none}
 @media(max-width:970px){#glassHint{bottom:12%}}
 @media(pointer:coarse){#glassHint{bottom:6%;right:32%}}
-@media(prefers-reduced-motion:reduce){#instinct{transition:none;animation:none}}
 
 
 #lastLight{position:absolute;inset:0;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at 50% 51%,transparent 22%,#1c04054d 72%,#030102db 100%);--lid:-100%;z-index:4}

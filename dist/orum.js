@@ -31,7 +31,7 @@ const changes=new MutationObserver(records=>{
   else for(const node of record.addedNodes)stamp(node)
  }
 })
-for(const root of document.querySelectorAll('#overlay,#footerInfo,#notices,#gains,#fieldCam,#stoneHint,#prompt,#crossing,#noticeEvent,#target,#sceneText')){
+for(const root of document.querySelectorAll('#overlay,#footerInfo,#notices,#gains,#fieldCam,#tapeEntry,#stoneHint,#prompt,#crossing,#noticeEvent,#target,#sceneText')){
  stamp(root)
  changes.observe(root,{childList:true,characterData:true,subtree:true})
 }

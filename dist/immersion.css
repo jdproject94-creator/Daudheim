@@ -11,7 +11,6 @@
 #recognition strong{display:block;letter-spacing:.047em;font:600 1.25em/1.1 var(--head);color:#fff6e5}
 #recognition small{display:block;color:var(--team);font:500 max(10px,.755em)/1.32 var(--mono);margin-top:.19em;letter-spacing:.012em;text-transform:uppercase}
 @keyframes sightIn{from{opacity:0;transform:translate(-5px,-50%)}}
-#hud:has(+ #storyScene:not([hidden])) #instinct,body:has(#gains>*:not([hidden])) #instinct{opacity:0!important}
 #quick #listen{display:flex;width:auto;gap:3px;padding:0 13px;border-color:transparent;background:linear-gradient(90deg,transparent,#0b0e108a);color:#dedecf}
 #listen i{background:currentColor;width:2px;height:10px;opacity:.73;transform:scaleY(.52)}
 #listen i:nth-child(2){height:21px;animation-delay:-.11s}
@@ -59,7 +58,7 @@
  #listen span{display:none}
 }
 @media(max-height:520px){.receipt{max-height:94vh;overflow:auto}.terms{padding:1em}.terms h2{font-size:2em}.docket{margin:.5em 0}.receipt figure{min-height:18em}}
-@media(prefers-reduced-motion:reduce){#recognition,#listen.audible i,.receipt,#instinct{animation:none}}
+@media(prefers-reduced-motion:reduce){#recognition,#listen.audible i,.receipt{animation:none}}
 
 .logbook .contacts{grid-template-columns:repeat(auto-fit,minmax(min(100%,22em),1fr))}
 .contacts .contactCard{display:flex;min-width:0;gap:.9em;align-items:center;padding:.58em .95em .58em .58em;background:linear-gradient(115deg,#223434bb,#1220216b)}

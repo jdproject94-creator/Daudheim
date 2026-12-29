@@ -45,7 +45,7 @@ import {scouting} from './optics.js'
 import {ground,water} from './terrain.js'
 import {stepSurface} from './step-surface.js'
 import {ecology} from './ecology.js'
-import {recognition,think} from './recognition.js'
+import {recognition} from './recognition.js'
 import {magazine} from './ballistics.js'
 import {wildlife} from './wildlife.js'
 import {habitat} from './habitat.js'
@@ -1199,7 +1199,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   metrics?.phase?.('animation and terrain')
   world.display(p,t,targets)
   metrics?.phase?.('remains')
-  if(!p.opening){extras.update(p,t,hostiles);contact.identify(p);world.focus(p);const road=life.focus(p);if(road)p.focus=road;else if(!p.focus)p.focus=land.shallows.focus(p);think(p)}
+  if(!p.opening){extras.update(p,t,hostiles);contact.identify(p);world.focus(p);const road=life.focus(p);if(road)p.focus=road;else if(!p.focus)p.focus=land.shallows.focus(p)}
   resonance()
   observeField(p,dt,indoor,wild.list,stories.flight.drone)
   const covered=!!indoor||p.climate.rain>0&&land.shelterMap.covered(cam.position)
@@ -1292,7 +1292,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
    y:0,vy:0,pitch:returning?.23:-.04,yaw:returning?0:atan2(dest.x,dest.z-stone.z),
    lit:false,near:false,crouch:false,stance:0,lean:0,walk:0,gait:0,ads:0,sprint:0,
    blade:null,queuedCut:null,reload:0,shake:0,kick:0,hurt:0,hit:0,
-   focus:null,thought:null,contact:null,alert:0,boss:null,hazard:null,nearHeat:false,emission:null})
+   focus:null,contact:null,alert:0,boss:null,hazard:null,nearHeat:false,emission:null})
   thunder=lightning=pitClock=0
   indoor=null
   if(!returning){

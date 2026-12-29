@@ -85,7 +85,7 @@ if(temporaryWater)cfg.water='terrain'
 let mode='menu',parent='menu',screen='menu',game,p=fresh(),selected=p.gear.val,loadPromise,last=0,locked=false
 stats(p)
 const belt=$('hotbar'),drawBar=hotbarHUD(belt),beltState=beltVisibility()
-const drawTape=camMeter($('fieldCam'))
+const drawTape=camMeter($('fieldCam'),$('tapeEntry'))
 const award=signals($('gains'),sound)
 let lootKeys=null,lockerPanel=null
 function onLoot(v){
@@ -120,13 +120,15 @@ function checkpoint(slot='auto'){
  if(ok&&slot!=='auto'&&slot!=='crossing')notify(slot==='bed'?'Rest checkpoint saved':'Game saved')
  return ok
 }
-function showInfo(text){
+function showInfo(text,title='Field information'){
  show('info')
- overlay.innerHTML='<section class="parley fieldNote" role="dialog" aria-label="Field information"><p></p><button data-do="back" aria-label="Close">×</button></section>'
+ overlay.innerHTML='<section class="fieldNote" role="dialog" aria-labelledby="entryTitle"><header>PDA · Field log<button data-do="back" aria-label="Close">×</button></header><h2 id="entryTitle"></h2><p></p></section>'
+ overlay.querySelector('h2').textContent=title
  overlay.querySelector('p').textContent=text
+ overlay.querySelector('button').focus({preventScroll:true})
 }
 function beginScene(title,who,text,point=null,rest=false){
- if(!rest){showInfo(text);return}
+ if(!rest){showInfo(text,title);return}
  clear()
  p.scene={age:0,duration:3,point,rest}
  $('hud').hidden=true
@@ -191,7 +193,8 @@ compass()
 const showBodies=compassLoot($('remainsMarks'))
 function notify(text){
  const n=document.createElement('div'),list=$('notices')
- n.textContent=text;list.appendChild(n);if(list.children.length>3)list.firstChild.remove()
+ n.textContent=text;list.prepend(n)
+ if(list.children.length>3)list.lastElementChild.remove()
  setTimeout(()=>n.remove(),3300)
 }
 function slotted(){
@@ -310,6 +313,7 @@ function draw(p,lightning,left=50){
   lastAimLeft=left
  }
  drawTape(p)
+ talk('logClock',p.climate.clock)
  const note=crossingHint(p),stoneHint=$('stoneHint')
  if(note!==stoneHint.dataset.note){
   stoneHint.dataset.note=note;stoneHint.hidden=!note;stoneHint.innerHTML=crossingNotice(note,p)
@@ -317,7 +321,6 @@ function draw(p,lightning,left=50){
  $('hud').classList.toggle('earth',!!p.inMessel)
  forecastDial(p.climate,p.inMessel)
  if(p.inMessel){
-  $('brief').classList.remove('danger')
   talk('now','Altland   /   280 m below the rim')
   talk('target',p.checkingIn?'Field Cam Intake':'Messel Pit')
   talk('range',p.focus?.what==='reader'?'Marta Dietz   ·   Altland clerk':p.intakeFocus||(p.byLift?'Rim lift   ·   Staff only':p.focus?.what==='samples'?'Mimir’s fossil collection':p.focus?'Walk in to enter Daudheim':(p.firstTape===1||p.recorder?.total)?'Field Cam Intake   ·   East trailer':'Obelisk   ·   '+Math.ceil(gapToStone(p.x,p.z))+' m'))
@@ -329,8 +332,8 @@ function draw(p,lightning,left=50){
   if(prevPrompt!==label){$('prompt').innerHTML=label;prevPrompt=label}
   return
  }
- observe(p,$('recognition'),$('instinct'))
- $('pulse').hidden=!p.emission
+ observe(p,$('recognition'))
+ $('pulseText').hidden=$('pulse').hidden=!p.emission
  if(p.emission){
   const pulse=$('pulse'),a=p.emission
   talk('pulseText',a.left>16?'Emission in '+Math.ceil(a.left-16)+'s   /   '+(a.sheltered?'Sheltered':'Find shelter'):'Gjallarhorn   ·   '+(a.sheltered?'Sheltered':'Exposed')+'   /   '+Math.ceil(a.left)+'s')
@@ -381,9 +384,10 @@ function draw(p,lightning,left=50){
  $('track').style.left='clamp(14%,calc(50% + '+(diff*3.1/15)+'em),86%)'
  $('track').hidden=!nav
  talk('now',climate.clock)
- talk('target',p.hazard?'⚠  '+p.hazard.name:nav?nav.name:inTor(p.x,p.z)?'The Tor':'Daudheim')
- talk('range',p.hazard?'Move clear':nav?(nav.kind||'Destination')+'   /   '+range+' m   '+['N','NE','E','SE','S','SW','W','NW'][Math.round((bearing+360)/45)%8]:climate.date)
- $('brief').classList.toggle('danger',!!p.hazard)
+ talk('target',nav?nav.name:inTor(p.x,p.z)?'The Tor':'Daudheim')
+ talk('range',nav?(nav.kind||'Destination')+'   /   '+range+' m   '+['N','NE','E','SE','S','SW','W','NW'][Math.round((bearing+360)/45)%8]:climate.date)
+ $('hazardEntry').hidden=!p.hazard
+ if(p.hazard)talk('hazardEntry',p.hazard.name+'   /   Move clear')
  $('chatMerc').hidden=!p.focus||!coarse.matches
  if(coarse.matches&&p.focus)talk('chatMerc',p.focus.text)
  const label=p.skin||p.consume||p.opticZoom>.7||p.ads>.72?'':p.focus&&!coarse.matches?'<kbd>'+hint('KeyF')+'</kbd> '+p.focus.text:p.tool?toolHint(p):blade?'':!p.gun?'<kbd>'+hint('Tab')+'</kbd> Equip a weapon':mag===0&&!p.reload?(reserve?'<kbd>'+hint('KeyR')+'</kbd> Reload':'Out of ammo'):''
@@ -1229,7 +1233,7 @@ function loop(now){
  try{game.update(elapsed,input)}finally{game.lab.end()}
  const drop=p.cacheState?.air
  if(mode==='play'&&p.legalNotice==='pending'&&!p.scene&&!p.swap&&!p.fall&&p.hp>0){
-  p.legalNotice='read';showInfo(legalText);checkpoint()
+  p.legalNotice='read';showInfo(legalText,'Registration expired');checkpoint()
  }
  if(mode==='play'&&drop&&!p.cacheState.muleRead&&!p.inMessel&&!p.opening&&!p.consume&&!p.scene&&!p.skin&&!p.fall&&p.hp>0&&Math.hypot(p.x-drop.x,p.z-drop.z)<52){
   p.cacheState.muleRead=true
