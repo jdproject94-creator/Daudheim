@@ -1,3 +1,4 @@
+import {readBar} from './hotbar.js'
 import {study} from './front-study.js'
 import {migrateRoads} from './roadlife.js'
 import {seams} from './terrain.js'
@@ -24,6 +25,7 @@ export function snapshot(p,land,t){
  if(!p||p.opening||p.hp<=0)return
  const data=pick(p,[...keys,...stackIds])
  if(p.courtyard)data.courtyard=structuredClone(p.courtyard)
+ data.hotbar=readBar(p,p.hotbar)
  data.nextPulse=p.emission?.next??0
  data.daudheim=9;data.watershed=1;data.orum=1;data.equipmentRevision=2;data.healthRevision=11;data.rigRevision=1;data.armsRevision=1;data.grid=GRID;data.seen=[...p.seen]
  data.known=[...p.known].map(o=>featureKey(o))
@@ -310,11 +312,12 @@ export function restore(p,s,land,t,spawn){
   return rest
  })
  p.locker??=[];for(const row of p.locker)register(row.id)
+ p.hotbar=readBar(p,d.hotbar)
  p.gear.second??=null;p.tool=p.scanning?'echo':null;p.consume=null;p.opticZoom=0
  if(!(d.healthRevision>=10)&&p.wildlife){
   p.wildlife=Object.fromEntries(Object.entries(p.wildlife).map(([id,q])=>[id,q?.hp>0?{...q,hp:migratedHP(id.split(':')[0],q.hp)}:q]))
  }
- p.opening=false;p.introTime=t;p.climate=conditions(p.elapsed)
+ p.opening=false;p.introTime=t;p.climate=conditions(p.elapsed,p.elapsed,p)
  const width=d.grid||201,margin=(GRID-width)/2
  p.seen=new Set(width===GRID?d.seen:d.seen.map(i=>(Math.floor(i/width)+margin)*GRID+i%width+margin))
  p.reputation.Remnant??=0;p.stance=p.crouch?1:0

@@ -3,6 +3,7 @@ import * as T from './lib/three.module.min.js'
 import {surface,clearance} from './anomaly-fields.js'
 import {disturb} from './detector.js'
 import {durations} from './hands9.js'
+import {consumable} from './hotbar.js'
 import {canConsume,use} from './gear.js'
 const {min,max,hypot}=Math
 export function kitActions(scene,land,phys,cam,sound,ui){
@@ -31,6 +32,7 @@ export function kitActions(scene,land,phys,cam,sound,ui){
  }
  function tool(p,name){
   if(p.opening||p.scene||p.skin||p.consume||p.blade)return
+  if(consumable(name)&&!(p[name]>0))return
   const prior=p.tool
   stow(p);p.reload=0;p.tool=prior===name?null:name;p.scanning=p.tool==='echo'
   sound.cue('cloth',.32)
@@ -38,7 +40,8 @@ export function kitActions(scene,land,phys,cam,sound,ui){
  function consume(p,id){
   const prop=id==='porridge'?'stew':id==='roast'?'ration':id
   if(p.fall||p.hp<=0||!Object.hasOwn(durations,prop)||!canConsume(p,id)||p.opening||p.scene||p.skin||p.consume)return false
-  stow(p);p.reload=0;p.blade=p.queuedCut=null;p.consume={id:prop,item:id,phase:0}
+  const held=p.tool===id
+  stow(p);p.reload=0;p.blade=p.queuedCut=null;p.consume={id:prop,item:id,phase:0,held}
   return true
  }
  function release(){
@@ -59,6 +62,10 @@ export function kitActions(scene,land,phys,cam,sound,ui){
   if(result==='found')ui.notify('Echo picked up another artifact.')
  }
  function update(p,input,dt){
+  if(consumable(p.tool)){
+   if(!(p[p.tool]>0))stow(p)
+   else if(input.tap&&!consume(p,p.tool))ui.notify('Already full')
+  }
   const c=p.consume
   if(c){
    const was=c.phase;c.phase=min(1,was+dt/durations[c.id])
@@ -71,7 +78,10 @@ export function kitActions(scene,land,phys,cam,sound,ui){
      ui.checkpoint?.()
     }
    }
-   if(c.phase>=1){p.consume=null;p.delay=.23}
+   if(c.phase>=1){
+    p.consume=null;p.delay=.23
+    if(c.held&&p[c.item]>0)p.tool=c.item
+   }
   }
   const zoom=+(p.tool==='binoculars'&&!!input.aim&&!p.scene)
   p.opticZoom+=max(-dt*3.16,min(dt*2.42,zoom-p.opticZoom))

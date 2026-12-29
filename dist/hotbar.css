@@ -1,0 +1,51 @@
+/* Painted iron frames, worn brass tabs and the field kit contact sheet. */
+.beltRow{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:clamp(2px,.24vw,5px);isolation:isolate}
+#hotbar{position:absolute;left:50%;transform:translateX(-50%);bottom:max(2.6%,env(safe-area-inset-bottom));width:min(47vw,68vh,790px);pointer-events:auto}
+.beltRow .beltCell{position:relative;min-width:0;aspect-ratio:1;display:grid;place-items:center;overflow:hidden;padding:0;touch-action:manipulation;container-type:inline-size;
+ border:1px solid #a49c806b;background:repeating-linear-gradient(112deg,#a29c7b07 0 1px,transparent 1px 7px),linear-gradient(140deg,#242c29ec,#0a0e10db);
+ box-shadow:0 2px 2px #01050591,inset 0 1px #ddd5b432,inset 0 -3px #0006;outline-offset:1px}
+.beltRow .beltCell>*{pointer-events:none}
+.beltCell svg,.beltCell .part9{position:absolute;width:92%;height:76%;bottom:8%;stroke:revert;stroke-width:revert;fill:revert;filter:brightness(1.17) drop-shadow(0 2px 1px #000b)}
+.beltCell .part9{width:auto}
+.beltCell b,.beltCell small{position:absolute;z-index:1;font:600 clamp(9px,20cqw,14px)/1 var(--mono);text-shadow:1px 1px 1px #000;color:#c7c1a6}
+.beltCell b{left:6%;top:5%}
+.beltCell small{bottom:4%;right:4%;color:#f5eed7;background:#0b1011ce;padding:1px 3px}
+.beltCell.spent svg{opacity:.24}.beltCell.spent small{color:#ed9473}
+.beltRow button:is(:hover,:focus-visible,.over9){border-color:#e9c794;background-color:#5e4c35}
+.beltRow .beltCell[aria-pressed=true]{transform:translateY(-7%);border-color:#ffd291;background:linear-gradient(145deg,#63452adc,#221c16ee);box-shadow:inset 0 0 0 1px #cf8e4a,0 2px 5px #060808a8}
+.beltCell[aria-pressed=true] b{color:#ffcf85}
+.beltCell[aria-pressed=true]::after{content:'';position:absolute;bottom:0;width:44%;height:3px;background:#ffc479}
+.beltEditor{display:grid;grid-template-columns:1fr 57% auto;align-items:center;gap:1.2em;padding:.8em 1.3em;border-top:1px solid var(--rim);background:#111715}
+.beltHelp{display:grid;gap:.2em;color:#c6c8b9;font:500 .84em var(--mono)}
+.beltHelp strong,.beltEditor>button{font:700 1.24em var(--head);letter-spacing:.09em;text-transform:uppercase;color:#efc78f}
+.beltEditor>button{font-size:.92em;padding:.6em;border:1px solid #cbb28270}
+.beltEditor>button:disabled{opacity:.4}
+.gear .quick9 button[data-ref]{display:flex;align-items:center;gap:.4em;margin:0;border:none}
+.gear .quick9 .part9{width:auto}
+.gear .beltRow [data-drag=true]{touch-action:none}
+#hud #ammo{bottom:2.8%;max-width:23%}
+#hud:has(#optic9:not([hidden])) #hotbar,.weatherStudy #hotbar{display:none}
+@media(max-width:1000px){
+ #hud #ammo>svg{display:none}
+ #hud #ammo{display:flex;flex-direction:column;align-items:flex-end;gap:.2em;font-size:.85em}
+ #hotbar{width:49vw}
+ .beltEditor{grid-template-columns:1fr auto;gap:.45em}
+ .beltHelp{display:flex;align-items:center;gap:1em;grid-column:1/-1}
+}
+@media(max-width:740px),(pointer:coarse){
+ #hotbar{width:min(94vw,86vh,590px);bottom:max(6px,env(safe-area-inset-bottom))}
+ #hud #touchTools{bottom:calc(min(9.4vw,8.6vh,59px) + 13px + env(safe-area-inset-bottom))}
+ #hud #touch{--tool-row:max(27% + 73px,195px)}
+ #hud #ammo{bottom:calc(min(9.4vw,8.6vh,59px) + 13px + env(safe-area-inset-bottom));max-width:43%;width:auto}
+ #hud #ammo small,#hud #ammo strong,.beltHelp span:last-child{display:none}
+ #hud #ammo{flex-direction:row}
+ #hud #touch [data-do=swap],#hud #touch [data-do=reload]{bottom:max(15%,calc(min(9.4vw,8.6vh,59px) + 59px + env(safe-area-inset-bottom)))}
+ #hud #touch [data-do=attack],#hud #touch [data-do=ads]{bottom:max(27%,calc(min(9.4vw,8.6vh,59px) + 102px + env(safe-area-inset-bottom)))}
+ #hud #stick{bottom:max(15%,calc(min(9.4vw,8.6vh,59px) + 59px + env(safe-area-inset-bottom)))}
+ .beltEditor{padding:.6em}
+}
+.beltCell b{max-width:92%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#bindingsPage .conflict{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:#ffc17c;background:#382919}
+#bindingsPage .conflict span{flex:1;min-width:140px}
+#bindingsPage .conflict button{font:600 14px var(--mono);color:#ffe4ae;padding:6px 12px;border:1px solid #ae926b}
+#bindingsPage .conflict button:hover{background:#694c30}

@@ -47,6 +47,8 @@ import {cycleStkMode} from './stk-cycle.js'
 import {mount,compatible,fittings,spec,base} from './rig.js'
 import {arrange,stackIds,restoreReserves} from './gear.js'
 import {guns} from './arsenal.js'
+import {assignSlot,cycleSlot,drawSlot,slotsFor,readBar,consumable,provisions,implementsById} from './hotbar.js'
+import {hotbarHUD} from './hotbar-view.js'
 import {xpNext,itemIcon} from './gear.js'
 import {tracks} from './music.js'
 import {soundscape} from './sound.js'
@@ -78,6 +80,7 @@ let temporaryWater=study&&new URLSearchParams(location.search).get('shore')==='t
 if(temporaryWater)cfg.water='terrain'
 let mode='menu',parent='menu',screen='menu',game,p=fresh(),selected=p.gear.val,loadPromise,last=0,locked=false
 stats(p)
+const drawBar=hotbarHUD($('hotbar'))
 const drawTape=camMeter($('fieldCam'))
 const award=signals($('gains'),sound)
 let lootKeys=null,lockerPanel=null
@@ -249,6 +252,7 @@ function outfit(g){
  $('playerCrest').innerHTML=crest(faction,p)
 }
 function equipmentHUD(p){
+ drawBar(p,cfg.hotkeys)
  const now=performance.now(),z=p.opticZoom||0
  outfit(p.gear)
  const tip=$('glassHint'),glass=p.tool==='binoculars'
@@ -296,6 +300,7 @@ function equipmentHUD(p){
  }
 }
 function toolHint(p){
+ if(consumable(p.tool))return '<kbd>'+(coarse.matches?'Attack':'LMB')+'</kbd> '+provisions[p.tool]+' · '+items[p.tool][0]
  if(p.tool==='binoculars')return ''
  const note=p.disturbed?.until>p.elapsed?p.disturbed.text:p.echoReadout||'Sweeping'
  return note+' &nbsp; / &nbsp; <kbd>LMB</kbd> Toss bolt &nbsp; <kbd>'+hint('KeyY')+'</kbd> Stow'
@@ -368,7 +373,7 @@ function draw(p,lightning,left=50,third=false,blocked=false,orbit=false){
  talk('meds',p.kit)
  talk('status',[p.lit?'Light on':'',p.afloat>.55?'Swimming':p.stance>.5?'Crouched':''].filter(Boolean).join('  ·  '))
  equipmentHUD(p)
- $('aim').style.opacity=orbit||p.consume||p.tool==='binoculars'?0:p.tool==='echo'?.58:third&&p.gun?1:p.gun?Math.max(0,1-p.ads*2):0
+ $('aim').style.opacity=orbit||p.consume||p.tool&&p.tool!=='echo'?0:p.tool==='echo'?.58:third&&p.gun?1:p.gun?Math.max(0,1-p.ads*2):0
  $('hit').style.opacity=p.hit*7;$('hit').style.color=p.red?'#ff6139':p.plated?'#ffc149':'white'
  $('wound').style.opacity=p.hurt+(p.hp<31?.34:0)
  $('flash').style.opacity=lightning*.078
@@ -654,7 +659,7 @@ async function deploy(slot,clean=false,draft=null){
  // Edits made on the title screen are staged for Continue only. Opening
  // the loadout does not write an autosave or modify a manual checkpoint.
  if(!slot&&resume&&resume.stamp===preparedKit){
-  Object.assign(resume.data,{gear:p.gear,gun:p.gun,bag:p.bag,st:p.st,mounts:p.mounts,mag:p.mag,positions:p.positions,...Object.fromEntries(stackIds.map(k=>[k,p[k]]))})
+  Object.assign(resume.data,{gear:p.gear,gun:p.gun,bag:p.bag,st:p.st,mounts:p.mounts,mag:p.mag,hotbar:slotsFor(p),positions:p.positions,...Object.fromEntries(stackIds.map(k=>[k,p[k]]))})
  }
  preparedKit=0
  if(!draft&&mode!=='menu'||resume||clean){p=fresh();stats(p)}
@@ -740,6 +745,23 @@ function back(){
  else if(mode==='play')pause()
  else if(mode==='dead'){session=false;p=fresh();stats(p);show('menu')}
 }
+function pickSlot(i){
+ if(mode!=='play'||i<0)return
+ if(drawSlot(p,i,game)){
+  touchAim=input.aim=input.tap=input.heavy=false
+ }else if(!p.consume&&!p.skin&&!p.opening&&!p.scene&&!p.swap&&!p.fall&&!p.inMessel){
+  const id=slotsFor(p)[i]
+  if(!p.blade)notify(id?items[id][0]+' · None left':'Empty slot · Assign in inventory')
+ }
+}
+function bindSlot(i,id){
+ if(id!==null&&!id)return
+ if(assignSlot(p,i,id)){
+  refreshBag(true)
+  const name=items[id]?.[0]||implementsById[id]
+  bagFeedback(name?name+' · Slot '+(i+1)+' · '+hint('Digit'+(i+1)%10):'Shortcut cleared')
+ }else if(id&&slotsFor(p)[i]!==id)bagFeedback('Choose a weapon, provision or field tool')
+}
 function action(a){
  if(mode==='threshold'&&/^leaf[0-9]$/.test(a)&&+a.slice(-1)<archiveSize){
   leaf=+a.slice(-1)
@@ -792,18 +814,16 @@ function action(a){
     preparedKit=saves[0].stamp
     p=Object.assign(fresh(),structuredClone(saves[0].data))
     restoreReserves(p,saves[0].data)
-    p.gear.second??=null;stats(p)
+    p.gear.second??=null;p.hotbar=readBar(p,p.hotbar);stats(p)
     p.staged=true
    }
-   selected=p.gear[p.gun]||p.bag[0];parent=mode;show('gear');break
+   selected=consumable(p.tool)?p.tool:p.gear[p.gun]||p.bag[0];parent=mode;show('gear');break
   case 'full':
    try{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{})}catch{}break
   case 'audio':cfg.volume=cfg.volume?0:stored;save();wakeAudio();break
   case 'pause':pause();break
   case 'swap':{
-   touchAim=false
-   const slots=['val','second','pm','knife'].filter(k=>p.gear[k])
-   if(slots.length)game.select(slots[(slots.indexOf(p.gun)+1)%slots.length])
+   pickSlot(cycleSlot(p,1))
    break
   }
   case 'camera':
@@ -842,13 +862,13 @@ overlay.addEventListener('pointerdown',e=>{
  ignoreClick=false
  const node=e.target.closest('[data-drag="true"]')
  if(mode!=='gear'||!node||e.button!==0||!e.isPrimary)return
- const {id,remove,gun}=node.dataset
- cargo={id:id||remove,source:gun,node,x:e.clientX,y:e.clientY,ptr:e.pointerId}
+ const {id,remove,gun,ref}=node.dataset
+ cargo={id:id||remove||ref,source:gun,node,x:e.clientX,y:e.clientY,ptr:e.pointerId}
  node.setPointerCapture(e.pointerId)
 })
 overlay.addEventListener('pointercancel',dragEnd)
 overlay.addEventListener('dragstart',e=>{if(mode==='gear')e.preventDefault()})
-const dropTarget=e=>document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-cell],[data-id],[data-rail],.bay9')
+const dropTarget=e=>document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-bind],[data-cell],[data-id],[data-rail],.bay9')
 overlay.addEventListener('pointermove',e=>{
  if(!cargo||e.pointerId!==cargo.ptr)return
  if(!cargo.ghost){
@@ -870,10 +890,12 @@ overlay.addEventListener('pointermove',e=>{
 overlay.addEventListener('pointerup',e=>{
  if(!cargo||cargo.ptr!==e.pointerId)return
  if(!cargo.ghost||mode!=='gear'){dragEnd();return}
- const node=dropTarget(e),{id,source}=cargo
+ const node=dropTarget(e),{id,source}=cargo,shortcut=cargo.node.dataset.ref
  ignoreClick=true;setTimeout(()=>{ignoreClick=false},0)
  dragEnd()
  if(!node)return
+ if(node.dataset.bind!==undefined){bindSlot(+node.dataset.bind,id);return}
+ if(shortcut)return
  const {slot,cell,id:onto,rail,gun}=node.dataset
  let changed=false
  const target=gun||onto
@@ -902,6 +924,8 @@ overlay.addEventListener('pointerup',e=>{
 })
 overlay.addEventListener('contextmenu',e=>{
  if(cargo||!['gear','loot','market'].includes(mode))return
+ const cell=e.target.closest('[data-bind]')
+ if(mode==='gear'&&cell){e.preventDefault();bindSlot(+cell.dataset.bind,null);return}
  if(openOptions(e,p,mode,parent==='play'&&session,section,overlay))sound.click()
 })
 document.addEventListener('pointerdown',dismissOutside,true)
@@ -918,6 +942,13 @@ document.addEventListener('click',e=>{
  }
  if(b.dataset.do!=='listen')sound.unlock()
  sound.click()
+ if(mode==='play'&&b.dataset.hot!==undefined){pickSlot(+b.dataset.hot);return}
+ if(mode==='gear'){
+  const d=b.dataset
+  if(d.bind!==undefined){bindSlot(+d.bind,selected);return}
+  if(d.unpin){bindSlot(slotsFor(p).indexOf(selected),null);return}
+  if(d.ref){selected=d.ref;bagFeedback(implementsById[selected]+' · Choose a hotbar slot');return}
+ }
  if(b.hasAttribute('data-pick')||b.dataset.scoop)return
  if(mode==='reader'&&b.dataset.recording){reviewTape(overlay,b.dataset.recording,p);return}
  if(mode==='reader'&&b.dataset.cash){
@@ -1098,6 +1129,12 @@ window.addEventListener('keydown',e=>{
  }
  if(mode==='play'&&p.fall){if(k==='F5'||k==='Tab')e.preventDefault();return}
  if(handleOptions(e))return
+ const slot=/^Digit[0-9]$/.test(k)&&(!e.ctrlKey||e.code.startsWith('Control'))?(Number(k.at(-1))+9)%10:-1
+ if(mode==='gear'&&slot>=0){
+  e.preventDefault()
+  if(!e.repeat)bindSlot(slot,selected)
+  return
+ }
  if(['Tab','Space','ControlLeft'].includes(k)&&mode==='play'||k==='Tab'&&mode==='gear')e.preventDefault()
  if(e.repeat)return
  if(k==='Escape'||(k==='KeyP'&&['play','pause'].includes(mode))){back();return}
@@ -1110,7 +1147,7 @@ window.addEventListener('keydown',e=>{
  if(mode==='play'&&p.skin){if(k==='F5'||k==='Tab')e.preventDefault();return}
  if(mode==='menu'&&k==='Enter'&&document.activeElement.tagName!=='BUTTON'){sound.unlock();deploy();return}
  if(mode==='play'&&(p.swap||p.scene)){if(k==='Enter'||k==='Space')action('skip');return}
- if(mode==='play'&&p.consume&&['KeyI','Tab','KeyF','KeyM','KeyV','KeyJ','Digit5'].includes(k))return
+ if(mode==='play'&&p.consume&&['KeyI','Tab','KeyF','KeyM','KeyV','KeyJ','KeyG'].includes(k))return
  if(mode==='reader'){if(k==='KeyF'){e.preventDefault();back()}return}
  if(mode==='chat'&&k==='KeyF'){back();return}
  if(/^(?:Digit|Numpad)[1-9]$/.test(k)&&['chat','contract','market'].includes(mode)){
@@ -1143,12 +1180,14 @@ window.addEventListener('keydown',e=>{
    sound.cue('click',.28,.8)
   }
  }
- if(k==='Digit3'||k==='Digit4')game.select(k==='Digit3'?'val':'second')
+ if(slot>=0){
+  e.preventDefault()
+  if(!e.repeat&&!p.consume)pickSlot(slot)
+  return
+ }
  if(k==='KeyR')game.reload()
- if(k==='Digit2')game.select('pm')
- if(k==='Digit1')game.select('knife')
  if(k==='KeyV')action('camera')
- if(k==='Digit5')game.heal()
+ if(k==='KeyG'&&!e.repeat)game.heal()
  if(k==='KeyF'){e.preventDefault();interact()}
  if(k==='KeyT')action('lamp')
  if(k==='KeyC')action('stance')
@@ -1185,8 +1224,9 @@ document.addEventListener('wheel',e=>{
  if(Math.abs(travel)<26)return
  const direction=-Math.sign(travel)
  travel=0
- if(game.dial(input.aim||touchAim,direction))return
- if(!p.skin&&now-lastSwap>128){action('swap');lastSwap=now}
+ if(p.consume||p.skin)return
+ if((input.aim||touchAim||p.ads>=.25||p.opticZoom>.1)&&game.dial(input.aim||touchAim,direction))return
+ if(now-lastSwap>128){pickSlot(cycleSlot(p,-direction));lastSwap=now}
 },{passive:false})
 const due=framePacer()
 function loop(now){

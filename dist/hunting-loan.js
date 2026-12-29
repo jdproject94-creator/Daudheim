@@ -24,7 +24,7 @@ export function huntingLoan(p,action,bowPrice,finances,ui){
   finances(p,'Bow deposit',-deposit)
   finances(p,'Hunting arrows × '+arrows,-loanFee)
   if(!p.gear.second)use(p,'bow','second')
-  ui.notify('Metzger’s bow · '+(p.gear.second==='bow'?'Equipped in slot 4':'In your pack')+' · 8 arrows')
+  ui.notify('Metzger’s bow · '+(p.gear.second==='bow'?'Equipped · Primary II':'In your pack')+' · 8 arrows')
   return true
  }
  if(!terms.active)return false

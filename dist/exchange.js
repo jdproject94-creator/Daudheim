@@ -24,7 +24,7 @@ function hours(p){
   const plan=restPlan(p,n),h=plan.hours
   if(!h||shown.has(h))return ''
   shown.add(h)
-  const a=conditions(plan.elapsed),expires=p.elapsed<deadline&&plan.elapsed>=deadline
+  const a=conditions(plan.elapsed,plan.elapsed,p),expires=p.elapsed<deadline&&plan.elapsed>=deadline
   return '<button data-hours="'+n+'"><span>'+h+' h'+(h<n?' · limit':'')+'</span><b>'+a.clock+'</b><small>'+a.date.replace(', 2042','')+'</small><em>'+a.weather+'</em><small>Food '+Math.ceil(plan.hunger)+'%<br>Water '+Math.ceil(plan.thirst)+'%</small>'+(expires?'<em>Becomes Draugr</em>':'')+'</button>'
  }).join('')+'</div>'
 }

@@ -22,7 +22,7 @@ Daudheim is a single-player survival sandbox. Play begins in first person. The c
 ## Test a proposed feature
 Ask what the player can perceive, which decision changes, what it costs, who remembers it and how the outcome survives a reload. For example, a Trossman losing a pack should affect a delivery. A second hunger gauge with no distinct decision adds another obligation. Keep alternate engines, multiplayer and speculative modes outside the current baseline.
 
-> Edition 32 covers Mimir fieldwork, recovery and keyboard settings in v198. Edition 31 covers shoulder aiming, movement and camera clearance in v197. Edition 30 updates the Niflmist headwind penalty in v196. Edition 29 covers the v195 field camera controls. Edition 28 documents the v194 patrol shelters. Edition 27 documents the v193 field sites. Edition 26 records the v192 ruins at the Orchard Weir and Unterbrand. Edition 25 documents the v191 map and settlement register. Edition 24 remains the reference for v190. “Open” marks an unsettled question. Historical source records retain their original date and status.
+> Edition 33 covers the ten-slot hotbar, conflict warnings and northern weather in v199. Edition 32 covers Mimir fieldwork, recovery and keyboard settings in v198. Edition 31 covers shoulder aiming, movement and camera clearance in v197. Edition 30 updates the Niflmist headwind penalty in v196. Edition 29 covers the v195 field camera controls. Edition 28 documents the v194 patrol shelters. Edition 27 documents the v193 field sites. Edition 26 records the v192 ruins at the Orchard Weir and Unterbrand. Edition 25 documents the v191 map and settlement register. Edition 24 remains the reference for v190. “Open” marks an unsettled question. Historical source records retain their original date and status.
 
 # Messel and the realm
 **Approved setting · 2047.** Altland administers entry through the Messel Obelisk. The government funds investigation, controlled settlement and resource work. Private and company-sponsored applicants can purchase Entry Permits. The permit price, screening process and precise residency rights remain open.
@@ -75,7 +75,9 @@ Body, head and backpack define the wearable silhouette. Two long-gun slots, a si
 
 Food, water, ammunition and parts are resources with consequences. Quote quantity, cost and outcome before commitment. A unique item cannot exist in the player’s hands and a locker at the same time. Preserve the distinction between loose rounds and loaded ammunition. Check both full and nearly full packs.
 
-**Authority** · gear.js, orders.js, game.js, vault.js, rig.js and field-issue.js.
+The ten hotbar slots are shortcuts to carried items. Any position can hold a gun, knife, field tool, injector, food or drink. Drawing a packed weapon equips its actual instance. Reassigning an item already on the bar swaps positions. A depleted stack keeps its position and becomes usable again on restock. Drawing a provision shows it in the first-person hands. Only using it spends a unit.
+
+**Authority** · gear.js, hotbar.js, hotkeys.js, fieldkit.js, orders.js, game.js, vault.js, rig.js and field-issue.js.
 
 # Work, Orum and recordings
 Orum is the unit of account. Use the circular lightning mark and an unambiguous amount. An offer, the wallet and the ledger must agree after a transaction. Reputation, shortages and Barter can affect an offer. Keep a record of the reason for a payment.
@@ -279,7 +281,7 @@ The perpetual eclipse sets the daylight silhouette. Keep a readable daily light 
 Niflmist blends smoothly with weather intensity and travel direction. A stationary player has no movement penalty. Indoors, under effective overhead shelter and at Messel, remove the wind cost. No tailwind speed bonus. Walk backwards, strafe and turn the camera in place to catch a camera-relative implementation. The HUD should quote the modifier currently applied.
 
 ## Regional air
-In v191 a traveller can see rime off the north wall, windswept heath in the east, drifting cinders in the south and low mist or pollen over the western basin during the same forecast. These local changes affect the view and ambient mix. The existing weather clock still determines rain, Niflmist, Ashfall, eruption timing and movement modifiers. Keep the emission warning audible near the vents. A shelter marker must lead to dry, unobstructed footing even if the protected perimeter overlaps a reservoir.
+Niflmist is the prevailing weather in the northern biome. It builds gradually across the boundary. Rainfall, Blodrain and thunderstorms still pass through on the world forecast, then Niflmist returns. Travellers elsewhere can see windswept heath in the east, drifting cinders in the south and low mist or pollen over the western basin during the same forecast. Keep the emission warning audible near the vents. A shelter marker must lead to dry, unobstructed footing even if the protected perimeter overlaps a reservoir.
 
 ## Gjallarhorn and shelter
 The warning window opens 55 seconds before the event. The last 16 seconds use a pulse interval of 3.9 seconds. Indoors, safe areas and qualifying campfires shelter the player. A roof that blocks Niflmist is not automatically a valid emission refuge. Check access to a suggested location against collision. Save the next pulse and recompute protection after restoration.
@@ -521,7 +523,7 @@ Use dark steel, worn canvas, ivory type and small amber accents. Keep secondary 
 
 ## Desktop controls
 
-**Hotkeys in v198.** From the main menu or pause screen, open **Settings → Hotkeys**. Select the key next to an action, then press its replacement. Choosing an occupied key swaps the two assignments. For example, assigning R to Interact on a fresh setup moves Reload to F.
+**Hotkeys in v199.** From the main menu or pause screen, open **Settings → Hotkeys**. Select the key next to an action, then press its replacement. Choosing an occupied key names the other action and offers a swap. For example, assigning R to Interact on a fresh setup moves Reload to F only when you confirm. Select Cancel or press Escape to keep both keys.
 
 Press **Escape** to cancel a pending change. Outside a key change, Escape leaves Settings. **Restore defaults** resets all keyboard assignments. Select **Undo reset** to recover the previous layout before closing Settings or changing another key.
 
@@ -533,14 +535,16 @@ The lower-left tutorial buttons are gone from the desktop HUD. Show the assigned
 |---|---|---|---|
 | Move / sprint | WASD / either Shift | Lean / jump | Q, E / Space |
 | Toggle crouch / hold crouch | C / left Ctrl | Look / toggle camera | Arrow keys / V |
-| Interact / trauma kit | F / 5 | Flashlight / Echo / binoculars | T / Y / Z |
-| Inventory / PDA | Tab or I / M | FM-500 / sidearm | 1 / 2 |
-| Long guns | 3 and 4 | Fire / reload | J / R |
+| Interact / quick first aid | F / G | Flashlight / Echo / binoculars | T / Y / Z |
+| Inventory / PDA | Tab or I / M | Select hotbar item | 1–9, 0 |
+| Use held item | Left click or J | Fire / reload | J / R |
 | StK-47 selector / high ready | B / hold H | Pause | P |
 | Turn / look around in third person | Mouse / hold Left Alt and move mouse | Aim / fire | Right / left mouse button |
 | Quick save / quick load | F5 / F9 | Leave menu | Escape (fixed) |
 
-Draw the FM-500 with the knife key (**1** by default). Left-click for a light attack, hold to chain attacks or right-click for a downward stab. The quick melee shortcut has been removed.
+In inventory, drag onto any slot or select an item and press its hotbar key. Right-click a slot to clear it. The wheel cycles available items and adjusts zoom while aiming. Item assignments travel with the save.
+
+Draw the FM-500 with its assigned key (initially **1**). Left-click for a light attack, hold to chain attacks or right-click for a downward stab. The quick melee shortcut has been removed.
 
 # Sound and presentation
 ## Production standard · Astra audio
@@ -741,3 +745,5 @@ The private project sources for this manual live in docs/manual. Edit the main c
 **Revision 31 · 29 December 2026.** Chapters 10, 12, 14 and 15 cover shoulder aiming, free look, running, stance changes and indoor camera clearance in v197.
 
 **Revision 32 · 29 December 2026.** Chapters 1, 4, 6, 10–12, 14 and 15 cover Mimir expeditions, overdue crews, survey recovery and the new Hotkeys page in v198. The engine reference covers survey ownership across travel, casualties, handoff and save restoration, along with the keyboard settings and field HUD.
+
+**Revision 33 · 29 December 2026.** Chapters 3, 8 and 12 document the ten-slot hotbar, held provisions, hotkey conflicts and persistent northern Niflmist in v199.

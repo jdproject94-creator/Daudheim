@@ -10,6 +10,8 @@ import {base,fittings,sockets,compatible,spec,partIcon} from './rig.js'
 import {icon,equipmentPrint} from './icons.js'
 import {tracks} from './music.js'
 import {guns,issueRifle} from './arsenal.js'
+import {slotsFor} from './hotbar.js'
+import {editBar} from './hotbar-view.js'
 import {identity} from './lineage.js'
 export const svg=name=>'<svg aria-hidden="true"><use href="#s-'+name+'"/></svg>'
 export const skills={
@@ -87,8 +89,8 @@ export const items={
  coil:['Static organ','coil','An organ from a Static Hound. It still sparks when wet.','Monster part  ·  Trade'],
  mist:['Mist bladder','mist','A thin sac of dark vapour recovered from a Fog Lurker.','Monster part  ·  Trade'],
  eye:['Eye of the deep','eye','A ring of light is still visible around the Behemoth’s pupil.','Unique trophy  ·  Trade'],
- knife:['FM-500','knife','Press 1 to draw the blade. Left-click for a light attack. Hold to chain varied cuts and thrusts. Right-click to stab down.','60 light  ·  110 stab  ·  23 stamina'],
- kit:['Trauma kit','kit','Press 5 to use a trauma kit and restore up to 45 health.','Health +45'],
+ knife:['FM-500','knife','Left-click for a light attack. Hold to chain varied cuts and thrusts. Right-click to stab down.','60 light  ·  110 stab  ·  23 stamina'],
+ kit:['Trauma kit','kit','Hold the injector and press attack to restore up to 45 health.','Health +45'],
  water:['Filtered water','water','Clean water from a sealed canteen.','Hydration +48'],
  coffee:['Tinned coffee','coffee','Bitter, cold and strong. A short reprieve on the night watch.','Hydration +16  ·  Rest +18'],
  ration:['Field ration','ration','Pressed meat, rye crackers and a square of chocolate.','Food +41'],
@@ -314,6 +316,7 @@ export function arrange(p,moving,to){
  p.positions=layout
  return {ids,rows:Math.max(6,Math.ceil(taken.length/cols)+1)}
 }
+const weaponDocks=['val','second','pm','knife']
 const dotmarks=(p,id)=>Object.values(p.mounts[id]||{}).map(()=>'<i></i>').join('')
 // Keep the labels outside the sprite so the same art works on the HUD.
 function weaponLabel(p,id){
@@ -326,9 +329,9 @@ function weaponLabel(p,id){
 export function inventory(p,selected,active){
  const {ids,rows}=arrange(p),loose=stackIds.filter(k=>p[k]>0&&junk(p,k)),equipped=Object.values(p.gear),all=[...equipped,...ids,...loose].filter(id=>items[id])
  const sel=all.includes(selected)?selected:all[0],isOn=sel&&equipped.includes(sel)
- const num={val:hint('Digit3'),second:hint('Digit4'),pm:hint('Digit2'),knife:hint('Digit1')}
  const g=spec(p,sel),[name,k,desc,bonus]=items[sel]||['Pack empty','','',''],part=fittings[sel]
  const opening=!active&&!p.staged
+ const shortcut=id=>id&&slotsFor(p).includes(id)?hint('Digit'+(p.hotbar.indexOf(id)+1)%10):''
  function chip(id){
   const tagged=base(id)==='stk47'
   const label=id?items[id][0]+(tagged?' · '+guns[id].caliber+' · '+guns[id].weightKg+' kg · Tier '+grade(id):''):'Empty slot'
@@ -338,8 +341,8 @@ export function inventory(p,selected,active){
   const id=p.gear[key]
   const dye=id==='hood'&&p.identity?.helmet?p.identity.helmet-1:p.identity?.coat
   const art=id==='vest'||id==='hood'?equipmentPrint(id,dye):kitImage(id,p.mounts[id])
-  return '<button data-slot="'+key+'"'+chip(id)+'><small>'+(num[key]?'<b>'+num[key]+'</b> ':'')+slots[key]+'</small>'+
-   (art||'<span>+</span>')+(num[key]?weaponLabel(p,id):'<em>'+dotmarks(p,id)+'</em>')+'</button>'
+  return '<button data-slot="'+key+'"'+chip(id)+'><small>'+(shortcut(id)?'<b>'+shortcut(id)+'</b> ':'')+slots[key]+'</small>'+
+   (art||'<span>+</span>')+(weaponDocks.includes(key)?weaponLabel(p,id):'<em>'+dotmarks(p,id)+'</em>')+'</button>'
  }
  const cells=Array.from({length:rows*cols},(_,i)=>'<i data-cell="'+i+'" style="grid-area:'+ (1+Math.floor(i/cols))+' / '+(i%cols+1)+'"></i>').join('')
  const cargo=ids.map(id=>{
@@ -355,7 +358,7 @@ export function inventory(p,selected,active){
   const fit=choices.find(q=>p[q]>0)
   return '<button data-rail="'+s+'" data-gun="'+sel+'" '+(id?'data-drag="true" data-remove="'+id+'"':fit?'data-add="'+fit+'"':'disabled')+' title="'+(id?'Remove '+items[id][0]+' · '+items[id][3]:fit?'Fit '+items[fit][0]:base(sel)==='stk47'?'Factory tangent iron sights · Buy and fit an H-1 holographic sight':'Drag a compatible attachment here')+'">'+(id?itemIcon(id):'<b>+</b>')+'<span>'+(!id&&fit?'Fit ': '')+(base(sel)==='stk47'?(id?'H-1':fit?'H-1':'Irons'):title)+'</span></button>'
  }).join(''):''
- const target=part?all.filter(id=>compatible(id,sel)&&p.mounts[id]?.[part[0]]!==sel).map(id=>'<button data-gun="'+id+'" data-add="'+sel+'">Fit '+(num[Object.keys(p.gear).find(k=>p.gear[k]===id)]||'')+' · '+items[id][0]+'</button>').join(''):''
+ const target=part?all.filter(id=>compatible(id,sel)&&p.mounts[id]?.[part[0]]!==sel).map(id=>'<button data-gun="'+id+'" data-add="'+sel+'">Fit '+(shortcut(id)||'')+' · '+items[id][0]+'</button>').join(''):''
  const act=opening&&sel===p.gear.val?'Opening weapon':slots[k]?isOn?'Unequip':'Equip':food[sel]?!active?'Field use only':canConsume(p,sel)?food[sel][0]:'Full':''
  const enabled=slots[k]?!(opening&&sel===p.gear.val):active&&canConsume(p,sel)
  const value=id=>Math.ceil(p[id])
@@ -367,17 +370,17 @@ export function inventory(p,selected,active){
  const details=survey?modText(p,sel):g?g.label+'  ·  '+(p.mag[sel]||0)+' / '+g.cap+' loaded  ·  '+p[g.ammo]+' spare  ·  '+g.dmg+(g.pellets>1?'×'+g.pellets:'')+' damage  ·  Pen '+g.pen:bonus
  return '<section class="panel gear">'+head(active?'Inventory':'Loadout',(identity(p.identity).name==='Operative'?status(p):identity(p.identity).name+'   ·   '+status(p))+'   /   LVL '+p.level+(p.staged&&!active?'   ·   Applies on Continue':''))+
  '<div class="kit9"><div class="worn9"><div class="body9"><div class="figure9"><canvas tabindex="0" aria-label="Rotate your equipped character" title="Drag to rotate"></canvas><div class="poseControls"><button data-do="showface" title="Toggle headgear in preview">Show face</button>'+(active?'<button data-do="editHero">Edit character</button>':'')+'</div></div><div>'+['hood','vest','pack'].map(dock).join('')+'</div></div>'+
- '<div class="weapons9">'+Object.keys(num).map(dock).join('')+'</div><div class="stats9">'+stats+'</div></div>'+
+ '<div class="weapons9">'+weaponDocks.map(dock).join('')+'</div><div class="stats9">'+stats+'</div></div>'+
  '<div class="pack9"><h3>'+svg('pack')+(items[p.gear.pack]?.[0]||'Field pouch')+' <small>'+ids.length+' stacks</small><strong>'+p.credits.toLocaleString('en-US')+'</strong></h3>'+
  '<div class="grid bay9">'+cells+cargo+'</div>'+tradeRow+
- '<div class="quick9">'+partIcon(12)+' Z &nbsp; Binoculars '+partIcon(13)+' Y &nbsp; Echo '+(p.detector||1)+partIcon(14)+' LMB &nbsp; Bolt <button data-sort="true">Sort pack</button></div>'+
+ '<div class="quick9"><button data-ref="binoculars" data-drag="true">'+partIcon(12)+' '+hint('KeyZ')+' · Binoculars</button><button data-ref="echo" data-drag="true">'+partIcon(13)+' '+hint('KeyY')+' · Echo '+(p.detector||1)+'</button>'+partIcon(14)+' LMB · Bolt <button data-sort="true">Sort pack</button></div>'+
  '<article class="info9 g'+grade(sel)+'"><div><h4>'+name+'</h4><small>'+(isOn?'Equipped':reserved(p,sel)?'Job item':junk(p,sel)?'Vendor trash × '+p[sel]:stackIds.includes(sel)?p[sel]+' packed':'Packed')+' &nbsp; / &nbsp; '+price+'</small></div><em>'+details+'</em>'+
- (receptacles?'<section class="rails9">'+receptacles+'</section>':'<p>'+(survey?desc:modText(p,sel)||itemHelp(desc))+(wear[sel]&&p.condition?.[sel]!=null?' · Condition '+p.condition[sel]+'%':'')+'</p>')+
+ (receptacles?'<section class="rails9">'+receptacles+'</section>':'<p>'+(survey?desc:modText(p,sel)||((sel==='knife'&&shortcut(sel)?'Press '+shortcut(sel)+' to draw the blade. ':'')+itemHelp(desc)+(sel==='kit'?' Press '+hint('KeyG')+' for immediate first aid.':'')))+(wear[sel]&&p.condition?.[sel]!=null?' · Condition '+p.condition[sel]+'%':'')+'</p>')+
  '<aside>'+comparison(p,sel)+(part?target||'<small>No compatible weapon</small>':'')+
  (active&&stackIds.includes(sel)&&!reserved(p,sel)?'<button data-stash="'+sel+'" title="Leave a stash here in the field">Field stash</button>':'')+
  (sel?'<button data-options="'+sel+'" aria-label="More actions" title="More actions">•••</button>':'')+
  (act?'<button data-use="'+sel+'" '+(enabled?'':'disabled')+'>'+act+'</button>':'')+'</aside></article></div></div>'+
- '<footer><span>'+p.xp+' / '+xpNext(p)+' XP</span><span>Drag to arrange or equip · Right-click for actions</span><button data-do="back">Back <kbd>Esc</kbd></button></footer></section>'
+ editBar(p,sel)+'<footer><span>'+p.xp+' / '+xpNext(p)+' XP</span><span>Drag to arrange or equip · Right-click for actions</span><button data-do="back">Back <kbd>Esc</kbd></button></footer></section>'
 }
 export function pixelOptions(cfg){
  const height=printHeight(cfg)

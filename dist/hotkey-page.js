@@ -2,7 +2,7 @@ import {hotkeyGroups,normalizeHotkeys,keyName,setHotkey} from './hotkeys.js'
 import {useKeyHints} from './key-hints.js'
 
 const actions=new Map(hotkeyGroups.flatMap(group=>group.bindings))
-const help='Select an action, then press a key. Assigned keys will swap.'
+const help='Select an action, then press a key. Overlapping keys require confirmation.'
 export const settingsTabs='<nav class="configTabs" aria-label="Settings pages">'+
  '<button data-page="general" aria-pressed="true" aria-controls="generalPage">General</button>'+
  '<button data-page="bindings" aria-pressed="false" aria-controls="bindingsPage">Hotkeys</button></nav>'
@@ -16,7 +16,7 @@ export function bindingPage(map){
  return '<div id="bindingsPage" hidden><p role="status" aria-live="polite">'+help+'</p><div class="keyList">'+
   hotkeyGroups.map(({name,bindings})=>'<section><h3>'+name+'</h3><div>'+bindings.map(row).join('')+'</div></section>').join('')+
   '<section><h3>Other controls</h3><p>Hold Left Alt in third person to look around. Esc pauses or closes a menu. Enter skips a scene. F3 toggles the performance monitor.</p>'+
-  '<p>Move the mouse to look. Left-click to fire or throw a bolt. Hold the right button to aim or use binoculars. Scroll to zoom.</p>'+
+  '<p>Move the mouse to look. Left-click to fire or throw a bolt. Hold the right button to aim or use binoculars. Scroll to cycle the hotbar or zoom while aiming. In inventory, select an item and press a hotbar key to assign it.</p>'+
   '<p>On a touch screen, drag the left stick to move and swipe to turn.</p></section></div>'+
   '<footer><button class="secondary" data-defaults>Restore defaults</button><button class="primary" data-do="back">Done</button></footer></div>'
 }
@@ -25,8 +25,27 @@ export function bindingPage(map){
 // menu shortcuts or a key held down when the binding button was activated.
 export function wireHotkeys(overlay,cfg,save){
  useKeyHints(cfg.hotkeys)
- let pending,undo
- const status=(panel,text)=>{panel.querySelector('[role=status]').textContent=text}
+ let pending,undo,swap
+ function status(panel,text){
+  const note=panel.querySelector('[role=status]')
+  note.classList.remove('conflict')
+  note.textContent=text
+  swap=null
+ }
+ function confirmSwap(panel,text,apply){
+  status(panel,text)
+  const note=panel.querySelector('[role=status]')
+  note.classList.add('conflict')
+  const label=document.createElement('span')
+  label.textContent=text
+  note.replaceChildren(label)
+  for(const name of ['Swap','Cancel']){
+   const button=document.createElement('button')
+   button.type='button';button.dataset.resolve=name;button.textContent=name
+   note.append(button)
+  }
+  swap=apply
+ }
  function cancel(){
   if(!pending)return
   const btn=pending
@@ -50,6 +69,11 @@ export function wireHotkeys(overlay,cfg,save){
  overlay.addEventListener('click',e=>{
   const btn=e.target.closest('.settings button')
   if(!btn)return
+  if(btn.dataset.resolve){
+   if(btn.dataset.resolve==='Swap'&&swap)swap()
+   else cancel()
+   return
+  }
   const {page,bind}=btn.dataset
   const same=btn===pending
   cancel()
@@ -71,7 +95,7 @@ export function wireHotkeys(overlay,cfg,save){
   }else if(btn.dataset.do==='back')undo=null
  })
  // Cancel before the normal action handler if another control takes focus.
- window.addEventListener('pointerdown',e=>{if(pending&&!pending.contains(e.target))cancel()},true)
+ window.addEventListener('pointerdown',e=>{if(pending&&!pending.contains(e.target)&&!e.target.closest?.('[data-resolve]'))cancel()},true)
  window.addEventListener('blur',cancel)
  window.addEventListener('keydown',e=>{
   if(!pending?.isConnected){
@@ -79,6 +103,8 @@ export function wireHotkeys(overlay,cfg,save){
    if(e.code==='Escape')undo=null
    return
   }
+  if(swap&&e.code==='Tab')return
+  if(swap&&e.target?.dataset?.resolve&&['Space','Enter'].includes(e.code))return
   e.preventDefault();e.stopImmediatePropagation()
   if(e.repeat)return
   if(e.code==='Escape'){cancel();return}
@@ -89,9 +115,15 @@ export function wireHotkeys(overlay,cfg,save){
    return
   }
   const old=cfg.hotkeys,swapped=Object.keys(next).find(k=>k!==code&&next[k]!==old[k])
-  cancel()
-  undo=null
-  const summary=id=>actions.get(id)+'  '+keyName(next[id])
-  refresh(panel,next,summary(code)+(swapped?'   /   '+summary(swapped):''))
+  function apply(){
+   cancel()
+   undo=null
+   const summary=id=>actions.get(id)+'  '+keyName(next[id])
+   refresh(panel,next,summary(code)+(swapped?'   /   '+summary(swapped):''))
+  }
+  if(swapped){
+   const text=keyName(e.code)+' is assigned to '+actions.get(swapped)+'. Swap with '+actions.get(code)+' ('+keyName(old[code])+')?'
+   confirmSwap(panel,text,apply)
+  }else apply()
  },true)
 }

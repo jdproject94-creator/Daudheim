@@ -93,3 +93,31 @@ test('the dial shows only active penalties and keeps the stealth bonus while at 
   else assert.doesNotMatch(fx.innerHTML,/Move/)
  }
 })
+
+test('the north defaults to real Niflmist outside wet fronts, with a continuous border',()=>{
+ const p=player()
+ p.x=0;p.z=-1300
+ for(const t of [0,250,480,720,860,1600,1800]){
+  const c=p.climate=conditions(t,t,p)
+  assert.equal(c.weather,'Niflmist')
+  close(c.pale,1);close(c.effects.stealth,5)
+  close(step(p,1,0).speed,.08);close(step(p,-1,0).speed,.1)
+  close(c.effects.regen,0)
+  assert.equal(c.ventAge,conditions(t).ventAge)
+ }
+ for(const t of [950,1110,1290])assert.deepEqual(conditions(t,t,p),conditions(t))
+ for(const q of [{x:0,z:0},{x:1000,z:-100},{x:0,z:1230},{...p,inMessel:true}]){
+  assert.deepEqual(conditions(480,480,q),conditions(480))
+ }
+ let prior=0
+ for(let z=-500;z>=-1150;z--){
+  const c=conditions(480,480,{x:0,z})
+  assert.ok(Math.abs(c.pale-prior)<.01)
+  prior=c.pale
+ }
+ close(prior,1)
+ p.climate=conditions(911,911,p)
+ assert.ok(p.climate.sprinkle>0&&p.climate.pale>0)
+ const {sprinkle,pale}=p.climate
+ for(let i=0;i<5;i++)close(step(p,1,0).speed,.1*(1-.2*pale-.05*sprinkle))
+})

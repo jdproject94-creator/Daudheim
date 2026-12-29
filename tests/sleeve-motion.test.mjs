@@ -96,6 +96,21 @@ test('Procedural, authored and equipment cuffs retain both link lengths through 
    assert.equal(check(equipment),id==='ale'?1:2)
   }
  }
+ for(const tool of ['water','stew','porridge','ration','roast','coffee','kit','echo','binoculars']){
+  for(let i=0;i<18;i++){
+   tools.update({tool,time:i/30,dt:1/30,stride:i*.52,walk:.9})
+   assert.equal(check(equipment),['stew','porridge'].includes(tool)?1:2)
+   assert.ok(equipment.getObjectByName(tool).visible)
+  }
+  if(tool==='echo'||tool==='binoculars')continue
+  const id=tool==='roast'?'ration':tool==='porridge'?'stew':tool
+  for(let i=0;i<=30;i++){
+   tools.update({consume:{item:tool,id,phase:i/30,held:true},time:1+i/30,dt:1/30,walk:.5,stride:i*.33})
+   assert.equal(check(equipment),i===0&&id==='stew'?1:2)
+  }
+ }
+ tools.update({})
+ assert.equal(equipment.visible,false)
  const weapons=Object.keys(guns).filter(id=>id!=='val')
  await prepareArmory(...weapons)
  const ray=new Raycaster(),center=new Vector2()

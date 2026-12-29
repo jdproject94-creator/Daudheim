@@ -399,7 +399,7 @@ export function sleepFor(p,h){
  Object.assign(p,values)
  registerTime(p)
  p.restNotice=deadlineWarning(p,hours*hourSeconds)||(hours<h?'Awake after '+hours+' h. Eat and drink before resting again.':'')
- p.climate=conditions(p.elapsed);p.st=p.maxSt
+ p.climate=conditions(p.elapsed,p.elapsed,p);p.st=p.maxSt
  // Leave recordings for search teams during the subsequent A-Life catch-up.
  p.drops=(p.drops||[]).filter(d=>hasStudy(d.list)&&d.until>(p.life?.at??p.elapsed))
  p.event=null;p.nextEvent=p.elapsed+50+random()*76;p.hazard=p.find=null

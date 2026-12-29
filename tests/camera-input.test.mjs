@@ -4,7 +4,10 @@ import {readFileSync} from 'node:fs'
 import {commandKey,gameplayKey,normalizeHotkeys} from '../dist/hotkeys.js'
 import {hint} from '../dist/key-hints.js'
 import {PerspectiveCamera,Ray,Scene} from '../dist/lib/three.module.min.js'
-import {fresh,stats,xpNext,itemIcon,items} from '../dist/gear.js'
+import {drawSlot,slotsFor,assignSlot,consumable,provisions} from '../dist/hotbar.js'
+import {kitActions} from '../dist/fieldkit.js'
+import {guns} from '../dist/arsenal.js'
+import {fresh,stats,xpNext,itemIcon,items,use} from '../dist/gear.js'
 import {initRun} from '../dist/orders.js'
 import {conditions,inTor} from '../dist/sector.js'
 import {icon} from '../dist/icons.js'
@@ -37,11 +40,11 @@ const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8')
 const touchAction=html.match(/<button id="toggleCamera"[^>]* data-do="([^"]+)"/)?.[1]
 const script=`"use strict"
  let mode='play',t=0,altFire=false,prevPrompt='',prevAmmo='',knifeTail=null
- const view=cam.clone(false),turns=frameLook(),cfg={sense:50,hotkeys:normalizeHotkeys()},abs=Math.abs
- const controls={setFreeLook:on=>{input.freeLook=on&&canFreeLook()}},touchAim=false
- const game={toggleCamera,select,reload},ui={draw,notify},nextLight=lightAttacks()
+ const view=cam.clone(false),turns=frameLook(),cfg=preferences,abs=Math.abs
+ let controls={setFreeLook:on=>{input.freeLook=on&&canFreeLook()}},touchAim=false
+ const game={toggleCamera,select,reload,equipPacked,tool:name=>actions.tool(p,name)},ui={draw,notify},nextLight=lightAttacks()
  ${main('let lastAimLeft','function clear()')}
- ${main('function action(a)','let cargo=null')}
+ ${main('function pickSlot(i)','let cargo=null')}
  ${main("document.addEventListener('click'","overlay.addEventListener('change'")}
  ${main("window.addEventListener('keydown'","window.addEventListener('pagehide'")}
  ${game('let shoulder=', 'const dynamics=')}
@@ -90,7 +93,7 @@ function session({gun,eye}={},saved,extra=[]){
  const phys=collision([{x:3,z:4,w:6,h:3,y:0,d:.2},...extra])
  const cover=coverTilt(cam,eye,gun,phys)
  const rounds=magazine(phys,[],new Ray(),noop,noop,noop,ray=>shots.push(ray.clone()))
- const env={commandKey,gameplayKey,hint,normalizeHotkeys,canLook,frameLook,simulationDelta:d=>d,lookScale:()=>1,p,window,input,keys:new Set(),notify:s=>notes.push(s),sound,session:true,study:false,studioMode:false,authorMode:false,
+ const env={commandKey,gameplayKey,hint,normalizeHotkeys,canLook,frameLook,simulationDelta:d=>d,lookScale:()=>1,preferences:{sense:50,hotkeys:normalizeHotkeys()},p,drawSlot,slotsFor,consumable,provisions,use,guns,actions:kitActions(scene,land,phys,cam,sound,{notify:s=>notes.push(s)}),window,input,keys:new Set(),notify:s=>notes.push(s),sound,session:true,study:false,studioMode:false,authorMode:false,
   handleOptions:()=>false,$,xpNext,icon,itemIcon,items,base,spec,inTor,coarse:{matches:false},talk:noop,drawTape:noop,
   crossingHint:noop,forecastDial:noop,showBodies:noop,observe:noop,equipmentHUD:noop,playerBody,aimLeft,frameAim,
   cam,scene,land,phys,ground,stands:null,eye,cuesFor,joystick:{x:0,y:0},document,ignoreClick:false,indoor:null,cover,lightning:0,dt:.016,
@@ -99,7 +102,7 @@ function session({gun,eye}={},saved,extra=[]){
   rounds,lightAttacks,recoil,gunSound:noop,outgoing:{start:noop},trace:null,enemies:[],wild,hostiles:wild,life:wild,deer:wild,lab:{state:{kick:1}}}
  const driver=new Function(...Object.keys(env),script)(...Object.values(env))
  const render=()=>{driver.frame();return views.at(-1).third}
- return {...driver,p,key,press,touch,$,notes,render,cam,shots,cover}
+ return {...driver,cfg:env.preferences,p,key,press,touch,$,notes,render,cam,shots,cover}
 }
 
 test('V toggles once per press in play and never attacks or queues an attack in menus and scripted states',()=>{
@@ -222,4 +225,29 @@ test('A clear shoulder over a post cannot spend ammunition on a blocked shot',()
  assert.equal(render(),false)
  assert.equal(blocked,false)
  assert.equal($('aim').style.opacity,0)
+})
+
+test('number keys draw the remapped weapon instance, held supplies and tools after restoring',()=>{
+ const {p,key}=session()
+ p.bag.push('val')
+ assignSlot(p,7,'stk47')
+ assignSlot(p,3,'knife')
+ assignSlot(p,0,'val')
+ assignSlot(p,1,'water')
+ assignSlot(p,2,'kit')
+ key('Digit4');assert.equal(p.gun,'knife')
+ key('Digit8');assert.equal(p.gear[p.gun],'stk47')
+ key('Digit1');assert.equal(p.gear[p.gun],'val')
+ key('Digit2');assert.equal(p.tool,'water');assert.equal(p.water,2)
+ key('Digit3');assert.equal(p.tool,'kit');assert.equal(p.kit,3)
+ key('Digit0');assert.equal(p.tool,'binoculars')
+ key('Digit9');assert.equal(p.tool,'echo')
+ key('Digit8');assert.equal(p.tool,null)
+ const next=session({},JSON.parse(JSON.stringify(snapshot(p,land,0))))
+ assert.deepEqual(next.p.hotbar,p.hotbar)
+ next.key('Numpad4');assert.equal(next.p.gun,'knife')
+ next.key('Digit8');assert.equal(next.p.gear[next.p.gun],'stk47')
+ next.cfg.hotkeys.Digit8='KeyX'
+ next.key('Digit4');next.key('Digit8');assert.equal(next.p.gun,'knife')
+ next.key('KeyX');assert.equal(next.p.gear[next.p.gun],'stk47')
 })

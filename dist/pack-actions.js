@@ -5,7 +5,7 @@ import {junk,reserved} from './salvage-types.js'
 import {canDrop} from './drop.js'
 
 const useLabel={kit:'First aid',coffee:'Drink',water:'Drink',ration:'Eat',stew:'Eat',porridge:'Eat',roast:'Eat'}
-const keys={val:'3',second:'4',pm:'2',knife:'1'}
+const keys={val:'Primary',second:'Primary II',pm:'Sidearm',knife:'Melee'}
 // Each action uses the same commands as the detail pane and drag handlers.
 // The right click itself must never spend, discard or activate an item.
 export function optionsFor(p,id,field,source){
@@ -24,17 +24,17 @@ export function optionsFor(p,id,field,source){
  if(worn){
   if(worn==='val'||worn==='second'){
    const other=worn==='val'?'second':'val'
-   add('Move to slot '+keys[other],{use:id,to:other},p.gear[other]?'Swap':'',opening)
+   add('Move to '+keys[other],{use:id,to:other},p.gear[other]?'Swap':'',opening)
   }
   add('Unequip',{use:id},opening&&worn==='val'?'Opening weapon':'',opening&&worn==='val')
  }else if(slot==='val'){
-  for(const k of ['val','second'])add('Equip slot '+keys[k],{use:id,to:k},p.gear[k]?'Replace':'',opening&&k==='val')
+  for(const k of ['val','second'])add('Equip '+keys[k],{use:id,to:k},p.gear[k]?'Replace':'',opening&&k==='val')
  }else if(slot in p.gear)add('Equip',{use:id},keys[slot]||'')
  if(fittings[id]){
   for(const k of [...Object.values(p.gear),...p.bag]){
    if(!compatible(k,id)||p.mounts[k]?.[fittings[id][0]]===id)continue
    const at=Object.keys(p.gear).find(s=>p.gear[s]===k)
-   add('Fit '+items[k][0],{add:id,gun:k},at?'Slot '+keys[at]:'Pack '+(k.split('~')[1]||''))
+   add('Fit '+items[k][0],{add:id,gun:k},at?keys[at]:'Pack '+(k.split('~')[1]||''))
   }
  }
  for(const part of Object.values(p.mounts[id]||{}))add('Detach '+items[part][0],{remove:part,gun:id})

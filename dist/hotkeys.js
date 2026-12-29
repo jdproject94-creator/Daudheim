@@ -1,17 +1,18 @@
 // The original KeyboardEvent.code names are stable action IDs. Keeping them
 // separate from the physical keys lets older saves use the default layout.
+export const slotActions=Array.from({length:10},(_,i)=>'Digit'+(i+1)%10)
 export const hotkeyGroups=[
+ {name:'Hotbar',bindings:slotActions.map((id,i)=>[id,'Slot '+(i+1)])},
  {name:'Movement',bindings:[
   ['KeyW','Move forward'],['KeyS','Move back'],['KeyA','Strafe left'],['KeyD','Strafe right'],
   ['ShiftLeft','Sprint'],['ShiftRight','Sprint (alternate)'],['Space','Jump'],
   ['KeyC','Toggle crouch'],['ControlLeft','Hold crouch'],['KeyQ','Lean left'],['KeyE','Lean right']
  ]},
  {name:'Weapons',bindings:[
-  ['Digit1','FM-500'],['Digit2','Sidearm'],['Digit3','Primary weapon'],['Digit4','Second long gun'],
   ['KeyJ','Fire'],['KeyR','Reload'],['KeyB','StK-47 selector'],['KeyH','High ready']
  ]},
  {name:'Field gear',bindings:[
-  ['KeyF','Interact'],['Digit5','Trauma kit'],['KeyT','Flashlight'],['KeyY','Echo detector'],['KeyZ','Binoculars'],
+  ['KeyF','Interact'],['KeyG','Quick first aid'],['KeyT','Flashlight'],['KeyY','Echo detector'],['KeyZ','Binoculars'],
   ['Tab','Inventory'],['KeyI','Inventory (alternate)'],['KeyM','PDA']
  ]},
  {name:'View',bindings:[
@@ -65,14 +66,21 @@ export function setHotkey(bindings,action,physical){
 // Only gameplay shortcuts follow the player's layout. A conversation still
 // uses numbered answers and menu navigation still uses the physical arrows.
 const contextual={
- menu:['KeyI'],pause:['F5','KeyP'],gear:['Tab','KeyI'],pda:['KeyM'],
+ menu:['KeyI'],pause:['F5','KeyP'],gear:['Tab','KeyI',...slotActions],pda:['KeyM'],
  loot:['KeyF','KeyR','Tab'],locker:['KeyF','Tab'],handover:['KeyF'],chat:['KeyF'],
  reader:['KeyF'],ward:['KeyF'],mule:['KeyF'],samples:['KeyF'],threshold:['KeyF']
 }
 export function gameplayKey(bindings,physical){
  if(!bindings)return physical
  // A vacated default must stop firing, even when its new key was unassigned.
- return actions.find(k=>bindings[k]===physical)??(actions.includes(physical)?'':physical)
+ const owner=actions.find(k=>bindings[k]===physical)
+ if(owner)return owner
+ // An explicitly bound keypad key takes precedence over the numeric alias.
+ if(/^Numpad[0-9]$/.test(physical)){
+  const digit='Digit'+physical.at(-1)
+  if(bindings[digit]===digit)return digit
+ }
+ return actions.includes(physical)?'':physical
 }
 export function commandKey(e,bindings,mode,session,scripted=false,freeLook=false){
  const code=e.code

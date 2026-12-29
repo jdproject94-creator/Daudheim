@@ -1,3 +1,4 @@
+import {biome} from './biomes.js'
 import {reserved} from './hydrology.js'
 import {wunderNames} from './wunder-names.js'
 // Shared world coordinates in metres. +Z is south.
@@ -155,7 +156,13 @@ export function crossesBoom(climate,step){
  const age=climate.ventAge
  return step>0&&step<=1&&age>=boomDelay-1e-8&&age-step<boomDelay-1e-8
 }
-export function conditions(elapsed,frontTime=elapsed){
+// Reifmarke keeps a northerly front between wet systems. Use the same
+// continuous boundary as the terrain. Global eruption timing stays intact.
+const northSample={}
+function northernBase(name){
+ return name!=='Rainfall'&&name!=='Blodrain'&&name!=='Thunderstorm'
+}
+export function conditions(elapsed,frontTime=elapsed,place){
  const day=floor((firstLight+elapsed/2)/1440),minutes=clockMinutes(elapsed)
  const a=(minutes/720-.5)*PI,sun=sin(a),light=ease(-.207,.246,sun)
  const warm=1-ease(.038,.39,abs(sun)),evening=ease(-.16,.16,-cos(a))
@@ -164,10 +171,18 @@ export function conditions(elapsed,frontTime=elapsed){
  while(at>seq[i][0])i++
  const [end,next,ramp]=seq[i],curr=seq[i-1][1],f=ease(end-ramp,end,at)
  const from=weather[curr],to=weather[next]
- const v=k=>from[k]+(to[k]-from[k])*f
+ const n=place&&!place.inMessel&&place.z<0?biome(place.x,place.z,northSample).n:0
+ const aMist=n&&northernBase(curr)?n:0,bMist=n&&northernBase(next)?n:0
+ const mist=weather.Niflmist
+ const v=k=>{
+  const start=from[k]+aMist*(mist[k]-from[k])
+  const stop=to[k]+bMist*(mist[k]-to[k])
+  return start+(stop-start)*f
+ }
  const ash=v(4),cinder=v(5),storm=v(3),rain=v(2),cloud=v(0)
- const amount=name=>curr===name?1-f:next===name?f:0
- const pale=amount('Niflmist'),blod=amount('Blodrain'),sprinkle=amount('Rainfall')
+ const amount=name=>(curr===name?(1-f)*(1-aMist):0)+(next===name?f*(1-bMist):0)
+ const localMist=(1-f)*aMist+f*bMist
+ const pale=amount('Niflmist')+localMist,blod=amount('Blodrain'),sprinkle=amount('Rainfall')
  const minute=at/2,stain=ease(521,589,minute)*(1-ease(607,705,minute))
  const puddles=(.39*ease(448,498,minute)+.49*ease(519,590,minute)+.12*ease(615,673,minute))*(1-ease(744,912,minute))
  // Only rain has a fixed movement cost. Niflmist needs the current
@@ -178,7 +193,7 @@ export function conditions(elapsed,frontTime=elapsed){
  const ventAge=pulseAge[index]<0?-1:pulseAge[index]+frontTime%1
  const ventFlash=ease(0,.87,ventAge)*(1-ease(1.1,7.9,ventAge))
  const eruption=Math.max(.71*ash,vent[index]+(vent[(index+1)%cycle]-vent[index])*(frontTime%1))
- const powder=(cover[index]+(cover[(index+1)%cycle]-cover[index])*(frontTime%1))*(1-ease(0,.38,rain))
+ const powder=(1-n)*(cover[index]+(cover[(index+1)%cycle]-cover[index])*(frontTime%1))*(1-ease(0,.38,rain))
  const ashfall=Math.max(0,ash-.12*cinder)
  const flurry=.5+.32*sin(elapsed*.169)+.18*sin(elapsed*.39+.48)
  const wind=v(6)*(.89+.11*sin(elapsed*.18+.81*sin(elapsed*.043)))
@@ -189,7 +204,7 @@ export function conditions(elapsed,frontTime=elapsed){
  let phase=hours.length-1
  while(minutes<changeover[phase])phase--
  return {minutes,day,daysInside:floor(elapsed/daySeconds),a,light,warm,evening,cloud,fog,rain,storm,ash,cinder,wind,
-   damp,puddles,pale,blod,stain,sprinkle,effects,stormIndex:floor(frontTime/frontPeriod),powder,ashfall,flurry,erosion,eruption,ventFlash,ventAge,phase:hours[phase],weather:f<.5?curr:next,date:dateAt(day),
+   damp,puddles,pale,blod,stain,sprinkle,effects,stormIndex:floor(frontTime/frontPeriod),powder,ashfall,flurry,erosion,eruption,ventFlash,ventAge,phase:hours[phase],weather:localMist&&pale>=.5?'Niflmist':f<.5?curr:next,date:dateAt(day),
    clock:pad(minutes/60)+':'+pad(minutes%60)}
 }
 export const culls=[

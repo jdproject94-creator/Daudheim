@@ -38,7 +38,7 @@ function driver(raw){
  const action=name=>log.push(name)
  const env={window:{addEventListener(name,fn){events[name]=fn}},cfg,input,p,keys,commandKey,gameplayKey,
   session:true,authorMode:false,studioMode:false,study:false,benchmark:null,handleOptions:()=>false,
-  action,game:{reload:()=>action('reload'),select:action},back:()=>action('back'),checkpoint:()=>action('save'),
+  action,game:{heal:()=>action('heal'),reload:()=>action('reload'),select:action},back:()=>action('back'),checkpoint:()=>action('save'),
   listSaves:()=>[{slot:'manual'}],deploy:()=>action('load'),interact:()=>action('interact'),
   sound:{unlock(){}},lootKeys:action,joystick:{x:0,y:0}}
  const init=new Function(...Object.keys(env),`
@@ -60,6 +60,7 @@ test('remapped movement, lean, sprint and held fire release even across focus ch
  const d=driver({KeyW:'KeyK',KeyQ:'KeyX',ShiftLeft:'KeyL',KeyJ:'KeyG',ControlLeft:'KeyU'})
  for(const code of ['KeyW','KeyQ','ShiftLeft','KeyJ','ControlLeft'])d.press(code)
  assert.equal(d.probe().forward,0);assert.equal(d.probe().run,false)
+ assert.deepEqual(d.log,['heal']) // J and G were swapped.
  assert.equal(d.probe().altFire,false);assert.equal(d.probe().lean,0)
  const held=['KeyK','KeyX','KeyL','KeyG','KeyU']
  for(const code of held)d.press(code)
@@ -96,7 +97,7 @@ test('gameplay shortcuts follow their overlays without leaking into text or key 
  d.mode('pda');d.press('KeyN')
  d.mode('loot');d.press('KeyG');d.press('KeyL');d.press('KeyU');d.press('ArrowDown')
  d.mode('gear');d.press('KeyU')
- assert.deepEqual(d.log,['interact','pda','pda','KeyF','KeyR','Tab','ArrowDown','gear'])
+ assert.deepEqual(d.log,['heal','interact','pda','pda','KeyF','KeyR','Tab','ArrowDown','gear'])
 })
 
 test('Left Alt free look uses rebound movement without consuming Alt+Tab or AltGr',()=>{

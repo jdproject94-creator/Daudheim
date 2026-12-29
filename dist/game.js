@@ -472,6 +472,18 @@ export async function createGame(canvas,cfg,sound,ui,progress){
    else sound.click()
   }else if(!p.gear[g])ui.notify('Empty weapon slot')
  }
+ function equipPacked(id){
+  if(p.blade||!p.bag.includes(id)||!(id==='knife'||guns[id]))return false
+  const prior=p.gun
+  if(p.tool)actions.stow(p)
+  if(!use(p,id))return false
+  // use() chooses the physical socket. Draw the new serial even when
+  // the old weapon occupied that same socket.
+  const slot=p.gun
+  p.gun=prior===slot?null:prior
+  select(slot)
+  return true
+ }
  function heal(){
   if(p.fall||p.consume||p.skin||p.scene||p.opening)return
   if(!actions.consume(p,'kit'))ui.notify(p.hp>=p.maxHP?'Already at full health':'No trauma kits')
@@ -930,7 +942,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   lightning=max(0,lightning-dt*4.3)
   p.elapsed+=dt;registerTime(p,dt,ui.notify)
   const study=p.study
-  p.climate=conditions(p.elapsed,study?min(study.to,study.from+max(0,p.elapsed-study.start)*2.5):p.elapsed)
+  p.climate=conditions(p.elapsed,study?min(study.to,study.from+max(0,p.elapsed-study.start)*2.5):p.elapsed,study?null:p)
   if(!study&&crossesBoom(p.climate,dt))sound.ventBoom()
   if(study&&study!==lastStudy){
    lastStudy=study;sheet=null;nextBolt=t+5;lightning=thunder=0
@@ -984,7 +996,10 @@ export async function createGame(canvas,cfg,sound,ui,progress){
    if(danger.impulse)p.vy=danger.impulse
    if(!p.hp){fall();return}
   }
-  const occupied=p.tool||p.consume
+  // A held use button must not fire the rifle when the last provision runs out.
+  if(!input.fire||input.tap)p.releaseUse=false
+  if(input.fire&&(p.tool||p.consume))p.releaseUse=true
+  const occupied=p.tool||p.consume||p.releaseUse
   actions.update(p,input,dt);optics(p,dt)
   cover.update(dt,p,input)
   inertia.advance(dt,cover.kg)
@@ -1408,5 +1423,5 @@ export async function createGame(canvas,cfg,sound,ui,progress){
  function mark(id){p.chosen=id;guide()}
  function save(){return snapshot(p,land,t)}
  ui.benchmark?.attach(scene,canvas)
- return {lab,ready,refuge,toggleCamera,canFreeLook,swapCaption,cashTapes,registry,reset,update,select,casualties:land.casualties,dial:(aim,delta)=>turnDial(p,aim,delta),tool:name=>actions.tool(p,name),consume:id=>actions.consume(p,id),heal,skip,reload,look,mouseLook,pointerEvidence,clearLook:turns.reset,contract,save,rest,work,deliver,loot,inspect,takeLoot,deposit:id=>extras.deposit(p,id),mark,landmarks:land.landmarks,ruins:land.ruins,fields:land.fields,rooms:land.rooms,walls:land.walls}
+ return {lab,ready,refuge,toggleCamera,canFreeLook,swapCaption,cashTapes,registry,reset,update,select,equipPacked,casualties:land.casualties,dial:(aim,delta)=>turnDial(p,aim,delta),tool:name=>actions.tool(p,name),consume:id=>actions.consume(p,id),heal,skip,reload,look,mouseLook,pointerEvidence,clearLook:turns.reset,contract,save,rest,work,deliver,loot,inspect,takeLoot,deposit:id=>extras.deposit(p,id),mark,landmarks:land.landmarks,ruins:land.ruins,fields:land.fields,rooms:land.rooms,walls:land.walls}
 }

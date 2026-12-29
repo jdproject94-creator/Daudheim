@@ -51,7 +51,7 @@ export function travelStep(p,land,forward,right,distance,sprint,step){
  const c=Math.cos(p.yaw),s=Math.sin(p.yaw)
  const x=c*right-s*forward,z=-s*right-c*forward
  const {effects,pale}=p.climate
- if(pale)effects.move=p.inMessel?0:mistPace(p,land,x,z)
+ if(pale)effects.move=p.inMessel?0:mistPace(p,land,x,z)-5*(p.climate.sprinkle||0)
  const modifier=p.inMessel?0:effects.move+(sprint?effects.sprint:0)
  step.speed=distance*(1+.01*modifier)
  step.x=x*step.speed

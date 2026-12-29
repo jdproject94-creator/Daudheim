@@ -380,7 +380,7 @@ node tools/operative-model.mjs /absolute/path/Trossman.glb --trossman
 
 ## Hotkeys and field HUD · v198
 
-- In `hotkeys.js`, the original `KeyboardEvent.code` strings identify actions. Map each action to one physical key in `cfg.hotkeys`. Normalize old or incomplete preferences on load. Keep the layout in `localStorage.rogueSettings` independently of character slots. If a key is taken, swap assignments.
+- In `hotkeys.js`, the original `KeyboardEvent.code` strings identify actions. Map each action to one physical key in `cfg.hotkeys`. Normalize old or incomplete preferences on load. Keep the layout in `localStorage.rogueSettings` independently of character slots. If a key is taken, identify the conflict and require an explicit swap.
 - `hotkey-page.js` handles key capture on the shared Settings overlay from the main menu and pause. Consume the captured key before it reaches gameplay. Escape cancels a pending assignment and otherwise leaves Settings. Keep Enter, Escape, menu navigation, mouse and touch behaviour available. Reset and undo affect only the hotkeys.
 - Resolve keyboard events through `hotkeys.js` and display the current labels through `key-hints.js`. Check both press and release after a change, including a held movement key. Keep the desktop tutorial buttons off the field HUD. Preserve contextual prompts, status text and access to touch actions. Check the same camera action with a remapped key and the touch control.
 - Run `node --test tests/hotkey-*.test.mjs tests/camera-input.test.mjs`. Verify the current layout after a reload, then check that a reset and its undo leave General settings intact.
@@ -425,3 +425,9 @@ node tools/operative-model.mjs /absolute/path/Trossman.glb --trossman
 - Prepare the encounter queries during loading with an isolated observer. Keep live rosters, memory, alerts, random draws, shots and timers outside this step. The angular and radial checks and the order in which targets compete remain authoritative.
 - The idle skeleton cap limits concurrent reserves. It must never prevent preparation of another distinct outfit or a head with its neck attached. The first live impact owns the final template. Validate the joint order, material slots and topology, then patch the pose-dependent streams and their support points. Changed layouts take the ordinary construction path.
 - Run `node --test tests/combat-cache.test.mjs` to compare the prepared and cold paths. In the combat replay, inspect both arrivals and the first casualty separately from percentiles. A single expensive event can disappear below P99. Keep raw timings when checking host scheduling delays and use the same encounter seed and weather for both builds.
+
+## Hotbar and northern climate · v199
+
+Store ten inventory IDs in the character save. Keep bindings in browser settings. Resolve both draw and inventory assignment through hotkeys.js, including available keypad aliases. Register new actions in the shared control list and test collisions before adding another shortcut. Preserve weapon serials when moving between gear and the pack. Test held provisions through depletion and restock, including release after the last use.
+
+Sample the northern biome at the player and blend each dry forecast endpoint toward Niflmist before interpolating the weather front. Preserve rain and storm timing and calculate wind cost from travel direction. See tests/hotbar.test.mjs, tests/camera-input.test.mjs and tests/niflmist-pace.test.mjs.

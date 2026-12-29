@@ -1,3 +1,4 @@
+import {slotsFor,assignSlot} from '../dist/hotbar.js'
 import {joinLights} from '../dist/knife-combo.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -6,9 +7,14 @@ import {fm500,tip} from '../dist/fm500.js'
 import {Vector3,NearestFilter} from '../dist/lib/three.module.min.js'
 import {items,fresh,settings} from '../dist/gear.js'
 
-test('the FM-500 uses slot 1 and leaves V to the camera',()=>{
+test('the FM-500 starts on slot 1, can move and leaves V to the camera',()=>{
  const controls=settings({})
- assert.match(controls,/FM-500<kbd>1<\/kbd>/)
+ const p=fresh()
+ assert.equal(slotsFor(p)[0],'knife')
+ assert.match(controls,/Slot 1<kbd>1<\/kbd>/)
+ assert.ok(assignSlot(p,3,'knife'))
+ assert.equal(slotsFor(p)[3],'knife')
+ assert.doesNotMatch(items.knife[2],/Press 1/)
  assert.match(controls,/Toggle camera<kbd>V<\/kbd>/)
  assert.equal(controls.match(/<kbd>V<\/kbd>/g).length,1)
  assert.doesNotMatch(items.knife[2],/\bV\b/)
