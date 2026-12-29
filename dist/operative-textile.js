@@ -59,8 +59,9 @@ function paintTongue(texels){
 
 // Discontinuous stepped dye fields. A woven block is about 15 mm across.
 // UVs bind to the rest geometry so a planted boot or bent knee can't swim.
-export function operativeFabric(paint=null){
- const n=tileSize,atlas=makeAtlas(size),texels=atlas.data
+let undyed
+function paintBase(texels){
+ const n=tileSize
  let seed=52341
  function roll(){ seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296 }
  const grid=step=>{
@@ -76,6 +77,12 @@ export function operativeFabric(paint=null){
   for(let j=y;j<size/2;j+=n)for(let i=x;i<size/2;i+=n)texels.set([value,value,value,255],4*(j*size+i))
  }
  paintTongue(texels)
+}
+export function operativeFabric(paint=null){
+ const atlas=makeAtlas(size),texels=atlas.data
+ // Keep a private snapshot. Each painter gets its own writable texels.
+ if(undyed)texels.set(undyed)
+ else{paintBase(texels);undyed=texels.slice()}
  if(paint)paint(atlas)
  else{paintLegs(atlas,true);paintTorso(atlas,true);paintHead(atlas,true);paintArms(atlas,true);paintRadioPack(atlas);fieldWear(texels)}
  paintMitts(atlas)

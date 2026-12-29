@@ -8,9 +8,26 @@ import {dyes,identity} from '../dist/lineage.js'
 import {plateIds} from '../dist/icons.js'
 import {sentry} from '../dist/vesna-crew.js'
 import {fabric} from '../dist/uniforms.js'
+import {operativeFabric} from '../dist/operative-textile.js'
 import {clothFor} from '../dist/wardrobe.js'
 import {guest} from '../dist/raben-guests.js'
 import {NearestFilter} from '../dist/lib/three.module.min.js'
+
+test('A new patrol outfit cannot recolor later coats or an earlier texture',async()=>{
+ const blank=()=>operativeFabric(()=>{}).map.image.data
+ const first=blank(),original=first.slice()
+ operativeFabric(({data})=>data.fill(0))
+ assert.deepEqual(first,original)
+ assert.deepEqual(blank(),original)
+ // New module instances start with empty panel and material caches.
+ const a=await import('../dist/uniforms.js?ion-first')
+ const b=await import('../dist/uniforms.js?scout-first')
+ const coat=(source,key)=>source.fabric(key).map.image.data
+ const ion=coat(a,'ion'),scout=coat(a,'scout')
+ assert.notEqual(ion.buffer,scout.buffer)
+ assert.deepEqual(coat(b,'scout'),scout)
+ assert.deepEqual(coat(b,'ion'),ion)
+})
 
 test('launch removes only old Daudheim slots, including recovery copies, even after a stale tab writes',async t=>{
  const store=new Map([['rogueSettings','untouched'],['other-game','untouched']])

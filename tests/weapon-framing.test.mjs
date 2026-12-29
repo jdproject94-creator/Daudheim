@@ -6,7 +6,7 @@ import {talonTactical} from '../dist/talon-cycle.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Matrix4,PerspectiveCamera,Ray,Vector3} from '../dist/lib/three.module.min.js'
-import {viewer} from './talon-viewer.mjs'
+import {viewer,visibleGloves} from './talon-viewer.mjs'
 import {stkIronHeight} from '../dist/stk-model.js'
 import {talonIronHeight} from '../dist/talon-model.js'
 import {frameAim,aimLeft,worldSocket} from '../dist/weapon-hud.js'
@@ -332,5 +332,22 @@ test('Only the visible rifle receives the wider HUD projection during equipment 
   frame(null,62,{tablet:true})
   frame(rifle,64)
   frame('bow',62)
+ }
+})
+
+test('Portrait framing retains a glove during knife sprint and the rise to high ready',async t=>{
+ const {eye,sample}=await viewer(t,null,{})
+ eye.aspect=9/16
+ eye.updateProjectionMatrix()
+ for(let i=0;i<38;i++){
+  sample({weapon:'knife',dt:i?.02:.5,walk:.8,stride:i*.32,sprint:1})
+  assert.ok(visibleGloves(eye),'knife step '+i)
+ }
+ for(const weapon of ['stk47','val','pm']){
+  sample({weapon,dt:.5})
+  for(let i=0;i<=20;i++){
+   sample({weapon,dt:.045,cover:{lift:i/20,side:1,kg:3.8}})
+   assert.ok(visibleGloves(eye),weapon+' lift '+i)
+  }
  }
 })

@@ -5,6 +5,7 @@ import {Group,PerspectiveCamera,Raycaster,Vector2,Vector3} from '../dist/lib/thr
 import {makeWeapon} from '../dist/weapon.js'
 import {guns} from '../dist/arsenal.js'
 import {makeTools} from '../dist/hands9.js'
+import {implementsById,provisions} from '../dist/hotbar.js'
 import {prepareArmory} from '../dist/forge-rig.js'
 import {seatWrist} from '../dist/sleeve-motion.js'
 const at=node=>node.getWorldPosition(new Vector3())
@@ -67,6 +68,11 @@ test('Procedural, authored and equipment cuffs retain both link lengths through 
  t.after(()=>{globalThis.fetch=fetch;delete globalThis.document;delete globalThis.Path2D})
  const eye=new PerspectiveCamera(62,16/9,.01,6)
  const gun=makeWeapon(eye),tools=makeTools(eye)
+ const equipment=eye.getObjectByName('Field equipment')
+ tools.prime()
+ for(const id of ['ale',...Object.keys(implementsById),...Object.keys(provisions)]){
+  assert.equal(equipment.getObjectByName(id)?.visible,false,id+' must be ready and hidden during prewarm')
+ }
  function checkPistolCuff(){
   // The support hand's authored pivot stays on its key path. The actual
   // wrist is midway across opposite vertices on the second glove ring.
@@ -86,7 +92,6 @@ test('Procedural, authored and equipment cuffs retain both link lengths through 
  exercise('knife')
  exercise('val')
  exercise('pm')
- const equipment=eye.getObjectByName('Field equipment')
  for(const id of ['binoculars','kit','water','ale']){
   for(let i=0;i<=15;i++){
    const data={dt:1/30,time:i/15,zoom:i/20}

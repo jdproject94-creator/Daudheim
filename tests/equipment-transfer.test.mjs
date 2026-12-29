@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {viewer} from './talon-viewer.mjs'
+import {viewer,visibleGloves} from './talon-viewer.mjs'
 import {weaponInertia} from '../dist/weapon-inertia.js'
+import {makeTools} from '../dist/hands9.js'
+import {consumable,implementsById} from '../dist/hotbar.js'
 import {Vector3} from '../dist/lib/three.module.min.js'
 import {stkIronHeight} from '../dist/stk-model.js'
 
@@ -27,6 +29,25 @@ test('switches retain the outgoing model until clear and settle inside 230 ms',a
   assert.ok(gun.root.position.y<-.8)
   sample({weapon,dt:.14})
   settled(gun)
+ }
+})
+test('visible gloves return after retargeting a draw and leaving binoculars or one-handed food',async t=>{
+ const {gun,eye}=await viewer(t,null,{})
+ const tools=makeTools(eye)
+ tools.prime()
+ let time=0
+ function tick(id,zoom=0){
+  const dt=1/30,tool=consumable(id)||Object.hasOwn(implementsById,id)?id:null
+  time+=dt
+  const stowing=gun.update({weapon:tool?null:id,dt,time,rounds:10,cover})
+  gun.setHidden(!stowing&&!!tool)
+  if(!stowing)tools.update({tool,dt,time,zoom})
+ }
+ tick('pm');tick('water')
+ for(const id of ['porridge','knife','roast','stk47','binoculars','pm','stew','echo','stk47']){
+  for(let i=0;i<15;i++)tick(id)
+  assert.ok(visibleGloves(eye)>0,id+' left both hands outside the viewport')
+  if(id==='binoculars'){tick(id,1);assert.equal(visibleGloves(eye),0)}
  }
 })
 test('reassigning the destination, reversing, swapping serials and interrupting',async t=>{

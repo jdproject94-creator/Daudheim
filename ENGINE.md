@@ -257,6 +257,8 @@ The private character workshop has its own project, dependency lock, static dist
 
 ## Field Operative · v52
 
+Keep the undyed cloth and shared uniform panels in private CPU buffers. Copy their pixels into each new atlas before applying faction dyes and insignia. Test independent textures in `tests/uniforms.test.mjs`.
+
 The SPEC-2047 Field Operative uses M01 body cuts. The operative modules share a 256 px atlas with a 64 px cloth repeat. field-cut.js supplies separate packed and loose fits for the folded hood, straps, chest shield and six pouches on one 128 px sheet. Print sleeve shields into the arm atlas. Keep the Patrol visor and Respirator liner distinct. Keep the hood on the torso, sleeve patches on the upper arms and the mask and headset on the head. Keep both thigh cuts independent of other uniforms when swapping kit. Both thighs use the same mirrored utility pouch and webbing pattern. Reuse the arm, forearm and hand bind meshes. The radio pack has plain webbing. The separate pelvis follows the hips. Legacy fallen patrols derive that transform from the stored torso when restored.
 
 Open /?model=npc-field-operatives to review the live patrol rig and its detail views. Add &view=Trousers for the rear tailoring view, or use the exact name of any available pose. The separate Field-Operative.png and Field-Operative-Helmet.png plates show the model in neutral lighting. None of those assets is fetched by the title screen.
@@ -378,11 +380,13 @@ node tools/operative-model.mjs /absolute/path/Trossman.glb --trossman
 - Use `playerTravel` on resolved displacement and `playerBody.update` for both the visible rig and its shadow. Preserve walking at aiming speeds, a jog at 3.68 m/s, full running at sprint speed, kneeling, stair contacts and stops. Align the receiver before solving both glove contacts. Reserve the static preview gait for the inventory mannequin.
 - Register ordinary solids in `walls`. Use `walls.cameraPanels` for glass, lintels or a shelter fly that must stop the camera without changing walking, AI sight or shots. Both use terrain-relative base heights. For solid fixtures projecting into the player's head space, mark the panel `player` and extend its footprint to the floor. Use `phys.player` for movement, leaning and recovery of an old save. Keep NPC paths and bullet traces on `phys`. Only set `room.cameraCeiling` with a continuous overhead collider and solid walls. Leave it off for tents and incomplete rooms. Test approaches from outside as well as inside. Branch cards, decorative trim and loose effects without physical bounds do not stop the camera.
 
-## Hotkeys and field HUD · v198
+## Hotkeys and field HUD · v200
 
 - In `hotkeys.js`, the original `KeyboardEvent.code` strings identify actions. Map each action to one physical key in `cfg.hotkeys`. Normalize old or incomplete preferences on load. Keep the layout in `localStorage.rogueSettings` independently of character slots. If a key is taken, identify the conflict and require an explicit swap.
 - `hotkey-page.js` handles key capture on the shared Settings overlay from the main menu and pause. Consume the captured key before it reaches gameplay. Escape cancels a pending assignment and otherwise leaves Settings. Keep Enter, Escape, menu navigation, mouse and touch behaviour available. Reset and undo affect only the hotkeys.
 - Resolve keyboard events through `hotkeys.js` and display the current labels through `key-hints.js`. Check both press and release after a change, including a held movement key. Keep the desktop tutorial buttons off the field HUD. Preserve contextual prompts, status text and access to touch actions. Check the same camera action with a remapped key and the touch control.
+- Keep the crossing banner element distinct from the `hint()` binding formatter. HUD updates run before world and hand submission. Test both views through the first supply notice, interaction, healing, skill points, an empty magazine and an empty hand with remapped controls.
+- Prime every held mesh listed by the hotbar, including meals that share animation durations. On portrait screens adjust the knife carry and raised rifle before wrist placement. Preserve field of view, sight alignment and the clearance probe.
 - Run `node --test tests/hotkey-*.test.mjs tests/camera-input.test.mjs`. Verify the current layout after a reload, then check that a reset and its undo leave General settings intact.
 
 ## Mouse look and camera diagnostics

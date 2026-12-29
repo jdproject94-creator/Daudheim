@@ -2,13 +2,14 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {commandKey,gameplayKey,normalizeHotkeys} from '../dist/hotkeys.js'
-import {hint} from '../dist/key-hints.js'
+import {hint,useKeyHints} from '../dist/key-hints.js'
 import {PerspectiveCamera,Ray,Scene} from '../dist/lib/three.module.min.js'
 import {drawSlot,slotsFor,assignSlot,consumable,provisions} from '../dist/hotbar.js'
 import {kitActions} from '../dist/fieldkit.js'
 import {guns} from '../dist/arsenal.js'
 import {fresh,stats,xpNext,itemIcon,items,use} from '../dist/gear.js'
 import {initRun} from '../dist/orders.js'
+import {field} from '../dist/field.js'
 import {conditions,inTor} from '../dist/sector.js'
 import {icon} from '../dist/icons.js'
 import {base,spec} from '../dist/rig.js'
@@ -94,16 +95,84 @@ function session({gun,eye}={},saved,extra=[]){
  const cover=coverTilt(cam,eye,gun,phys)
  const rounds=magazine(phys,[],new Ray(),noop,noop,noop,ray=>shots.push(ray.clone()))
  const env={commandKey,gameplayKey,hint,normalizeHotkeys,canLook,frameLook,simulationDelta:d=>d,lookScale:()=>1,preferences:{sense:50,hotkeys:normalizeHotkeys()},p,drawSlot,slotsFor,consumable,provisions,use,guns,actions:kitActions(scene,land,phys,cam,sound,{notify:s=>notes.push(s)}),window,input,keys:new Set(),notify:s=>notes.push(s),sound,session:true,study:false,studioMode:false,authorMode:false,
-  handleOptions:()=>false,$,xpNext,icon,itemIcon,items,base,spec,inTor,coarse:{matches:false},talk:noop,drawTape:noop,
-  crossingHint:noop,forecastDial:noop,showBodies:noop,observe:noop,equipmentHUD:noop,playerBody,aimLeft,frameAim,
+  handleOptions:()=>false,$,xpNext,icon,itemIcon,items,base,spec,inTor,coarse:{matches:false},talk:(id,text)=>{$(id).textContent=text},drawTape:noop,
+  crossingHint:p=>p.note,crossingNotice:note=>note,forecastDial:noop,showBodies:noop,observe:noop,equipmentHUD:noop,playerBody,aimLeft,frameAim,
   cam,scene,land,phys,ground,stands:null,eye,cuesFor,joystick:{x:0,y:0},document,ignoreClick:false,indoor:null,cover,lightning:0,dt:.016,
   prepareWorld:noop,metrics:null,hands,inertia:{applyView:noop,restoreView:noop},
   fieldPass:{draw:(s,view,held)=>views.push({third:held===null,eye:view.position.clone()})},
   rounds,lightAttacks,recoil,gunSound:noop,outgoing:{start:noop},trace:null,enemies:[],wild,hostiles:wild,life:wild,deer:wild,lab:{state:{kick:1}}}
  const driver=new Function(...Object.keys(env),script)(...Object.values(env))
  const render=()=>{driver.frame();return views.at(-1).third}
- return {...driver,cfg:env.preferences,p,key,press,touch,$,notes,render,cam,shots,cover}
+ return {...driver,cfg:env.preferences,p,key,press,touch,$,notes,render,cam,shots,cover,views}
 }
+
+test('World and hand submissions continue through remapped HUD prompts in both views',t=>{
+ const {p,key,render,views,$}=session()
+ const rifle=p.gear.val,loaded=p.mag[rifle]
+ useKeyHints({KeyF:'KeyU',KeyC:'KeyN',KeyM:'KeyL',KeyR:'KeyT',Tab:'KeyO'})
+ t.after(()=>useKeyHints())
+ for(const third of [false,true]){
+  if(third)key()
+  const draw=(id,pattern)=>{
+   const before=views.length
+   assert.equal(render(),third)
+   assert.equal(views.length,before+1)
+   assert.match(id==='prompt'?$(id).innerHTML:$(id).textContent,pattern)
+  }
+  p.note='Crossing';p.focus={text:'Talk'}
+  draw('prompt',/>U<.*Talk/)
+  assert.equal($('stoneHint').innerHTML,'Crossing')
+  p.note='';p.focus=null;p.nearHeat=true;p.hp=70
+  draw('hearth',/^N .*Crouch/)
+  p.nearHeat=false;p.points=1
+  draw('noticeEvent',/^L .*skill point/)
+  p.points=0;p.event={name:'Signal',until:p.elapsed+60}
+  draw('noticeEvent',/^L .*Signal/)
+  p.event=null;p.mag[rifle]=0
+  draw('prompt',/>T<.*Reload/)
+  p.mag[rifle]=loaded;p.gun=null
+  draw('prompt',/>O<.*Equip a weapon/)
+  p.gun='val'
+ }
+ p.inMessel=true;p.focus={what:'reader',text:'Intake'}
+ assert.equal(render(),false)
+ assert.match($('prompt').innerHTML,/>U<.*Intake/)
+})
+
+test('The first timed supply notice cannot stall the field or hide the held weapon',()=>{
+ const {p,render,key,views,$,useWeapon}=session()
+ const world=field(new Scene(),{...land,features:[],fields:[]},{blocked:()=>false},{cue(){}},{notify(){}})
+ // Keep the rover fixed and place the player well outside the town safe zone.
+ p.bivouac={day:p.climate.day}
+ p.x=600
+ const start=p.nextEvent,ammo=p.mag[p.gear.val]
+ let end
+ for(let second=0;second<230;second++){
+  p.elapsed=second
+  if(second<=start||second===end)world.events(p)
+  if(second===start){
+   assert.equal(p.event?.id,'box')
+   end=p.event.until
+  }
+  if(second===120){
+   key('KeyJ');useWeapon()
+   p.water=0
+   const resumed=session({},snapshot(p,land,0))
+   assert.equal(resumed.p.water,0)
+   assert.equal(resumed.p.mag[p.gear.val],ammo-1)
+   assert.equal(resumed.render(),false)
+   assert.match(resumed.$('noticeEvent').textContent,/Lost supplies/)
+   resumed.key()
+   assert.equal(resumed.render(),true)
+  }
+  if(second===130||second===160)key()
+  assert.equal(render(),second>=130&&second<160)
+  assert.equal(views.length,second+1)
+  assert.equal($('noticeEvent').hidden,second<start||second>=end)
+ }
+ assert.ok(start<120&&end>120&&end<230)
+ assert.equal(p.mag[p.gear.val],ammo-1)
+})
 
 test('V toggles once per press in play and never attacks or queues an attack in menus and scripted states',()=>{
  const {p,key,notes,mode,useWeapon,touch}=session()

@@ -1,5 +1,5 @@
 import {readFile} from 'node:fs/promises'
-import {PerspectiveCamera} from '../dist/lib/three.module.min.js'
+import {PerspectiveCamera,Vector3} from '../dist/lib/three.module.min.js'
 import {prepareArmory} from '../dist/forge-rig.js'
 import {makeWeapon} from '../dist/weapon.js'
 
@@ -23,4 +23,19 @@ export async function viewer(t,worldEject,cfg){
    eye.updateMatrixWorld(true)
   }
  }
+}
+
+export function visibleGloves(eye){
+ const point=new Vector3()
+ eye.updateMatrixWorld(true)
+ let count=0
+ eye.traverseVisible(o=>{
+  if(!o.isMesh||!(o.userData.b8||o.name==='Left'||o.name==='Right'))return
+  const p=o.geometry.attributes.position
+  for(let i=0;i<p.count;i++){
+   point.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld).project(eye)
+   if(Math.max(Math.abs(point.x),Math.abs(point.y),Math.abs(point.z))<1){count++;break}
+  }
+ })
+ return count
 }

@@ -317,9 +317,9 @@ function draw(p,lightning,left=50,third=false,blocked=false,orbit=false){
   lastAimLeft=left
  }
  drawTape(p)
- const note=crossingHint(p),hint=$('stoneHint')
- if(note!==hint.dataset.note){
-  hint.dataset.note=note;hint.hidden=!note;hint.innerHTML=crossingNotice(note,p)
+ const note=crossingHint(p),stoneHint=$('stoneHint')
+ if(note!==stoneHint.dataset.note){
+  stoneHint.dataset.note=note;stoneHint.hidden=!note;stoneHint.innerHTML=crossingNotice(note,p)
  }
  $('hud').classList.toggle('earth',!!p.inMessel)
  forecastDial(p.climate,p.inMessel)

@@ -436,7 +436,7 @@ export function fieldKnife(unit,mats,{kit,group}){
    right.quaternion.slerp(forearm.quaternion,extension)
   }
  }
- function performance({time,walk,stride,sprint,blade,afloat=0,turnX=0,turnY=0},draw){
+ function performance({time,walk,stride,sprint,blade,afloat=0,turnX=0,turnY=0,narrow=0},draw){
   const u=blade?.recover?0:blade?.phase||0
   const name=blade?.heavy?'Thrust':(blade?.reverse||blade?.direction===-1)?'Slash':'Backhand'
   const contact=blade?.impact||0,wall=contact===1
@@ -478,6 +478,7 @@ export function fieldKnife(unit,mats,{kit,group}){
   const soft=contact&&!wall
   const settle=soft?sin(28*(u-.43))*smooth(.43,.494,u)*(1-smooth(.498,.737,u)):0
   const pulse=sin(1.643*cycle-.15)*free
+  fist.position.x-=narrow*(4*free+5*run)
   fist.position.x+=step*(.57+.41*run)*roll-.19*inhale+.11*pulse+.87*turn-1.123*water+.17*settle
   fist.position.y+=foot*(.419+.381*run)+.253*inhale+.83*tuck-1.91*water-.55*stroke+(blade?.heavy?shock*(wall?3.52:6.05):0)
   fist.position.z+=.153*foot+.192*inhale+step*(.844+run*1.736)*lagged+1.66*water+shock*(blade?.heavy?4.1:2.36)

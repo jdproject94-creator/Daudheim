@@ -55,10 +55,17 @@ export function badge(p,k,x,y,w,ink){
   }
  }
 }
+// Non-Operative cuts share the same panels before dyeing. Neither the
+// finished texture nor the next coat may share writable bytes with them.
+let plainPanels
 function paint(p,key,team){
  const [fabricColor,edgeColor,plate,cut,crest]=patterns[key]??[dyes[key],0xec7623,0x303942,'field',3]
  const k=team?.[0]??crest,cloth=team?.[1]??fabricColor,trim=team?.[2]??edgeColor
- paintLegs(p,k===3);paintTorso(p,k===3);paintHead(p,k===3);paintArms(p,k===3)
+ if(k!==3&&plainPanels)p.data.set(plainPanels)
+ else{
+  paintLegs(p,k===3);paintTorso(p,k===3);paintHead(p,k===3);paintArms(p,k===3)
+  if(k!==3)plainPanels=p.data.slice()
+ }
  const {data,rect,line}=p,base=new T.Color(cloth)
  // Work directly on linear atlas bytes. Preserve glass, laces, leather,
  // receiver and radio. Dye only the fabric islands, never the entire mesh.

@@ -483,11 +483,13 @@ export function makeWeapon(camera,worldEject,cfg){
    return
   }
   const stow=Number.isFinite(skin)?smooth(skin,0,.07):0
+  // Ease wide carries inward on portrait displays without changing the lens.
+  const narrow=1-smooth(camera.aspect,9/16,1)
   knife.root.visible=weapon==='knife'
   if(knife.root.visible){
    base.visible=false
    draw=min(1,draw+dt*4.35)
-   knife.pose({time,walk,stride,sprint,blade,afloat,turnX,turnY},draw*(1-stow))
+   knife.pose({time,walk,stride,sprint,blade,afloat,turnX,turnY,narrow},draw*(1-stow))
    return
   }
   const model=models[weapon]
@@ -658,7 +660,7 @@ export function makeWeapon(camera,worldEject,cfg){
   }
   if(cfg&&r){filtered.copy(base.position);filteredQ.copy(base.quaternion)}
   previousPhase=r
-  if(!inspect)applyCover(base,cover,pm,ads,r,lower,swim)
+  if(!inspect)applyCover(base,cover,pm,ads,r,lower,swim,narrow)
   if(pose)model.reachGun(base,swim,r,bob,stride,checking?time:0,dt)
   else if(stk||talon||kbp){
    inverse.copy(base.quaternion).invert()

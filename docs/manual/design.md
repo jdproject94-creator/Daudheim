@@ -22,7 +22,7 @@ Daudheim is a single-player survival sandbox. Play begins in first person. The c
 ## Test a proposed feature
 Ask what the player can perceive, which decision changes, what it costs, who remembers it and how the outcome survives a reload. For example, a Trossman losing a pack should affect a delivery. A second hunger gauge with no distinct decision adds another obligation. Keep alternate engines, multiplayer and speculative modes outside the current baseline.
 
-> Edition 33 covers the ten-slot hotbar, conflict warnings and northern weather in v199. Edition 32 covers Mimir fieldwork, recovery and keyboard settings in v198. Edition 31 covers shoulder aiming, movement and camera clearance in v197. Edition 30 updates the Niflmist headwind penalty in v196. Edition 29 covers the v195 field camera controls. Edition 28 documents the v194 patrol shelters. Edition 27 documents the v193 field sites. Edition 26 records the v192 ruins at the Orchard Weir and Unterbrand. Edition 25 documents the v191 map and settlement register. Edition 24 remains the reference for v190. “Open” marks an unsettled question. Historical source records retain their original date and status.
+> Edition 34 covers field prompts, hand visibility and outfit loading in v200. Edition 33 covers the ten-slot hotbar, conflict warnings and northern weather in v199. Edition 32 covers Mimir fieldwork, recovery and keyboard settings in v198. Edition 31 covers shoulder aiming, movement and camera clearance in v197. Edition 30 updates the Niflmist headwind penalty in v196. Edition 29 covers the v195 field camera controls. Edition 28 documents the v194 patrol shelters. Edition 27 documents the v193 field sites. Edition 26 records the v192 ruins at the Orchard Weir and Unterbrand. Edition 25 documents the v191 map and settlement register. Edition 24 remains the reference for v190. “Open” marks an unsettled question. Historical source records retain their original date and status.
 
 # Messel and the realm
 **Approved setting · 2047.** Altland administers entry through the Messel Obelisk. The government funds investigation, controlled settlement and resource work. Private and company-sponsored applicants can purchase Entry Permits. The permit price, screening process and precise residency rights remain open.
@@ -420,6 +420,8 @@ For new base-mesh work, use the quad authoring reference, with three compact def
 
 **First person.** Preserve B.8 across active weapons and equipment. The cuff cinches before the glove, with a restrained strip of wrist skin and a consistent watch socket. No elbow pads. Keep a neutral forearm line. Let the support palm take the weight from below. The thumb lies forward and inward with a slight curve at its tip. Blend the thumb web into the glove and let stitched edges catch only a small highlight.
 
+**First-person framing in v200.** On portrait screens the knife moves inward as the player runs and a raised rifle stays closer to the centre at cover. Keep the visible grip inside the frame without moving the sight line. Check the return to a held weapon after using binoculars or eating. Prepare each held item before play, including roast and porridge.
+
 **Third person.** Use tapered PS1 mitts with a separate index and thumb. Join the other three fingers into a curved mass, with painted separations. Preserve thumb opposition and weapon contacts. Do not replace the first-person rig with the distant hand.
 
 **Motion.** Use fixed link lengths and reachable targets, with elbow poles, distributed forearm twist and wrist limits. Correct an unreachable grip by moving the prop or shoulder. A stretched wrist, detached cuff, flaring seam or extra hand fails the pose. At release, preserve velocity and ease into the next contact. Keep the magazine rigid in the gripping palm.
@@ -523,7 +525,7 @@ Use dark steel, worn canvas, ivory type and small amber accents. Keep secondary 
 
 ## Desktop controls
 
-**Hotkeys in v199.** From the main menu or pause screen, open **Settings → Hotkeys**. Select the key next to an action, then press its replacement. Choosing an occupied key names the other action and offers a swap. For example, assigning R to Interact on a fresh setup moves Reload to F only when you confirm. Select Cancel or press Escape to keep both keys.
+**Hotkeys in v200.** From the main menu or pause screen, open **Settings → Hotkeys**. Select the key next to an action, then press its replacement. Choosing an occupied key names the other action and offers a swap. For example, assigning R to Interact on a fresh setup moves Reload to F only when you confirm. Select Cancel or press Escape to keep both keys.
 
 Press **Escape** to cancel a pending change. Outside a key change, Escape leaves Settings. **Restore defaults** resets all keyboard assignments. Select **Undo reset** to recover the previous layout before closing Settings or changing another key.
 
@@ -675,7 +677,9 @@ For the v193 works and field sites, include market-industry, trader-works, ruin-
 
 For v198, run mimir-duty, mimir-work and survey-cartridge alongside field-issue, field-logistics and camp-control. Check a saved cartridge after a locker transfer and again after a field handoff.
 
-Run hotkey-input and hotkey-page with camera-input. Check both paths into Settings and return to play with a changed layout.
+Run hotkey-input and hotkey-page with camera-input. Check both paths into Settings and return to play with a changed layout. In both views verify that movement and weapon drawing continue while field prompts appear. On a fresh start, follow the first supply notice from its arrival around 82 seconds until it expires. Include a shot and a camera change while it is visible.
+
+Run weapon-framing, cover-tilt, sleeve-motion and equipment-transfer. Check knife sprint and raised rifles at 9∶16 as well as landscape. Check the first approach to a patrol and use uniforms to confirm that the shared fabric cache preserves the colours of earlier outfits.
 
 {{tests}}
 
@@ -747,3 +751,5 @@ The private project sources for this manual live in docs/manual. Edit the main c
 **Revision 32 · 29 December 2026.** Chapters 1, 4, 6, 10–12, 14 and 15 cover Mimir expeditions, overdue crews, survey recovery and the new Hotkeys page in v198. The engine reference covers survey ownership across travel, casualties, handoff and save restoration, along with the keyboard settings and field HUD.
 
 **Revision 33 · 29 December 2026.** Chapters 3, 8 and 12 document the ten-slot hotbar, held provisions, hotkey conflicts and persistent northern Niflmist in v199.
+
+**Revision 34 · 29 December 2026.** Chapters 11, 12 and 15 cover the v200 fix for interrupted rendering during field prompts, portrait hand placement, held items and patrol outfit checks.

@@ -5,10 +5,12 @@ import * as T from './lib/three.module.min.js'
 import {equipmentHand} from './field-arms.js'
 import {group,kit,surface,stencil} from './weapon.js'
 import {seatWrist} from './sleeve-motion.js'
-import {consumable} from './hotbar.js'
+import {consumable,implementsById,provisions} from './hotbar.js'
 import {playerRig} from './player-rig.js'
 
 export const durations={ale:5.8,kit:1.48,water:3.15,coffee:2.75,ration:3.5,stew:4.1}
+// Roast and porridge reuse animation timings but have their own held meshes.
+const equipment=new Set(['ale',...Object.keys(implementsById),...Object.keys(provisions)])
 const {sin,cos,PI,min,max,floor}=Math,q=PI/2,tau=2*PI
 const s=(a,b,p)=>{const t=max(0,min(1,(p-a)/(b-a)));return t*t*(3-2*t)}
 const mix=(a,b,u)=>a+(b-a)*u
@@ -862,7 +864,7 @@ export function makeTools(eye){
   if(id!==active){
    if(active)cache.get(active).root.visible=false
    active=null;unit.visible=false
-   if(!id||!(consumable(id)||id==='ale'||id==='echo'||id==='binoculars'))return
+   if(!equipment.has(id))return
    build(id)
    active=id;cache.get(id).root.visible=true;draw=0
   }
@@ -888,5 +890,5 @@ export function makeTools(eye){
   if(b&&b.visible)sleeveAt(right,b,27.1)
   else right.cuff.visible=false
  }
- return {update,prime(){for(const id of ['echo','binoculars',...Object.keys(durations)])build(id)}}
+ return {update,prime(){for(const id of equipment)build(id)}}
 }

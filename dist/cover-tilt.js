@@ -116,14 +116,14 @@ export function coverTilt(cam,eye,weapon,phys,sound){
 
 // Transform the receiver before the grip and shoulder solvers. Preserve
 // optic alignment, the original magazine path and all camera transforms.
-export function applyCover(base,c,pm,ads,reload,lower,swim){
+export function applyCover(base,c,pm,ads,reload,lower,swim,narrow=0){
  if(!c||!(c.lift||c.side))return
  const blend=(1-smooth(ads/.62))*(1-smooth(reload/.04))*(1-lower)*(1-swim)
  if(!blend)return
  const lift=c.lift*blend,side=c.side*blend
  base.position.z+=lift*(pm?14.5:10)
  base.position.y-=lift*(pm?3.8:4.5)
- base.position.x+=lift*(pm?2.6:5.2)+side*2.7
+ base.position.x+=lift*(pm?2.6:5.2-10*narrow)+side*2.7
  base.rotation.x+=lift*(pm?1.26:1.46)
  base.rotation.y-=lift*(pm?.15:.22)+side*(pm?.12:.056)
  base.rotation.z-=lift*(pm?.19:.32)+side*.08
