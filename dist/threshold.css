@@ -1,0 +1,52 @@
+h1{container-type:inline-size}
+.home h1 span{display:flex;align-items:center;white-space:nowrap;gap:.65em;letter-spacing:.23em;text-transform:uppercase;font:800 4.75cqw/1.25 var(--head);color:#ff9e59;text-shadow:0 1px 5px #060907;letter-spacing:.225em;margin-top:.34em}
+.home h1 span i{height:2px;flex:1;background:linear-gradient(90deg,#ffac650f,#ff9c4d)}
+.home h1 span i:last-child{transform:rotate(180deg)}
+#hud.earth>:not(#prompt,#chatMerc,#notices,#touch,#brief,#aim,#shade),#hud.earth #touch button:not([data-do=pause]){display:none}
+#hud.earth #brief{display:block}
+#hud.earth #prompt{top:auto;bottom:max(7%,env(safe-area-inset-bottom))}
+#crossing{position:fixed;inset:0;z-index:4;background:radial-gradient(ellipse,#193438f0,#071012f0 57%,#050608);pointer-events:none;text-transform:uppercase;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;animation:bridge 2.2s ease both;letter-spacing:.2em;font-size:clamp(10px,1.3vw,18px)}
+#crossing img{width:4.7em;margin-bottom:1.7em}
+#crossing span{color:#ffaf75}
+#crossing strong{font:900 5.3em/1.25 var(--head);letter-spacing:.04em}
+#crossing small{color:#b8d7d8;margin-top:.7em}
+@keyframes bridge{0%{opacity:1;filter:brightness(2.1);transform:scale(1.11)}22%,60%{opacity:1;filter:none;transform:scale(1)}100%{opacity:0;transform:scale(1.03)}}
+#overlay:has(.obelisk-file){background:#030607b5;backdrop-filter:blur(3px);padding:2vh 0}
+.obelisk-file{width:min(94vw,1060px);display:grid;grid-template-columns:30% minmax(0,1fr);border:1px solid #96998569;box-shadow:0 18px 60px #020509ab;color:#e6e5d9;background:linear-gradient(115deg,#16242b,#0d1519 81%);font-size:clamp(13px,min(1.05vw,1.95vh),17px);margin:auto}
+.obelisk-file aside{position:relative;padding:1.8em;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(180deg,#08141645,transparent 37%,#091216bd 72%,#0b1418),url(daudheim.png) 69% 50%/cover}
+.obelisk-file aside img{width:3.7em;position:absolute;top:1.8em;filter:drop-shadow(0 3px 6px #0c1721)}
+.obelisk-file aside div,.obelisk-file small{font:500 .8em var(--mono);color:#eda972;text-transform:uppercase;letter-spacing:.15em}
+.obelisk-file aside small{color:#a7b8b9;letter-spacing:.06em}
+.obelisk-file blockquote{font:600 1.74em/1.17 var(--head);margin:.55em 0 .7em}
+.obelisk-file article{display:block;margin:0;border:0;padding:2.1em 2.5em 1.9em}
+.obelisk-file header h2{font:900 3.2em/1.22 var(--head);text-transform:uppercase;letter-spacing:.045em}
+.obelisk-file nav{display:flex;justify-content:space-between;gap:0 .95em;flex-wrap:wrap;border-block:1px solid var(--line);margin:.9em 0 1.13em}
+.obelisk-file button{padding:.68em 0;font:600 1.14em var(--head);text-transform:uppercase;letter-spacing:.07em;color:#b3c5c6}
+.obelisk-file button:hover,.obelisk-file button[aria-pressed=true]{color:#ffac65;box-shadow:0 2px #ff9448}
+.obelisk-file .leaf{min-height:17.8em}
+.obelisk-file h3{font:800 1.65em/1.2 var(--head);letter-spacing:.03em}
+.obelisk-file p{max-width:none;line-height:1.52;color:#c4cdca;margin:.72em 0;font-family:system-ui,sans-serif;font-size:1.07em}
+.obelisk-file .rules p{margin:0;padding:.66em 1em;background:#26323978;border-left:2px solid #c4d8e365;font-size:.98em}
+.obelisk-file .rules p.here{background:#a45e2924;border-left-color:var(--ora)}
+.obelisk-file .rules b{color:#acc9cf;display:inline-block;margin-right:1em;font:600 1.08em var(--head);text-transform:uppercase;letter-spacing:.045em}
+.obelisk-file .rules .here b{color:#ffae76}
+.obelisk-file .rules strong{color:#f5eee4}
+.obelisk-file footer{display:flex;justify-content:space-between;gap:12px;margin-top:1.15em}
+@media(max-width:880px),(max-height:570px){
+ .obelisk-file{display:block;width:min(720px,95vw)}
+ .obelisk-file aside{display:none}
+ .obelisk-file article{display:block;margin:0;border:0;padding:1.25em}
+ .obelisk-file header h2{font-size:2.25em}
+ .obelisk-file .leaf{min-height:auto}
+ .obelisk-file button{font-size:1em}
+ #overlay:has(.obelisk-file){place-items:start center}
+}
+@media(max-width:480px){.obelisk-file nav{justify-content:start;gap:0 1em}}
+@media(prefers-reduced-motion:reduce){#crossing{animation:none;background:#061113a6}}
+.obelisk-file.specimen-file{display:block;width:min(93vw,670px);border-top:3px solid #ac794d;background:linear-gradient(150deg,#1e2c2e,#0b151c)}
+.specimen-file .leaf{min-height:0}
+.specimen-file p{border-top:1px solid var(--line);padding-top:.8em;margin:.95em 0}
+.specimen-file p::first-line{color:#f1e6d0}
+.specimen-file footer{align-items:center}
+.specimen-file footer small{color:#b6c9c7}
+.specimen-file footer button{color:#ffb173}

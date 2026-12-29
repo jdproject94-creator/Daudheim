@@ -1,0 +1,138 @@
+#nutrition{position:absolute;top:calc(3.6% + 6.53em);left:calc(2.3% + 6.06em);display:flex;gap:.62em;font-size:1em}
+#nutrition div{display:flex;align-items:center;gap:.19em;color:#e8dfa9}
+#nutrition div:nth-child(2){color:#92d6ed}
+#nutrition div:nth-child(3){color:#bdc3f8}
+#nutrition div.critical{color:#ff6e38}
+#nutrition i{width:2.15em;height:4px;box-shadow:0 0 2px #000;background:linear-gradient(90deg,currentColor var(--amount),#111a1cda var(--amount))}
+#awareness,#noticeEvent{letter-spacing:.08em;color:#ffcc89;text-transform:uppercase;font-size:.88em;background:linear-gradient(90deg,transparent,#0a1014bb 65%);padding:.6em 1em}
+/* The notice follows the forecast, effects and objective in normal flow. */
+#noticeEvent{white-space:pre-line;margin:.32em 0 .12em auto;padding:.36em 0 0;width:fit-content;max-width:100%;font-size:max(10px,.86em);line-height:1.32;letter-spacing:.045em;background:none;border-top:1px solid #bda57157}
+#hud.earth #noticeEvent{display:none}
+#awareness{position:absolute;left:50%;top:14%;transform:translateX(-50%);background:#09101480;text-align:center}
+#awareness div{width:11em;background:#b7cad331;margin-top:.42em}
+#detection{display:block;height:3px;background:#ff8649;transform-origin:left}
+#touch [data-do=scan]{bottom:calc(27% + 73px);right:calc(7% + 50px);color:#94ffe0}
+#notices{max-width:min(510px,49vw)}
+#notices div{line-height:1.65}
+#storyScene{position:fixed;inset:0;z-index:2;display:flex;align-items:end;isolation:isolate;background:linear-gradient(90deg,#07101791,transparent 78%),linear-gradient(transparent 42%,#010507df);box-shadow:inset 0 0 100px #0007;animation:iris .94s both}
+#storyScene:before,#storyScene:after{content:"";position:absolute;width:100%;height:10%;background:#020304;z-index:-1}
+#storyScene:before{top:0}
+#storyScene>div{position:absolute;left:9%;bottom:19%;max-width:min(640px,79%);text-shadow:1px 2px 9px black;animation:shot 1.35s both}
+#storyScene small{color:#ffb679;font-size:clamp(12px,1.2vw,18px);text-transform:uppercase;letter-spacing:.21em;border-left:3px solid;padding-left:1em}
+#storyScene h2{font-size:clamp(32px,5vw,93px);line-height:1.3}
+#storyScene p{font:500 clamp(14px,1.28vw,22px)/1.6 var(--mono);text-wrap:balance}
+#storyScene button{position:absolute;right:6%;bottom:4%;text-transform:uppercase}
+#storyScene.nightCut{animation:shut 3s both}
+@keyframes shot{from{transform:translateY(1em);opacity:0}}
+@keyframes iris{from{background-color:#030608}}
+@keyframes shut{0%,21%{background-color:#010205}85%,100%{background-color:transparent}}
+#overlay{scrollbar-color:#827158 #0a1013}
+.stopped{max-height:96vh;overflow:auto;touch-action:pan-y}
+.stopped>div{padding:1.05em 1.72em 1.6em}
+.stopped>div .secondary,.stopped>div .primary{height:2.38em;margin-top:.55em}
+.stopped .secondary kbd{margin-left:auto}
+.dispatch .mainjob{border-color:#c8804c88;background:linear-gradient(120deg,#583721,#272423)}
+.terminal nav{grid-template-columns:repeat(5,1fr)}
+.screen>.page{width:100%;height:100%;min-height:0;overflow:auto;padding:1.75em 2em;touch-action:pan-y}
+.lineTitle{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #78efd433;padding-bottom:1.1em;margin-bottom:1em}
+.lineTitle h3{font:800 2.25em/1.2 var(--head)}
+.lineTitle b{color:#78efd4;border:1px solid #78efd461;padding:.61em 1em;background:#78efd412}
+.lineTitle small{color:#9bafae;font-size:.97em}
+.training,.contacts{display:grid;grid-template-columns:repeat(2,1fr);gap:.78em}
+.training .skill,.record,.contacts button,.exchange .job{background:linear-gradient(115deg,#243835c9,#11232c70);border:1px solid #72b3aa44;position:relative;text-align:left;padding:.91em 1.24em;display:grid;grid-template-columns:1fr auto;gap:.38em .81em;align-items:center}
+.training .skill:disabled{opacity:1}
+.training .skill:not(:disabled){border-color:#75eccc91;box-shadow:inset 3px 0 #68edd1}
+.training .skill:not(:disabled):hover,.record:hover,.contacts button:hover,.exchange .job:not(:disabled):hover{border-color:#75eccc;background:#264044}
+.skill b,.record b,.exchange .job b{font:800 1.55em/1.1 var(--head);letter-spacing:.036em;text-transform:uppercase}
+.skill em,.record em,.exchange .job em{color:#8beeda;font-style:normal}
+.skill p,.record p,.tip,.exchange .job p{color:#b6c7c6;font-size:.96em;line-height:1.58;grid-column:1/-1}
+.skill div{display:flex;gap:.31em;grid-column:1/-1;margin-top:.5em}
+.skill i{height:.29em;background:#617a7669;flex:1}
+.skill .on{background:var(--mint);box-shadow:0 0 8px #58f3ce6e}
+.record{width:100%;margin:.51em 0}
+.record small{color:#ffb477}
+.record b{grid-column:1}
+.record em{grid-row:1/3;grid-column:2;color:#89e9df}
+.logbook h4{font-size:1.36em;margin:1.54em 0 .81em}
+.tip{margin:.92em 0}
+.contacts small{font-size:.89em;color:#70cabe}
+.unpin{color:#f4a15d}
+.pinHint{padding:.85em 0;color:#83d9c8!important}
+.exchange,.sleeper{width:min(965px,95vw);background:linear-gradient(135deg,#222b2e,#0d1316 68%);border:1px solid #75786e;box-shadow:0 20px 100px #000d;isolation:isolate;position:relative}
+.exchange{height:min(795px,92vh);display:flex;flex-direction:column;overflow:hidden;animation:signal .17s;font-size:clamp(13px,1vw,16px)}
+.exchange header,.exchange nav,.exchange footer{display:flex;align-items:center;padding:1.15em 1.7em;gap:1em;background:#0c1113}
+.exchange header{border-top:2px solid var(--ora);background:linear-gradient(115deg,#0d1113ee,#1d282ae0),url(grit.png)}
+.exchange h2{font-size:2.35em;margin-top:.12em}
+.exchange header img{width:2.69em}
+.exchange header strong{margin-left:auto;font:800 2em var(--head);color:#ffab5c}
+.exchange header strong span{font-size:.75em}
+.exchange small,.night small,.hours small{font:.85em var(--mono);color:#bfcbc3;text-transform:uppercase;letter-spacing:.07em}
+.dismiss{font-size:2em;line-height:1.3em;width:1.3em;color:#dad7cf}
+.sleeper .dismiss{margin-left:auto}
+.dismiss:hover{color:var(--ora)}
+.exchange nav{padding:0;gap:0;border-block:1px solid #94aeab50}
+.exchange nav button{flex:1;padding:.72em .2em;font:600 1.31em var(--head);text-transform:uppercase;letter-spacing:.056em}
+.exchange nav button:hover,.exchange nav button[aria-pressed=true]{color:#ffae71;background:linear-gradient(0deg,#f68a391f,transparent);box-shadow:inset 0 -2px #ff883c}
+.exchange .catalog{overflow:auto;min-height:0;flex:1;display:grid;gap:.61em;padding:1.15em;align-content:start;touch-action:pan-y}
+.exchange .product{display:grid;align-items:center;text-align:left;grid-template-columns:5.8em 1fr auto;padding:.64em 1em .64em .5em;gap:1.13em;border:1px solid #81948852;background:linear-gradient(110deg,#161e1fe6,#12191bec);min-height:5.36em;line-height:1.5}
+.exchange .product:disabled{opacity:.69}
+.exchange .product:disabled .bid em{color:#c3aba2}
+.product:not(:disabled):hover{background:#3b3329;border-color:#ff98448c}
+.product b{font:600 1.48em var(--head);letter-spacing:.015em}
+.product span,.product .tag{display:block;font-size:.93em;color:#adbbb6;line-height:1.46;text-transform:none;letter-spacing:0}
+.product .tag{color:#abd5c3}
+.product i{display:grid;place-items:center;height:4.2em;padding:.25em;border-left:2px solid #9b9d8b99;background:radial-gradient(#7778633b,#0e1317ae)}
+.product.tier3 i{border-color:#76c2bf}
+.product i svg{height:3.59em;width:100%;max-width:5.2em;filter:drop-shadow(0 3px 6px #090d11);stroke:none}
+.product[data-trade=detector] svg{stroke:#7fecc5;stroke-width:1.2;width:3em}
+.product .bid{text-align:right}
+.product em{font:800 1.58em var(--head);color:#ffb26e;display:block}
+.exchange footer{color:#a2dcca;line-height:1.5;min-height:4em}
+.exchange .job{border-left:2px solid #a99266;padding:1.11em 1.23em;gap:.54em}
+.exchange .job span{font:600 1.14em var(--head);color:#fca664;text-transform:uppercase;letter-spacing:.06em}
+.exchange .job:disabled{opacity:.93}
+.exchange .urgent{text-align:left;color:#ffe6c8;background:#733619;padding:.98em 1.7em}
+.exchange .urgent:hover{background:#914d29}
+.sleeper{width:min(630px,94vw);max-height:95vh;overflow:auto}
+.bunk{background:#161e20;border:1px solid #9ea3954f}
+.night{padding:3.5em 2.1em 2em;background:linear-gradient(90deg,#0e1517,#0b12152c),linear-gradient(0deg,#121b1dc2,#131f27a8),url(daudheim.png) center 42%/cover;color:#e0ece8}
+.night h2{font-size:3.5em;line-height:1.31}
+.night small{color:#ffb577}
+.restDetails{padding:1.7em 2.1em}
+.condition{display:flex;flex-wrap:wrap;gap:1.61em;color:#acd9ca;margin-bottom:1.35em}
+.hours{display:grid;grid-template-columns:repeat(4,1fr);gap:.58em}
+.hours button{display:grid;gap:.19em;padding:1.25em .21em;background:#101516;border:1px solid #8a958673}
+.hours button:hover{border-color:#ff9948;background:#3b3024}
+.hours span{color:#ffaf60}
+.hours b{font:700 2em var(--head)}
+.restDetails p{margin:1.35em 0 0;color:#bac4bb;font-size:.96em;line-height:1.6}
+.risk{margin-top:1em;color:#ff8a58}
+@media(max-width:760px),(max-height:530px){
+ .terminal nav button{font-size:1em;letter-spacing:.012em}
+ .screen>.page{padding:1em}
+ .training,.contacts{grid-template-columns:1fr}
+ .pinHint{display:none}
+ .exchange header,.exchange footer{padding:.68em 1em}
+ .exchange header img{display:none}
+ .exchange h2{font-size:1.7em}
+ .exchange nav button{font-size:1.09em;letter-spacing:0}
+ .exchange .catalog{padding:.51em}
+ .exchange .product{grid-template-columns:3.45em 1fr auto;gap:.52em;padding:.55em}
+ .exchange .product span{display:none}
+ .exchange footer{font-size:.9em}
+ .hours{grid-template-columns:repeat(2,1fr)}
+ .restDetails{padding:1em}
+ .night{padding:1em}
+ #nutrition{transform:scale(.85);transform-origin:top left;left:calc(2.3% + 4em)}
+ #awareness{top:21%}
+ #hotkeys{gap:.73em}
+ #hotkeys [data-do=scan]{display:none}
+}
+@media(max-width:500px){.exchange nav{display:grid;grid-template-columns:repeat(3,1fr)}.terminal header{gap:.37em}.terminal header time{font-size:.88em}.terminal nav button{font-size:.95em}}
+@media(max-height:520px){#nutrition{top:calc(3.6% + 5.89em)}.terminal header,.terminal footer{padding-block:.24em}}
+@media(orientation:portrait){.home:has(#loadSaves:not([hidden])){bottom:11%}}
+
+.exchange .catalog{grid-auto-rows:max-content}
+.exchange .product{min-height:5.8em}
+.exchange nav button{font-size:1.24em}
+@media(max-width:650px){.exchange nav{display:grid;grid-template-columns:repeat(4,1fr)}.exchange nav button{font-size:1.04em}}

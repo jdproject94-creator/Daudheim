@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daudheim • Game Design Manual</title>
+<style>
+@font-face{font-family:Barlow;src:url(data:font/woff2;base64,@@font@@) format('woff2');font-weight:800}
+*{box-sizing:border-box}html{scroll-padding-top:20px;color-scheme:dark}
+body{--ink:#ebe6da;--amber:#f6b374;--dim:#a0b0af;--line:#374343;background:#101618;color:var(--ink);font:17px/1.58 system-ui,sans-serif;margin:auto;max-width:1450px;display:grid;grid-template-columns:304px minmax(0,1fr)}
+a{color:var(--amber);text-underline-offset:4px}
+nav{position:sticky;top:0;height:100vh;height:100dvh;overflow:auto;scrollbar-width:thin;background:#11191b;border-right:1px solid var(--line);padding:20px}
+nav a{display:flex;text-decoration:none;font-size:14px;line-height:1.32;color:#d5dad5;padding:8px 7px;gap:11px;align-items:baseline;border-left:2px solid transparent}
+nav a:hover,nav a.active{background:#253031;border-color:var(--amber);color:white}
+nav b,small,h4,.up,#status{font:12px/1.5 ui-monospace,monospace;letter-spacing:.065em;text-transform:uppercase;color:var(--amber)}
+h4{margin:24px 0 8px;color:var(--dim)}
+#brand{font:800 28px Barlow,Impact,sans-serif;gap:12px;align-items:center;letter-spacing:.05em}
+#brand img{width:28px;height:28px}input,button{font:inherit;color:inherit;border:1px solid #566262;border-radius:3px;background:#182225;padding:9px}
+input{margin:16px 0 0;width:100%;font-size:16px}button{cursor:pointer}#status{display:block;margin-top:8px;color:var(--dim);font-size:11px}
+main{min-width:0}header{background:linear-gradient(90deg,#0c1315e8,#0c131545),linear-gradient(180deg,#0001,#101618bb),url(data:image/webp;base64,@@hero@@) center 53%/cover;padding:clamp(35px,6vw,90px) 6%;border-bottom:1px solid #94694a}
+h1,h2,h3{font:800 37px/1.05 Barlow,Impact,sans-serif;margin:0}
+h1{font-size:clamp(62px,8vw,114px);text-transform:uppercase;letter-spacing:.016em;margin:25px 0 6px}
+header strong{font:800 clamp(26px,3.3vw,48px)/1.1 Barlow,Impact,sans-serif;letter-spacing:.018em}
+header p{color:#ede6d8;max-width:520px;margin:22px 0;font-size:17px}header a{display:inline-block;margin:6px 14px 0 0;font-size:15px;font-weight:600}
+article,footer{max-width:1010px;padding:clamp(38px,5vw,68px) 6%;border-bottom:1px solid var(--line);margin:auto;overflow-wrap:anywhere}
+article h2{font-size:clamp(38px,4vw,59px);margin:9px 0 25px}h3{font-size:30px;margin:38px 0 12px}article h4{font:800 24px Barlow,sans-serif;text-transform:none;letter-spacing:0;color:var(--ink)}
+p,li{max-width:78ch}li{margin:10px 0}ul,ol{padding-left:24px}li::marker{color:var(--amber)}
+blockquote,.note{margin:22px 0;background:#202a2b;border-left:3px solid var(--amber);padding:12px 18px;font-size:15px}
+.scroll{overflow:auto;margin:23px 0}table{border-collapse:collapse;width:100%;text-align:left;font-size:15px;line-height:1.46}
+th,td{padding:11px 12px;vertical-align:top;border-bottom:1px solid var(--line);min-width:76px;overflow-wrap:normal}th{background:#283332;color:#f5c392}tr:nth-child(even){background:#172022}td:first-child{font-weight:650}td p{margin:0}
+code,pre{color:#eed3aa;font:14px/1.6 monospace}pre{overflow:auto;background:#080f11;padding:14px}
+.record{border-top:1px solid var(--line);margin-top:27px;break-inside:avoid}.record h4{margin:19px 0 10px;font-size:26px;color:#efc693}
+dl{display:grid;grid-template-columns:155px 1fr;gap:8px 20px;font-size:15px}dt{color:var(--dim)}dd{margin:0}
+.up{display:inline-block;margin-top:25px}footer{color:var(--dim);font-size:14px}footer pre{white-space:pre-wrap}
+#mobile{display:none}mark{background:#f4bd74;color:#14191a}
+[hidden]{display:none!important}
+@media(max-width:830px){
+html{scroll-padding-top:65px}body{display:block;font-size:16px}#mobile{display:flex;align-items:center;justify-content:space-between;padding:7px 5%;background:#11191b;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:3;font:800 20px Barlow,sans-serif}
+#mobile button{font:15px system-ui;padding:6px 12px}
+nav{position:relative;height:auto;border-right:0;padding:10px 5% 18px}html.js nav{display:none}html.js nav.open{display:block;position:fixed;top:51px;bottom:0;left:0;right:0;z-index:2;overflow-y:auto;overscroll-behavior:contain}#brand{display:none}
+header{padding:38px 5%}header small{font-size:11px;letter-spacing:.01em}
+article{padding:35px 5%}dl{display:block}dt{margin-top:10px;font:12px monospace;text-transform:uppercase;letter-spacing:.05em}dd{margin-top:4px}th,td{padding:8px;font-size:14px}h3{font-size:26px}}
+@media print{html{color-scheme:light}body{display:block;background:white;--ink:#171d21;--amber:#85421b;--dim:#465458;--line:#c8cccc;font:11pt/1.45 system-ui}
+nav,html.js nav,#mobile,.up,header a{display:none}article{break-before:page;padding:0;border:0}header{background:white;padding:1cm 0}header p,code,pre,th{color:black}h2,h3,h4{break-after:avoid}th,td{font-size:9pt;padding:5pt}th,pre,tr:nth-child(even),.note,blockquote{background:#f1f2f2}.scroll,pre{overflow:visible}pre{white-space:pre-wrap}tr{break-inside:avoid}}
+</style></head>
+<body id="top">
+<div id="mobile">DAUDHEIM <button aria-controls="contents" aria-expanded="false">Contents &amp; search</button></div>
+<nav id="contents" aria-label="Manual chapters">
+<a id="brand" href="#top"><img alt="" src="data:image/svg+xml;base64,@@mark@@">DAUDHEIM</a>
+<input type="search" id="find" placeholder="Search the manual" aria-label="Search the manual"><span role="status" id="status">@@count@@ chapters · 2 appendices</span>
+@@nav@@</nav>
+<main>
+<header><small>@@revision@@</small><h1>Daudheim</h1><strong>Game Design Manual</strong>
+<p>The Messel Obelisk &nbsp; / &nbsp; Design, worldbuilding and production standards for the single-player survival sandbox.</p>
+<a href="#ch1">Start reading</a><a href="#ch10">EFP and inertia</a><a href="#ch14">Decision register</a><a href="#ch18">Dossier</a></header>
+@@body@@
+<footer><p>Daudheim · Internal development reference. Includes @@records@@ historical records from the Worldbuilding Dossier. Date and build identify the scope of this edition. Open the saved Library item for later revisions.</p><details><summary>Type licence · Barlow Condensed</summary><pre>@@license@@</pre></details></footer>
+</main>
+<script>
+document.documentElement.classList.add('js')
+const el=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)]
+const nav=el('nav'),btn=el('#mobile button'),find=el('#find'),statusLine=el('#status'),normal=statusLine.textContent
+const items=all('article').map(a=>({a,link:el('nav a[href="#'+a.id+'"]'),text:a.textContent.toLowerCase()}))
+function toggle(on){nav.classList.toggle('open',on);btn.setAttribute('aria-expanded',String(on));btn.textContent=on?'Close':'Contents & search'}
+btn.onclick=()=>toggle(!nav.classList.contains('open'))
+function clear(){for(const m of all('mark')){const p=m.parentNode;m.replaceWith(m.textContent);p.normalize()}}
+function search(){
+ clear()
+ const q=find.value.trim().toLowerCase()
+ let n=0
+ for(const i of items){i.link.hidden=!i.text.includes(q);if(!i.link.hidden)n++}
+ statusLine.textContent=q?n+' matching sections':normal
+ for(const h of all('nav h4')){let a=h.nextElementSibling;while(a&&a.matches('a[hidden]'))a=a.nextElementSibling;h.hidden=!(a&&a.matches('a'))}
+}
+find.oninput=search
+find.onkeydown=e=>{if(e.key==='Enter')items.find(i=>!i.link.hidden)?.link.click()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){find.value='';search();toggle(false)}})
+for(const i of items)i.link.addEventListener('click',e=>{
+ toggle(false);clear()
+ const q=find.value.trim().toLowerCase()
+ if(!q)return
+ const it=document.createTreeWalker(i.a,NodeFilter.SHOW_TEXT)
+ while(it.nextNode()){
+ const node=it.currentNode,k=node.data.toLowerCase().indexOf(q)
+ if(k<0)continue
+ e.preventDefault()
+ const r=document.createRange();r.setStart(node,k);r.setEnd(node,k+q.length)
+ const m=document.createElement('mark');r.surroundContents(m)
+ try{history.replaceState(null,'','#'+i.a.id)}catch{};m.scrollIntoView({block:'center'});break
+ }
+})
+if('IntersectionObserver' in window){
+ const observer=new IntersectionObserver(entries=>{for(const a of entries)if(a.isIntersecting){
+ for(const i of items)i.link.classList.toggle('active',i.a===a.target)
+ }},{rootMargin:'-8% 0px -73% 0px'})
+ for(const i of items)observer.observe(i.a)
+}
+</script>
+</body></html>

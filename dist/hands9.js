@@ -1,0 +1,850 @@
+// Camera-space field equipment, in centimetres. Palms follow the objects,
+// then elbows solve from the two wrist sockets. Use the weapon rig's sleeves,
+// gloves, materials and knife.
+import * as T from './lib/three.module.min.js'
+import {equipmentHand} from './field-arms.js'
+import {group,kit,surface,stencil} from './weapon.js'
+import {seatWrist} from './sleeve-motion.js'
+import {playerRig} from './player-rig.js'
+
+export const durations={ale:5.8,kit:1.48,water:3.15,coffee:2.75,ration:3.5,stew:4.1}
+const {sin,cos,PI,min,max,floor}=Math,q=PI/2,tau=2*PI
+const s=(a,b,p)=>{const t=max(0,min(1,(p-a)/(b-a)));return t*t*(3-2*t)}
+const mix=(a,b,u)=>a+(b-a)*u
+const pulse=(a,b,c,d,x)=>s(a,b,x)*(1-s(c,d,x))
+const ink=0x11171a,soft=0x21272a,metal=0x687477,rim=0xb4bcb9,brass=0xc18e48
+const nylon=0x3b433e,orange=0xec8732,olive=0x606048
+const V=(...p)=>new T.Vector3(...p)
+function place(g,x,y,z,a=0,b=0,c=0){
+ g.position.set(x,y,z)
+ g.rotation.set(a,b,c,'YXZ')
+ return g
+}
+function ring(k,x,y,z,r,width,color,flat=true,n=32){
+ k.put(new T.TorusGeometry(r,width,6,n),x,y,z,color,0,flat?[q,0,0]:null)
+}
+function barrel(k,y,h,r,color,top=r,m=0){
+ k.pin([0,y,0],[0,y+h,0],r,color,m,36,top)
+}
+function dot(k,x,y,z,r=.15){
+ k.rod(x,y,z,r,.13,metal,0,10)
+ k.rod(x,y,z+.072,r*.56,.05,ink,1,6)
+}
+// A reusable palm for round grips. The thenar pad nests against the near
+// side, four independent finger chains follow the far side of the shell.
+function wrap(parent,mats,r,side=-1,release=false){
+ const g=group(parent,'Wrapped glove')
+ g.userData.gripRadius=r-.045
+ const x=side*(r+1.53)
+ g.wrist=V(x,-1.5,4.46)
+ const openHand=equipmentHand(g,mats,[
+  [x,-1.85,5.75,2.78,2.86],[...g.wrist.toArray(),3.34,2.89],
+  [x,-.77,3.1,3.85,2.64],[x,-.37,1.67,4.21,2.04],
+  [x-.25*side,-.06,.35,4.12,1.66],[x-.53*side,.05,-.83,3.8,1.32]
+ ],[0,side,0],(digit,open)=>{
+  for(let i=0;i<4;i++){
+   const y=3.05-2*i,d=r+.9-.04*i
+   const p=(u,dy=0)=>open?[side*(d-.2*u),y+dy,-d*.89*u]:[side*d*cos(u),y+dy,-d*sin(u)]
+   digit([p(.01),p(.64),p(1.26,.03),p(1.79,-.08),p(2.18-.13*i,-.32),p(2.31-.12*i,-.43),p(2.38-.12*i,-.44)],1.04-.043*i)
+  }
+  const x=r+1.06,P=(u,y)=>open?[side*x*(.88-.46*u),y,x*(.435+.59*u)]:[side*x*cos(u),y,x*sin(u)]
+  digit.thumb([P(.65,-.42),P(.98,.8),P(1.22,1.95),P(1.54,3.14),P(1.91,3.65),P(2.03,3.68),P(2.1,3.66)],1.22)
+ },release)
+ if(release)g.open=openHand
+ return g
+}
+// Keep a single bottle in the room. The articulated hand follows its local
+// grip in centimetres, and the sleeve bends back toward the seated elbow.
+export function barHand(ale,eye){
+ const {handMats:mats}=eye.userData
+ const hold=group(ale,'First drink'),glove=wrap(hold,mats,3.07,-1,true)
+ const {left}=playerRig(mats,hold)
+ const arm=left.cuff,dir=V(),inv=new T.Quaternion(),shoulder=V()
+ const reach=left.solve,axis=V(0,0,1)
+ hold.visible=false
+ return (time,cam)=>{
+  hold.visible=time>4.95&&time<11.72
+  if(!hold.visible)return
+  const pick=s(4.95,5.79,time),drop=s(10.63,11.72,time)
+  const close=pulse(5.68,5.91,10.54,10.79,time)
+  const away=1-pick+drop,lift=4*away*(1-away)
+  // The fingers open before the palm slides left so the glass never
+  // passes through the knuckles. The heel stays under the lower finger.
+  glove.open(1-close)
+  place(glove,-23*away-2.3*(1-close),-15.42-31*away+19*lift,43*away+7*lift,-.36*away,.29*away,-.21*away)
+  left.mount(hold)
+  seatWrist(arm,glove)
+  const raise=pulse(5.12,5.59,10.88,11.43,time)
+  dir.set(cam.position.x-.263,cam.position.y-.54+.214*raise,cam.position.z+.075)
+  dir.sub(ale.position).multiplyScalar(100).applyQuaternion(inv.copy(ale.quaternion).invert())
+  shoulder.set(cam.position.x-.19,cam.position.y-.18,cam.position.z+.06)
+  shoulder.sub(ale.position).multiplyScalar(100).applyQuaternion(inv)
+  // Retain the seated elbow path that clears the edge of the counter.
+  arm.quaternion.setFromUnitVectors(axis,dir.sub(arm.position).normalize())
+  reach.follow(shoulder)
+  left.bind(glove)
+ }
+}
+// Fingertips meet at the object's local origin. During the cast the index
+// and thumb separate first, then the last three fingers uncurl in sequence.
+export function pinch(parent,mats,r){
+ const g=group(parent,'Pinch grip')
+ g.wrist=V(8.44,-3,4.81)
+ g.open=equipmentHand(g,mats,[
+  [8.84,-3.16,6.1,2.7,2.65],[...g.wrist.toArray(),3.02,2.92],
+  [7.54,-2.66,3.15,3.66,3.04],[7.06,-2.2,1.49,4.01,2.36],
+  [6.89,-2.18,.09,4.02,1.92],[6.52,-2.11,-1.14,3.75,1.57]
+ ],[0,1,0],(digit,v)=>{
+  const i=r+.84
+  digit([[7.21,.51,-.31],[6.43,.89,-2.15],[4.42,1.06,-3.13-v*1.2],[2.11,.47+v*.85,-i-.88-v*2.46],[.21-v*.45,.14+v*2,-i-v*3.49],[-.45-.44*v,.06+v*2.23,-i+.14-v*3.8],[-.64-.42*v,v*2.42,-i+.18-v*4.15]],1.025)
+  digit.thumb([[6.67,-2.81,3.06],[5.1,-1.68,3.63],[3.56,-.63+v,3.44],[1.87,-.37+2*v,i+.65+v],[.31,-.21+2.63*v,i+v*1.43],[-.26,-.17+2.75*v,i-.08+v*1.46],[-.44,-.16+2.8*v,i-.13+v*1.57]],1.167)
+  for(let j=0;j<3;j++){
+   const y=-1.51-1.83*j,x=2.53+.58*j,o=v*(1-.14*j)
+   digit([[6.83,y,.22],[6.26,y,-2.19],[4.43,y,-3.06-o],[x+.29-o*1.65,y-.08,-2.54-3.16*o],[x-.26-o*2.8,y-.46,-.87-4.57*o],[x-.17-o*3.12,y-.49,-.15-5*o],[x-.13-o*3.17,y-.5,-.03-5*o]],1.056-j*.066)
+  }
+ })
+ return g
+}
+function boltIn(hand,mats){
+ const g=group(hand,'Threaded bolt'),k=kit(g,mats)
+ barrel(k,-2.43,7.63,.58,metal)
+ for(let i=0;i<15;i++){
+  const y=-2.37+i*.261
+  k.put(new T.TorusGeometry(.573,.109,5,13),0,y,0,i%4?0x909285:0x7b6b56,0,[q+.05,0,.12])
+ }
+ barrel(k,2.1,1.22,.61,0x35586d)
+ barrel(k,3.3,.13,.606,0xdbb862)
+ barrel(k,4.39,.16,1.17,0xa99566)
+ barrel(k,4.55,.32,.84,rim)
+ k.pin([0,4.87,0],[0,5.82,0],1.12,metal,0,6)
+ k.pin([0,5.82,0],[0,6,0],1.12,rim,0,6,.92)
+ k.pin([0,6,0],[0,6.02,0],.59,0x414849,0,6)
+ k.finish()
+ g.rotation.set(.2,.21,.49)
+ return g
+}
+function echoRig(root,mats){
+ const shell=group(root,'Echo receiver'),k=kit(shell,mats)
+ const grip=place(wrap(shell,mats,2.72),0,-5.99,-.28)
+ const hand=pinch(root,mats,.58),bolt=boltIn(hand,mats)
+ k.box(0,-5.6,0,5.95,10.31,4.24,soft,.74,1)
+ k.box(0,-5.6,1.56,5.65,9.91,1.25,olive,.49)
+ for(let j=0;j<8;j++)k.box(0,-4.38-j*.66,2.19,4.64,.36,.21,0x353a32,.09,1)
+ k.box(0,-10.57,0,6.14,1.08,4.53,ink,.31,1)
+ k.box(0,2.42,0,10.21,12.62,4.63,soft,.93,1)
+ k.box(0,2.59,.3,9.98,11.83,4.43,olive,.63)
+ k.box(0,2.8,2,9.55,10.84,1.39,0x272e2d,.34)
+ k.box(0,2.5,2.64,8.62,8.74,.53,0x52564a,.21)
+ k.rod(0,2.53,2.93,4.27,.33,ink,1,44)
+ k.rod(0,2.53,3.14,4.02,.07,0x081f1d,3,44)
+ ring(k,0,2.53,3.12,4.06,.094,metal,false,40)
+ ring(k,0,2.53,3.18,3.99,.04,brass,false,40)
+ for(let j=0;j<16;j++){
+  const a=j*PI/8
+  k.box(4.14*sin(a),2.53+4.14*cos(a),3.14,.061,.25,.083,j%4===0?orange:rim,0,0,[0,0,-a])
+ }
+ for(const sign of [-1,1]){
+  const x=sign*4.52
+  k.box(x,2.49,.21,1.76,11.82,4.97,soft,.57,1)
+  for(const y of [-1.67,6.71])dot(k,x,y,2.73,.198)
+  for(const y of [6.13,5.81,5.49,5.17])k.box(x,y,2.713,.84,.169,.14,sign===-1?orange:0x424846,.044)
+ }
+ k.box(0,7.51,2.69,7.19,1.13,.13,ink,.05)
+ stencil(shell,6.81,.97,0,7.51,2.79,[0,0,0],(c,w,h)=>{
+  c.font='bold 215px monospace';c.fillStyle='#d0ccc1';c.fillText('ECHO',8,198,246)
+  c.fillStyle='#eda34e';c.fillText('  RF · 04',260,198,244)
+ })
+ for(let i=0;i<8;i++)k.box(-1.76+.502*i,-2.19,2.72,.331,.34,.09,0x231e1b)
+ const level=group(shell,'Signal strength')
+ level.position.set(-1.93,-2.19,2.81)
+ const led=kit(level,mats)
+ for(let j=0;j<8;j++)led.box(.17+.502*j,0,0,.331,.297,.09,j===7?0xff7140:j<4?0x91e1a6:0xfdb652,0,3)
+ led.finish()
+ const scale=level.children[0].geometry
+ for(const x of [-3.09,3.09]){
+  k.rod(x,-2.14,2.84,.64,.87,ink)
+  k.rod(x,-2.14,3.31,.48,.08,x>0?0xff8743:0x7bc4a2,3)
+  k.pin([x,8.33,0],[x,9.41,0],1.21,metal)
+  k.pin([x,9.41,0],[x,9.89,0],1.05,brass)
+  k.pin([x,9.89,0],[x,11.19,0],1.14,soft,1,14)
+  for(let j=0;j<12;j++)k.pin([x+sin(j*q/3),9.94,cos(j*q/3)],[x+sin(j*q/3),11.1,cos(j*q/3)],.21,0x333734,1,6)
+ }
+ k.pin([-3.09,11.19,0],[-3.09,17.7,0],.42,soft,1,12,.287)
+ for(let i=0;i<8;i++)ring(k,-3.09,11.43+i*.28,0,.443,.084,metal,true,12)
+ k.pin([-3.09,17.67,0],[-3.09,18.27,0],.34,orange)
+ k.hose([[1.2,8.2,0],[1,10,-.43],[.24,10.83,-.83],[-1.49,10.56,-1.07],[-2.36,8.43,-1.12]],[.193,.17,.17,.17,.193],0x8a4224,1)
+ k.finish()
+ // Bind the detector simulation's sweep canvas directly. Updating this
+ // texture requires neither a second radar simulation nor a render pass.
+ const radar=document.querySelector?.('#resonator canvas')
+ const screen=radar?new T.CanvasTexture(radar):surface((c,n)=>{
+  c.strokeStyle='#65d9b1';c.lineWidth=2
+  for(let i=1;i<=3;i++){c.beginPath();c.arc(n/2,n/2,39*i,0,tau);c.stroke()}
+  c.fillStyle='#7ff2d8';c.fillRect(n/2-3,n/2-3,6,6)
+ },256)
+ screen.colorSpace=T.SRGBColorSpace
+ screen.generateMipmaps=false;screen.minFilter=T.LinearFilter
+ const plane=new T.Mesh(new T.PlaneGeometry(7.96,7.96),new T.MeshBasicMaterial({map:screen,transparent:true,depthWrite:false}))
+ plane.position.set(0,2.53,3.23);shell.add(plane)
+ let last=-Infinity
+ return ({time,signal=0,throwPhase:p,aspect,lower,bob,step})=>{
+  if(radar&&(time-last>=.05||time<last)){last=time;screen.needsUpdate=true}
+  scale.setDrawRange(0,36*max(1,min(8,Math.ceil(8*signal))))
+  const t=p??0,wind=pulse(0,.275,.275,.45,t),cast=pulse(.27,.49,.56,.85,t)
+  const back=pulse(.54,.78,.78,.99,t)
+  place(shell,-min(15.6,12.34*aspect)+.78*bob-1.2*wind,-10.93+.69*step+.19*sin(time*1.57)-lower-2.1*cast,-34.7+.27*step,
+   -.32+.012*cos(1.72*time),.32+.03*bob,-.093+.07*wind+.019*sin(time))
+  place(hand,min(14.46,10.6*aspect)+bob+9.83*wind-11.83*cast+10*back,-10.54+.64*step+.3*cos(time*1.62)+12.82*wind+5.2*cast-12.31*back-lower,
+   -34.24+.29*step+13.9*wind-21.62*cast+8.1*back,.23+.68*wind-1.2*cast,-.31+.72*wind-.54*cast,-.11-.81*wind+.66*cast+.016*sin(time*1.7))
+  bolt.visible=t<.43||t>.774
+  hand.open(pulse(.362,.49,.659,.766,t))
+  return [grip,hand]
+ }
+}
+
+// A Porro chassis needs a different grasp from a canteen. Support each
+// prism from the outside and below, with the index resting on focus.
+function glassHand(parent,mats,side){
+ const h=group(parent,side<0?'Support palm':'Focus palm')
+ const pt=(x,y,z)=>[side*x,y,z]
+ h.wrist=V(12.34*side,-4.98,4.72)
+ h.userData.focusGrip=true
+ h.focus=equipmentHand(h,mats,[
+  [...pt(12.8,-5.81,5.52),2.68,2.51],[...h.wrist.toArray(),3.04,2.86],
+  [...pt(11.51,-3.57,3.1),3.55,2.59],[...pt(10.89,-1.88,1.3),4.07,2.21],
+  [...pt(10.75,.07,.1),4.08,1.78],[...pt(10.39,1.87,0),3.92,1.39]
+ ],[0,0,side],(digit,u)=>{
+  // Suede thumb is hooked below the lens, not across the sight line.
+  digit.thumb([pt(10.98,-1.71,4.13),pt(9.47,-2.8,4.83),pt(8.16,-3.74,4.61),
+   pt(6.36,-4.03,3.91),pt(4.43,-3.88,3.26),pt(3.99,-3.88,3.08),pt(3.76,-3.8,2.91)],1.18)
+  for(let i=1;i<4;i++){
+   const z=2.79-1.96*i+(side>0?-.42:.04),w=1.025-i*.061
+   const end=[2.08,2.72,3.36,4.32][i]
+   const y=i===3?3.5:4.1
+   digit([pt(10.89,.86,z),pt(10.04,2.77,z+.22),pt(8.16,y,z+.34),pt(6.13,y+.17,z+.37),
+    pt(end+.6,y-.16,z+.23),pt(end,y-.45,z+.12),pt(end-.15,y-.61,z+.09)],w)
+  }
+  const r=side>0,z=r?2.22:2.94,drop=r?.89:0
+  digit([pt(10.75,.75,z),pt(9.91,2.64,z+.27),pt(8,4.03,z+.22),
+   pt(5.25,4.28+.32*u,z-.45*u),pt(2.93,4.08-.27*u,z-1.23*u),
+   pt(2.05,3.84-.48*u,z-1.34*u),pt(1.81,3.61-drop*u,z-1.36*u)],1.05)
+ })
+ return h
+}
+function glassRig(root,mats){
+ const g=group(root,'K-6 field glasses'),k=kit(g,mats),grips=[]
+ // The interpupillary bridge and eyecups face the viewer. The distal
+ // objectives are set wider, as on a Porro-prism pair.
+ for(const side of [-1,1]){
+  const x=side*5.42,e=side*3.34
+  grips.push(glassHand(g,mats,side))
+  k.rod(x,0,-3.41,3.03,9.52,0x383c34,1,24)
+  for(const z of [-8.1,-7.68,-7.1,-3.52,-2.9,-2.6]){
+   k.rod(x,0,z,3.16,.31,soft,1,24)
+  }
+  k.box(x-.54*side,0,.52,7.19,6.4,6.8,soft,1.37,1)
+  k.box(x-.54*side,0,2.6,7.09,6.26,3.62,olive,1.06)
+  for(const dy of [-1,1])dot(k,x+side*1.59,dy*1.87,4.42,.18)
+  k.box(x+side*1.03,1.08,4.42,1.54,.35,.1,0x171d1c,.042)
+  for(let i=-3;i<=3;i++)k.box(x+side*(1.03+i*.2),1.08,4.5,.066,i%3===0?.29:.17,.04,i===0?orange:0x9c9d83,.013)
+  k.rod(e,0,4.61,2.73,1.36,ink,1,32)
+  k.rod(e,0,5.28,2.59,.24,metal)
+  k.rod(e,0,5.67,2.53,.66,soft)
+  k.rod(e,0,6.36,2.37,1.05,ink,1,32)
+  for(let i=0;i<30;i++){
+   const a=i*tau/30
+   k.rod(e+2.496*cos(a),2.496*sin(a),5.77,.138,.56,0x404341,1,6)
+  }
+  ring(k,e,0,6.89,2.01,.44,soft,false)
+  ring(k,e,0,6.93,1.59,.08,metal,false)
+  k.rod(e,0,6.91,1.6,.057,0x273c4a,0,32)
+  k.rod(e,0,6.95,1.43,.046,0x0c121c,3,32)
+  k.oval(e-.45,.72,6.997,.88,.44,.025,0x273e50,3,[0,0,.4])
+  k.oval(e-.54,.96,7.027,.42,.12,.017,0x87a094,3,[0,0,.56])
+  k.oval(e-.81,.76,7.048,.149,.071,.019,0xe7f9e2,3,[0,0,.56])
+  k.oval(e+.57,.94,7.026,.09,.081,.018,0x516a7e,3)
+  k.oval(e-.17,-.095,6.997,.857,.827,.029,0x060d15,3)
+  ring(k,e,0,6.972,1.27,.026,0x30585e,false)
+  k.oval(e+.72,-.72,7,.39,.16,.02,0x696044,3,[0,0,.49])
+  k.box(x+side*2.52,-.11,4.49,.94,1.27,.21,ink,.12)
+  ring(k,x+side*2.52,-.17,4.79,.42,.12,metal,false,14)
+  k.hose([[x+side*2.51,-.16,4.74],[x+side*2.82,-1.36,5.61],[x+side*3.04,-5.66,5.37],[x+side*3.38,-11,3.46],[x+side*3.72,-19,1.02]],[.24,.28,.195,.19,.18],soft,2)
+ }
+ k.box(0,0,.03,6,2.43,3.65,ink,.45)
+ k.rod(0,0,-1.1,1.58,5.13,metal)
+ k.rod(0,0,.68,1.71,2.74,ink)
+ k.rod(0,0,2.12,1.41,.24,0x494d46)
+ k.rod(0,0,2.31,.55,.13,ink,1,6)
+ for(let i=0;i<24;i++)k.rod(1.68*sin(i*PI/12),1.68*cos(i*PI/12),.61,.156,2.32,0x474b42,1,6)
+ // Raised, knurled focus wheel just below the right index fingertip.
+ k.rod(0,.52,.43,1.91,2.31,soft,1,28)
+ for(let i=0;i<24;i++)k.rod(1.91*sin(i*PI/12),.52+1.91*cos(i*PI/12),.43,.117,2.27,0x52514a,1,6)
+ k.box(0,2.475,.88,.16,.11,1.43,orange)
+ k.finish()
+ stencil(g,4.42,1.56,-4.42,3.146,2.23,[-q,0,0],c=>{
+  c.font='bold 138px monospace';c.fillStyle='#dbd3b8';c.fillText('6 × 42',12,118)
+  c.font='bold 71px monospace';c.fillText('N° 470 • 04',16,215)
+ })
+ return ({zoom:z=0,lower,time,bob,step})=>{
+  // Lift first, then bring eyecups to the brow, decelerating into contact.
+  const v=s(.045,.795,z),t=s(.20,.85,z),u=1-v
+  const sway=.55*bob+.14*sin(1.3*time),breath=.17*sin(time*1.67)
+  const raise=sin(PI*v)
+  place(g,(-1.41+sway)*u+.86*raise,(-11.04+step*.39+breath)*u+1.34*raise-lower,
+   -37.45+25.91*t+(.35*step-.16*lower)*u,
+   (.155+.013*step)*u-.09*raise-.009*lower,(-.19+.027*bob)*u+.092*raise,
+   (-.083+.015*cos(1.78*time)-.018*bob)*u+.042*raise-.006*lower)
+  grips[0].focus(.18+.13*v);grips[1].focus(.27+.73*s(.04,.64,z))
+  g.visible=z<.794
+  return grips
+ }
+}
+// Cylindrical wrappers use a partial arch so the lettering follows the
+// tin. Scuffs and crimp marks are baked once per food type.
+function wrapper(g,id,r,y,h){
+ const [title,band,paper,sub,lot]={
+  water:['WASSER','#476973','#d2d4c2','DORNWALD   •   0,75 L','H₂O'],
+  coffee:['KAFFEE','#743b25','#d0b98d','SCHWARZ   •   250 ML','Nº7'],
+  stew:['EINTOPF','#762b20','#dec498','WILDSCHWEIN   /   325 g','Nr. 3'],
+  ration:['RATION','#443e2c','#b6965d','ROGGENKEKS   •   80 g','M24']
+ }[id]
+ const map=surface((c,w,h)=>{
+  c.fillStyle=paper;c.fillRect(0,0,w,h)
+  c.fillStyle=band;c.fillRect(0,12,w,7);c.fillRect(0,h-19,w,7)
+  c.fillRect(0,38,w,h*.45)
+  c.fillStyle=paper
+  c.beginPath();c.arc(78,108,47,0,tau);c.fill()
+  c.fillStyle=band;c.textAlign='center';c.font='bold 46px monospace';c.fillText(lot,78,124,84)
+  c.fillStyle=paper;c.font='bold 92px sans-serif';c.fillText(title,309,136,323)
+  c.font='bold 33px monospace';c.fillStyle=band;c.fillText(sub,235,216,354)
+  for(let j=0;j<22;j++)c.fillRect(429+j*3,169,j%4===1?2.4:1.1,54)
+  let seed=682
+  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+  for(let j=0;j<3100;j++){
+   c.fillStyle=j%2?'#efdbb85c':'#3725144b'
+   c.fillRect(rand()*w,rand()*h,.66+rand()**7*14,.38+rand()**5*2.76)
+  }
+  for(let j=0;j<23;j++){
+   const x=w*rand()
+   c.fillStyle='#45221129';c.fillRect(x,0,rand()*4,h)
+   c.fillStyle='#ebdcc141';c.fillRect(x+3,0,rand()*3,h)
+  }
+ },512,256)
+ const shape=r?new T.CylinderGeometry(r,r,h,32,1,true,-1.265,2.53):new T.PlaneGeometry(9.56,h)
+ const o=new T.Mesh(shape,new T.MeshPhongMaterial({map,specular:0x222222,shininess:9}))
+ o.position.set(0,y,r?0:2.253);g.add(o)
+}
+// A returnable Steinie bottle. The whole animation pivots about the
+// uncapped lip. The grip and thumb follow it in local coordinates.
+export function raben(g){
+ let seed=6136
+ const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
+ const atlas=(draw,w,h)=>{
+  const m=surface(draw,w,h)
+  m.magFilter=T.NearestFilter
+  return m
+ }
+ // The amber heel, dark shoulders, rolled lip and inside of the mouth
+ // form a single closed profile. Faceted highlights stand in for refraction.
+ const profile=[[0,-22.64],[1.72,-22.68],[2.82,-22.92],[3.04,-22.68],[3.13,-22.36],[3.13,-21.85],[3.06,-21.67],
+  [3.06,-10.36],[3.115,-10.18],[3.08,-9.88],[2.85,-9.23],[2.37,-8.55],[1.78,-7.87],
+  [1.49,-7.13],[1.15,-2.32],[1.19,-1.81],[1.31,-1.67],[1.31,-1.39],[1.16,-1.31],
+  [1.14,-.67],[1.29,-.54],[1.33,-.23],[1.22,-.047],[1.06,0],[.932,-.068],[.884,-.25],[.9,-2.4],[0,-2.74]]
+ const geo=new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),14,-PI)
+ const tint=[],color=new T.Color()
+ for(let j=0;j<geo.attributes.position.count;j++){
+  const i=j%profile.length
+  const coat=i>=25?0x0f0704:i===24?0x291108:[2,5,8,17,20,22].includes(i)?0xba6828:i>12?0x78401a:i>9?0x54220c:i===7?0x51200b:0x37150c
+  color.setHex(coat)
+  tint.push(color.r,color.g,color.b)
+  geo.attributes.uv.setY(j,1+profile[i][1]/23)
+ }
+ geo.setAttribute('color',new T.Float32BufferAttribute(tint,3))
+ const glaze=atlas((c,w,h)=>{
+  c.fillStyle='#caac89';c.fillRect(0,0,w,h)
+  for(let x=0;x<w;x++){
+   const a=x/w*tau
+   const shade=max(0,cos(7*a)+.67*sin(15*a)-.01)
+   c.fillStyle='rgba(39,16,6,'+(.28*shade+.09*rand())+')'
+   c.fillRect(x,0,1,h)
+  }
+  for(const x of [14,52,86,94,121]){
+   c.fillStyle='#fff7de';c.fillRect(x,2,1,h-3)
+   c.fillStyle='#fcbd7949';c.fillRect(x-2,0,7,h)
+  }
+  for(let i=0;i<470;i++){
+   c.fillStyle=i%3?'#340e0833':'#ffd2a32f'
+   c.fillRect(floor(rand()*w),floor(rand()*h),1,1+rand()*3)
+  }
+  // Each cold bead has a dark upper rim and a tiny reflected light.
+  for(let i=0;i<132;i++){
+   const x=rand()*w,y=12+rand()*108,r=.32+1.17*rand()**2
+   c.fillStyle='#28150692';c.beginPath();c.ellipse(x,y,r,r*1.18,0,0,tau);c.fill()
+   c.fillStyle='#feeac7da';c.fillRect(x-r*.54,y,r,r*.77)
+   if(i%18===0){
+    c.fillStyle='#ede0c63a';c.fillRect(x-.34,y-7,.7,6.2)
+   }
+  }
+ },128,128)
+ const bottle=new T.Mesh(geo,new T.MeshPhongMaterial({vertexColors:true,map:glaze,flatShading:true,specular:0x947559,shininess:45}))
+ bottle.name='Braunglas'
+ g.add(bottle)
+ const paper='#e6ce91',black='#1c1e20',red='#942d18',gold='#cb8d34'
+ const label=atlas((c,w,h)=>{
+  c.fillStyle=paper;c.fillRect(0,0,w,h)
+  const band=(y,d,col)=>{c.fillStyle=col;c.fillRect(0,y,w,d)}
+  band(1,4,red);band(8,2,black);band(179,2,black);band(185,6,red)
+  for(const dir of [-1,1]){
+   // Two spines of barley on antique cream stock.
+   c.save();c.translate(128,0);c.scale(dir,1)
+   c.strokeStyle=gold;c.lineWidth=2
+   c.beginPath();c.moveTo(53,81);c.lineTo(99,22);c.stroke()
+   for(let i=0;i<6;i++){
+    c.save();c.translate(62+i*6,69-i*8)
+    c.fillStyle=gold
+    c.beginPath();c.moveTo(0,0);c.lineTo(-4,-8);c.lineTo(1,-18);c.lineTo(2,-7);c.closePath();c.fill()
+    c.beginPath();c.moveTo(0,0);c.lineTo(10,0);c.lineTo(19,-7);c.lineTo(9,-6);c.closePath();c.fill()
+    c.restore()
+   }
+   c.restore()
+  }
+  c.fillStyle=red;c.beginPath();c.arc(128,51,35,0,tau);c.fill()
+  // Woodcut raven in profile, with a small gold eye and broken wing.
+  function cut(col,points){
+   c.fillStyle=col;c.beginPath()
+   for(const [x,y] of points)c.lineTo(x,y)
+   c.closePath();c.fill()
+  }
+  cut(black,[[77,80],[104,56],[117,49],[123,30],[137,23],[150,27],[153,31],[171,35],[177,40],[153,39],[145,44],[147,60],[141,73],[129,80],[120,78],[126,84],[147,87],[107,87],[116,81],[113,73],[91,82],[99,75]])
+  cut(gold,[[91,74],[120,52],[133,51],[118,57]])
+  cut(gold,[[102,72],[127,58],[134,58],[119,65]])
+  c.fillStyle=paper;c.fillRect(140,30,5,4)
+  c.textAlign='center'
+  c.fillStyle=black;c.font='900 49px serif';c.fillText('VIII HORN',128,128,205)
+  c.fillStyle=red;c.font='bold 23px serif';c.fillText('H E L L E S',128,152,166)
+  c.fillStyle=black;c.font='bold 14px monospace';c.fillText('0,33 L   ·   5,2 % vol.',128,172,207)
+  for(let j=0;j<960;j++){
+   c.fillStyle=j%2?'#421e1038':'#fff0c332'
+   c.fillRect(floor(rand()*w),floor(rand()*h),1+rand()**8*6,1)
+  }
+ },256,192)
+ const neck=atlas((c,w,h)=>{
+  c.fillStyle=red;c.fillRect(0,0,w,h)
+  c.fillStyle=gold;c.fillRect(0,1,w,3);c.fillRect(0,h-4,w,3)
+  c.fillStyle=paper;c.textAlign='center';c.font='bold 17px serif';c.fillText('VIII HORN',w/2,22,56)
+  for(const x of [18,w-18]){
+   c.fillStyle=gold;c.beginPath();c.arc(x,16,3,0,tau);c.fill()
+  }
+ },128,32)
+ function sheet(map,r,R,y,h,a){
+  const shell=new T.CylinderGeometry(R,r,h,12,1,true,-a,2*a)
+  const paper=new T.Mesh(shell,new T.MeshPhongMaterial({map,shininess:8,specular:0x171514,emissiveMap:map,emissive:0x65503b}))
+  paper.position.y=y;g.add(paper)
+ }
+ sheet(label,3.105,3.105,-13.36,5.72,1.43)
+ sheet(neck,1.41,1.29,-4.15,1.8,3.14)
+}
+
+// Shape-preserving tangents through time-stamped lip positions. The neck
+// meets a fixed point under the eye before the forearm rolls the bottle.
+function aleRig(root,mats){
+ const g=group(root,'Horn Helles')
+ raben(g)
+ const grip=place(wrap(g,mats,3.07),0,-19.05,0,0,.012,.02)
+ // seconds, camera-space position in cm, then pitch, yaw and roll
+ const keys=[
+  [0,-8.63,-2.26,-41.81,.055,.162,-.064],
+  [.69,-8.46,-2.13,-41.79,.058,.17,-.067],
+  [1.03,-8.97,-2.61,-42.26,.028,.13,-.037],
+  [1.54,-6.71,3.27,-34.38,.29,.205,-.131],
+  [1.83,-5.06,3.78,-27.97,.47,.232,-.157],
+  [2.20,-2.5,-1.96,-13.24,.926,.21,-.18],
+  [2.52,-.83,-6.51,-5.95,1.37,.16,-.141],
+  [2.81,-.65,-6.17,-5.79,1.689,.144,-.109],
+  [3.01,-.73,-6.48,-5.83,1.59,.155,-.126],
+  [3.36,-.51,-6.02,-5.71,1.746,.13,-.102],
+  [3.57,-.56,-6.29,-5.77,1.65,.135,-.11],
+  [3.78,-.69,-6.57,-6.02,1.487,.139,-.146],
+  [4.08,-2.71,-3.68,-15.8,.798,.174,-.179],
+  [4.37,-5.77,1.01,-30.4,.321,.252,-.113],
+  [4.78,-8.55,-2.11,-40.13,.09,.157,-.056],
+  [5.09,-9.97,-4.72,-41.37,.077,.136,-.057],
+  [5.66,-13.19,-31.73,-39.17,-.101,.137,-.099],
+  [5.8,-13.51,-35.33,-39.51,-.116,.137,-.105]
+ ]
+ const slopes=keys.map((k,i)=>k.map((v,j)=>{
+  if(!i||i===keys.length-1||!j)return 0
+  const a=keys[i-1],b=keys[i+1],u=(v-a[j])/(k[0]-a[0]),w=(b[j]-v)/(b[0]-k[0])
+  return u*w>0?2*u*w/(u+w):0
+ }))
+ return ({consume:{phase}})=>{
+  const t=durations.ale*min(1,max(0,phase))
+  let i=0
+  while(i<keys.length-2&&keys[i+1][0]<t)i++
+  const a=keys[i],b=keys[i+1],dt=b[0]-a[0],u=(t-a[0])/dt
+  function sample(j){
+   return mix(a[j],b[j],u*u*(3-2*u))+u*(1-u)*dt*((1-u)*slopes[i][j]-u*slopes[i+1][j])
+  }
+  const breathing=1-pulse(2,2.48,3.83,4.31,t)
+  place(g,sample(1)+breathing*.089*sin(3.46*t),sample(2)+breathing*.16*sin(t*2.85),sample(3),
+   sample(4),sample(5)+.005*sin(3.1*t),sample(6)+.008*sin(2.36*t))
+  return [grip,null]
+ }
+}
+
+function bottle(g,mats){
+ const k=kit(g,mats),green=0x435e5c
+ barrel(k,-21.71,.98,3.13,0x354f51,3.68)
+ barrel(k,-20.73,13.94,3.68,green)
+ for(const y of [-20.21,-19.47,-18.73,-17.99,-17.25,-16.51,-15.77,-15.03,-14.29,-13.55,-12.81,-7.26,-6.79]){
+  ring(k,0,y,0,3.67,.143,0x60746c)
+ }
+ barrel(k,-6.79,2.7,3.68,green,3.1)
+ barrel(k,-4.09,1.46,3.1,0x55736e,1.78)
+ barrel(k,-2.63,2.7,1.58,0x748678)
+ ring(k,0,-1.64,0,1.67,.16,0x405559)
+ for(const y of [-1.13,-.66,-.23])ring(k,0,y,0,1.56,.12,0x81978d)
+ barrel(k,.06,.05,1.31,0x101d1f)
+ k.finish()
+ wrapper(g,'water',3.72,-9.91,4.82)
+}
+function bottleCap(g,mats){
+ const cap=group(g,'Threaded lid'),k=kit(cap,mats)
+ barrel(k,-.93,1.86,1.91,0x243944)
+ for(let j=0;j<31;j++)k.pin([1.86*sin(j*tau/31),-.78,1.86*cos(j*tau/31)],[1.86*sin(j*tau/31),.81,1.86*cos(j*tau/31)],.126,0x4d666e,1,6)
+ ring(k,0,.91,0,1.47,.086,0x79909a)
+ barrel(k,.93,.07,1.16,0x273845)
+ k.finish()
+ return cap
+}
+function coffeeTin(g,mats){
+ const k=kit(g,mats)
+ barrel(k,-12.13,.56,2.52,rim,3.11)
+ barrel(k,-11.57,10.58,3.11,0x623323)
+ barrel(k,-.99,.61,3.11,metal,2.73)
+ barrel(k,-.38,.3,2.73,rim)
+ ring(k,0,0,0,2.66,.135,rim)
+ ring(k,0,-11.89,0,2.76,.12,0x84888a)
+ ring(k,0,-.04,0,2.26,.065,metal)
+ k.oval(0,-.06,1.23,.89,.048,.88,metal)
+ k.finish();wrapper(g,'coffee',3.14,-3.31,4.25)
+ const tab=group(g,'Ring pull'),t=kit(tab,mats)
+ t.box(0,0,.16,1.05,.135,.91,rim,.061)
+ t.pin([0,0,0],[0,.2,0],.25,metal)
+ t.put(new T.TorusGeometry(.59,.176,6,18),0,0,-.75,rim,0,[q,0,0],[1,1.35,1])
+ t.finish()
+ const hole=group(g,'Opened tab'),h=kit(hole,mats)
+ h.oval(0,-.032,1.23,.86,.066,.85,0x17130e);h.finish()
+ return {tab,hole}
+}
+function stewTin(g,mats){
+ const k=kit(g,mats)
+ k.pin([0,-9.36,0],[0,-.21,0],4.51,metal,0,36,4.51,true)
+ barrel(k,-9.39,.25,4.56,0x84948e)
+ for(const y of [-8.9,-8.35,-7.8,-7.25,-6.7,-1.24,-.71,-.18])ring(k,0,y,0,4.49,.147,rim)
+ ring(k,0,-.19,0,4.29,.21,rim)
+ const stew=group(g,'Stew level'),stuff=kit(stew,mats)
+ barrel(stuff,-.66,.12,4.47,0x784021)
+ const liner=new T.CylinderGeometry(4.43,4.43,9,36,1,true)
+ liner.index.array.reverse();liner.computeVertexNormals()
+ k.put(liner,0,-4.68,0,0x847355)
+ for(let j=0;j<45;j++){
+  const a=j*2.4,r=3.66*((j+.6)/45)**.5
+  stuff.oval(r*cos(a),-.54+.07*sin(3*a),r*sin(a),.32+.45*(j%4)/3,.23,.43,[0x844121,0x954518,0xc68741,0x57371a,0x966332][j%5],1,[0,a,0],7)
+ }
+ k.finish();stuff.finish();wrapper(g,'stew',4.54,-3.97,4.91)
+ const lid=place(group(g,'Peeled lid'),0,-.18,-4),t=kit(lid,mats)
+ t.pin([0,-.068,4],[0,.068,4],4.26,0xadaca0,0,40)
+ for(const r of [1.48,2.3,3.53,4.07]){
+  ring(t,0,.04,4,r,.084,metal)
+  ring(t,0,-.04,4,r,.084,0x8b836d)
+ }
+ for(let j=0;j<16;j++){
+  const a=2.4*j,r=3.41*((j+.6)/16)**.5
+  t.oval(r*cos(a),-.084,4+r*sin(a),.083+.09*sin(j)**2,.039,.141+.26*cos(j)**2,0x995c28,1,[0,a,0],5)
+ }
+ lid.stew=stew
+ t.finish()
+ return lid
+}
+
+function fieldRation(g,mats){
+ const k=kit(g,mats),foil=0x988150
+ k.box(0,-7.76,0,10.91,13.92,4.41,foil,.84)
+ k.box(0,-.64,0,10.71,1.2,4.38,0x927847,.43)
+ k.box(0,-.05,0,9.91,.14,3.59,0x251c14,.059)
+ for(const i of [-1,1]){
+  k.box(5.67*i,-7.44,0,.84,14.41,.4,0x796641,.09)
+  k.box(5.77*i,-7.44,.22,.082,14.33,.047,0xb69859)
+ }
+ for(let i=0;i<28;i++){
+  k.box(-5.1+.38*i,-.14,2.15,.26,.28+.36*sin(i*23)**2,.11,0xad9d75,.02,0,[0,0,.55])
+ }
+ k.box(0,-14.78,0,12.19,.98,1.03,0x73603f,.16)
+ for(let i=0;i<4;i++)k.box(0,-14.46-i*.19,.52,12.11,.07,.06,0xb6955b)
+ for(let i=0;i<3;i++)k.box(-.34,-.38,-1.02+i*1.09,5.16,.47,.93,0xa36728,.13,1)
+ k.finish();wrapper(g,'ration',0,-3.03,4.21)
+ const seal=group(g,'Torn foil seam'),t=kit(seal,mats)
+ t.box(0,.45,0,12.19,1.36,1.35,0x987947,.18)
+ for(let j=0;j<4;j++)t.box(0,.47+j*.174,.691,12.08,.081,.047,0xbea467)
+ for(const i of [-1,1])t.box(i*4.96,.11,.702,1.84,.19,.04,0x834025)
+ t.finish()
+ return seal
+}
+function cracker(parent,mats){
+ const root=group(parent,'Rye cracker'),end=group(root,'Bite'),c=kit(root,mats),e=kit(end,mats)
+ // An irregular fracture line is shared by the two pieces.
+ for(let i=0;i<13;i++){
+  const y=3.61+.42*sin(4*i)+.11*sin(13*i),x=-1.98+i*.33
+  c.box(x,y/2-.74,0,.348,y+1.48,.572,0xc68d43)
+  e.box(x,(y+6.11)/2,0,.348,6.13-y,.572,0xc68d43)
+ }
+ for(let j=0;j<9;j++)for(let i=0;i<5;i++){
+  const k=j<6?c:e,x=i*.86-1.72,y=j*.82-1
+  k.rod(x,y,.288,.105,.051,0x674323,1,7)
+  if(!i||i===4)k.box(x*1.204,y,0,.36,.77,.58,0xb77530,.143,1)
+  k.oval(x+.16,y-.28,.284,.114,.054,.034,0xebbb75,1,null,5)
+ }
+ c.finish();e.finish()
+ return {root,end}
+}
+function foodRig(root,mats,id,knifeModel){
+ const g=group(root,'Provision • '+id)
+ const water=id==='water',coffee=id==='coffee',stew=id==='stew',ration=id==='ration'
+ const grip=place(wrap(g,mats,water?3.73:coffee?3.14:stew?4.53:3.9),ration?-1.45:0,water?-14.64:coffee?-8.07:stew?-6.62:-9.22,ration?-.79:0)
+ const hand=stew?knifeModel.clone():pinch(root,mats,water?1.91:coffee?.53:.35)
+ let cap,lid,tab,hole,seal,biscuit,crumbs
+ if(water){bottle(g,mats);cap=bottleCap(hand,mats)}
+ if(coffee)({tab,hole}=coffeeTin(g,mats))
+ if(stew){
+  lid=stewTin(g,mats)
+  root.add(hand)
+  hand.wrist=V(...hand.userData.socket)
+  hand.getObjectByName('Wet bevel').visible=false
+ }
+ if(ration){
+  seal=fieldRation(g,mats)
+  biscuit=cracker(hand,mats)
+  crumbs=group(root,'Crumbs')
+  const dust=kit(crumbs,mats)
+  for(let j=0;j<12;j++)dust.oval(1.34*sin(j*3.81),1.13*cos(j*1.7),1.19*sin(j),.032+.052*sin(j)**2,.054,.055,0xcf9348,1,[.32,j,.14],5)
+  dust.finish()
+ }
+ const socket=V(),dir=V(),ax=V(),az=V(),up=V(0,1,0),mat=new T.Matrix4()
+ const rot=new T.Quaternion(),euler=new T.Euler()
+ function contact(x,y,z,a,b,c){
+  socket.set(x,y,z).applyQuaternion(g.quaternion).add(g.position)
+  rot.setFromEuler(euler.set(a,b,c,'YXZ')).premultiply(g.quaternion)
+ }
+ function reach(t){hand.position.lerp(socket,t);hand.quaternion.slerp(rot,t)}
+ function openTin(p){
+  const on=s(.154,.216,p),off=s(.47,.554,p),cut=s(.217,.482,p)
+  const a=-1.28+cut*3.39,v=pulse(.217,.235,.449,.483,p)
+  const jig=v*(.49*sin(p*103)+.12*sin(p*161))
+  const lever=s(.453,.512,p)
+  // The last uncut segment snaps. The metal flexes, then spins out
+  // of frame under gravity before the rim reaches the mouth.
+  const drop=max(0,(p-.515)*4.1)
+  lid.visible=drop<.36
+  place(lid,-33*drop,-.18+21*drop-344*drop*drop,-4-19*drop,-2.51*s(.461,.53,p)-8*drop,12*drop,6*drop)
+  lid.stew.position.y=-3.79*s(.652,.703,p)-4.24*s(.741,.8,p)
+  // Aim the real blade at the can's rolled rim. Roll is relative to
+  // the cutting edge, so the wrist can lever the lid up at the end.
+  socket.set(3.49*cos(a),7*(1-on)-.33-1.7*v+2.93*lever+.47*jig,3.49*sin(a)).applyQuaternion(g.quaternion).add(g.position)
+  dir.set(-.85,-.19-.17*v+.037*jig+.24*lever,-.46+.095*cut).normalize()
+  ax.crossVectors(dir,up).normalize();az.crossVectors(ax,dir)
+  rot.setFromRotationMatrix(mat.makeBasis(ax,dir,az))
+  rot.multiply(hand.quaternion.setFromAxisAngle(up,.37-.59*cut+.58*lever))
+  socket.sub(dir.multiplyScalar(29.8)).addScaledVector(az,-.86)
+  place(hand,29,-36,-14,.23,-.43,.76)
+  reach(s(.037,.165,p)*(1-off))
+ }
+ function snack(p){
+  const tear=s(.221,.347,p),lift=s(.418,.491,p)
+  const bite1=pulse(.478,.568,.571,.644,p),bite2=pulse(.651,.76,.779,.884,p)
+  const bite=bite1+bite2
+  const pluck=pulse(.301,.395,.45,.504,p)
+  // First pull the seal, release it, then reach back into the pouch.
+  if(p<.301){
+   contact(4.65+11.8*tear,.56+2.67*tear,.12+3.23*tear,-.11,.12,-.1+.38*tear)
+   place(hand,25,-24,-21,.25,.16,-.65)
+   reach(s(.091,.191,p))
+   hand.open(.74*(1-s(.117,.19,p))+.72*s(.264,.304,p))
+  }else{
+   place(hand,9.4-2.5*bite,-7.7-1.8*bite,-28.22+18.87*bite,.43+.86*bite,-.47-.21*bite,.73+.36*bite)
+   reach(pluck*(1-lift))
+   contact(4.65+11.8*tear,.56+2.67*tear,.12+3.23*tear,-.11,.12,-.1+.38*tear)
+   reach(1-s(.301,.37,p))
+   hand.open(.71*(1-s(.379,.426,p))+.44*s(.786,.863,p))
+   hand.position.y-=29*s(.857,.99,p)
+  }
+  seal.visible=tear<1
+  place(seal,tear*11.83,tear*3.46-12*s(.284,.347,p),tear*3.1,0,0,.14*tear)
+  biscuit.root.visible=p>.387&&p<.781
+  biscuit.end.visible=p<.568
+  const age=(p-(p<.76?.562:.76))*durations.ration
+  crumbs.visible=age>0&&age<.197
+  if(crumbs.visible){
+   place(crumbs,.86+age*2.76,-4.16-342*age*age,-10.36-27*age,age*9,age*6,age*4)
+   crumbs.scale.setScalar(.61+age*5)
+  }
+  place(biscuit.root,-1.58,-5.86*(1-s(.368,.431,p)),0,0,0,.09)
+ }
+ function drink(p){
+  const twist=s(.197,.281,p),up=s(.268,.335,p),reseat=s(.84,.888,p),close=s(.875,.938,p)
+  if(water){
+   const engaged=p>=.18&&p<=.935,parent=engaged?hand:g
+   if(cap.parent!==parent)parent.add(cap)
+   place(cap,0,engaged?0:-.43,0,engaged?0:.035,engaged?0:.51,0)
+   contact(0,-.43+.59*(twist-close)+2.73*(up-reseat),0,.035,.51-1.09*twist+1.09*close,0)
+   place(hand,17.51,-25.31,-25.34,.04,.25,-.26)
+   reach(pulse(.055,.18,.334,.448,p)+pulse(.745,.846,.935,1,p))
+   hand.open(.65*(1-s(.097,.184,p)+s(.935,.997,p)))
+  }else{
+   const pull=pulse(.178,.257,.27,.323,p)
+   tab.rotation.x=.07+1.11*pull+.17*s(.229,.264,p)
+   hole.visible=p>.231
+   contact(0,1.42+pull,-1.12+.68*pull,.15,-.23,-.04)
+   place(hand,21,-26,-21,-.17,.28,0)
+   reach(pulse(.043,.167,.277,.397,p))
+   hand.open(.57*(1-s(.102,.176,p)+s(.254,.353,p)))
+  }
+ }
+ return ({consume:{phase:p},bob,step,time})=>{
+  const down=1-s(0,.139,p)+s(water?.91:.875,1,p)
+  const sip=stew?pulse(.535,.661,.791,.927,p):water?pulse(.36,.543,.725,.858,p):coffee?pulse(.321,.501,.695,.884,p):0
+  const gulp=stew?pulse(.653,.69,.705,.73,p)+pulse(.724,.77,.785,.812,p):
+   water?pulse(.517,.56,.575,.621,p)+pulse(.641,.70,.715,.746,p):pulse(.498,.54,.554,.6,p)+pulse(.629,.68,.699,.74,p)
+  const cut=stew?pulse(.195,.238,.45,.524,p):0
+  const tug=ration?pulse(.196,.25,.279,.365,p):0
+  const jig=.29*cut*sin(p*103)
+  const lower=ration?11.1*s(.401,.526,p):0
+  const x=-5.21+.46*bob+.69*sin(8*p)-tug*2.57+jig
+  const a=water?.26:coffee?.59:stew?.633:.218
+  place(g,mix(x,-.94+.41*gulp,sip),mix((water?-.33:-3.57)+.43*step+.27*sin(2*time)-lower+jig,-5.96+.32*gulp,sip)-down*33,
+   mix((stew?-43.15:-36.96)+.32*step+(ration?-2.69:0),water?-6.1:stew?-9.61:-7.71,sip),
+   mix(a-.37*down+.01*jig,1.598+.134*gulp+(water?.069:.027),sip),.073+.027*cos(11*p),-.134-.105*tug+.021*sin(14*p)+.052*cut)
+  if(stew)openTin(p)
+  else if(ration){
+   contact(1.69,.65+2.8*s(.409,.445,p),.12,.109,-.243,.051)
+   snack(p)
+  }else drink(p)
+  return [grip,hand]
+ }
+}
+
+// Local -Y is the working end. The safety boot tracks the body until the
+// left glove tears it clear. The right hand carries the injector across the
+// plate carrier, compressing the guard before the piston fires.
+function stimRig(root,mats){
+ const pen=group(root,'A7  /  Field injector'),k=kit(pen,mats),red=0xa83421,white=0xe1dfc8
+ barrel(k,-7.18,2.36,1.45,metal,1.74)
+ barrel(k,-5.8,11.65,1.86,soft,1.86,1)
+ for(let i=0;i<17;i++)ring(k,0,-4.66+.55*i,0,1.86,.062,ink)
+ barrel(k,-6.27,1.37,1.93,orange)
+ for(const y of [-6.38,-4.9,4.72,8.43])ring(k,0,y,0,1.88,.13,ink)
+ barrel(k,4.76,3.67,1.94,red)
+ k.box(.06,6.57,1.81,.67,2.59,.48,white,.05)
+ k.box(.06,6.57,1.81,2.44,.69,.48,white,.05)
+ for(let i=0;i<4;i++){
+  const a=i*q
+  // The ten-sided housing has a flat face on X and a vertex on Z.
+  k.box(1.93*cos(PI/10)*sin(a),-5.59,1.95*cos(a),.78,.18,.11,ink,.03,1,[0,a,0])
+ }
+ barrel(k,8.56,.59,1.84,metal,1.48)
+ barrel(k,9.15,.25,1.47,ink)
+ k.finish()
+ const piston=group(pen,'Spring'),pk=kit(piston,mats)
+ barrel(pk,9.28,1.46,1.15,brass)
+ barrel(pk,10.41,.64,1.47,red,1.38)
+ ring(pk,0,10.41,0,1.35,.13,metal)
+ pk.finish()
+ const guard=group(pen,'Pressure sleeve'),gk=kit(guard,mats)
+ barrel(gk,-8.61,1.82,1.05,white,1.52);barrel(gk,-8.83,.32,.96,soft,1.08)
+ ring(gk,0,-8.4,0,1,.091,ink)
+ gk.finish()
+ const cap=group(root,'Safety boot'),ck=kit(cap,mats)
+ barrel(ck,-3.1,5.18,1.7,red,1.74);barrel(ck,1.8,.32,1.87,orange)
+ for(let i=0;i<9;i++)ring(ck,0,-2.69+i*.45,0,1.71,.073,ink)
+ ck.finish()
+ const right=wrap(pen,mats,1.91,1),left=wrap(cap,mats,1.75,-1)
+ left.position.y=-1.36
+ const vest=group(root,'Left chest'),vk=kit(vest,mats,'plate')
+ vk.oval(0,0,0,12,6.2,11,nylon,2,null,24)
+ vk.box(1.6,5.23,0,6.94,1.26,12.4,0x30372f,.53,2)
+ for(let i=0;i<3;i++){
+  vk.box(1.61,5.97,3.74-3.92*i,6.22,.59,2.69,0x525448,.13,2)
+  for(const a of [-1,1])vk.box(1.61+2.81*a,6.29,3.74-3.92*i,.09,.035,2.51,0x887c5a,0,2)
+ }
+ vk.finish()
+ return ({consume:{phase:p},bob,step})=>{
+  const draw=s(0,.203,p),grip=pulse(.21,.26,.27,.35,p),pull=s(.25,.361,p)
+  const reach=pulse(.377,.614,.721,.899,p),hit=pulse(.577,.633,.705,.773,p)
+  const pocket=s(.799,1,p),away=s(.329,.54,p)
+  const shiver=.13*hit*sin(176*p)
+  // Roll around the injector barrel as the tip comes across the chest.
+  // The pads stay planted and the elbow clears the camera.
+  right.rotation.y=1.22*reach
+  place(pen,5.5+3.33*pull+.71*grip+.29*bob-13.46*reach-1.04*hit+shiver+7*pocket,
+   -3.42-36*(1-draw)+.25*step+1.32*pull+.7*grip-1.82*reach-.84*hit-37*pocket,
+   -37.4-4*grip+4.5*pull+8.12*reach+hit, .083-.73*reach,.06+.16*grip-.09*reach,
+   -.39-.35*pull-.27*reach+.12*grip+.025*shiver)
+  cap.quaternion.copy(pen.quaternion)
+  cap.position.set(0,-8.49,0).applyQuaternion(cap.quaternion).add(pen.position)
+  cap.position.x-=pull*12.8+away*4
+  cap.position.y-=pull*3.76+away*25
+  cap.position.z+=pull*2.3
+  cap.rotateY(.43*grip-.51*pull);cap.rotateZ(-.41*pull)
+  guard.position.y=1.61*hit;piston.position.y=-1.55*s(.62,.658,p)
+  place(vest,-15.73,-14.02-19*(1-reach)-.72*hit,-19.35,.19,-.21,-.12)
+  vest.visible=reach>.02
+  return [left,right]
+ }
+}
+
+export function makeTools(eye){
+ const {handMats:mats,handKnife:knife}=eye.userData
+ const unit=group(eye,'Field equipment'),cache=new Map()
+ unit.scale.setScalar(.01);unit.visible=false
+ const {left,right}=playerRig(mats,unit)
+ const dir=V()
+ function sleeveAt(limb,hand,elbow){
+  limb.mount(unit)
+  const arm=limb.cuff
+  seatWrist(arm,hand)
+  const glass=hand.focus!=null
+  dir.set(glass?elbow*1.17:elbow,glass?-36:-29.1,1)
+  limb.solve(dir)
+  limb.bind(hand,true)
+ }
+ function build(id){
+  if(!cache.has(id)){
+   const root=group(unit,id);root.visible=false
+   const pose=id==='ale'?aleRig(root,mats):id==='kit'?stimRig(root,mats):id==='echo'?echoRig(root,mats):id==='binoculars'?glassRig(root,mats):foodRig(root,mats,id,knife)
+   cache.set(id,{pose,root})
+  }
+ }
+ let active=null,draw=0
+ function update(data={}){
+  if(data.gear)mats.wear.update(data.gear,data.identity)
+  const {tool,consume,dt=0,time=0,zoom=0,walk=0,stride=0}=data
+  const id=consume?.id||tool
+  if(id!==active){
+   if(active)cache.get(active).root.visible=false
+   active=null;unit.visible=false
+   if(!id||!(id in durations||id==='echo'||id==='binoculars'))return
+   build(id)
+   active=id;cache.get(id).root.visible=true;draw=0
+  }
+  if(!active)return
+  unit.visible=id!=='binoculars'||zoom<.794
+  draw=min(1,draw+dt*(id==='binoculars'?3.35:4.29))
+  if(!unit.visible)return
+  const bob=walk*sin(stride),step=walk*cos(2*stride)
+  const [a,b]=cache.get(id).pose({...data,time,bob,step,lower:27*(1-s(0,1,draw)),aspect:eye.aspect})
+  sleeveAt(left,a,-26.6)
+  if(b)sleeveAt(right,b,27.1)
+  else right.cuff.visible=false
+ }
+ return {update,prime(){for(const id of ['echo','binoculars',...Object.keys(durations)])build(id)}}
+}

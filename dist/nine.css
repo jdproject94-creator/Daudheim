@@ -1,0 +1,33 @@
+#resonator{display:none!important}
+#arcs9,#optic9{position:absolute;pointer-events:none;inset:0}
+#optic9{background:radial-gradient(ellipse 46% 62% at 50% 50%,#9ac46f03 54%,#1d311727 74%,#060f0bac 90%,#030705fc 94%),repeating-linear-gradient(0deg,#0001 0px,transparent 1px,transparent 4px);color:#dfedc1;text-shadow:0 1px 2px black}
+#optic9>div{position:absolute;left:50%;top:66%;transform:translateX(-50%);display:flex;gap:6em;align-items:center;font:500 1.04em var(--mono)}
+#optic9 i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:21vw;height:9vw;opacity:.8;background:linear-gradient(90deg,#0c160f 47%,transparent 47% 53%,#0c160f 53%) center/100% 1px no-repeat,linear-gradient(#0c160f 44%,transparent 44% 56%,#0c160f 56%) center/1px 100% no-repeat}
+#optic9 i:before,#optic9 i:after{content:'';position:absolute;top:50%;height:.8em;width:42%;background:repeating-linear-gradient(90deg,#0c160f 0px,#0c160f 1px,transparent 1px,transparent 10%);transform:translateY(-50%)}
+#optic9 i:after{right:0;transform:translateY(-50%) scaleX(-1)}
+#arcs9 i{position:absolute;top:50%;left:50%;width:43vmin;height:43vmin;margin:-21.5vmin;border-radius:50%;background:conic-gradient(from -35deg,transparent,#e22911 6%,#ff9771 9.7%,#d21b06 13%,transparent 19.4%);mask-image:radial-gradient(closest-side,transparent 85%,#0009 94%,black 95% 97%,transparent 100%);filter:drop-shadow(0 0 5px red)}
+#arcs9{z-index:5}
+#hotkeys{gap:1.14em}
+#touch [data-do=glass]{bottom:calc(27% + 73px);right:calc(7% + 101px)}
+.training .skill{grid-template-columns:2.9em 1fr auto;grid-template-rows:auto auto;gap:.38em .9em;align-items:center;overflow:hidden;background:radial-gradient(ellipse at 6% 50%,#4bbda81a,transparent 70%),linear-gradient(115deg,#243835bb,#10242b9c)}
+.training .skill strong{grid-row:1/3;display:grid;place-items:center;align-self:center;width:1.52em;height:1.52em;border:1px solid #92dacb77;outline:1px solid #6897893b;outline-offset:3px;background:#0a211f;color:#9ee5cd;font:500 1.7em var(--mono);box-shadow:inset 0 0 10px #1c87764a}
+.training .skill p{grid-column:2/-1}
+.training .skill em{font:600 1.46em var(--head);letter-spacing:.04em}
+.training .skill.trained9{animation:train9 1.22s ease-out}
+.trained9:after{content:"";position:absolute;inset:0;background:linear-gradient(103deg,transparent 28%,#c7ffdd60,transparent 65%);transform:translateX(100%);animation:sweep9 .8s ease-out;pointer-events:none}
+.trained9 em{transform-origin:center right;animation:score9 .77s ease-out}
+@keyframes sweep9{from{transform:translateX(-100%)}}
+@keyframes score9{0%{opacity:.1;transform:translateY(50%)}35%{color:#ffdb96;transform:scale(1.5)}}
+@keyframes train9{15%{box-shadow:inset 0 0 38px #4bffc688,0 0 12px #78edb94d;border-color:#b1ffe5}}
+@media(prefers-reduced-motion:reduce){.trained9,.trained9:after,.trained9 em{animation:none!important}}
+@media(max-width:1080px){#hotkeys{gap:.76em;font-size:.92em}#status{display:none}}
+
+#optic9:after{position:absolute;content:'';inset:0;background:#020403;opacity:var(--close,0)}
+#optic9{z-index:1}
+#hud:has(#optic9:not([hidden])) #recognition{z-index:2}
+#hud:has(#optic9:not([hidden])) #hotkeys{opacity:.35}
+
+
+.exchange .product .part9,.dispatchGain i>.part9,.salvage article i>.part9{width:3.7em;max-width:100%;height:auto;aspect-ratio:1;display:block}
+.dispatchGain i>.part9,.salvage article i>.part9{width:93%}
+

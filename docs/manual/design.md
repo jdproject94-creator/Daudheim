@@ -1,0 +1,671 @@
+# The expedition
+A Field Operative has two days of footage in a chest camera, a bed at the Eighth Horn and a reason to walk north. At Messel the recording is worth 900 Orum. The trip back through the stone can put the Operative anywhere in Daudheim. That asymmetry makes even a routine payday a decision about supplies, daylight and the return route.
+
+## What the game promises
+Daudheim is a single-player survival sandbox. Play begins in first person. Press V for a view over the right shoulder. The player chooses a livelihood in an unsettled realm. Jobs, a recording economy, field research, hunting, trade and a changing balance of power give a journey purpose. There is no mandatory search for a missing scientist. A quiet return with useful intelligence can be a successful expedition.
+
+| Decision | Information the player needs | What should persist |
+|---|---|---|
+| Leave The Tor | Weather, daylight, ammunition, food, water, tape and destination | Equipment, outstanding work and time inside |
+| Follow a road or cut across | Patrols, hostile posts, shelter, sightlines and likely encounters | Crew losses, supply movements and discoveries |
+| Stay to investigate | Sound, a physical tell, hazard timing and an escape route | Evidence, injury, expenditure and salvage |
+| Bank a tape or keep recording | Current value, legal status and the cost of returning from a random landing | One transaction, one replacement tape and the same elapsed-time ledger |
+
+## Three scales of play
+**Seconds.** Hear a can rattle, find cover, check muzzle clearance and decide whether to fight. The posture, sound and result must agree.
+
+**An outing.** Pick a route with a fallback, spend supplies, bring something back and decide what to leave in storage. Make shelter, weight and local demand affect that choice.
+
+**A residency.** Patrols change hands at camps, supply runs succeed or fail, and registration eventually expires. An established character must remain playable after the legal transition.
+
+## Test a proposed feature
+Ask what the player can perceive, which decision changes, what it costs, who remembers it and how the outcome survives a reload. For example, a Trossman losing a pack should affect a delivery. A second hunger gauge with no distinct decision adds another obligation. Keep alternate engines, multiplayer and speculative modes outside the current baseline.
+
+> Edition 29 covers the v195 field camera controls. Edition 28 documents the v194 patrol shelters. Edition 27 documents the v193 field sites. Edition 26 records the v192 ruins at the Orchard Weir and Unterbrand. Edition 25 documents the v191 map and settlement register. Edition 24 remains the reference for v190. “Open” marks an unsettled question. Historical source records retain their original date and status.
+
+# Messel and the realm
+**Approved setting · 2047.** Altland administers entry through the Messel Obelisk. The government funds investigation, controlled settlement and resource work. Private and company-sponsored applicants can purchase Entry Permits. The permit price, screening process and precise residency rights remain open.
+
+## Sequence of discovery
+1. Strange, otherworldly remains emerge during excavation at Messel Pit. In public-facing introductions, leave the individual specimens for players to discover in the field archive.
+2. The drill passes through shale and volcanic material before striking an unbroken stone surface at 229 metres. Three weeks of work expose a 51-metre monument.
+3. Dr. Karl Kessler is among the first geologists to cross. His return brings observations of dangerous fauna, unfamiliar physical effects and abnormal weather.
+4. With Altland funding, Kessler establishes the Mimir Institute. Researchers inherit a measurement problem. They can report a repeatable effect without knowing why the realm exists.
+5. The player enters the story as a newly hired Field Operative returning from two days outside The Tor. The first recording establishes prior work without forcing a two-day opening sequence.
+
+## Passage and jurisdiction
+Walk into the stone. Keep the approach, threshold and arrival legible from both sides. The Daudheim crossing north of The Tor leads to Messel Pit. Passage from Messel has a variable landing in Daudheim. Companions need not arrive together. Avoid promising that an outbound group stays intact.
+
+| Place | Player purpose | Continuity rule |
+|---|---|---|
+| Messel Pit | Controlled access, archive and Field Cam Intake | Altland time pauses the player’s Daudheim clock. It does not clear accrued time. |
+| The Tor | Resupply, social contact, lodging and routes outward | The Ward and defended perimeter have distinct functions. Keep the approach to the stone traversable. |
+| Eighth Horn | Emil’s bar, returning crews, starting point and courtyard | Keep the test chest and gazebo schedule here. |
+| Feast Hall | Metzger’s business, provisions and communal activity | Separate building with its own signs, doors and interior. |
+| The field | Crossings, research, traffic, threats and salvage | Keep a plausible way back from each landing. |
+
+## Eight full days
+One hour lasts 120 real seconds at ordinary pace. One day takes 48 minutes. Eight days are 192 in-game hours or 6 hours 24 minutes without time skips. The opening tape’s two days of backstory do not set the runtime deadline. Count elapsed time inside, including bed rest. Exclude menus, loading and Messel. Midnight alone cannot trigger the change.
+
+Warnings occur with 24, 6 and 1 hour remaining. At the deadline Altland declares the Operative legally dead, seizes Earth-side assets and ends registration. The player becomes Draugr. Passage remains possible. Intake pays 60% of eligible face value, rounded down with a minimum of one on a positive amount. A 100-Orum claim becomes 60. Preserve the change through sleep, travel and save restoration.
+
+**Authority** · registry.js, sector.js, threshold.js, briefing.js and the 2047 dossier. The calendar and archive still require a continuity pass. See Decision register.
+
+# Survival and progression
+## Needs are route costs
+Food, water and rest decline over time. Sprinting accelerates all three. Crossing below 20 gives a specific warning. Low water and sleep increase sprint costs. Low sleep and food reduce recovery. At zero hunger or thirst the player loses three health about every five seconds. Starvation and dehydration share the same attrition timer.
+
+| Recovery | Conditions | Result |
+|---|---|---|
+| Fire | Injured, grounded and crouched beside heat, calm and nearly stationary | One HP every half second while eligible. Combat or an incompatible action interrupts it. |
+| Treatment | Available medical item and valid action state | The item and its animation must resolve together. Avoid duplicate consumption on interruption. |
+| Bed | Choose 1, 4, 8 or 12 hours | Shorten to the last safe whole hour before hunger or thirst would hit zero. Recalculate the weather, stamina and legal timer. |
+| Before sleep | Check the projected food and water cost | At base rates eight hours cost 13.6 food and 19.2 water, restoring up to 96 rest. |
+
+**Worked example.** With 17 water and no Fieldcraft, an eight-hour request can safely grant seven hours. At 2.4 water per hour that leaves 0.2. Preview and settlement must use the same calculation. A sleep crossing the legal deadline still changes status.
+
+## Skills
+A level grants two points. A rank costs one point and each skill caps at 20. The first level threshold is 300 XP. Keep the displayed bonus, simulation and saved rank in agreement.
+
+{{skills}}
+
+## Carry and equipment
+Body, head and backpack define the wearable silhouette. Two long-gun slots, a sidearm and a melee slot govern carried weapons. Keep a weapon’s serial, magazine, condition and attachments together through equip, storage, sale, death and recovery. Preserve explicit zero ammunition. An empty gun is different from an uninitialized save field.
+
+Food, water, ammunition and parts are resources with consequences. Quote quantity, cost and outcome before commitment. A unique item cannot exist in the player’s hands and a locker at the same time. Preserve the distinction between loose rounds and loaded ammunition. Check both full and nearly full packs.
+
+**Authority** · gear.js, orders.js, game.js, vault.js, rig.js and field-issue.js.
+
+# Work, Orum and recordings
+Orum is the unit of account. Use the circular lightning mark and an unambiguous amount. An offer, the wallet and the ledger must agree after a transaction. Reputation, shortages and Barter can affect an offer. Keep a record of the reason for a payment.
+
+## The recorder
+The F–42 is part of the Field Operative’s chest rig. Present one lens, the indicator and a legible running total. A count on the HUD is pending value. Credit changes hands at intake.
+
+1. Bring the personal opening tape to Marta Dietz at the Field Cam Intake trailer. Its base offer is 900 Orum.
+2. A personal turn-in issues a fresh roll. Record eligible events only while active in Daudheim and outside blocked states. A sale of recovered footage alone leaves the equipped roll intact.
+3. Recover separate damaged tapes from casualties. Resolve the contents once, carry the item between owners and retain its price. The damaged quote is 26% of catalogue value, rounded to the nearest Orum before the registration adjustment.
+4. Re-read holdings at confirmation. Reject stale roll IDs, prevent duplicate redemption and show the resulting ledger entry. Check individual sales and a combined sale.
+
+## Recorder schedule
+These are base values in Orum. A dash means no additional cap or cooldown in the rate table. Eligibility, observation and event identity still apply. Ordinary location discovery has no row. Do not pay repeatedly for keeping one sighting in frame.
+
+{{rates}}
+
+A probe, an artifact recovery and a first Niflmist observation yield 9 + 24 + 15 = 48 Orum on an eligible roll. For Draugr, that single roll returns 28. Do the rounding at the payable item, not separately for each recorded event.
+
+## Other work
+Keep paid work local to a credible contact. State what is needed, where the player can reasonably look and what evidence counts. Sealed parcels, hunting and scavenging should compete for time and space. Keep an ordinary job cassette distinct from the numbered Field Tapes.
+
+The evidence trails in recordings.js each accept four records in any order. A player can encounter the last physical site first. Reward completion once. Treat the records as testimony and material evidence, with gaps that can survive completion.
+
+{{trails}}
+
+**Economy exception.** The 50,000-Orum chest in the Eighth Horn is a testing aid. One opening grants one award. Exclude it from progression measurements. Its continued availability in a public build is a release decision.
+
+# Factions and social rules
+Treat a faction as an organization with supplies, obligations and internal disagreements. The practical question at a checkpoint is who can authorize passage, what the sentry knows and what happens if the sentry is wrong.
+
+| Group | Material interest and conduct | Visual or narrative constraint |
+|---|---|---|
+| Field Operatives | Registered exploration, recordings, patrols and route security | Institutional kit, shared M01 fit and single-lens chest recorder on duty |
+| Draugr | Housing, income and a future after legal death | A legal and social status. Residents can be allies. Never infer hostility from the name. |
+| Mimir Institute | Repeatable observations, survey work and samples | Equipment should communicate the job. Give researchers specific limits to their knowledge. |
+| Trossmen | Freight, resupply, road intelligence and trade | Masks, load-bearing kit and a readable distinction between guards and carriers |
+| The Remnant | Independent homes, shared work and the ecology supporting settlement | A dispute about land, risk and resources. Give residents practical reasons to disagree. |
+| Rogues | Raids on travellers, cargo and competitors | Split-coin insignia. Risk and likely return influence aggression. |
+| Black Toll | Control of passage and contested freight | Collection and coercion distinguish them from ordinary scavengers. |
+| Wolfshead | Outlaws who bought passage to escape Earth-side warrants | White wolf imagery and revised insignia placement. Avoid legacy armbands on new cuts. |
+| Sun Choir | Armed shrine protection and reverence for the eclipsed sun | Current public name. Obelisk worship is a direction for further writing. A new name and exact doctrine remain open. |
+
+## Relations and identity
+The public roster and internal identifiers serve different jobs. Preserve stable saves. Resolve Merc as Field Operatives, Seeker as Trossmen and Scientist as Mimir Institute for display. The Remnant are independent settlers. Use Wolfshead rather than the retired Pale Hounds label. Do not rename every hound enemy after a human faction.
+
+Friendly teams coexist. Rival groups can enter a timed truce against a common threat. A casualty can change the agreement. Check the current relation before an engagement or takeover. A vacant post still belongs to its owner. A tolerated group crossing the boundary cannot capture it during the ceasefire.
+
+**Writing test.** For a dispute over a failed delivery, give the porter a load manifest, the sentry a remembered departure time and the buyer an empty shelf. Each has different evidence. Let the player work out whether the loss was theft, delay or an attack.
+
+# A-Life, roads and territorial control
+## One record across distance
+Persistent people own injuries, ammunition, equipment and memory. A rendered actor is a temporary representation. Nearby play shows the encounter. Distant updates continue the same route and expenditure. A squad returning to view must retain losses, cargo and current orders. Cosmetic pooling must never reroll a loadout.
+
+JavaScript holds the clock, random sequence, roster order, memory and decisions about the world. C++ compiled to WebAssembly accelerates bounded queries and scoring. The JavaScript fallback must produce equivalent outcomes. Keep pathfinding, worker scheduling and visible pose choices separate from ownership of simulation state.
+
+## Freight
+Trossmen run regular supply traffic between major destinations and eligible captured camps. Shortages influence cargo and destination. A four-person convoy has two guards and two carriers. Losing a carrier removes the actual load. Personal provisions and treatment do not spend freight. The convoy can replenish a missing member out of view at a road stop.
+
+An outlaw considers the return, remaining ammunition, relative strength, support and likely interception point. Carriers count less than escorts. A dry or dead combatant supplies no effective firepower. Follow the road to intercept. Let the convoy avoid credible threats. A two-person Trossman camp patrol does not become a four-person trade convoy.
+
+## Freight across the Ouroboros
+The v191 network has 71 links and two exits at each of 99 capturable camps. A crew heading to Brunnenwerk from Lindenmarkt takes the long way round to Brunnen Bridge. The straight line between the two counters crosses open water. Trace the actual load from departure to receipt before judging how often the eastern post can replenish its stock.
+
+On a return from v190, keep a moving squad on the same leg at the same fraction of the journey. A crew waiting at its destination has already arrived. A squad holding a camp keeps its losses, its supplies and its remaining watch, then leaves by the revised exit. Check both directions and a reload during the wait.
+
+## Capture sequence
+| Condition | Simulation | Player evidence |
+|---|---|---|
+| Approach | Sample the 10 m control radius. Test the wire and faction relationship separately. | Food tins on a wire rattle at contact. No motion sensor. |
+| Contested | Rival occupants suspend progress. Truces protect ownership. | Show contested status and existing owner. |
+| Capture | An eligible uncontested team takes 12 seconds from zero. Abandoned progress decays over eight seconds from full. | Indicate progress, then change the physical banner and HUD to the same faction. |
+| Secure | Advance the hold counter during eligible time. A personal wait applies only to a player-assisted Operative capture. | Show hold and reinforcement progress separately. |
+| Dispatch | At 120 seconds held, or 60 seconds of eligible player presence, issue one two-person squad for that capture. | Two Operatives for the player route. The squad leaves through a valid exit into ordinary A-Life. |
+
+Leaving the camp resets the personal waiting counter. The ordinary hold path remains available. A contested interval stalls advancement. A saved dispatch flag prevents a second pair spawning on reload. Allow occupied troops to sit, drink or smoke during rest. Attach props to their owners and clear them on departure or interruption.
+
+**After a capture.** The tent stays with the post. Its repairs and fittings reflect the faction recorded in the original survey. Read the current owner from the banner and HUD. Check which crew is present and whether a truce applies.
+
+**Audit route.** Contest a capture, leave mid-wait, return, save before dispatch and reload after it. Repeat during a truce and once outside render range. Compare owner, flag, headcount and ammunition. Kill a porter, stream out, then confirm the destination receives only surviving freight.
+
+**Authority** · camp-control.js, camp-sites.js, field-command.js, convoy-risk.js, provisions.js, field-issue.js, life-native.js and engine/life.cpp.
+
+# Places, doors and civilian life
+## A working settlement
+The Tor needs legible routes to its gates, Ward, Obelisk, supplies, lodging, Eighth Horn and Feast Hall. Keep walkable thresholds and sightlines clear. Use wear at a handle, a sign with a specific business purpose or a picture someone would plausibly own. Repeated emblems weaken the distinction between places.
+
+Physical doors connect interior cells to the surrounding settlement. A closed room may save rendering work while its population continues to exist. Check the door from each side while an NPC approaches, while it reverses and after a save. The audible motion, visible opening and collision must agree. Do not strand a resident behind a hidden room.
+
+## Eighth Horn courtyard
+- Choose three patrons from the shared pool. Vary face, hair and identity within the group and avoid repeating the preceding names. Use the standard walk after a grounded sit-to-stand transfer.
+- After four in-game hours, stagger departures. Stand, clear the bench and travel through the Messel Obelisk. Clear cup and table ownership with the action. The dark wood under the gazebo should match its structure.
+- Reserve the next four-hour window for absence. At the next eligible arrival, test the South Gate for the entire incoming party. Every spawn point must be at least 27 m away, clear of bodies and obstacles and outside the visible view. Respect the gate relay.
+- If watched, defer the group. A delayed party receives its full stay. Save the identity, phase and progress. After a large sleep skip, resolve the schedule without playing every missed transition.
+
+## The Tor and Dornwald
+Preserve The Tor, its residents, the Eighth Horn, the Messel Obelisk and the roads and woods at both gates. In the recovered draft the hill east of the north stair rose when the old river moved. The v191 terrain keeps the cut of the old banks around Wayside Bell. The hollow stays dry. The burnt pickup still stands off the south road.
+
+Keep the enlarged belt of mixed woodland inside the Ouroboros. Its centreline control polygon encloses about 0.857 km² including The Tor. Seven timber bridges cross the loop and thirteen more cross its tributaries. At Brunnenwerk keep the intake submerged below the timber walk. Reeds root in the shallows alongside it. Test the route from the water to the counter and to dry shelter.
+
+## Regional field sites
+On the ground, a change of district should be visible before a name appears on the PDA. The following sequences run from the woodland outwards. Check the intervening country on a diagonal as well as along each main road.
+
+| Direction | Districts in order | Field evidence to inspect |
+|---|---|---|
+| North · Reifmarke | Frostwood, Frozen Mire, White Barrens, Glacial Moraine, Niflheim Vale | Compare the ice rig at Mimir Polar Station with deserted Station Six. Follow the dark peat to the ice. Look down through the moving powder at the Frozen Host. Leave its origin open. |
+| East · Jötunmarke | Birch Rise, Hrafnheath, Stonefall, Grey Fells, Giant’s Foot | At Spur Camp use the winch and the line of cairns to judge the scale of the erratics. Check the distant giant from the east-facing Grey Fells view. Keep the nearer forms ambiguous. |
+| South · Aschenmarke | Ashwood, The Burn Scar, Cinder Flats, Sulfur Fields, Volcanic Foothills | Retain the radial blowdown. Root plates face Muspelheim and fallen trunks point away. Standing timber thins towards the peak. Check the dry washes, the ash line on Unterbrand and the core rig at Mimir Thermal Station. |
+| West · Eichenmarke | Hirschhain, Erlenbruch, The Drowned Acres, Goldweide, Neunfälle | Read the old water level from the flooded houses beside the Orchard Weir. Check the aqueduct against the basin and the orchard rows against the irrigation works at Idunn’s Garden. |
+
+At Mimir Thermal Station the well feeds a pair of pressure vessels through an overhead pipe. The raised bend allows for expansion. At the polar lab, ice hangs from the eaves and collects around the sampling equipment. Leave a route between the trade counter, scales, supplies and common fire. Both staffed Mimir labs need a clear approach from the south. Check the reach of each field note and the route out carrying salvage.
+
+## Field crews and working yards
+At Hirschpfad, a hunter can see where a hide is stretched and where the Trossmen weigh goods. At Steinlager, split cores lie in rows beneath an inspection lamp. Keep a clear path from the road to the trader and from either side of the fire to the locker, desk and shelter. The work should be visible on that walk.
+
+The v193 pass covers 18 regional trader camps and two on the woodland approaches, Eisenwall and Moosgrund. The two staffed Mimir stations count among the 18. At the polar station look for the survey cord on the sledge, the graduated stakes and the roof dish. At the thermal station keep the drinking water apart from the well equipment.
+
+| Yard | Follow the work | Preserve access to |
+|---|---|---|
+| Brunnenwerk | Trace the line from the raised tank to the pump house. | The timber walk, valve and jetty |
+| Idunn’s Garden | Look under the hood of the fruit press for the screw and the tub beneath the spout. | The road east of the press and the orchard rows |
+| Heimdall Relay | Follow the paired aerials to the receiver and find the handset at the counter. | The field record and the entrance under the broken edge of the rime |
+| Dornental Yard | Trace the saw duct up to the cyclone and look for the removable chip box below. | The freight lane and the counter beneath the timber samples |
+| Steinbruch | Check the wedges in the split block and the slack in the lifting sling. | The working side of the derrick and the trade counter |
+
+## Abandoned equipment
+Station Six has a dark lab, a broken aerial and a snow stake with two splices. Check the punched figures close up. At Spur Camp the cable remains wound on the drum. Follow the loose end across the dirt and check the empty brake mounting. Keep the evidence consistent with the two field records. Leave the fate of the crews open.
+
+## Ruins and occupied posts
+At a regional ruin, read the older building and the present camp separately. A broken reflector can survive high above a newly pitched tent. Keep the central yard open so a visitor can reach the equipment and leave carrying salvage.
+
+The 89 regional post sites include 74 capturable camps and 15 shrines. A raised toll arm, an opened freight case or a sighting scope belongs to the fixed structure. Read current control from the crew and banner. At a shrine the suspended disc must be visible from the approach. Check head clearance beneath the lower rim.
+
+## Patrol shelters
+Each of the 99 capturable posts has a duty tent. This includes 25 in the central woodland. At 23 posts a second shelter faces back across the fire. Keep the bedrolls and the lamp visible from its open doorway. The crew size and the player’s rest options stay the same.
+
+At a Black Toll stores tent, follow the folding scale arm out from the corner post to the empty hook. A receipt rack hangs beside the door. At a ledger tent a lever press occupies that spot. The smaller rack at the bunks has two rows. Keep a clear aisle between the bedrolls. The Sun Choir shrines retain their separate layout.
+
+The original Wolfshead posts account for 33 of the 34 chargers. The remaining charger belongs to a Rogues post. After a capture, the charger stays in place with the tent.
+
+## The Orchard Weir and Unterbrand
+**The Orchard Weir.** From the south bank, use the arches of the aqueduct to judge how little of the five houses remains above water. A broken gable gives the height of a roof. Follow the ridge as it dips below the surface, then look through the arches for the second line of roofs mentioned in the field record. Keep the aqueduct and its water marks intact.
+
+**Unterbrand.** The drill crew’s equipment occupies the clearing. Around it, broken wall ends, collapsed roofs and the stump of a chimney trace the edges of the buried buildings. Keep the route to the rig and the record clear. The depth of the market square comes from the drill log. Leave the square buried.
+
+## Settlement register
+This table gives the v191 service and safe-site roster from sector.js. Coordinates are in metres. East is positive X and north is negative Z. The dossier atlas also covers landmarks and altered regions. Capturable posts are a separate list.
+
+{{places}}
+
+**Regression set** · horn-cycle, horn-table, guest-gait, eighth-horn-seats, hall-doors, orum-chest and can-alarms.
+
+# Sky, weather and Wunders
+## Weather must change a decision
+The perpetual eclipse sets the daylight silhouette. Keep a readable daily light cycle, a moonless night, stars, restrained aurora and rare shooting stars. Niflheim’s ice wall marks north. The petrified giant lies on the eastern horizon, with his head to the left when facing east. The gap between the beard and chest frames the early eclipse. Muspelheim’s volcano sits due south across the valley. Keep the crater visible between the nearer peaks. Its eruption, reflection and delayed boom share the same bearing. Vanaheim lies due west. Seen from the Tor, the afternoon eclipse crosses open sky to the left of the cliff city before passing behind its spires. Keep the cause of the eclipse open. Characters can measure light or discuss a poor harvest without proving a cosmology.
+
+| Condition at full intensity | Field consequence | Presentation and check |
+|---|---|---|
+| Clear, broken cloud or low overcast | Changing visibility and contrast | Preserve depth through layered values. Terrain, sky and weapon lighting must agree. |
+| Valley fog | Shorter visual reach | Test sighting distance, silhouettes and headlights without exposing distant spawns. |
+| Ashfall | Stamina recovery −15% | Ash falls as it blows north from the volcano. Loose ash lifts from surfaces in the same direction. Keep equipment residue restrained. |
+| Rainfall | Movement −5% | Wet ground, drips and directional sound. Shelter stops fresh exposure. |
+| Niflmist | Stealth +5%. Movement −10% north, −5% crosswind, 0% south | Cold ground mist and chaff travel south with slight eastward drift. Use displacement, not look direction. |
+| Blodrain | Sprint +5% and melee damage +15% | Blood-coloured sheen, runoff and residue. Follow with a heavy storm that washes the stain away. |
+| Thunderstorm | Poor visibility, wind and a late emission threat | Separate thunder, falling rain, cover and the actionable warning. |
+
+Niflmist blends smoothly with weather intensity and travel direction. A stationary player has no movement penalty. Indoors, under effective overhead shelter and at Messel, remove the wind cost. No tailwind speed bonus. Walk backwards, strafe and turn the camera in place to catch a camera-relative implementation. The HUD should quote the modifier currently applied.
+
+## Regional air
+In v191 a traveller can see rime off the north wall, windswept heath in the east, drifting cinders in the south and low mist or pollen over the western basin during the same forecast. These local changes affect the view and ambient mix. The existing weather clock still determines rain, Niflmist, Ashfall, eruption timing and movement modifiers. Keep the emission warning audible near the vents. A shelter marker must lead to dry, unobstructed footing even if the protected perimeter overlaps a reservoir.
+
+## Gjallarhorn and shelter
+The warning window opens 55 seconds before the event. The last 16 seconds use a pulse interval of 3.9 seconds. Indoors, safe areas and qualifying campfires shelter the player. A roof that blocks Niflmist is not automatically a valid emission refuge. Check access to a suggested location against collision. Save the next pulse and recompute protection after restoration.
+
+## Hazard language
+A Wunder has an observable boundary, a damaging volume and a temporal pattern. Motion, smoke, sound and particles should teach the timing. Keep the invisible collision shape out of terrain decals and Echo overlays. The warning must lead expansion. Test a point in a concavity as well as one just outside the broad radius.
+
+| Current name | Older field term | Current name | Older field term |
+|---|---|---|---|
+| Blitz | Arc bloom | Krank | Caustic bank |
+| Kiln | Ember well or Fire gut | Wirbel | Gallows wind |
+| Galdr | Gravity fault | Nadel | Needle storm |
+| Webb | Wire ghost or Nattvev | Rekrut | Drumhead |
+
+Keep the ordered eight-entry registry consistent across survey data, saves, model labels and sound. The old workbook counts a separate Kiln row. Treat that as historical taxonomy. Hazard movement, probe feedback, artifact retrieval and drone behaviour must share world positions and time. The Ward protects a settlement without explaining every phenomenon.
+
+**Authority** · sector.js, movement.js, north-wind.js, wind-field.js, emission.js, wunder-names.js and tests/undr.test.mjs.
+
+# Monsters and wildlife
+## Encounter design
+Give each threat a detectable approach, a commitment point and a recovery. The victim should be able to identify why an attack connected. Test humans as targets alongside the player. Off-screen actors should not be exempt from danger. Keep hostile encounters distinct from harmless wildlife and rare observed events.
+
+| Subject | Read and motion | Art or sound check |
+|---|---|---|
+| Wild boar | Low shoulder mass, braced warning, accelerating charge and ram. At close range, coil, hook, lift and recover. | Chipped ivory, coarse coat, muzzle and socket shadows. Keep eyes flush. Sync hooves, breath and impact. |
+| Corpse Hound | A pack can spread and flank. Preserve the readable change from stalking to pursuit. | Test each paw on dry soil and boards. Keep near footfalls distinct from the attack voice. |
+| Barrowmen | Groups of two to four. Swordsmen close distance while spearmen threaten reach. Retire the axe silhouette. | Corroded steel, burial cloth and low voices. Read the wind-up even behind a second attacker. |
+| Sheer | A shimmer among trees and a call can precede contact. Some code and viewer labels still say Hollow. | Preserve contrast against trunks and fog. Avoid a permanently luminous outline. |
+| Horned Brute | Lowered antlers precede a charge. | Keep the silhouette different from a boar seen at a distance. |
+| Static Hound and Fog Lurker | A lingering shock distinguishes the bite. A leap from mist distinguishes the lurker. | Show the origin of contact and an intelligible end to the effect. |
+| Swamp Behemoth and Marsh Pike | Deep marsh and water-edge threats make a crossing choice consequential. | Check the waterline, surface feedback and the attack from above and below. |
+| Crow and red deer | Alarm, flight and movement give information about nearby disturbance. | Avoid synchronized calls. Keep wildlife recognizable at distance. |
+
+**Boundaries.** The Pendulum is retired. Do not restore it because a historical record mentions it. A proposed Shroud Eater, additional predators or a new aquatic population require separate approval. The dossier’s sightings are evidence about the setting, not a guaranteed spawn list.
+
+## Damage, death and harvest
+Use a physical collapse with ground contact. Keep death, dropped equipment, the searchable record and harvested state linked. A body that streams back in must retain what was taken. Check ragdolls on slopes, stairs, in water and against walls. Reuse the alert silhouette and material identities for the remains.
+
+**Reference checks** · boar-model, boar-motion, boar-combat, stray-shape, stray-motion, paw-steps, barrows, ragdoll-audit and animal audio tests.
+
+# Weapons, EFP stance and inertia
+## Approved framing
+EFP is the standing default for two-handed firearms. A carbine using pistol ammunition still belongs in the long-gun slot. Apply the preset once to the complete receiver and attached hands. Do not move the reticle separately to correct a weapon. Keep camera zoom at one throughout the raise. A powered lens may sample a magnified scene inside its glass.
+
+{{stance}}
+
+The world camera’s default vertical FOV is 75° and the player may change it. Preserve that selection while aiming. Use camera space in centimetres, +X right, +Y up and negative Z forward. Rotation triples list X, Y and Z in radians with YXZ application order. At full aim the rear sight and front post must project to screen centre.
+
+**Fitting procedure.** Measure the receiver-local sight height and rear Z. Put the root at X = 0, Y = −height and Z = −relief − rear Z, with zero rotation. A physical optic supplies its own relief. Measure a new front post and aperture together before adjusting a socket. Keep the cover probe, physical ejection and Model Viewer on the same projection.
+
+## Shoulder view
+Press **V** or tap **View** to change perspective. The choice lasts for the current game session. The Operative wears the same clothing, helmet and pack seen in the inventory. Walking, crouching, jumping, firing, reloading and drawing the bow keep the third-person body in view when there is room.
+
+The camera moves in as a door closes behind the player or a passer-by crosses the space behind the shoulder. It eases out as the space clears. If the camera cannot fit, the body would obscure the reticle or the shoulder cannot see the point under the sights, use first person. Steep angles, swimming and interiors with incomplete ceiling coverage also use first person. The selected view returns automatically.
+
+Aiming down sights, leaning, high ready, a blocked muzzle and equipment such as binoculars give the player the familiar eye view. Keep the authored perspective for the opening, treatment, skinning, scripted scenes, death and Messel Pit. The chest recorder keeps observing from the Operative. Reaching an object, taking a shot and making a knife strike all depend on the Operative’s position and line of sight. The reticle marks the sight line. Spread, drag and drop still apply.
+
+## Weapon inertia
+
+**Balanced is the default.** Choose Light, Balanced or Heavy under Settings → Weapon inertia. The choice applies to the whole first-person rig and is saved in the browser independently of character saves. Light settles sooner and limits camera motion. Heavy retains the weight of the approved preview.
+
+{{inertia}}
+
+The multipliers are relative to Balanced. The hands and camera have separate travel limits. EFP still defines the resting pose for two-handed guns. The KBP-9, compound bow and FM-500 retain their grips. Equip a new weapon by fitting its sockets and specifying its mass. The same motion layer follows it.
+
+When the Operative steps forward, the hands lag briefly. At a steady pace the weapon settles into a slightly lower carry. Braking carries it forward. A sudden reversal should flow through that same movement. Turning leaves the barrel just behind the eye. Match the smaller camera response to actual footfalls, crouch, takeoff, landing and lean. Pushing against a wall produces no extra step.
+
+| During play | What to check |
+|---|---|
+| Sprint, brake and strafe back | Mass affects the speed of recovery. The wrists stay seated and the weapon settles without bouncing. |
+| Draw, stow or switch | Let the wrist turn in as the weapon lowers. Clear the frame before changing equipment. The incoming muzzle trails the hand and settles by the end of the existing 230 ms switch. Reversing early brings the same weapon back up. |
+| Walk on iron sights | Use the two-step Aim Walk Alt 3 curve. Slow the cycle to three-quarter speed when crouched and reduce its strength from 0.70 to 0.50. Let the shoulder absorb the strafe. Keep the post centred and check the rear notch and receiver for rocking or visible changes of scale. |
+| Turn into aim | Free carry and camera motion fade between 2% and 92% of the raise. Allow a short movement along the sight line and a small roll around it. The front post and rear notch must stay centred at full aim. Glass optics retain their own eye relief. |
+| Approach a door or raise the muzzle | Give the cover pose priority inside the 65 mm clearance margin. Blocked fire consumes no ammunition. |
+| Change a magazine | Let the receiver respond to the outgoing magazine, insertion and return to carry. Walk and change direction during the exchange. Carry both hands and the magazine through the sway together. Ease abrupt changes in the receiver angle before solving the elbows. Keep the grip, magazine seat, charging handle and sound on the original clock. |
+| Draw a bow or strike with a knife | Keep the authored hand contacts. Resume carry as the action ends. |
+
+For the response factors and acceptance checks, see **Weapon inertia** in the engine reference. Keep the shot ray, recoil and collision probes independent of the visual camera movement.
+
+## First-person recoil and recovery
+
+The StK-47, SP-Talon and KBP-9 share one firing response. From the hip, the weapon moves back first. The muzzle rises as the hands arrest that movement. The wrists finish the turn, then ease the gun back into its carry. On a burst, each shot adds to the movement still visible from the last one. Weapon mass and the selected inertia preset govern the return.
+
+While aiming, keep the front post and rear sight aligned through a shorter rise and recovery. The sights return together without dipping below their resting line. Lowering the gun during recovery must never turn a braced shot into a larger kick. The animation leaves camera recoil, accumulated aim climb, shot direction and rate of fire unchanged.
+
+## Issued arms
+{{guns}}
+
+The table lists unmodified game values. Reload durations are seconds, with tactical first and empty second. Damage is an authored game parameter. The bow has a nock cycle and its own draw rig. Route NPC issue through field-issue.js. The StK is standard for Operatives with occasional Talon assignments. Spent ammunition belongs to the member record.
+
+### StK-47
+During the opening check at the Eighth Horn, bring the rifle about 2 cm closer as the shooter braces it. The support hand stays on the handle through the pull. On release, settle back into EFP without moving the camera or changing the field of view.
+
+Retain the existing stamped silhouette, blackened metal, worn folds, subdued amber detail, low rail and recessed markings. Keep the hood incomplete and the tangent notch readable. The handle is on the left. Retain the familiar rock-and-lock motion. On empty, the support hand makes positive contact for the charge. Tactical exchanges end at the fore-end. Check the handle channel, ejection track and fingers frame by frame. Keep painted rivets and white grip striping out.
+
+### SP-Talon
+The integral suppressor, short ribbed fore-end, curved magazine, skeleton stock, hooded post and aperture establish the profile. Keep SP-TALON subdued and recessed. The forward charging control stays at rest while shooting. For an empty reload, draw and lock, clear the magazine, seat its replacement, slap the handle out of the notch, let the carrier return and recover the grip. A partial reload skips the lock and slap. Show the control and action as separate moving pieces.
+
+### KBP-9
+Blocky service slide, rear serrations, exposed port, squared guard, underbarrel module and restrained three-dot sights. Only KBP-9 and 9x19mm are etched on the slide. Keep the year off it. Maintain a two-handed grip and index the trigger finger when idle. Retain the spent magazine. Follow the grip angle down, stow below frame, present the new magazine and finish with a firm seat. On empty, the left hand approaches over the rear serrations with the thumb toward the player. Release the slide and rejoin the grip without raising the pistol into the centre.
+
+## Muzzle flash and tracer travel
+
+The flash starts at the end of the fitted barrel or suppressor. Keep the hot core narrow and let the edges break into short, uneven streaks. The SP-Talon gives a shorter, dimmer flash. After a shot leaves the muzzle, recoil moves the weapon independently of the tracer. Stop the streak at the first obstruction. In profile, check the instant of ignition, the round in flight and the next shot during recovery.
+
+## NPC return fire
+
+Patrols with a clear shot can pause an open flank to fire. Inside 18 metres, an ordinary rifle burst is three shots and an elite burst is four. At greater distances those counts fall to two and three. The pistol fires pairs. Cover, lost sight or an empty magazine can cut a burst short. A shooter needs reserve ammunition to resume after reloading.
+
+A hit still produces a visible reaction. Over the next 0.85 seconds, further hits cannot keep resetting the firing delay. A reload runs for its full duration. Expect more sustained fire with unchanged accuracy and damage per shot.
+
+## Fighting near cover
+Check the receiver and fitted bore against geometry after crouch and lean. Hold H for high ready. A blocked muzzle cannot fire or spend ammunition. Keep shot direction independent of incidental side movement at a door. Test a short barrel and a fitted suppressor at the same doorway. Recover without oscillation when backing away. Projectile motion uses simulated gravity, drag and swept contacts. Armour differentiates head, body and uncovered limbs. Case physics is cosmetic.
+
+**Scope.** Knife, bow, sidearm and tools retain their own poses. Shared handling changes must preserve their authored actions. Retired guns remain outside the supported pool. Old saves still need compatible item and ammunition migration.
+
+# Bodies, hands and motion
+## Field Operative · SPEC-2047
+Fit the slate-blue service uniform to the M01 chest, sleeves and trouser sections for both builds. Use Slate or Midnight blue-black for Field Operative uniforms and helmets. The hood follows the coat dye. Keep the front folds broad across the shoulders, shade the folded hem and let the back of the hood settle on the pack or hang farther down the coat when unequipped. Anchor the hood to the torso. Mount the cloth face covering, wide smoked Patrol visor, low-profile helmet mount, ear defenders and microphone on the head. Fit the Patrol shell to the M01 chin and crown landmarks with 39 mm of crown allowance in the local head frame. Keep the visor on the eye line. The upper lens projects slightly past the brow seal. A shallow nose impression shapes the cloth beneath it. Check the jaw against the hood during full aim.
+
+Use muted olive webbing, matching compact olive utility pouches strapped to both thighs, dark knee shells and black boots. Sew the pale Teutonic shield on the upper chest and both outer sleeve pockets. Print sleeve shields directly on the deforming cloth. Use four separate front pouches and two belt bags over plain webbing. Keep the round single-lens F–42 recorder below the chest patch. The issued radio pack has a sloping lid under the hood, two buckled canvas flaps, olive webbing and an outboard radio with a slim whip. The sleeves end in dark ribbed knit with a turned seam matching the first-person jacket. Leave it unmarked. Omit the old ghillie yoke and orange bands, including at distance. Preserve off-duty equipment rules and rifle sockets. Legacy Pine maps to Midnight. Other retired body dyes fall back to Slate and retired helmet overrides match the body.
+
+The alternate Respirator retains the aqua lenses and raised optics. Its rolled shell edge overlaps a separate cloth liner that tucks into the collar. Check both helmets in profile and under aim. Use stepped glass highlights, worn slate fabric, soft compression folds above the knees and flat elbow reinforcement.
+
+## M01 human rig
+Use the same base family for player, patrol, resident, service staff and guest. Fit equipment to the body. Keep shoulders broad enough to support the garment, torso depth credible in profile, elbows and wrists at comfortable reach and feet planted. Use a faceted A-pose to review front, side, back and both three-quarter views. Check head volume, front neck thickness and ears before hair hides the silhouette.
+
+Maintain the approved male and female face sets. Preserve European, steppe and African options in character creation and world generation. Eye colour, hair, beard and moustache are interchangeable where supported. Align pigment from scalp through brows and facial hair. Inspect hairlines, sideburns, jaw, upper lip, cap edges and the back of the head under moving light. No raised eyeballs, protruding lids or holes at the temples.
+
+For new base-mesh work, use the quad authoring reference, with three compact deformation loops at major joints, and triangulate at export. Keep wireframe and muted gold pivot rings for rig review. These are authoring targets. Existing runtime meshes can use different optimized topology.
+
+## Hands and wardrobe
+**Wolfshead packs.** The winter, supply and day packs share a padded backing against the ribs. Keep the shell and pockets together. Check the coat in profile on both builds while standing, walking and crouching. The backing should touch the coat and overlap it by less than 25 mm.
+
+**First person.** Preserve B.8 across active weapons and equipment. The cuff cinches before the glove, with a restrained strip of wrist skin and a consistent watch socket. No elbow pads. Keep a neutral forearm line. Let the support palm take the weight from below. The thumb lies forward and inward with a slight curve at its tip. Blend the thumb web into the glove and let stitched edges catch only a small highlight.
+
+**Third person.** Use tapered PS1 mitts with a separate index and thumb. Join the other three fingers into a curved mass, with painted separations. Preserve thumb opposition and weapon contacts. Do not replace the first-person rig with the distant hand.
+
+**Motion.** Use fixed link lengths and reachable targets, with elbow poles, distributed forearm twist and wrist limits. Correct an unreachable grip by moving the prop or shoulder. A stretched wrist, detached cuff, flaring seam or extra hand fails the pose. At release, preserve velocity and ease into the next contact. Keep the magazine rigid in the gripping palm.
+
+The visible Operative shares the first-person shadow rig. Use the same face, clothing and gear fittings in both views. Keep both grips on the selected weapon during movement and check the bow grip, serving and nock during release. With empty hands, return the gloves to the walking pose.
+
+## NPC aim and recoil
+
+As a rifle comes up, let the torso lean forward and the elbows draw in. Seat the stock beside the mask before the muzzle levels. Rest the buttplate against the shoulder below the top of the sleeve. Bring the cheek down to the comb while keeping the barrel on target. Check the StK-47 and SP-Talon against the same shoulder in profile and from behind. The KBP-9 starts beside the head with bent elbows and rises to eye level as the arms extend.
+
+At a halt, step the support foot forward, set the rear boot back and let the knees soften. Keep that base through the burst, magazine exchange and next shot. The hips give slightly after the shoulder takes the kick. Let the weight settle toward the rear boot during the exchange and return over the lead foot as the sights come up. When moving, preserve the walking or crouching stride.
+
+As the sights settle, lower the index finger alongside the receiver, then curl the last two sections until the pad meets the trigger. Keep the knuckle fixed and preserve the glove’s length and taper. Fit the curl separately for each weapon. On each accepted shot, move the pad and trigger together. Let both reset between shots. Straighten the index alongside the receiver during the exchange and at low ready. Check that the muzzle stays still on the flash frame.
+
+The weapon moves first. The shoulder absorbs the impulse a moment later and the head follows slightly. Give the StK-47 a firmer push than the SP-Talon. Let the KBP-9 pivot at the hands. In a crouch, reduce the kick. A second shot during recovery adds to the movement already in progress.
+
+Review a single shot and a pair in profile, then check both gloves and mask clearance from the front. Compare standing, walking and crouched poses on both rigs. Keep shot timing, accuracy and damage under combat control. On a fatal hit, let the wrists follow through briefly as the weapon comes free. Keep the hand attached to the forearm.
+
+## NPC reloads
+
+Follow the support hand from the weapon to the webbing and back. Keep the wrist attached and the magazine held throughout its travel. Let the eyes drop briefly toward the magazine well, then return to the target. A flinch can interrupt the posture without rewinding the exchange.
+
+| Weapon | Empty magazine | Partial exchange |
+|---|---|---|
+| StK-47 | Rock the magazine into place, then reach to the charging handle. | Seat the magazine and return to the fore-end. |
+| SP-Talon | Draw and lock the handle, swap magazines and slap the handle free. | Omit the lock and release. |
+| KBP-9 | Keep the pistol high, seat the magazine and pull the slide clear of the mask. | Rebuild the two-handed grip after seating. |
+
+## Standing NPC idle
+
+At rest, keep both boots planted. Let the hips settle over one foot, soften the opposite knee and hold that stance for a few breaths before changing sides. Keep the head relatively level. A brief glance can interrupt a long hold.
+
+The chest rises first. The shoulders, forearms and weapon follow with a slight delay. Use the same motion on both rigs, with individual timing so nearby NPCs breathe and shift their weight at different moments. Standing guests at the Eighth Horn use the unarmed version.
+
+Check standing height across the full weight shift. The Field Operative reference in the fitted Patrol helmet stands 1.765–1.783 m tall through idle and the Trossman stands 1.76–1.80 m. Keep the chest upright and let the knees absorb the transfer. Avoid lowering the hips twice. Check the distant pose against the same ground line.
+
+Review several NPCs together at normal speed, then check each rig in profile. Watch the soles on a slope and the cuffs as the actor raises a weapon. Aiming, reloading, crouching and seated activities retain their own poses.
+
+## Walking, running and stairs
+The base walk has brief double support, visible transfer of weight, toe clearance and a boot that stays still on contact. A real run includes compression, toe-off, folded recovery and an airborne phase. Vary cadence with travel distance. Keep aiming and firing independent of lower-body travel. Crouch, scripted service actions and the local first-person rig have their own states.
+
+On stairs, time the rise of the hips to the supporting boot. Lean into the climb. On descent, look slightly down and let the supporting knee flex before the next boot lands. Check the first and last treads as well as steady travel.
+
+Register every new walkable rise with the shared footStairs registry. The tread profile used to draw the step must also drive contact. Maintain 0.11 m swing clearance above the higher step during ascent and descent. Check landings, reversals and stopping midway. Preserve the flat gait, jumps and ledge falls.
+
+**Approval views** · Inspect the base outfit with and without field gear, profile at full reach, under-grip, rear three-quarter, sight raise, recoil, both reloads, knife follow-through and equipment return. Use slow playback to inspect contacts and real speed to judge weight.
+
+## NPC crouch and crouch walk
+
+In cover, the NPC steps out with the left foot, shifts weight onto it and settles onto the right knee. The upper body leans over the lead leg. The stock comes closer to the shoulder while the muzzle clears the knee. A full descent takes 0.65 seconds. If cover breaks early, reverse from the current pose.
+
+For a crouch walk, lift the rear knee and keep both legs bent. Let the lead boot take weight before the trailing foot leaves the ground. Keep the head steady as the hips move across the supporting leg. On a backstep, reverse the foot roll. On a strafe, widen the stance and stagger the boots so the legs pass cleanly.
+
+Review both rigs at low ready and while aiming. Check the planted boot against a fixed point on the ground, then watch the transition to the distant rig. Preserve movement speed, aimed alignment and the player's separate pose.
+
+# Visual direction and interface
+## Late PS1 image language
+Prioritize silhouettes, palette discipline and hand-placed texture information. Keep edges angular and selective. Spend triangles on an articulating silhouette, a readable socket or a seam that opens under stress. Use painted forms for stitching, stamped recesses, surface grain and small fasteners. Keep values distinct enough for characters to read against a wet forest floor.
+
+{{print}}
+
+**Lighting.** Use broad sky and local fire, lamp and weather response. In a dark room the gun and sleeves must belong to the room. Use contact darkening under the grip and collar without a black wedge under the thumb. Test shaded and lit faces. Check that a moving light crosses seams without a bright line or false strip of polished metal.
+
+**Western skyline.** Vanaheim’s stepped halls rise from a cliff above narrow waterfalls. The aqueduct recedes to the right. Keep the main hall due west and let the sun follow its normal path. At 15:36 in clear weather, check the gap from the Tor’s lower stair. The silhouette should remain legible above cloud moving across the lower terraces. Animate reflected light down the falls and keep the ledges still. The city is a distant landmark with no playable district in this build.
+
+**Eastern skyline.** The giant’s eye is solid, fractured stone. Keep the jaw slack and let the eroded braid break into the foothills. Snow collects along the brow, nose and chest ridges. Moving cloud can obscure the face during bad weather. Check that the braid remains legible in clear light and that no sky shows beneath it at dusk.
+
+**Materials.** Steel can carry oil at contact points, worn folds and uneven bluing. Polymer should remain dull. Wood shows grain at plausible scale, dampening toward exposed ends. Cloth has tension, compression and dirt specific to use. Keep the texel scale consistent across moving parts. Inspect oblique angles, both UV borders, open jaws and articulated joints for stretched pixels, bleeding and depth fighting.
+
+**Landscape.** Match bough order to trunk, foliage and viewer tables. Root sprays on branches. Derive distant crowns from the near silhouette. Seat flora in the terrain, preserve path width and keep reeds beside water. Compare distant fog, dusk silhouettes and bark at eye height. Use the same flow direction for vegetation, chaff and mist.
+
+**Regional materials.** In the north leave breaks in the snow for fractured ice and peat. The deeper rank under the ice should take longer to pick out than the shallow one. In the east check the stone against the ground on the downhill side, then walk its outline. Keep southern light mostly grey with isolated warm sources. Reserve wet charcoal, deep moss, olive and faded ochre for the western terraces and drowned timber.
+
+**Survey and PDA.** The overhead study shows the full catchment for review. In play the broad regions are printed on the chart. A bridge becomes a named destination once the player surveys its centre. Reveal the deck and the freight track only within the surveyed area. Test a partially discovered bridge at both zoom levels and compare the pin to the planks underfoot.
+
+**Ruin silhouettes.** At the weir, let one corner of a roof settle lower than the other. Cut gaps in the eaves and let the water interrupt the rooflines. Keep the tide stains level across the tilted masonry. Show rot at the exposed timber ends. At Unterbrand, leave a few charred rafters projecting beyond the collapsed roofs. Sink the lower courses and the chimney rubble into the ash. Check both sites in silhouette before adding small marks to the atlas.
+
+**Field silhouettes.** Compare the high laced gable at Wolfsgrund, the low snow tunnel at Schlehdorn and the long fall of the shade cloth at Sichelbogen. Show where the fabric takes tension and where it sags between supports. At the posts, bank snow against timber in the north, pack scree into iron cages in the east, shield the southern crews from ash and pitch western catchments toward their barrels.
+
+**Patrol canvas.** The Rogues lace an uneven, patched fly to an offset pole. Keep the tool roll strapped beside the door and the repair seam visible along the side. On a Black Toll post, distinguish the vented clerestory over the desk from the low goods awning. Wolfshead poles cross above the ridge. Check the hooks for range tags beside the entrance and the hooded scope on the flank. Use a lower arched or clipped roof on the sleeping shelter.
+
+**Exposure.** Weave a fringe along the woodland cover and carry it into the northern forest. In deeper snow, follow the roof pitch with a broken crust and bank snow continuously against the skirt. Extend the western cover and slope the gutter towards the rear stake. In the south check the ash hood above the corrugated apron. In the east follow the straps from the roof to the iron clips in the scree ballast.
+
+**Jumping under canvas.** Keep the first-person view below the patrol tent’s lamp and roof when the player jumps. Limit eye height to 1.77 m above the pitch and ease the view back up past the eaves. Preserve the full jump, including a landing just outside the door. Check the lower sleeping shelter from both sides.
+
+## Screen hierarchy
+At rest, prioritize the world, health, stamina, urgent needs, compass and weapon state. Use a small reticle at the ballistic centre. Preserve that point through changes in aspect, stance and optics. Context prompts should tell the player the available action. Retain controller or touch alternatives where they exist.
+
+Use dark steel, worn canvas, ivory type and small amber accents. Keep secondary detail legible without filling every surface with borders. Render items in a consistent horizontal profile with readable calibre, condition, tier and weight where applicable. The StK and its fitted version must be distinguishable. Use one representation of money across the ledger, shops, HUD and intake.
+
+| Surface | Review question |
+|---|---|
+| PDA and Echo | Is an observation distinguishable from a known position or a rumour? Are hidden collision shapes still hidden? |
+| Inventory, stash and exchange | Can a player see what changes ownership, what stays equipped and how much is paid? |
+| Camp overlay | Are owner, contest, truce and dispatch legible without relying on flag colour alone? |
+| Main menu | Keep the stair composition and natural hanging banners. No soldier. Model Viewer stays directly accessible. |
+| Model Viewer | Switching weapons resets the correct projection. Exit returns to the menu without altering a save. |
+
+## Desktop controls
+| Action | Input | Action | Input |
+|---|---|---|---|
+| Move / sprint | WASD / Shift | Lean / jump | Q, E / Space |
+| Interact / crouch | F / C | Lamp / Echo / optics | T / Y / Z |
+| Gear / PDA | I or Tab / M | Knife / sidearm | 1 / 2 |
+| Long guns | 3 / 4 | Heal / toggle camera | 5 / V |
+| Reload / StK selector | R / B | High ready | Hold H |
+
+Draw the FM-500 with **1**. Left-click for a light attack, hold to chain attacks or right-click for a downward stab. The quick melee shortcut has been removed.
+
+# Sound and presentation
+## Production standard · Astra audio
+Always use Astra’s new audio features for new and revised Daudheim audio. This applies to weapons, handling, movement, creatures, voices, environmental effects, interfaces, ambient beds, original scores and promotional films. Aim for high-quality, realistic sound even when the source is fictional. The PS1 visual style does not call for reduced audio fidelity.
+
+Start from the physical source, its scale, the listener's position and the space. Generate and audition several performances for repeated actions. Keep the clean source masters. Edit variations for timing and loudness, then check the exported assets in context. If Astra audio is unavailable, flag that production step as pending and clearly label any temporary cue. Obtain approval before substituting another production method.
+
+Check quiet and crowded scenes on headphones and speakers. Listen for clipped peaks, metallic voice artifacts, obvious loops, repeated identical transients and sudden changes in room tone. Verify synchronization, near and distant playback, transitions through doors and the audibility of warnings under weather and music. Record what was auditioned and any remaining limitations before sign-off.
+
+## Player injury reactions
+
+Use the selected player voice for every injury. Each voice has six gunshot reactions and nine general injury takes. Keep the original pitch. Choose a short, involuntary response that leaves the next footstep or weapon report audible. The approved gunshot takes last 0.31 to 0.46 seconds and end without a second breath.
+
+A shot can interrupt a quieter reaction. During a burst, keep the individual impacts audible and allow the voice to recover before another cry. Wunders, emissions and hunger or thirst can cause a vocal reaction without a physical impact. Keep damage over time from triggering a grunt on every tick.
+
+## Wunder recordings
+
+Give the eight fields a common sense of open space through low wind in rock fissures and short, muted reflections. Keep each hazard identifiable by ear. Blitz spits electrical arcs. Kiln draws air through hot coals. Galdr grinds stone and Webb pulls wire taut. Krank vents through wet soil. Wirbel sweeps grit into the air. Nadel scatters hard slivers. Rekrut heaves earth and drops rubble.
+
+Against v185, the continuous field sits 3 dB lower and contact hits sit 2 dB lower. Leave more room for the Nadel and Rekrut discharges, reduced by only 1.5 dB. Keep the swell ahead of the pulse and preserve the quieter detector mix. Listen through the loop boundary and compare a clear approach with one behind cover.
+
+## Sound carries information
+In v191, crossfade the existing wind, forest, night and water beds as the traveller crosses the regional divide. Compare the same weather under canopy, in open heath and inside a lab. Keep the change gradual and check an actual bank for water sound. Dedicated glacier, rockfall and wetland recordings remain proposals.
+
+Choose a clear transient, a body and a decay appropriate to the material and space. Keep a nearby can, an animal warning and a footstep distinguishable in weather. Match distance, obstruction, interior size and listener orientation. Avoid stacking three equally loud samples at one contact.
+
+| Event | Sound requirement | Reject when |
+|---|---|---|
+| StK | Unsuppressed report with weight, mechanical return, magazine latch and an empty-only charge | Every exchange ends in the same chambering cue |
+| Talon | Tight bolt action, low-mid pressure, short gas chuff, restrained first-round bark and dry outdoor tail | A synthetic whistle, long rifle boom or louder reload overwhelms the suppressed report |
+| KBP | Sharper service-pistol report, short slide return and distinct retention, seat and release | Slide sound precedes hand contact or repeats on a partial exchange |
+| People | Ground-dependent heel and toe accents, cloth at movement changes and plausible indoor decay | A footfall plays in flight or every person shares one loop |
+| Fauna | Breath, warning, contact, recovery and surface-specific footfalls | A loop hides the attack tell or the moving pack becomes silent |
+| Settlement | Wood, latch, hinge and stop on physical motion. Tins strike one another on wire contact. | A door continues creaking when halted or a can sounds like a bell |
+
+Check at normal speed, then scrub the exact event. Compare near, medium and far perspectives outdoors, inside the Eighth Horn and at a door. Test a rapid burst, interrupted reload, simultaneous attacks and a silent background. Retain varied takes without changing the event rhythm. Use the built-in soundcheck for the field bank and the viewer for motion sync.
+
+## Public media
+Capture actual game assets in a relevant location. For rifle comparisons use The Tor range, a fixed target and the same world camera. Show the ordinary pace first. Label slow motion and give reloads room to finish. For a creature, show scale, approach, attack, recovery and group behaviour. A world-system demonstration should show cause and consequence. Label any compressed time.
+
+Render at 1920 × 1080 with natural ambience and a clean closing Daudheim mark. Keep captions clear of hands and HUD. Use a phone-compatible MP4 for sharing. A size-constrained Discord copy is a separate export when requested. For Obelisk lore, use a restrained Nordic or Germanic voice, readable captions and the established game score where authorized. Avoid revealing the specific fossil forms in promotional copy.
+
+# Writing and continuity
+## How to write a field record
+Begin with a physical observation. Establish the writer’s job, what they could see and what they could not. Give them a material reason to record it. Leave room for contradictory witnesses. Distinguish measurements from estimates and a cultural name from a verified origin.
+
+**Writing example · illustrative only.** “We signed for four crates at Freyja’s Hearth. Two arrived at the mill. The guard says the others went back across the ford. Both porters are still on the missing list.” A stock ledger, a wet cargo label or a road encounter could corroborate part of the account. This example creates no canonical incident.
+
+Dialogue should be economical, specific to the speaker and intelligible without an exposition lecture. Avoid slogans, forced profundity, conspicuous riddles and interchangeable grim voices. Do not use the supernatural to explain away ordinary shortages, political incentives or logistical errors. Use Norse names where a person or institution has a reason to apply them. Verify linguistic claims separately before describing them as historical fact.
+
+## Evidence and authority
+1. An explicit author decision governs continuity. Record whether the decision affects the fiction, implementation or both.
+2. The reviewed source and representative tests govern descriptions of shipped behaviour. A design instruction alone does not prove a feature exists.
+3. Use the dossier’s 2047 revision for approved setting facts. Older observations remain dated. Archive proposals retain their original status until decided.
+4. When sources diverge, preserve the evidence. Name the discrepancy and the owner of the next decision. Do not silently change a save key, character biography or public version.
+
+## Decision register
+| Subject | Standing decision | Remaining work or boundary |
+|---|---|---|
+| Calendar and founder | 2047, Dr. Karl Kessler, Mimir Institute | sector.js still initializes a 2042 calendar. threshold.js retains 2042, Jonas Falk and a disappearance. Reconcile text, dates and translations together in a future game edit. |
+| Kessler | Founder and early returnee. No mandatory missing-scientist quest. | His subsequent biography remains open. No obligation to make the old disappearance his fate. |
+| Legal death | Eight full days, status change and reduced intake. | Supersedes the seven-day language in early notes. Preserve the ability to travel. |
+| Names | Altland, Field Operatives, Trossmen, Wolfshead, Metzger, Sheer, Monsters and Wunders | Save aliases can remain internal. Hollow still appears in inspect-fauna.js. Audit public labels before removing aliases. |
+| Region and weather | Ashfall comes from the southern volcano. Niflmist comes off the north wall. Blodrain is one word. No separate moon in the art direction. | Retain older names only in provenance, migration and historical material. |
+| Outer world | Retain the enlarged central woodland, all four regions, The Tor and its approaches, and the radial pattern of the southern blast forest. | Check how deep figures disappear beneath blowing snow at walking height. The origin of the Frozen Host remains unexplained. |
+| Ruins · v192 | Rework the drowned houses at the Orchard Weir and the buried buildings at Unterbrand. | Preserve the aqueduct, the drill camp, terrain and existing accounts. The visible damage establishes no new cause or chronology. |
+| Field sites · v193 | Give each workplace an identifiable task. Let terrain, use and exposure shape its profile. | Preserve The Tor, the v192 ruins, the field records and the existing service positions. New equipment provides visual evidence without adding services or changing ownership rules. |
+| Patrol shelters · v194 | Fit the existing tents at all capturable posts to the district, original faction and duty. | Preserve the camp footprint, access and live ownership signals. Leave the Sun Choir shrines, traders, ruins and terrain unchanged. |
+| Local climate | Regional lighting, particles and ambient balance follow the landscape. The northern weather event is Niflmist. | Greenrain, additional survival costs and revised hazard frequencies remain open. |
+| Equipment | EFP on two-handed guns. B.8 in first person. M01 shared human base. | The pistol and knife retain independent poses. Keep the player’s bow. |
+| Camera · v195 | V toggles first person and right shoulder. Draw the knife before attacking. | Preserve sight alignment, muzzle clearance, interaction distance and the recording rules. |
+| Roster | Corpse Hound, two Barrowmen variants and revised boar are reference assets. | Pendulum removed. Do not revive shelved variants through an old table. |
+| Ownership | Eighth Horn and Feast Hall are separate. Camp captures and supply runs are systemic. | Preserve the debug chest’s testing designation. Reassess it before a commercial economy pass. |
+| Unsettled | Cult naming, permit terms, smuggling, cropping under eclipse, additional creatures and follower scope | Do not describe these as a complete feature set. Consult the creator before adopting a consequential change. |
+| Weapon motion | Balanced is the default. Light and Heavy are player choices. Use one rig across weapons. | Preserve EFP, the aimed sight axis, cover clearance and the existing movement simulation. |
+
+# Engineering and release
+## Runtime boundaries
+The deployed game is a browser-based Three.js r172 application using WebGL2. JavaScript owns game logic and a native WebAssembly module accelerates parts of A-Life. Local saves are scoped to the player’s browser origin. Treat a change of hostname or storage schema as consequential. Preserve hand-authored dist contents. Optional graphics, tools and physics must remain optional.
+
+| Concern | Ownership | Failure to guard against |
+|---|---|---|
+| Title and loading | main.js, title.js, asset-stage.js | Eager imports, a frozen progress screen or a first-encounter shader stall |
+| World and interiors | sector.js, terrain.js, village.js, hall-doors.js | Broken thresholds, invisible crowds, a hidden cell continuing to draw |
+| Field simulation | game.js, ecology.js, field-command.js, life-native.js | A second roster, duplicate consequences or divergent fallback logic |
+| Combat | weapon.js, cover-tilt.js, ballistics.js, rig.js | Firing from a blocked muzzle or aiming down a different axis |
+| Character and camera | player-body.js, player-carry.js, shoulder-camera.js, movement.js, viewmodel.js, weapon-hud.js | Clipping, a blocked reticle or a displaced gameplay eye |
+| Persistence and intake | vault.js, registry.js, recorder.js, intake.js | Lost ownership, duplicate currency, resurrected loot or a reset deadline |
+| Rendering and audio | field-style.js, frame-budget.js, sound.js, field-bank.js | Hidden geometry cost, repeated allocations or masked threat cues |
+
+## Map review before release
+Start at Spur Camp. Test the first draw, context loss during loading and after the scene appears, a background tab, a resize and a return to the same camera. Turn the camera and inspect terrain and shadows. Repeat at the river for water and at the Frozen Host for partial snow cover. A labelled still permits a composition review only. Record which browser and renderer produced the live frames.
+
+Use the overhead survey to choose a route. Walk both ways across a ring bridge and Moormill, cross a diagonal divide and follow a loaded convoy. Compare the PDA to the approach, test a service counter and find dry shelter. Check daylight, rain, night and torchlight at eye level. Verify the study leaves character slots alone. Separately load through the normal title, resume a v190 checkpoint and reload the migrated save. Flag any change to the settlement, terrain or distant landmarks before release.
+
+The v193 field survey adds five working yards, seven trader camps and four representative ruins to the original ten stops. Compare the views at Steinau Werke, Kobalt Relais 92, Hasel Rangierhof 70 and Kobalt Rasthaus 80. Enter and leave both staffed labs and the dark lab at Station Six. Check the salvage approach at a survey ruin and the lane beneath an intact arch. At a captured post, compare the fixed equipment with the banner after a handover.
+
+At a two-tent post, enter each shelter from the fire and turn back at the bunks. Compare the inside and outside under rain, darkness and torchlight. Revisit after a change of ownership and check both exits. The eight Patrol shelters views are for observation. Use ordinary travel to reach an occupied post on foot.
+
+For both views, enter and leave the Eighth Horn, turn at the door as it closes, back into a tree and a stair rail, and let another person walk behind the shoulder. Repeat while crouching. Check the camp shelters from the entrance and under the fly. Test controls during a reload, a jump, a bow draw, a knife attack and a return from the PDA. Compare a close shot with the short and suppressed pistol. No ammunition may be spent when the muzzle is blocked.
+
+## Performance work
+Begin with a reproducible camera route and a baseline. Traverse The Tor in more than one direction, approach a closed door, enter and return outdoors, turn the lamp, then repeat with rain. Include first contact, simultaneous casualties and a warm repeat. Record hardware, browser, pixel setting, render path, frame pacing, cold-load time, longest frames, draw calls and memory when available.
+
+Inspect CPU simulation and GPU drawing separately. Lowering resolution cannot resolve a pathfinding spike. Profile actor updates, batches, visible rooms, shader warmup and contact queries. Prefer shared materials, atlases, instanced scenery, pooled effects and bounded update work. Preserve deterministic world outcomes while changing visibility. Headless timings are not rendered frame rates.
+
+## Release checklist
+1. Synchronize the latest source. Compare the candidate against intervening changes. Keep unrelated work intact and write down the acceptance criteria.
+2. Reproduce the problem in an isolated harness. Use slow motion or a matched before-and-after frame for visible changes. State what remains unverified.
+3. Run the relevant suites below. For broad changes run the full suite and compare failures against baseline. Test a fresh start and a representative existing save, including a zero-count item.
+4. Check the public startup path separately. Keep the loader intact. Confirm menu, Model Viewer, control return, first gameplay interaction and a reload of the browser page where appropriate.
+5. Refresh module cache keys with node tools/stamp-assets.mjs after runtime edits. Inspect the diff and verify that unmodified assets retain their keys. Keep private documents, temporary harnesses and authoring tools outside dist. The standalone field study and overhead survey stay outside the title’s startup imports.
+6. Publish only when authorized. Confirm project, version, access and deployment result. Retain the prior version for rollback. Treat a changed save schema separately from a code rollback.
+7. Update the affected chapter and revision entry. Separate observed results, editorial guidance and remaining defects. Never call an automated sample a complete human playthrough.
+
+## Regression index
+For the v193 works and field sites, include market-industry, trader-works, ruin-works and regional-visits alongside field-works. For the v194 patrol tents, run patrol-shelters with camp-control and camp-flags. The engine reference gives the coverage by district.
+
+{{tests}}
+
+## Maintaining this edition
+The private project sources for this manual live in docs/manual. Edit the main chapters there. Keep the source workbook as a historical snapshot. Update the engine guide when a shared contract changes. Rebuild the offline edition after checking for new design decisions and reviewing changed source values. Preserve the same Library item for later revisions. A previously downloaded file remains a snapshot.
+
+**Revision 01 · 28 December 2026.** Consolidates the approved 2047 setting, current systems and art direction, EFP from v164, the shared walk update from v165, and the original dossier with its decision history. This edition documents discrepancies. It applies no gameplay changes.
+
+**Revision 02 · 28 December 2026.** Establishes Astra audio production and listening checks across gameplay and films.
+
+**Revision 03 · 28 December 2026.** Adopts Heavy at 100% for the shared first-person rig in v169. Chapter 10 covers movement, sight alignment, cover and action contacts.
+
+**Revision 04 · 28 December 2026.** Records the approved NPC kneel, rise and crouch walk in v169. Chapter 11 covers forward movement, backsteps and strafing.
+
+**Revision 05 · 28 December 2026.** Adds selectable inertia, reload response and iron-sight settling in v171. Updates the StK-47 opening inspection and Wolfshead pack fit. Supersedes the default in revision 03.
+
+**Revision 06 · 28 December 2026.** Records the standing NPC idle in v172. Chapter 11 covers breathing, weight transfer, equipment movement and individual timing.
+
+**Revision 07 · 28 December 2026.** Updates chapter 10 for v173. Draws, holsters, switches, moving reloads and iron-sight movement share the selected inertia setting. The switch delay and reload timing remain unchanged.
+
+**Revision 08 · 28 December 2026.** Chapter 11 records NPC aiming, weapon-specific recoil and recovery through successive shots in v174.
+
+**Revision 09 · 28 December 2026.** Chapter 10 adds rear sight stability checks. Chapter 11 records the standing height references and the transition from aimed fire to a fall in v175.
+
+**Revision 10 · 28 December 2026.** Chapter 11 records the lower NPC rifle fit and cheek position for both long guns in v176.
+
+**Revision 11 · 28 December 2026.** Chapter 10 records the v177 muzzle effects, tracer travel, burst lengths and recovery under fire. Chapter 15 adds tests for shot timing and effects.
+
+**Revision 12 · 28 December 2026.** Chapter 11 records the Field Operative uniform, cloth mask, shield placement and unmarked radio pack.
+
+**Revision 13 · 28 December 2026.** Chapter 11 records the Patrol and Respirator fits, visor finish, camera, webbing and sleeve construction in v179.
+
+**Revision 14 · 28 December 2026.** Chapter 11 records the Patrol lens profile, mask contour, hood drape, radio pack, knit cuffs and two issued blue finishes in v180.
+
+**Revision 15 · 28 December 2026.** Chapter 11 records the right thigh utility pouch in v181.
+
+**Revision 16 · 28 December 2026.** Chapter 11 covers the linked NPC stance, shot and trigger motion, weapon-specific reloads and stair gait in v182.
+
+**Revision 17 · 28 December 2026.** Chapter 11 records the matched Field Operative thigh pouches in v183.
+
+**Revision 18 · 28 December 2026.** Chapter 11 records the trigger finger fit for the StK-47, SP-Talon and KBP-9 in v184.
+
+**Revision 19 · 28 December 2026.** Chapter 10 records the approved first-person recoil and recovery for all three issued firearms in v185.
+
+**Revision 20 · 28 December 2026.** Chapter 13 records the eight remastered Wunder fields, discharges and contact sounds in v186.
+
+**Revision 21 · 28 December 2026.** Chapter 8 records the southern position of Muspelheim’s volcano and the northward drift of Ashfall in v187.
+
+**Revision 22 · 28 December 2026.** Chapters 8 and 12 record the snowcapped eastern giant, petrified eye and weathered stone braid in v188.
+
+**Revision 23 · 28 December 2026.** Chapter 13 covers the quieter male and female player reactions, gunshot variations and impact timing in v189.
+
+**Revision 24 · 28 December 2026.** Chapters 8 and 12 record the western Vanaheim skyline, its eclipse sightline and moving waterfalls in v190.
+
+**Revision 25 · 29 December 2026.** Chapters 6–8 and 12–15 cover the v191 map, freight and save continuity, local weather and sound, and the field review. The engine reference records the terrain and bridge contracts, the survey and WebGL recovery checks. The southern trunks fan outward from a single blast centre beyond the valley. Their bearings diverge from the painted crater near the edges of the forest.
+
+**Revision 26 · 29 December 2026.** Chapters 7, 12 and 14 describe the drowned roofs at the Orchard Weir and the ash-buried ruins around the drill camp at Unterbrand in v192. The engine reference covers placement, collision checks and reuse of the field atlas.
+
+**Revision 27 · 29 December 2026.** Chapters 7, 12, 14 and 15 cover the v193 traders, working yards, Station Six, Spur Camp, regional ruins and occupied posts. The engine reference separates the site registers and records the collision, shelter and survey checks.
+
+**Revision 28 · 29 December 2026.** Chapters 6, 7, 12, 14 and 15 cover the v194 patrol shelters and how to read control after a handover. The engine reference records the distribution of duty tents and sleeping shelters, the Black Toll fittings and the local camera limit during a jump.
+
+**Revision 29 · 29 December 2026.** Chapters 1, 10–12, 14 and 15 cover the optional shoulder view in v195, the removal of quick melee and the collision and aiming checks for both perspectives.

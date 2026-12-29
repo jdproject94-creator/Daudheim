@@ -1,0 +1,465 @@
+import {remnants} from './field-remnants.js'
+import {exits} from './camp-routes.js'
+import {campSites,hideouts,patrolPitches} from './camp-sites.js'
+import {plantClimate,regionWind} from './plant-climate.js'
+import {biome,frozenHost,smooth} from './biomes.js'
+import {bridgeAt,bridgeApron} from './hydrology.js'
+import {flora} from './flora.js'
+import {northAxisGLSL} from './north-wind.js'
+import {groundCover} from './ground-cover.js'
+import {clipGrove} from './field-culling.js'
+import {paths} from './routes.js'
+import {treePaint,grow,treeGeometry} from './boughs.js'
+import {LIMIT,verge,places,roadX,roadZ} from './sector.js'
+import {myths} from './myths.js'
+import {ground,dryBed,mineral,surveyTrees,canopyShade,meadow,clearings as siteClearings} from './terrain.js'
+import * as T from './lib/three.module.min.js'
+
+export function forest(scene,walls,rooms,soft,catalog=false){
+ const {PI,cos,sin,abs,floor,ceil,max,min,hypot}=Math
+ const root=new T.Group()
+ root.name='Dornwald • copper beech and spruce'
+ scene.add(root)
+ // Preserve settlement placement independently of the plant atlas.
+ let seed=601611287
+ const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
+ const R=(lo,hi)=>lo+(hi-lo)*rnd()
+ function canvas(w,h,draw){
+  const node=document.createElement('canvas')
+  node.width=w;node.height=h
+  draw(node.getContext('2d'),w,h)
+  const tex=new T.CanvasTexture(node)
+  tex.colorSpace=T.SRGBColorSpace
+  return tex
+ }
+ const paint=treePaint(),{wood,spray,far:profiles}=paint
+ const town=[]
+ const ao=new T.MeshBasicMaterial({transparent:true,opacity:.8,depthWrite:false,
+  map:canvas(128,128,g=>{
+   const q=g.createRadialGradient(64,64,3,64,64,63)
+   q.addColorStop(0,'#040505');q.addColorStop(.34,'#04050595');q.addColorStop(1,'#04050500')
+   g.fillStyle=q;g.fillRect(0,0,128,128)
+  }),vertexColors:true})
+ // Static batches culled in sectors. No runtime tree traversal or billboarding.
+ let bins=new Map(),instancing=false
+ const color=new T.Color()
+ function batch(m,x,z){
+  const size=m===wood?40:84,offset=m===wood?20:0
+  const key=instancing?m.id:m.id+'_'+floor((x+offset)/size)+'_'+floor((z+offset)/size)
+  if(!bins.has(key))bins.set(key,{m,p:[],c:[],uv:[],ix:[]})
+  return bins.get(key)
+ }
+ function sheet(m,k,x,y,z,a,w,h,tint,light=1){
+  const b=batch(m,x,z),i=b.p.length/3,dx=w*.5*cos(a),dz=w*.5*sin(a)
+  const {cols=1,rows=1}=m.userData
+  const u=(k%cols+.008)/cols,v=1-(floor(k/cols)+.008)/rows,du=.984/cols,dv=.984/rows
+  const dy=m===ao?0:h,along=m===ao?-h:0
+  b.p.push(x-dx,y,z-dz,x+dx,y,z+dz,x+dx,y+dy,z+dz+along,x-dx,y+dy,z-dz+along)
+  b.uv.push(u,v-dv,u+du,v-dv,u+du,v,u,v)
+  color.set(tint).multiplyScalar(light)
+  for(let j=0;j<4;j++)b.c.push(color.r,color.g,color.b)
+  b.ix.push(i,i+1,i+2,i,i+2,i+3)
+ }
+ function shade(x,z,w,d){
+  sheet(ao,0,x,.014,z+d*.5,0,w,d,0xffffff)
+ }
+ walls.trunkTable=[]
+ const trees=[]
+ function tree(x,z,h,pale){
+  const {near,radius:r}=grow(paint,batch,pale?3:4,rnd,x,z,h,true)
+  shade(x,z,3+4*r,2.8+4*r)
+  const width=r*2.18
+  walls.push({x,z,y:0,w:width,d:width,h,trunk:near})
+  trees.push({x,z})
+ }
+ const nearRooms=rooms.filter(r=>abs(r.x)<80&&abs(r.z)<80)
+ const nearWalls=walls.filter(r=>abs(r.x)<80&&abs(r.z)<80)
+ const clear=(x,z,r)=>!nearRooms.some(b=>abs(x-b.x)<b.w*.5+r && abs(z-b.z)<b.d*.5+r)
+ const core=places.filter(a=>!a.site&&!a.id.startsWith('rim-'))
+ const commons=(x,z)=>{
+  for(const a of core){
+   const dx=abs(a.x-x),dz=abs(a.z-z),r=a.kind==='settlement'?20:a.kind==='camp'?8:3
+   if(dx<r&&dz<r||r===20&&max(dx,dz)<32&&min(dx,dz)<3.8)return true
+  }
+  return false
+ }
+ // Patrol links are short. Index by 32m forest cell before planting
+ // so a route through the woodland never ends in the middle of a trunk.
+ const links=new Map()
+ function reserve(path){
+  for(let k=0;k<path.length-2;k+=2){
+   const x=path[k],z=path[k+1],u=path[k+2],v=path[k+3],a=u-x,b=v-z
+   const seg={x,z,a,b,inv:1/max(.001,a*a+b*b)}
+   for(let i=floor((min(x,u)-7)/32);i<=floor((max(x,u)+7)/32);i++)
+   for(let j=floor((min(z,v)-7)/32);j<=floor((max(z,v)+7)/32);j++){
+    const key=i+j*256
+    if(!links.has(key))links.set(key,[])
+    links.get(key).push(seg)
+   }
+  }
+ }
+ for(const [,,path] of paths)reserve(path)
+ for(const h of campSites)for(const lane of exits[h.id]||[]){
+  reserve([h.x,h.z+2.6,...lane.path.flatMap(p=>[p.x,p.z])])
+ }
+ function onTrail(x,z,radius=.9){
+  const list=links.get(floor(x/32)+floor(z/32)*256)
+  if(!list)return false
+  for(const l of list){
+   const u=x-l.x,v=z-l.z,t=max(0,min(1,(u*l.a+v*l.b)*l.inv))
+   if((u-l.a*t)**2+(v-l.b*t)**2<radius*radius)return true
+  }
+  return false
+ }
+ const blocked=(x,z,r)=>z< -31&&abs(x)<44||hypot(x+12,z-32)<4.6||nearWalls.some(b=>abs(x-b.x)<b.w*.5+r && abs(z-b.z)<b.d*.5+r)
+ for(const spec of [[6.02,30.34,15,true],[-7.44,31.12,12,true],[8.69,10.97,12,true],
+  [-9.74,10.15,16,true],[5.14,-7.7,14,true],[7.15,-11.43,10,false],
+  [-10.23,-10.8,15,true],[-7.25,-34.81,17,true],[9.85,-30.53,13,false]]){
+  const [x,z]=spec
+  if(clear(x,z,1.21) && !blocked(x,z,.52))tree(...spec)
+ }
+ for(let j=0;j<500 && trees.length<65;j++){
+  const x=R(-51,51),z=R(-53,53)
+  if(abs(x)<4.8 || abs(z)<5 || abs(abs(x)-37)<1.3 || (abs(x)<23 && abs(z)<30) || (z< -30&&abs(x)<44))continue
+  if(!clear(x,z,3) || onTrail(x,z) || blocked(x,z,1.1) || trees.some(p=>hypot(p.x-x,p.z-z)<4.8))continue
+  tree(x,z,R(9,20),rnd()<.56)
+ }
+ // Reserve the full crown width at each landing.
+ // Skipping a draw must not move the other seeded plants or tree shapes.
+ const landings=nearRooms.filter(r=>r.doorX!=null&&r.doorZ===r.z&&r.doorX!==r.x)
+ function onLanding(x,z,r){
+  return landings.some(b=>abs(x-b.doorX-Math.sign(b.doorX-b.x)*.58)<.7+r&&abs(z-b.doorZ)<1.12+r)
+ }
+ function patch(x,z,n,spread){
+  const bush=rnd()<.22
+  for(let i=0;i<n;i++){
+   const u=x+R(-spread,spread),v=z+R(-spread,spread)
+   if(abs(u)<4 || !clear(u,v,.43) || blocked(u,v,.13))continue
+   const k=bush && !i && abs(u)>5.5?5:floor(rnd()*5)
+   const h=k===5?R(.73,1.65):R(.19,.59)*(k===4?1.36:1)
+   const width=k===5?h*1.61:h*R(1.15,1.82)
+   const dry=k!==5&&rnd()<.5
+   const a=R(0,PI),level=R(.39,.97)
+   // Clear tall brush in the firing lanes after the seeded draws. Keep low grass.
+   if(k===5&&abs(u+21.9)<3.38+width*.5&&v>-31&&v< -19.5)continue
+   if(u>-9&&u<-4&&abs(v-21)<1.05||commons(u,v)||onLanding(u,v,width*.5))continue
+   const type=['grass',dry?'bracken':'fern',dry?'bent':'grass','dock','yarrow','thorn'][k]
+   const scale=Math.min(1.36,h/(k===5?.99:.44))
+   town.push({type,x:u,z:v,a,w:Math.min(scale,width*1.28),h:scale*(.8+.26*level)})
+  }
+ }
+ for(const p of trees)patch(p.x,p.z,12,1.18)
+ for(let i=0;i<500;i++)patch(R(-52,52),R(-54,54),8,1.64)
+ for(let i=0;i<145;i++)patch((i%2?1:-1)*R(4.22,7.94),R(-45,41),8,.92)
+ function geometries(){
+  const parts=treeGeometry(bins,wood)
+  bins=new Map()
+  return parts
+ }
+ // The model viewer needs the same seeded branch shapes as a run, but
+ // never uploads village foliage or populates the terrain's shade or map.
+ if(catalog)bins.clear()
+ const village=new T.Group();root.add(village)
+ for(const [g,m] of geometries()){
+  const mesh=new T.Mesh(g,m)
+  mesh.name='Dornwald • town '+(m===wood?'trunks':'foliage')
+  mesh.matrixAutoUpdate=false
+  clipGrove(mesh)
+  village.add(mesh)
+ }
+ // Bake a bank of tree shapes once, then stream transforms from nearby cells.
+ // A shared breeze bends canopy and trunks together in world space. The
+ // anchored base keeps roots and collisions still. Software mode skips tint.
+ const wind={value:new T.Vector3()}
+ for(const material of [wood,spray,profiles]){
+  material.onBeforeCompile=shader=>{
+   plantClimate(shader,material===wood?'wood':'crown')
+   shader.uniforms.vesnaWind=wind
+   const move=T.ShaderChunk.project_vertex.replace('mvPosition = modelViewMatrix',`
+    #if defined(USE_INSTANCING) && !defined(SOFT_BREEZE)
+    // A shared, low-frequency crown bend and pools of canopy light.
+    // Every LOD samples the same patch, leaving foot-level stems still.
+    vec3 base=instanceMatrix[3].xyz;
+    float high=smoothstep(2.7,16.,position.y);
+    vec2 lean=vec2(instanceMatrix[0].x,instanceMatrix[0].z);
+    vec2 branch=mvPosition.xz-base.xz;
+    mvPosition.xz+=high*(lean*1.25+branch*lean.y*.21);
+    mvPosition.y+=high*(1.58*lean.x-.46*lean.y+dot(lean.yx,branch)*.18);
+    #ifdef USE_COLOR
+    float canopy=.5+.23*sin(base.x*.17+base.z*.27)+.19*sin(base.z*.21-base.x*.084);
+    vec3 pigment=mix(vec3(.61,.73,.81),vec3(1.14,1.04,.79),canopy);
+    vec2 off=mvPosition.xz-base.xz;
+    float sunlit=clamp(.58+.48*high+.16*off.x+.091*off.y,.29,1.63);
+    vColor.rgb*=mix(vec3(1.),pigment*sunlit,smoothstep(.3,2.,position.y));
+    #endif
+    #endif
+    float sway=sin(dot(mvPosition.xz,vec2(.23,.14))-vesnaWind.x*1.73)
+         +.32*sin(mvPosition.z*.8+vesnaWind.x*2.81);
+    ${regionWind}
+    // A weather-pruned birch still meets the timber collision rings at
+    // shoulder height. The high branches lean away from Jötunheim.
+    mvPosition.xz+=vec2(-2.7,.88)*stand.g*smoothstep(2.55,15.,position.y);
+    if(vesnaWind.z>0.){
+     #ifdef USE_INSTANCING
+      vec2 rootXZ=instanceMatrix[3].xz;
+     #else
+      vec2 rootXZ=mvPosition.xz;
+     #endif
+     // Crossfade displacements. Rotating a world-space phase would make
+     // distant crowns whip around as the weather changes.
+     downwind=mix(downwind,${northAxisGLSL},vesnaWind.z);
+     float gustPhase=dot(rootXZ,${northAxisGLSL})*.146-.898*vesnaWind.x;
+     sway=mix(sway,.66*sin(2.*gustPhase+.24)+.26*sin(4.*gustPhase+mvPosition.y*.41),vesnaWind.z);
+     // The canopy lags the passing gust slightly.
+     gustPhase+=.18;
+     float gustBend=.38+.27*sin(gustPhase)+.093*sin(gustPhase*1.83+.51);
+     float crown=smoothstep(.25,17.,position.y);
+     float flex=gustBend*crown+.073*sway*smoothstep(.025,.67,position.y);
+     mvPosition.xz+=downwind*vesnaWind.z*flex;
+     mvPosition.y-=.078*vesnaWind.z*crown*gustBend;
+    }
+    mvPosition.xz+=downwind*sway*vesnaWind.y*
+      (.64*smoothstep(.11,16.,position.y)+.068*smoothstep(-.01,.59,position.y));
+    mvPosition = modelViewMatrix`)
+   shader.vertexShader=(soft?'#define SOFT_BREEZE\n':'')+'uniform vec3 vesnaWind;\n'+shader.vertexShader.replace('#include <project_vertex>',move)
+  }
+  material.userData.treeSway=material.onBeforeCompile
+ }
+ const sectors=new Map(),key=(x,z)=>x+z*2048
+ const ranges=[],dummy=new T.Object3D()
+ function bundle(maxCount){
+  if(catalog)return geometries()
+  const out=geometries().map(([g,m])=>{
+   const mesh=new T.InstancedMesh(g,m,maxCount)
+   mesh.name='Dornwald • '+(maxCount===240?'near ':'far ')+(m===wood?'trunks':'foliage')
+   mesh.count=0;mesh.frustumCulled=false
+   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);root.add(mesh)
+   return mesh
+  })
+  ranges.push(out)
+  return out
+ }
+ function put(parts,shadow=true){
+  dummy.updateMatrix()
+  for(const m of parts)if((m.material!==ao||shadow&&dummy.position.y===0)&&m.count<m.instanceMatrix.count)m.setMatrixAt(m.count++,dummy.matrix)
+ }
+ const plants=flora(soft,wind)
+ instancing=true
+ const variants=[]
+ for(let t=0;t<6;t++){
+  const shape=grow(paint,batch,t)
+  walls.trunkTable.push(shape.near)
+  shade(0,0,7,7)
+  const near=bundle(240)
+  walls.trunkTable.push(shape.distant())
+  shade(0,0,6,6)
+  const far=bundle(soft?820:1270)
+  variants.push({near,far})
+ }
+ if(catalog){
+  variants.plants=plants
+  return variants
+ }
+ // The scattered woodland stream is independent of the hand-placed
+ // trees in The Tor. New structures in town cannot move distant trunks.
+ seed=0x0d3e342
+ // One jittered point per grid square prevents impossible thickets.
+ const extent=Math.ceil((1000+122)/5.1)
+ const clearings=new Map(),expansion=new Map(),belt={}
+ function opening(x,z,w,d){
+  for(let i=floor((x-w)/32);i<=floor((x+w)/32);i++)for(let j=floor((z-d)/32);j<=floor((z+d)/32);j++){
+   const id=key(i,j)
+   if(!expansion.has(id))expansion.set(id,[])
+   expansion.get(id).push({x,z,w,d})
+  }
+ }
+ opening(0,-72,45,31)
+ opening(-4,-108,11,7)
+ opening(0,52,45,3)
+ for(const c of siteClearings)opening(c.x,c.z,c.r,c.r)
+ for(const site of myths)opening(site.x,site.z,site.radius+3,site.radius+3)
+ const quarry=places.find(o=>o.id==='quarry')
+ if(quarry)opening(quarry.x+80,quarry.z,72,70)
+ for(const a of places){
+  const r=a.id==='train'?29:a.site?24:a.kind==='camp'?10:0
+  if(r)opening(a.x,a.z,r,r)
+ }
+ for(const r of rooms){
+  if(max(abs(r.x),abs(r.z))>1000||places.some(p=>p.site&&abs(r.x-p.x)<38&&abs(r.z-p.z)<38)){opening(r.x,r.z,r.w*.5+4,r.d*.5+4);continue}
+  for(let i=floor((r.x-14)/32);i<=floor((r.x+14)/32);i++)
+  for(let j=floor((r.z-14)/32);j<=floor((r.z+14)/32);j++){
+   if(!clearings.has(key(i,j)))clearings.set(key(i,j),[])
+   clearings.get(key(i,j)).push(r)
+  }
+ }
+ const scars=remnants(root,walls,wood.map,(x,z,r)=>{
+  if(onTrail(x,z,r+1)||bridgeAt(x,z,3+r,bridgeApron)||verge(x,z)<3.8+r||frozenHost(x,z)||
+     dryBed(x,z)>.32||ground(x,z)<-.02||mineral(x,z)>64)return false
+  for(let i=floor((x-r)/32);i<=floor((x+r)/32);i++)for(let j=floor((z-r)/32);j<=floor((z+r)/32);j++){
+   const id=key(i,j)
+   if(expansion.get(id)?.some(b=>abs(x-b.x)<b.w+r&&abs(z-b.z)<b.d+r))return false
+   if(clearings.get(id)?.some(b=>abs(x-b.x)<b.w*.5+3.8+r&&abs(z-b.z)<b.d*.5+3.8+r))return false
+  }
+  return true
+ })
+ // Reserve the original forest seed sequence before growing the outer belt.
+ // One packed transform per tree also feeds the collision index and PDA.
+ function plant(x,z){
+  const id=key(floor(x/32),floor(z/32))
+  if(abs(x)<49&&abs(z)<51)return
+  const road=verge(x,z)
+  const edge=(abs(x)>=1062||abs(z)>=907.5)
+  // Always consume the old RNG sequence in the inner 2 km. Apply the new
+  // safety buffers only after choosing the old tree's transform.
+  if(edge&&max(abs(x),abs(z))<=extent*5.1+1.8){
+   const i=max(-4,min(4,Math.round(x/236))),j=max(-5,min(5,Math.round(z/165)))
+   const lane=j?abs(z-roadZ(x,j)):min(abs(z-roadZ(x,-1)),abs(z-roadZ(x,1)))
+   if(min(abs(x-roadX(z,i)),lane)<4.37)return
+  }else if(road<4.37)return
+  if(commons(x,z)||rnd()<.083)return
+  if(clearings.get(id)?.some(b=>abs(x-b.x)<b.w*.5+3.8&&abs(z-b.z)<b.d*.5+3.8))return
+  const mature=R(.69,1.31),a=R(-PI,PI),draw=rnd(),y=ground(x,z)
+  if(road<4.37||y<-.024||mineral(x,z)>64||onTrail(x,z)||bridgeAt(x,z,3,bridgeApron)||frozenHost(x,z)||dryBed(x,z)>.4)return
+  if(expansion.get(id)?.some(b=>abs(x-b.x)<b.w&&abs(z-b.z)<b.d))return
+  biome(x,z,belt)
+  if(scars.seed(x,z,y,belt,draw,a,mature))return
+  // Woods trade places in belts instead of a uniform species lottery.
+  // Wide, grazed valleys break up the canopy, with isolated orchard trees.
+  const open=meadow(x,z)/255
+  if(open>.06&&abs(sin(x*71.7+z*4.26))<min(.998,open*1.25))return
+  const grove=sin(.023*x-.017*z)+.63*cos(z*.055+x*.03)+min(y,27)*.032
+  let type=grove>.53?floor(draw*3):draw<.53?4:draw<.89?3:5
+  if(draw>.921)type=5
+  if(open>.36)type=4
+  let size=mature*(open>.36?.66:grove<.53?.96:1.04)
+  if(belt.mid<1){
+   const {n,e,s,w,r}=belt
+   const scar=smooth(615,836,r)*Math.sqrt(s)
+   const ice=smooth(738,1010,r)*n,heath=smooth(665,1050,r)*e
+   // A scattered belt of bleached survivors precedes the fallen trunks.
+   // Separate continuous survival probability from the species choice.
+   const survive=1-ice-heath-s*smooth(.48,.89,scar)
+   const roll=Math.abs(sin(x*37.27+z*93.7)*809.21)%1
+   if(roll>=survive)return
+   const mix=Math.abs(sin(x*16.36-z*56.1)*199.23)%1
+   if(mix<n)type=draw<.69?0:draw<.92?2:5
+   else if(mix<n+e)type=draw<.72?3:draw<.91?5:1
+   else if(mix<n+e+s)type=draw<.55+scar*.45?5:2
+   else if(mix<n+e+s+w)type=draw<.68?4:draw<.97?3:5
+   size*=1-.48*heath-.34*ice-.39*scar+.18*w
+  }
+  canopyShade(x,z,size)
+  if(!sectors.has(id))sectors.set(id,[])
+  sectors.get(id).push(x,z,y,size,a,type)
+ }
+ // The v190 woodland ran on a single RNG. Reserve the old head of each
+ // 5.1 m planting strip next to the Tor, so moving an outpost a kilometre
+ // west cannot move the first tree you see on leaving the south gate.
+ const torSeeds=[
+  -725196367,151389388,-9789746,261063703,-80120379,169745262,3151727498,305596928,1930698557,
+  787144557,-367505320,382933893,2571809466,647964507,1378456576,1436026140,1341078553,1625394525,
+  46920049,2329279402,1723321822,274602947,2746832052,244136600,193318233,441143648,3047729493,
+  830230398,945504025,942914130,208000672,143622052,2212337509,3039755,2150726051,25975081,
+  -556601062,-825200678,230738835,2323944424,-269784992,2075555590,-738644189,1674771401,306844553
+ ]
+ for(let i=-extent;i<=extent;i++)for(let j=-extent;j<=extent;j++){
+  if(abs(i)<=22&&j===-31)seed=torSeeds[i+22]
+  plant(i*5.1+R(-1.8,1.8),j*5.1+R(-1.8,1.8))
+ }
+ const end=ceil((LIMIT+122)/6.45)
+ for(let i=-end;i<=end;i++)for(let j=-end;j<=end;j++){
+  if(max(abs(i),abs(j))*6.45<extent*5.1+4.7)continue
+  plant(i*6.45+R(-2.23,2.23),j*6.45+R(-2.23,2.23))
+ }
+ // Exclude bunk floors and the open flap after the seeded plant draws.
+ // Do not add these to the tree clearings or the physical wall registry.
+ const pitches=hideouts.flatMap((h,i)=>h.type==='zealot'?[]:
+  patrolPitches(i).map(p=>({x:h.x+p.x,z:h.z+p.z,w:3.32,d:4.17})))
+ const cover=groundCover(root,plants,rooms.concat(pitches),walls,town)
+ // Vertical spans must follow the hills. A single mean altitude clips
+ // treetops on the ridge and retains low valley trees behind the eye.
+ const sectorBounds=new Map()
+ for(const [cell,list] of sectors){
+  let bottom=Infinity,top=-Infinity
+  for(let i=0;i<list.length;i+=6){
+   bottom=min(bottom,list[i+2]-2);top=max(top,list[i+2]+23*list[i+3])
+  }
+  sectors.set(cell,new Float32Array(list))
+  sectorBounds.set(cell,{y:(bottom+top)*.5,r:hypot(35,(top-bottom)*.5)})
+ }
+ walls.trees=sectors
+ surveyTrees((left,right,top,bottom,draw)=>{
+  for(let i=floor(left/32);i<=floor(right/32);i++)for(let j=floor(top/32);j<=floor(bottom/32);j++){
+   const set=sectors.get(key(i,j))
+   if(!set)continue
+   for(let a=0;a<set.length;a+=6){
+    const u=set[a],v=set[a+1]
+    if(u>=left&&u<=right&&v>=top&&v<=bottom)draw(u,v,set[a+3])
+   }
+  }
+ })
+ const planes=new T.Frustum(),view=new T.Matrix4(),axis=new T.Quaternion(),bounds=new T.Sphere()
+ let oldX=Infinity,oldY=Infinity,oldZ=Infinity,lastFov=0,lastAspect=0,lastFar=0,lastClose=0
+ function update(x,z,day,cam,fog,t,rain,gust=0,pale=0){
+  wind.value.set(t,.068+.25*gust+.16*rain,pale)
+  spray.color.setScalar(.07+.61*day);profiles.color.copy(spray.color)
+  const zoom=min(1,max(0,cam.position.opticZoom||0))
+  const far=min(129+ceil(zoom*(soft?296:368)/8)*8,ceil(2.2/(fog*8))*8)
+  const close=min(far, (soft?32:40)+Math.round(zoom*(soft?5:8))*8)
+  const villageRange=zoom?max(155,far+48):155
+  village.visible=abs(x)<villageRange&&abs(z)<villageRange
+  // Use a narrower safety margin and refresh more often under magnification.
+  // The zoom cone reaches several hundred metres, so discard entire 32 m
+  // sectors first. No new trees, colliders or instances are built on zoom.
+  const turn=zoom>.45?.062:.18
+  if(abs(oldX-x)<2&&abs(oldY-cam.position.y)<2&&abs(oldZ-z)<2&&lastFar===far&&lastClose===close&&lastAspect===cam.aspect&&
+    abs(lastFov-cam.fov)<(zoom>.45?.79:2)&&abs(axis.dot(cam.quaternion))>(zoom>.45?.99982:.99756))return
+  const treeView=walls.treeView??={}
+  treeView.x=x;treeView.z=z;treeView.close=close
+  oldX=x;oldY=cam.position.y;oldZ=z;lastAspect=cam.aspect;lastFov=cam.fov;lastFar=far;lastClose=close;axis.copy(cam.quaternion)
+  cam.updateMatrixWorld()
+  planes.setFromProjectionMatrix(view.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
+  cover(x,z,planes,turn)
+  scars.update(x,z,planes,far,turn)
+  for(const group of ranges)for(const mesh of group)mesh.count=0
+  for(let i=floor((x-far)/32);i<=floor((x+far)/32);i++)for(let j=floor((z-far)/32);j<=floor((z+far)/32);j++){
+   const id=key(i,j),set=sectors.get(id)
+   if(!set)continue
+   const cx=i*32+16,cz=j*32+16,dist=hypot(cx-x,cz-z)
+   if(dist>far+23)continue
+   // Keep the near sun shadow footprint even when looking away.
+   if(dist>32+23){
+    const span=sectorBounds.get(id)
+    bounds.center.set(cx,span.y,cz)
+    bounds.radius=span.r+turn*(dist+23)
+    if(!planes.intersectsSphere(bounds))continue
+   }
+   for(let k=0;k<set.length;k+=6){
+    const u=set[k],v=set[k+1],h=set[k+2],size=set[k+3],d=(u-x)**2+(v-z)**2
+    if(d>far*far)continue
+    if(d>32*32){
+     bounds.center.set(u,h+8.2*size,v)
+     bounds.radius=12.2*size+3.4+turn*Math.sqrt(d)
+     if(!planes.intersectsSphere(bounds))continue
+    }
+    dummy.position.set(u,h,v);dummy.rotation.y=set[k+4];dummy.scale.setScalar(size)
+    const part=variants[set[k+5]]
+    put(d<close*close?part.near:part.far,d<125*125)
+   }
+  }
+  for(const group of ranges)for(const m of group){
+   m.visible=m.count>0
+   if(m.visible){
+    m.instanceMatrix.clearUpdateRanges()
+    m.instanceMatrix.addUpdateRange(0,m.count*16)
+    m.instanceMatrix.needsUpdate=true
+    if(m.instanceColor){
+     m.instanceColor.clearUpdateRanges()
+     m.instanceColor.addUpdateRange(0,m.count*3)
+     m.instanceColor.needsUpdate=true
+    }
+   }
+  }
+ }
+ return {root,update,plants}
+}

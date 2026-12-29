@@ -1,0 +1,22 @@
+.gear .pack9:has(.trash10) .bay9{height:calc((100cqw - 29px)*.5 + 12px);max-height:calc((100cqw - 29px)*.5 + 12px);min-height:0}
+.trash10{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:2px;padding-top:.46em;margin-top:.47em;border-top:1px solid #caad824d;background:linear-gradient(90deg,#bd844610,transparent)}
+.trash10>div{grid-column:span 3;padding-left:.73em;display:flex;flex-direction:column;justify-content:center;gap:.14em;border-left:2px solid #ba9767}
+.trash10>div strong{font:650 1.08em var(--head);letter-spacing:.07em;color:#e6cca3;text-transform:uppercase}
+.trash10>div small{font:500 .75em var(--mono);color:#a6a698}
+.trash10 button{aspect-ratio:1;--chip:#c4a572}
+.gear .info9 button[data-options]{padding-left:.67em;padding-right:.67em;letter-spacing:.13em}
+.choices10{position:fixed;z-index:110;min-width:min(230px,94vw);max-width:min(350px,94vw);max-height:min(460px,90vh);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;border:1px solid #59584b;border-top:2px solid #dda362;background:linear-gradient(127deg,#212827,#101517 75%);box-shadow:0 9px 30px #000c,0 0 0 1px #090d0d;padding:4px;text-align:left;animation:actionsIn .1s ease-out}
+.choices10 header{display:block;padding:8px 12px 11px;font:700 18px var(--head);text-transform:uppercase;letter-spacing:.04em;color:#eace9b;border-bottom:1px solid #cebd9235;margin-bottom:3px}
+.choices10 button{width:100%;padding:9px 12px;min-height:37px;display:flex;align-items:center;justify-content:space-between;gap:14px;font:500 14px/1.25 system-ui,sans-serif;color:#f6f1e3;text-align:left}
+.choices10 button span{font:500 11px var(--mono);letter-spacing:.025em;color:#b5bcb4}
+.choices10 [data-discard]{color:#efa282}
+.choices10 button:disabled{opacity:.42}
+.choices10 button:enabled:is(:hover,:focus-visible){outline:none;background:#d69d5c;color:#111515}
+.choices10 button:enabled:is(:hover,:focus-visible) span{color:#3d2b1d}
+.choices10:has(button:hover) button:focus-visible:not(:hover){background:#ffffff0c;color:#f6f1e3}
+.choices10:has(button:hover) button:focus-visible:not(:hover) span{color:#b5bcb4}
+@keyframes actionsIn{from{opacity:.3}to{opacity:1}}
+@container(max-width:400px){.trash10>div small{display:none}.trash10>div strong{font-size:.9em}.gear .info9 aside button{font-size:1em;padding:.45em .65em}}
+
+.pack9{position:relative}
+.feedback10{position:absolute;top:1.06em;left:1em;right:1em;padding:.42em .8em;background:#101818f7;color:#f2d099;border-left:2px solid #d5ae70;box-shadow:0 5px 16px #0006;font:500 .93em/1.35 var(--mono);pointer-events:none;z-index:3}

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <meta name="theme-color" content="#0a1013">
+ <title>Daudheim · Sound archive</title>
+ <link rel="icon" href="mark.svg">
+ <link rel="stylesheet" href="soundcheck.css">
+</head>
+<body>
+ <main>
+  <header>
+   <h1><img alt="" src="mark.svg"><span>Daudheim<small>Sound archive</small></span></h1>
+   <a href="./">Open game</a>
+  </header>
+  <section aria-labelledby="music">
+   <div class="heading">
+    <h2 id="music">Original score</h2>
+    <button id="stop"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M2 2h12v12H2z"/></svg>Stop all</button>
+   </div>
+   <div id="tracks"></div>
+   <template id="track">
+    <article>
+     <button class="transport">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path class="play" d="M6 3 21 12 6 21Z"/><path class="pause" d="M5 4h5v16H5zm9 0h5v16h-5z"/></svg>
+      <strong></strong>
+     </button>
+     <span class="times"><span>0:00</span> / <span>–:––</span></span>
+     <input type="range" min="0" max="1" value="0" step=".1" disabled>
+    </article>
+   </template>
+   <noscript>Enable JavaScript to listen to the archive.</noscript>
+  </section>
+  <section aria-labelledby="ambience">
+   <div class="heading"><h2 id="ambience">Ambience</h2><span class="loop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V9a4 4 0 0 1 4-4h12l-3-3m3 3-3 3m5 4v3a4 4 0 0 1-4 4H5l3 3m-3-3 3-3"/></svg>Loop</span></div>
+   <div class="grid" id="habitats">
+    <button data-loop="forest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 2-5 8h3l-5 8h14l-5-8h3zM8 18v4m7-14 2-4 4 7h-2l4 7h-5m-1 0v4"/></svg>Forest</button>
+    <button data-loop="night"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 2a10 10 0 1 0 11 12A9 9 0 0 1 11 2ZM18 2v6m-3-3h6"/></svg>Night</button>
+    <button data-loop="rain"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14c-5-1-4-8 1-8 1-6 10-6 11 0 6-1 7 7 2 8H5ZM8 17l-2 4m7-4-2 4m7-4-2 4"/></svg>Rain</button>
+    <button data-loop="water"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6q3 3 6 0t6 0 8 0M2 12q3 3 6 0t6 0 8 0M2 18q3 3 6 0t6 0 8 0"/></svg>Water</button>
+    <button data-loop="inn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h12v15a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM16 7h5v7l-5 2M8 8v9m4-9v9"/></svg>Inn</button>
+    <button data-loop="wind"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h9a3 3 0 1 0-3-3M2 12h17a3 3 0 1 0-3-3M5 16h10a3 3 0 1 1-3 3"/></svg>Wind</button>
+   </div>
+  </section>
+  <section aria-labelledby="steps">
+   <div class="heading">
+    <h2 id="steps">Footsteps</h2>
+    <div id="pace" role="group" aria-label="Footstep pace"><button aria-pressed="true">Walk</button><button id="sprint" aria-pressed="false">Sprint</button></div>
+   </div>
+   <div class="grid" id="surfaces">
+    <button data-step="wood">Wood</button><button data-step="stone">Stone</button><button data-step="metal">Metal</button>
+    <button data-step="gravel">Gravel</button><button data-step="dirt">Dirt</button><button data-step="grass">Grass</button>
+    <button data-step="mud">Mud</button><button data-step="powder">Ashfall</button><button data-step="water">Shallows</button>
+   </div>
+  </section>
+  <section id="birds" aria-label="Crows">
+   <button data-call="normal"><img src="raven.svg" alt="">Crow call</button>
+   <button data-call="alarm"><img src="raven.svg" alt="">Alarm call</button>
+  </section>
+  <p role="status" id="notice"></p>
+ </main>
+ <script type="importmap">{"imports":{"./music.js":"./music.js?v=d6994cc49a15","./sound.js":"./sound.js?v=d435a9ff2911","./player-hurt.js":"./player-hurt.js?v=c1474a268608","./calls.js":"./calls.js?v=763fdc577650"}}</script>
+<script type="module" src="soundcheck.js?v=99105a9683c8"></script>
+</body>
+</html>

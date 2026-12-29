@@ -1,0 +1,36 @@
+/* Camp pennant, with the same woven ground and stamp as the field HUD. */
+#campHud{
+ --ink:var(--copper);
+ position:absolute;left:50%;transform:translateX(-50%);top:calc(4% + 5em);
+ display:grid;grid-template-columns:auto 1fr auto;gap:.3em .8em;align-items:center;
+ min-width:21em;padding:.5em .82em .76em .56em;white-space:nowrap;
+ color:var(--bone);text-transform:uppercase;text-shadow:1px 1px #030404;
+ background:var(--woven),linear-gradient(100deg,#0a1011ed,#131b1cee 58%,#0a1011db);
+ border-left:2px solid var(--ink);box-shadow:inset 0 1px #beae874f,0 1px 3px #030404aa
+}
+#campHud[data-tone=danger]{--ink:#ff9676}
+#campHud[data-tone=held]{--ink:#c3dba6}
+#campHud[data-tone=truce]{--ink:#a7d4da}
+#campHud i{grid-row:1/3;display:grid;place-items:center;padding-right:.57em;border-right:1px solid var(--cutline);color:var(--ink)}
+#campHud svg{width:2.1em;height:2.1em}
+#campHud b{font:400 1em/1.17 var(--stamp);letter-spacing:.07em}
+#campHud strong{font:600 1.07em/1.1 var(--head);letter-spacing:.08em;text-align:right}
+#campHud span,#campHud em{font:500 max(.84em,10px)/1.16 var(--mono);color:var(--ink);letter-spacing:.04em}
+#campHud em{text-align:right}
+#campHud:after{
+ content:"";position:absolute;bottom:0;left:0;right:0;height:4px;
+ background:repeating-linear-gradient(90deg,transparent 0 calc(5% - 2px),#090e10 calc(5% - 2px) 5%),
+ linear-gradient(90deg,var(--ink) var(--fill,0%),#786e5f60 var(--fill,0%))
+}
+#awareness:not([hidden])~#campHud{top:max(calc(4% + 5em),calc(14% + 3.15em))}
+#boss:not([hidden])~#campHud,#pulse:not([hidden])~#campHud{top:30%}
+@media(max-width:760px),(max-height:530px){
+ #campHud{font-size:10px}
+ #awareness:not([hidden])~#campHud{top:calc(21% + 3.25em)}
+}
+@media(max-width:680px),(max-width:710px) and (orientation:portrait){
+ #campHud{top:calc(14% + 5em)}
+}
+@media(max-height:400px){
+ #campHud{padding-block:.25em .6em;row-gap:.13em}
+}

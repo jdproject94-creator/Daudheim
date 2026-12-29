@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101517">
+<title>StK-47 · Daudheim</title>
+<link rel="icon" href="mark.svg">
+<style>
+@font-face{font-family:head;src:url(lib/barlow-condensed-latin-800-normal.woff2);font-weight:800;font-display:swap}
+@font-face{font-family:mono;src:url(lib/ibm-plex-mono-latin-500-normal.woff2);font-weight:500;font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;background:#101517;color:#e6e0cd;font:500 14px/1.6 mono,monospace}
+main{width:min(100% - 32px,1066px);margin:0 auto;padding:22px 0 50px}
+header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{padding-bottom:14px;border-bottom:1px solid #434846;color:#abaeaa;text-transform:uppercase;letter-spacing:.12em;font-size:11px}
+a{color:#f1b171;text-underline-offset:4px}
+a:focus-visible{outline:2px solid #ffbc7f;outline-offset:4px}
+header a{display:flex;gap:10px;align-items:center;color:#f1eada;text-decoration:none;font:800 24px head,sans-serif;letter-spacing:.035em}
+header img{width:25px;height:25px}
+h1,h2{font:800 clamp(40px,6vw,68px)/1 head,sans-serif;margin:0}
+h2{font-size:clamp(28px,4vw,38px)}
+.row{margin:22px 0 14px}
+.row span{color:#c6bba5;font-size:12px}
+figure{margin:0}
+figure img,video{display:block;width:100%;height:auto;background:#1c2224}
+figcaption,small{display:block;color:#c3c4bf;font-size:13px;margin:10px 0 0}
+nav{justify-content:flex-start;gap:8px 24px}
+nav a{padding:11px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:24px;margin-top:28px}
+section{padding-top:22px;border-top:1px solid #434846;margin-top:24px}
+video{margin-top:15px;aspect-ratio:16/9}
+@media(max-width:480px){main{width:calc(100% - 24px);padding-top:14px}nav,figcaption{font-size:12px}nav{gap:0 16px}.row span{font-size:11px}}
+</style>
+</head>
+<body>
+<main>
+<header><a href="./"><img src="mark.svg" alt="">DAUDHEIM</a>THE TOR &nbsp;/&nbsp; RANGE 02</header>
+<div class="row"><h1>StK-47</h1><span>7.62×39 mm &nbsp; / &nbsp; 30 rounds</span></div>
+<figure>
+ <a href="stk47/receiver.jpg"><img src="stk47/receiver.jpg" alt="Current blued steel finish and recessed StK-47 lettering" width="1066" height="396"></a>
+ <figcaption>Current finish. Tap any image to open it at full size.</figcaption>
+</figure>
+<nav><a href="stk47/prior.jpg">Previous finish</a><a href="#reload">Reload video</a><a href="./?model=gun-stk47&amp;view=Empty%20reload&amp;camera=first">3D viewer</a></nav>
+<div class="grid">
+ <figure><a href="stk47/ready.jpg"><img src="stk47/ready.jpg" width="1280" height="720" alt="First-person StK-47 view at The Tor's range"></a><figcaption>Ready stance</figcaption></figure>
+ <figure><a href="stk47/pull.jpg"><img src="stk47/pull.jpg" width="1280" height="720" alt="Left glove drawing the handle with the rifle canted"></a><figcaption>Charging handle</figcaption></figure>
+</div>
+<section id="reload">
+ <h2>Reload</h2>
+ <video poster="stk47/ready.jpg" controls playsinline preload="none" width="1280" height="720" src="stk47/reload.mp4" aria-label="StK-47 reload with game audio, followed by slow motion and receiver details"></video>
+ <nav><a href="stk47/reload.mp4" download="Daudheim-StK-47-Reload.mp4">Download MP4</a><a href="./?model=gun-stk47&amp;view=Empty%20reload&amp;camera=first&amp;rate=0.25">Quarter-speed viewer</a></nav>
+ <small>Rendered from the game models with studio lighting. Full speed, then a slow replay and close-ups of both sides.</small>
+</section>
+</main>
+</body></html>

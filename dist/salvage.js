@@ -1,0 +1,87 @@
+import {tapeById} from './field-tapes.js'
+import {base,fittingNames} from './rig.js'
+import {itemIcon,items,tiers,prices,equipmentBid,modText} from './gear.js'
+import {lots,owns,scrapYield} from './orders.js'
+import {guns} from './arsenal.js'
+const tint=id=>tapeById[id]?['','#b4b7a5','#a8b88a','#a0b3bc','#b9a4bc'][tapeById[id].tier]:id==='cr'?'#c8ad76':['spark','heart','lens','relic','eye'].includes(id)?'#bba3b8':tiers[id]===4?'#bba3b8':guns[id]||tiers[id]===3?'#a0b3bc':tiers[id]===2?'#a8b88a':'#c1c3ae'
+const icon=id=>id==='cr'?'<orum-coin role="img" aria-label="Orum"></orum-coin>':itemIcon(id)
+export function signals(el,sound){
+ const lines=[]
+ let timer
+ function send(){
+  const line=lines.shift()
+  if(!line){timer=null;return}
+  const {id,n,name}=line,cash=id==='cr'
+  const a=document.createElement('div')
+  a.className='dispatchGain';a.style.setProperty('--glow',tint(id))
+  a.innerHTML='<i>'+icon(id)+'</i><div><small></small><b></b></div><strong></strong>'
+  a.querySelector('small').textContent=cash?name:tapeById[id]?'Redeem at Messel Pit':(guns[id]?'Weapon recovered':tiers[id]?'Gear secured':'Added to pack')
+  a.querySelector('b').textContent=cash?'+'+n.toLocaleString('en-US'):name
+  a.querySelector('strong').textContent=cash?'':('+'+n)
+  sound.reward(cash);el.prepend(a)
+  if(el.children.length>4)el.lastElementChild.remove()
+  setTimeout(()=>a.remove(),2960)
+  timer=setTimeout(send,lines.length>3?305:508)
+ }
+ return (id,n,name)=>{
+  const same=lines.find(l=>l.id===id&&l.name===name)
+  if(same)same.n+=n
+  else lines.push({id,n,name})
+  if(!timer)send()
+ }
+}
+export function lootWindow(panel,view,p,take,close){
+ let at=0
+ const {name,list,what,obj}=view
+ panel.innerHTML='<section class="salvage" role="dialog" aria-label="Search inventory"><header><div><small></small><h2></h2></div><button data-do="back" aria-label="Close">×</button></header><div class="lootledger"><div class="lootcolumns"><span>Recovered item</span><span>Qty</span><span>Pack</span></div><article aria-label="Recovered items"></article></div><div class="spec" aria-live="polite"></div><footer><button data-scoop="one"><kbd>F</kbd> Take</button><button data-scoop="all"><kbd>R</kbd> Take all</button><button data-do="back"><kbd>Esc</kbd> Leave</button></footer></section>'
+ panel.querySelector('h2').textContent=name||'Field cache'
+ const body=panel.querySelector('article'),info=panel.querySelector('.spec')
+ function select(i,scroll=true){
+  at=Math.max(0,Math.min(list.length-1,i))
+  if(!list.length){info.textContent='Nothing remaining';return}
+  const [id,n,mod,meta]=list[at]
+  const w=items[id],salvage=owns(p,id)&&!guns[id],bid=equipmentBid(p,id,mod||null,meta?.condition??100)
+  panel.querySelector('small').textContent=(what==='drop'?(obj?.skinned?'Harvest':'Personal effects'):'Field salvage')+'   /   '+(at+1)+' of '+list.length
+  for(const b of body.children)b.setAttribute('aria-pressed',+b.dataset.pick===at)
+  if(scroll)body.children[at]?.scrollIntoView({block:'nearest'})
+  info.style.setProperty('--glow',tint(id))
+  info.innerHTML='<div class="spec-head"><b>'+(salvage?'Duplicate · strip for parts':w[0])+'</b><em>'+(salvage?scrapYield(id)+' × Scrap':bid?'Resale '+(bid*n).toLocaleString('en-US'):''+(prices[id]*n).toLocaleString('en-US'))+'</em></div><div class="spec-body"><i>'+icon(id)+'</i><div><p>'+w[3]+'</p><span>'+(mod?.mounts?fittingNames(mod.mounts)+' · '+mod.loaded+' loaded':mod?modText({mods:{[id]:mod}},id):w[2])+'</span>'+(meta?.condition!=null?'<span class="condition">Condition '+Math.round(meta.condition)+'%</span>':'')+'</div></div>'
+  const note=id==='tape'&&obj?.kind==='archive'&&p.lore?.find(o=>o.id==='tape-'+obj.i)
+  if(note){info.querySelector('p').textContent=note.title+'  ·  Copied to journal';info.querySelector('span').textContent=note.text}
+ }
+ function render(){
+  // Serial numbers distinguish two rifles of the same model. Show the
+  // total carried here, without changing single-instance trade prices.
+  const counts=new Map()
+  for(const id of [...Object.values(p.gear),...p.bag]){
+   if(guns[id])counts.set(base(id),(counts.get(base(id))||0)+1)
+  }
+  body.innerHTML=list.map(([id,n,mod],i)=>'<button data-pick="'+i+'" style="--glow:'+tint(id)+'"><i>'+itemIcon(id,mod?.mounts)+'</i><b>'+items[id][0]+'</b><strong>×'+n+'</strong><small>'+(guns[id]?counts.get(base(id))||0:lots(p,id))+'</small></button>').join('')
+  select(at)
+ }
+ function collect(i){
+  if(!list.length)return
+  take(view,i)
+  if(list.length)render()
+  else close()
+ }
+ body.addEventListener('pointermove',e=>{
+  const b=e.target.closest('[data-pick]')
+  if(b&&+b.dataset.pick!==at)select(+b.dataset.pick,false)
+ })
+ body.onclick=e=>{const b=e.target.closest('[data-pick]');if(b)collect(+b.dataset.pick)}
+ panel.querySelector('[data-scoop=one]').onclick=()=>collect(at)
+ panel.querySelector('[data-scoop=all]').onclick=()=>collect(-1)
+ panel.querySelector('.salvage').addEventListener('wheel',e=>{
+  if(e.ctrlKey||!e.deltaY)return
+  e.preventDefault();select(at+Math.sign(e.deltaY))
+ },{passive:false})
+ render()
+ return k=>{
+  if(['ArrowDown','KeyS'].includes(k))select(at+1)
+  if(['ArrowUp','KeyW'].includes(k))select(at-1)
+  if(['KeyF','Enter'].includes(k))collect(at)
+  if(k==='KeyR')collect(-1)
+  if(k==='Tab')close()
+ }
+}

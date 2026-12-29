@@ -1,0 +1,427 @@
+import {candidates} from './field-jobs.js'
+import {neighbors} from './life-native.js'
+import {advanceCamps,prepareCamps} from './camp-control.js'
+import {exits} from './camp-routes.js'
+import {detourPosition,consider,march,formation,campOrder} from './field-detours.js'
+import {avoidConvoy} from './convoy-risk.js'
+import {desk,freight,manifests} from './newswire.js'
+import {equip,stores,upkeep,unload,load,dry,dropFreight,salvageSupplies} from './provisions.js'
+import {prepareIntel,sighting,traffic,reportedRisk,receiveTraffic,confidence} from './field-intel.js'
+import {indexRoad,crossings,initCommand,plan,stage,onStation,control,rivals,casualty,orders,relation} from './field-command.js'
+import {roadPerson,rememberLeg,arriveTired,rested,legCost,nextBreak,pauseTravel} from './individuals.js'
+import {issueFor,recoverRifle,spendRounds} from './field-issue.js'
+import {recoverTape} from './field-tapes.js'
+import {emptyPack} from './scavenging.js'
+import {releaseRange} from './ranging.js'
+// The same route, roster, injuries and deadline drive distant and live crews.
+// Positions use metres along validated links. Sleep advances in five-minute
+// slices, including clashes, weather, price changes and missing patrols.
+import {dist,places,conditions,clockMinutes,emissionIn,publicFaction} from './sector.js'
+import {paths} from './routes.js'
+import {previousLength} from './watershed-miles.js'
+import {campsById} from './camp-sites.js'
+import {water} from './terrain.js'
+const {max,min,abs,hypot,round,floor,atan2}=Math
+import {banners,roles,friendly,feud} from './allegiances.js'
+export {banners,roles}
+const names=['Ernst','Nils','Gesa','Jonas','Lotta','Jochen','Klara','Lars','Hannes','Theo','Luise','Jana','Oskar','Leon','Dieter','Britta','Mika','Lisa','Bastian','Robin','Armin','Till','Sven','Jens','Marta','Anke','Ute','Meike','Fritz','Timo','Hilde','Ingo','Karl','Helene','Heidi','Carsten','Katrin','Moritz','Merle','Leif','Claus','Thomas','Liesel','Alex','Andrea','Andreas','Annelie','Malte','Krähe','Marek','Pitch','Otto','Niko','Bone','Marsh','Oak','Jakob','Zinc','Patch','Else','Eel','Flint','Hare','Pasha','Silk','Glass','Crane','Toma','Maxim','Bram','Fuse','Torch','Rolf','Hagen','Udo','Tin','Hatchet','Swan','Ox','Tar','Ash','Hans','Roman','Gull','Erik','Dub','Bert','Hawk','Igor','Miro','Snow','Owl','Boris','Zoya','Willi','Hanna','Sander','Runa','Adler','Frost','Theo','Bor','Reed','Oar','Vega','Elm','Rime','Needle','Scar','Spike','Lark','Stone','Wolf','Chalk','Bolt','Soot','Pine','Clay','Hound','Bison','Rook','Gust','Lynx','Slate']
+const circuits=[
+ [3,'vesna','camp-2',0,'Grey Fox'],[4,'camp-1','vesna',.14,'Whistle'],[6,'hall','haven',.31,'Ash Spear'],[5,'spire','camp-2',.12,'Prism'],[4,'haven','camp-1',.44,'Needle'],
+ [4,'depot','camp-1',.35,'Clover'],[5,'pump','spire',.35,'Delta'],[6,'camp-2','hall',.49,'Stormcrow'],[3,'camp-3','green',.72,'Flintlock'],[4,'train','haven',.57,'Grey Wolf'],
+ [3,'quarry','camp-12',.09,'Roster'],[5,'radio','camp-8',.07,'Snowline'],[4,'camp-4','depot',.13,'Tin Cup'],[5,'camp-6','camp-9',.53,'Survey Six'],[4,'camp-5','camp-10',.25,'Hammer'],
+ [3,'camp-7','rim-7',.19,'Crosswind'],[4,'rim-3','camp-11',.08,'Lapwing'],[3,'rim-2','camp-12',.44,'Tracer'],[5,'rim-8','rim-0',.53,'Cosmos'],[4,'rim-5','camp-10',.45,'Prairie'],
+ [5,'rim-6','rim-4',.6,'Helix'],[3,'rim-9','camp-10',.31,'Scout Nine'],[5,'rim-10','camp-6',.27,'Bell'],[4,'camp-11','green',.32,'Freight'],
+ [1,'cross','flint',.74,'Gatekeeper'],[0,'sinker','sedge',.07,'Jackdaw'],[0,'tarn','ford',.02,'Cutpurse'],[2,'void','burn',.8,'Vigil'],[7,'claw','mark',.67,'Lurcher'],[1,'hoist','northrise',.17,'Customs'],
+ [7,'cleft','claw',.62,'Gallows'],[2,'north','hoist',.55,'Vespers'],[7,'key','claw',.37,'Bloodhound'],[0,'west','hoist',.58,'Lockpick'],[0,'cross','mark',.8,'Hatchet']
+]
+const nodes=new Map(),links=new Map()
+for(const [a,b,line] of paths){
+ for(const fwd of [true,false]){
+  const from=fwd?a:b,to=fwd?b:a,points=[]
+  let length=0
+  for(let i=0;i<line.length;i+=2){
+   const k=fwd?i:line.length-i-2,x=line[k],z=line[k+1],last=points.at(-1)
+   if(last)length+=hypot(x-last.x,z-last.z)
+   points.push({x,z,at:length})
+  }
+  if(!nodes.has(from))nodes.set(from,[])
+  const edge={from,to,length,points}
+  indexRoad(edge)
+  nodes.get(from).push(edge)
+  links.set(from+'/'+to,edge)
+ }
+}
+// Each movement step and both live actors read the same immutable edge.
+// Keep it outside the save and invalidate on either endpoint changing.
+const current=new WeakMap()
+function route(s){
+ let edge=current.get(s)
+ if(edge&&edge.from===s.from&&edge.to===s.to)return edge
+ edge=links.get(s.from+'/'+s.to)
+ if(edge)current.set(s,edge)
+ return edge
+}
+const stop=id=>places.find(a=>a.id===id)
+export const terminalName=s=>stop(s.to)?.name||'the outer track'
+function roll(L){L.seed=(Math.imul(1664525,L.seed)+1013904223)>>>0;return L.seed/4294967296}
+export function locate(s,index=0,out={}){
+ if(s.sortie)return detourPosition(s,index,out)
+ const edge=route(s),offset=s.meters-2.41*formation(s,index)
+ let d=offset,line=edge.points
+ if(d<0){
+  const prev=s.prev&&links.get(s.prev+'/'+s.from)
+  if(prev){line=prev.points;d+=prev.length}
+ }
+ let i=1
+ while(i<line.length-1&&line[i].at<d)i++
+ const a=line[i-1],b=line[i],f=(d-a.at)/(b.at-a.at)
+ out.x=a.x+(b.x-a.x)*f
+ out.z=a.z+(b.z-a.z)*f
+ out.angle=atan2(b.x-a.x,b.z-a.z)
+ return out
+}
+// Historical saves measured metres along the previous polyline. All original
+// links still exist in both directions. Keep each crew on the same leg, with
+// their losses, stock, arrival wait and travel progress intact.
+export function migrateRoads(L){
+ if(L?.v!==2||!Array.isArray(L.squads))return
+ for(const s of L.squads){
+  const edge=route(s)
+  if(!edge)continue
+  const old=previousLength(s.from,s.to)||edge.length
+  const scale=d=>min(edge.length,max(0,d*edge.length/old))
+  s.meters=s.wait?edge.length:scale(s.meters)
+  if(Number.isFinite(s.breakAt))s.breakAt=scale(s.breakAt)
+  if(s.order?.site!=null){
+   const post=edge.posts.find(p=>p.site===s.order.site)
+   if(!post||!s.order.until&&post.meters<s.meters)s.order=null
+   else{
+    s.order.meters=post.meters
+    if(s.order.until)s.meters=post.meters
+   }
+  }
+  // An occupied camp can retain its defenders using the new baked exit.
+  // Other off-road paths traced on the old banks are no longer walkable.
+  const d=s.sortie,h=d?.kind==='occupy'&&campsById.get(d.home)
+  const exit=h&&exits[h.id]?.[Number(s.ally)]
+  delete s.sortie;delete s.ambush
+  if(exit&&s.hp){
+   Object.assign(s,{x:h.x,z:h.z+2.6,from:exit.from,to:exit.to,meters:exit.meters,
+    prev:null,breakAt:null,order:null,sortie:{kind:'occupy',home:h.id,rest:d.rest,
+     until:d.until,back:exit.path.at(-1),returnPath:exit.path}})
+  }else locate(s,0,s)
+  // A streamed actor may have a second, more recent position off the line.
+  // Do not let it pull a living crew member back onto an obsolete bank.
+  for(const [i,m] of s.members.entries())if(m.hp&&Number.isFinite(m.x)){
+   const q=locate(s,i)
+   m.x=q.x;m.z=q.z;m.facing=q.angle
+  }
+ }
+ // The sentry system resolves the new gate on first use. Expire only the
+ // live position, never the identity, injuries or a fallen guard's deadline.
+ for(const [key,q] of Object.entries(L.watch||{})){
+  if(q.hp&&places[floor((Number(key)-1000)/3)]?.previous)q.at=L.at-56
+ }
+}
+const maxHp=team=>team===2?162:friendly(team)?137:99
+function minds(L,s){
+ for(let i=0;i<s.members.length;i++)roadPerson(L,s,i,maxHp(s.team))
+}
+// Keep the historical two member keys stable. Carriers use a separate
+// numeric range from road guards, static sentries and binocular proxies.
+export const roadKey=(s,i)=>i<2?2*s.id+i:10000+2*s.id+i
+export const roadRole=(s,i)=>s.members.length===4?(i<2?'Convoy guard':'Supply carrier'):s.ally&&i?'Escort':roles[s.team]
+const health=s=>s.members.reduce((hp,m)=>hp+m.hp,0)
+function crew(s,shift=0){
+ const member=i=>({name:names[(roadKey(s,i)+shift*17)%names.length],hp:maxHp(s.team),facing:s.angle||0})
+ return s.team===4&&!s.origin?[member(0),member(1),member(2),member(3)]:[member(0),member(1)]
+}
+function prepare(L){
+ initCommand(L);prepareCamps(L)
+ for(const id of nodes.keys())stores(L,id)
+ for(const s of L.squads){
+  const fresh=!s.pack
+  prepareIntel(L,s);equip(L,s)
+  if(fresh&&s.hp&&!s.wait)load(L,s)
+ }
+ manifests(L)
+ for(const s of L.squads)if(s.hp&&!s.wait&&!s.order)s.order=plan(L,s,route(s),s.meters)
+}
+export function startLife(p){
+ p.factions??={v:1,states:{},raids:[],seq:0}
+ if(p.life?.v===2&&p.life.squads.length>=circuits.length&&p.life.squads.every((s,i)=>s.id===i&&(i<circuits.length||s.origin)&&route(s))){
+  p.life.camSeed??=p.life.seed
+  // Transfer the original crews in place, preserving losses and deliveries.
+  if(!p.life.allegiances){
+   for(const s of p.life.squads){
+    if(s.origin)continue
+    const [team,,,,unit]=circuits[s.id]
+    Object.assign(s,{team,unit,ally:friendly(team)})
+    s.meters=min(s.meters,route(s).length)
+    locate(s,0,s)
+   }
+   p.life.allegiances=1
+  }
+  for(const s of p.life.squads){
+   if(s.team===4&&!s.origin&&s.members.length===2&&s.hp){
+    s.members.push(...crew(s,s.shift).slice(2));s.hp=health(s)
+   }
+   minds(p.life,s)
+  }
+  prepare(p.life)
+  return
+ }
+ const L=p.life={v:2,allegiances:1,seed:Math.floor(Math.random()*4294967295),at:p.elapsed,squads:[],news:[],prices:{},deliveries:0,lost:0}
+ L.camSeed=L.seed
+ for(const [id,[team,from,to,f,unit]] of circuits.entries()){
+  const s={id,from,to,unit,team,ally:friendly(team),hp:2*maxHp(team),wait:0,shift:0,brake:id?0:33,red:0,met:false}
+  s.meters=max(2.49,route(s).length*f)
+  locate(s,0,s)
+  s.members=crew(s);s.hp=health(s);minds(L,s);L.squads.push(s)
+ }
+ prepare(L)
+}
+export function report(L,s,desc,where,urgent=false){
+ const at=conditions(L.at)
+ L.news.unshift({unit:s.unit,faction:publicFaction(banners[s.team]),clock:at.clock,date:at.date,desc,where,urgent})
+ if(L.news.length>10)L.news.length=10
+}
+function arrive(L,s){
+ s.order=null
+ const depot=stop(s.to)
+ const delivered=unload(L,s)
+ if(depot&&s.ally&&(delivered||s.to==='hall'&&L.trace)){
+  L.deliveries++
+  // The standard restock covers 90 game minutes. Losses leave a genuine
+  // shortage until another caravan completes the trip.
+  // A reported route stamp is spent by exactly one successful delivery.
+  const search=s.to==='hall'&&L.trace
+  const until=Math.max(L.at+(search?360:180),L.prices[s.to]?.rate===.9?L.prices[s.to].until:0)
+  L.prices[s.to]={until,rate:.9,unit:s.unit}
+  freight(L,s,search?'search':'delivery',search?.code)
+  if(search){
+   L.foundCrew=s.unit;delete L.trace
+   report(L,s,'We matched '+search.code+' at Skadi’s Mill. Taking extra stores on the search. Supplies at the mill are 10% cheaper for three hours.',s.to,true)
+  }
+  if(!search&&(s.met||L.at>(L.chatter||0))){
+   report(L,s,'The supplies made it to '+depot.name+'. Prices are down 10% for at least 90 minutes.',s.to)
+   L.chatter=L.at+88
+  }
+ }
+ const extra=arriveTired(s,route(s).length)
+ s.hp=health(s)
+ s.restTime=s.wait=round((depot?23:7)+roll(L)*21)+extra
+ s.meters=route(s).length
+ locate(s,0,s)
+}
+// Ports can supply one replacement per stop, with time for a new hire
+// to arrive. Never refill in view or resurrect the fallen individual's mind.
+function hire(L,s){
+ if(s.team!==4||s.origin||s.combat>L.at||s.hireAt>L.at)return
+ const i=[2,0,3,1].find(i=>!s.members[i].hp)
+ if(i==null)return
+ const shift=++s.shift
+ s.members[i]=crew(s,shift)[i]
+ s.hp=health(s)
+ roadPerson(L,s,i,maxHp(s.team));equip(L,s)
+ s.hireAt=L.at+480
+}
+function leave(L,s){
+ receiveTraffic(L,s)
+ rested(s,s.restTime||0)
+ s.restTime=0
+ const options=nodes.get(s.to).filter(a=>a.to!==s.from)
+ if(!options.length)options.push(links.get(s.to+'/'+s.from))
+ let best=Infinity
+ for(const edge of options){
+  const order=plan(L,s,edge)
+  const stocked=s.ally&&L.prices[edge.to]?.until>L.at&&L.prices[edge.to].rate<1
+  const r=s.reports.danger
+  const intercept=!s.ally&&order.kind!=='recover'&&confidence(r,L.at)>.45&&feud(s,r)&&
+   relation(L,s.team,r.team)!=='truce'&&edge.points.some(q=>dist(q,r)<45)
+  const cost=(options.length>1?roll(L):0)+legCost(s,edge,L.at)+reportedRisk(L,s,edge)*(intercept?0:1)+order.bias+(stocked?1.2:0)-(intercept?.82:0)
+  if(cost<best){s.order=order;best=cost}
+ }
+ s.breakAt=null;s.halt=0
+ s.prev=s.from;s.from=s.to;s.to=s.order.to;s.meters=0
+ load(L,s)
+}
+function dispatch(L,s){
+ delete s.sortie;delete s.ambush
+ const home=circuits[s.id]
+ s.from=home[1];s.to=home[2];s.meters=2.49;s.prev=null;s.wait=0
+ s.members=crew(s,++s.shift);s.hp=health(s);minds(L,s)
+ s.pack=null;s.reports={};s.transmit=0;s.listen=0;s.lastBody=null
+ equip(L,s);receiveTraffic(L,s);load(L,s)
+ s.breakAt=null;s.halt=0
+ s.order=plan(L,s,route(s),s.meters)
+ s.brake=12;s.red=0;s.met=false;s.due=0;s.combat=0;s.hireAt=0
+ locate(s,0,s)
+}
+export function injury(p,s,index,points,killer){
+ const L=p.life,q=s.members[index]
+ if(!q.hp)return false
+ q.hp=max(0,q.hp-points)
+ if(points>0){
+  const witness=q.hp?index:s.members.findIndex(q=>q.hp)
+  if(witness>=0)rememberLeg(roadPerson(L,s,witness,maxHp(s.team)),s,L.at,!q.hp)
+ }
+ s.hp=health(s)
+ if(!q.hp){
+  if(s.team===4&&!s.origin)s.hireAt=max(s.hireAt||0,L.at+240)
+  dropFreight(s,index)
+  casualty(L,s.team,killer)
+  if(s.hp&&!s.wait)s.order=plan(L,s,route(s),s.meters)
+ }
+ if(s.hp<=0){
+  s.order=null
+  s.due=L.at+(s.ally?830:680)+roll(L)*230
+  L.lost++
+  if(s.ally){
+   L.prices[s.to]={rate:1.08,until:L.at+140,unit:s.unit}
+   freight(L,s,'loss')
+   report(L,s,'Our shipment never reached '+terminalName(s)+'. We’ve marked the crew’s last known position.',s.to,true)
+  }else if(s.met||dist(p,s)<180)report(L,s,'We lost their signal. The road sounds clear for now.',null,true)
+ }
+ return !q.hp
+}
+export {rivals}
+const memberPoint={}
+function remoteCombat(p,s,o,dt){
+ const L=p.life
+ if(L.at<(s.rearm||0)||!s.hp||!o.hp)return
+ sighting(L,s,o)
+ const i=s.members.findIndex(q=>q.hp&&!dry(q))
+ if(i<0)return
+ s.rearm=L.at+3+roll(L)*3;s.brake=max(s.brake,2.9)
+ spendRounds(s.members[i],issueFor(2*s.id+i,s.team),2)
+ s.rearm+=(100-s.members[i].wear)*.012
+ if(roll(L)>.79)return
+ // Flanking an exposed column can cost it a load even if both guards survive.
+ let idx=o.members.findIndex(q=>q.hp)
+ if(o.members.length===4){
+  let closest=Infinity
+  for(let j=0;j<4;j++)if(o.members[j].hp){
+   const d=dist(s,locate(o,j,memberPoint))
+   if(d<closest){idx=j;closest=d}
+  }
+ }
+ const damage=(s.team===2?71:s.team===5?36:48)*(.74+roll(L)*.55)
+ if(!injury(p,o,idx,damage,s.team))return
+ // The off-screen casualty and its actual possessions occupy the road until
+ // the next recovery shift. Skip incidents that expired while the player slept.
+ if(p.drops&&L.at+235>p.elapsed){
+  const {x,z,angle}=locate(o,idx)
+  const rifle=issueFor(2*o.id+idx,o.team)
+  const contents=o.team===5?[['battery',1],['sample',1]]:o.team===3?[['wire',1]]:o.team===7?[['battery',1]]:[['tobacco',1]]
+  salvageSupplies(o,contents)
+  recoverRifle(contents,rifle,o.members[idx],8)
+  if(o.team===3)recoverTape(L,o.members[idx],contents)
+  emptyPack(o.members[idx],contents)
+  const casualty={x,z,facing:angle,rifle,group:o.shift&&o.team===3?'Relief pool':'Road crews',list:contents,type:o.team===2?'zealot':o.ally?'outrider':'outlaw',team:o.team,born:L.at,until:L.at+235,human:true,name:o.members[idx].name+' · '+o.unit}
+  if(o.ally&&!o.hp)casualty.signal='lost'+o.id
+  p.drops.unshift(casualty)
+  if(p.drops.length>75)p.drops.pop()
+ }
+}
+function reinforce(L,h,b,units){
+ const team=b.owner,ally=friendly(team),road=exits[h.id][Number(ally)]
+ // Only recycle detachment records after the actor, remains and intelligence
+ // referring to that shift have expired. Never respawn one at an old post.
+ const old=L.squads.find(o=>o.origin&&!o.hp&&o.due<L.at)
+ const id=old?.id??L.squads.length,shift=(old?.shift??-1)+1
+ const x=h.x,z=h.z+2.6
+ const s={id,shift,team,ally,origin:h.id,born:L.at,x,z,angle:Math.PI/2,unit:'Watch '+(id+1)+'-'+(shift+1),
+  from:road.from,to:road.to,meters:road.meters,wait:0,red:0,met:false,brake:0,
+  sortie:{home:h.id,kind:'occupy',rest:!units?.some(u=>u.sortie?.rest),until:L.at+12,back:road.path.at(-1)}}
+ s.members=crew(s,shift);s.hp=health(s)
+ minds(L,s);prepareIntel(L,s);equip(L,s)
+ s.sortie.returnPath=road.path
+ s.order=plan(L,s,route(s),s.meters)
+ L.squads[id]=s
+}
+export function advanceLife(p,dt,asleep=false){
+ const L=p.life
+ L.at+=dt
+ const until=emissionIn(L.at),urgent=until>0&&until<45
+ const local=clockMinutes(L.at),night=local<358||local>1220
+ for(const s of L.squads){
+  if(!s.hp){
+   if(!s.origin&&s.due<L.at&&(asleep||dist(p,nodes.get(circuits[s.id][1])[0].points[0])>releaseRange))dispatch(L,s)
+   continue
+  }
+  const remote=!asleep&&(abs(p.x-s.x)>releaseRange||abs(p.z-s.z)>releaseRange)
+  s.bank=(s.bank||0)+dt
+  if(remote&&s.bank<1.36)continue
+  const step=s.bank;s.bank=0
+  if(!(s.upkeep>L.at)){
+   upkeep(L,s);s.upkeep=L.at+14+s.id%5
+  }
+  if(s.wait>0){
+   s.wait=max(0,s.wait-step)
+   if(!s.wait){
+    if(asleep||dist(p,s)>releaseRange+9)hire(L,s)
+    leave(L,s)
+   }
+   continue
+  }
+  if(!urgent)consider(L,s)
+  if(s.sortie){
+   s.brake=max(0,s.brake-step)
+   march(L,s,s.brake?0:step*(s.ambush!=null?2.5:1.53),urgent)
+   continue
+  }
+  if(s.to==='hall'&&s.ally&&Boolean(L.trace)!==(s.order?.kind==='search'))s.order=plan(L,s,route(s),s.meters)
+  if(s.order?.until&&onStation(L,s,urgent)){s.brake=max(0,s.brake-step);continue}
+  if(s.brake>0){s.brake=max(0,s.brake-step);continue}
+  const terrain=water(s.x,s.z)>.15?.66:1,speed=(s.team===5?1.12:s.ally?1.46:1.54)
+  const pace=urgent?1.7:night&&s.ally?.78:1
+  s.meters+=speed*pace*step*terrain*(s.thirsty||s.hungry?.82:1)
+  const length=route(s).length
+  if(s.meters>=length)arrive(L,s)
+  else{
+   if(s.order?.site!=null&&s.meters>=s.order.meters)stage(L,s,urgent)
+   locate(s,0,s)
+   if(s.order?.until)continue
+   s.breakAt??=nextBreak(s)
+   if(s.meters>=s.breakAt){
+    s.breakAt=length
+    if(length-s.meters>40&&!urgent&&!(s.combat>L.at))pauseTravel(s,L.at)
+   }
+  }
+ }
+ advanceCamps(p,dt,asleep,reinforce,injury,roll)
+ // Only resolve distant exchanges abstractly. Nearby combat belongs to
+ // real actors with line-of-sight, ammunition bursts and armour penetration.
+ if(L.at<(L.next||0))return
+ L.next=L.at+2
+ const nearby=!asleep&&candidates(L)
+ const near=nearby?.encounters||neighbors(L.squads,null,27,27)
+ for(let i=0;i<L.squads.length;i++){
+  const a=L.squads[i]
+  if(a.ally||!a.hp||!asleep&&dist(a,p)<releaseRange)continue
+  const end=near?near.start[i+1]:L.squads.length
+  for(let j=near?near.start[i]:0;j<end;j++){
+   const b=L.squads[near?near.index[j]:j]
+   if(!b.hp||!b.ally&&b.id>=i)continue
+   if((!near||nearby)&&(abs(a.x-b.x)>27||abs(a.z-b.z)>27||dist(a,b)>27))continue
+   if(!rivals(a,b,L)||!asleep&&dist(b,p)<releaseRange)continue
+   if(avoidConvoy(L,a,b))continue
+   if(a.members.every(q=>!q.hp||dry(q))&&b.members.every(q=>!q.hp||dry(q)))continue
+   a.combat=b.combat=L.at+4
+   if(a.members.some(q=>q.hp&&!dry(q)))a.brake=2.8
+   if(b.members.some(q=>q.hp&&!dry(q)))b.brake=2.8
+   remoteCombat(p,a,b,dt);remoteCombat(p,b,a,dt)
+  }
+ }
+ control(L)
+ traffic(L,crossings,p.drops,asleep,p,releaseRange,nearby)
+ desk(L,crossings)
+}
+export function catchUp(p){
+ const L=p.life
+ while(p.elapsed-L.at>.0001)advanceLife(p,min(4,p.elapsed-L.at),true)
+}
+export function routeInfo(s){
+ return {name:s.unit+'   /   '+terminalName(s),kind:campOrder(s)||(s.wait?'Resting':s.order?.until?'On watch':s.brake>.5?'Halted':'Travelling'),point:s,desc:s.members.filter(m=>m.hp).map(m=>m.name).join(' & ')+'  ·  '+publicFaction(banners[s.team])+'  ·  '+(campOrder(s)|| (s.wait?'Resupplying at '+terminalName(s):orders(s)+' · Heading to '+terminalName(s)))}
+}

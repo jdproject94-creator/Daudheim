@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Daudheim · The Storm Rider</title>
+<link rel="icon" href="mark.svg">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101b23;color:#f7e8cc;font:600 12px/1.3 monospace;letter-spacing:.1em;text-transform:uppercase}
+canvas{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#load{position:fixed;inset:46% 5% auto;text-align:center;font-size:14px;letter-spacing:.18em}
+nav{position:fixed;bottom:0;width:100%;padding:32px clamp(12px,3vw,46px) max(20px,env(safe-area-inset-bottom));display:flex;gap:7px;align-items:center;flex-wrap:wrap;background:linear-gradient(transparent,#081018c9)}
+span{margin-right:auto;display:grid;gap:4px;font-size:11px;color:#d5c19b}
+b{color:#fff3d9;font:600 19px Georgia,serif;letter-spacing:.04em;text-transform:none}
+button,a{background:#0c151cec;color:inherit;border:1px solid #b99e69a3;font:inherit;letter-spacing:.08em;padding:12px 15px;cursor:pointer;text-decoration:none;text-transform:inherit}
+button:enabled:hover,a:hover,:focus-visible{background:#ecd09d;color:#121a1d;outline:0}
+button:disabled{opacity:.5}
+@media(max-width:560px){span{width:100%;margin-bottom:6px}button,a{padding:10px;font-size:11px}a{margin-left:auto}}
+</style></head>
+<body>
+<canvas id="view" aria-label="A distant goat-drawn chariot streaks between two lightning flashes over The Tor."></canvas>
+<div id="load" role="status">Loading the storm over The Tor…</div>
+<nav><span>Daudheim &nbsp; / &nbsp; The Tor<b>The Storm Rider</b></span><button id="pause" disabled>Pause</button><button id="again" disabled>Replay</button><a href="./">Play Daudheim</a></nav>
+<script type="module" src="storm-preview.js"></script>
+</body></html>

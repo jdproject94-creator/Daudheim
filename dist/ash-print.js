@@ -1,0 +1,233 @@
+import {worldGrid} from './world-grid.js'
+import {printMode} from './field-style.js'
+import * as T from './lib/three.module.min.js'
+import {airPass} from './air-pass.js'
+import {shoreDepth,submerged} from './field-surface.js'
+
+// Only the field target contains the valley's perspective depth. Draw
+// the hands independently, never into the world AO or scattering buffers.
+const vertex=`
+varying vec2 st;
+void main(){
+ st=uv;
+ gl_Position=vec4(position.xy,0.,1.);
+}`
+const ember=`
+uniform sampler2D src;
+uniform vec2 stepUV;
+varying vec2 st;
+vec3 bright(vec2 at){
+ vec3 c=texture2D(src,at).rgb;
+ float mx=max(max(c.r,c.g),c.b);
+ float chroma=mx-min(min(c.r,c.g),c.b);
+ return c*smoothstep(.34,.81,mx)*smoothstep(.06,.49,chroma);
+}
+void main(){
+ vec2 s=stepUV*1.18;
+ vec3 c=bright(st+s)+bright(st-s)+bright(st+vec2(s.x,-s.y))+bright(st+vec2(-s.x,s.y));
+ vec2 r=stepUV*4.1;
+ c+=.6*(bright(st+r.xy)+bright(st-r.xy)+bright(st+vec2(r.x,-r.y))+bright(st+vec2(-r.x,r.y)));
+ gl_FragColor=vec4(c/6.4,1.);
+}`
+const ink=/* glsl */`
+uniform sampler2D emulsion,glow,nearby,zbuf,airBuffer;
+uniform vec2 stepUV;
+uniform mat3 pupil;
+uniform vec4 ventBase,ventLift,ventLens;
+uniform vec4 scope; // optical centre in UV, inverse power (zero when off), ARC window
+uniform float nearClip,farClip,exposure,uContrast,uWarmth,uTime,skyLight;
+uniform int printMode;
+uniform bool fieldLighting,hasAir,underwater;
+varying vec2 st;
+const float dither[16]=float[16](-4.,0.,-3.,1., 2.,-2.,3.,-1., -3.,1.,-4.,0., 3.,-1.,2.,-2.);
+float z(vec2 u){
+ float r=texture2D(zbuf,u).r;
+ return nearClip/(1.-r*(1.-nearClip/farClip));
+}
+// A fixed display curve. Preserve local firelight while pulling saturation
+// out of middle values. The toe stays open enough for night navigation.
+vec3 iron(vec3 c){
+ vec3 rgb=sRGBTransferOETF(vec4(max(c*exposure,vec3(0.)),1.)).rgb;
+ float value=dot(rgb,vec3(.235,.671,.094));
+ float s=clamp(value,0.,1.);
+ float amber=smoothstep(.04,.35,rgb.r-rgb.b);
+ float lo=1.-smoothstep(.01,.52,s),hi=smoothstep(.51,.98,s);
+ float chroma=mix(.74+.105*lo+.105*hi,.97,amber);
+ float curve=s+uContrast*s*(1.-s)*(2.*s-1.);
+ vec3 tone=vec3(curve)+(rgb-value)*chroma;
+ tone+=lo*vec3(.027,.039,.053);
+ tone+=uWarmth*(hi*vec3(.027,.009,-.038)+amber*vec3(.036,.003,-.022));
+ tone*=.978+.029*skyLight;
+ return tone;
+}
+void main(){
+ vec2 p=st;
+ // Reproject the moving glass, never the world or viewmodel camera.
+ // Only the world sample under the opening changes. Keep the reticle,
+ // hands, weapon and the entire periphery at native screen coordinates.
+ if(scope.z>0.){
+  vec3 q=pupil*vec3(st*2.-1.,1.);
+  vec2 a=q.xy/q.z;
+  bool openGlass=scope.w>0. ?
+   (a.y>=-.86&&a.y<=.914&&abs(a.x)<=1.-.20*max(0.,a.y-.56)/.354):
+   dot(a,a)<=1.;
+  if(q.z>0.&&openGlass)p=scope.xy+(st-scope.xy)*scope.z;
+ }
+ if(underwater){
+  p+=.0026*vec2(sin(st.y*13.+1.3*uTime),cos(st.x*10.+1.1*uTime));
+  p=clamp(p,stepUV*.5,1.-stepUV*.5);
+ }
+ // Hot air is a short upright column in world space. The current eye
+ // and projection include camera roll and lens shift. Clip against the
+ // nearest solid before sampling colour. Never refract the separate kit.
+ if(ventBase.w>0.&&!underwater){
+  vec3 ray=vec3(((2.*p-1.)+ventLens.zw)*ventLens.xy,-1.);
+  vec3 normal=cross(ray,ventLift.xyz);
+  float denom=max(dot(normal,normal),.001);
+  float h=clamp(dot(cross(ventBase.xyz,ray),normal)/denom,0.,2.6);
+  vec3 column=ventBase.xyz+ventLift.xyz*h;
+  float along=dot(ray,column)/dot(ray,ray);
+  vec3 miss=column-along*ray;
+  float radius=.37+.26*h;
+  float heat=(1.-smoothstep(.07,1.,dot(miss,miss)/(radius*radius)))*
+    smoothstep(.02,.44,h)*(1.-smoothstep(.52,2.55,h))*smoothstep(.14,.54,along);
+  if(heat>.001){
+   float phase=sin(14.*h-5.13*uTime+23.*miss.x)+.49*sin(27.*h-7.8*uTime+miss.z*31.);
+   vec2 q=p+stepUV*ventBase.w*heat*vec2(phase,.37*sin(phase+h));
+   if(min(z(p),z(q))>along)p=q;
+  }
+ }
+ vec3 raw=texture2D(emulsion,p).rgb;
+ if(printMode==0){
+  // Preserve hard pixel edges on cloth. Soften only strong diagonals.
+  vec2 X=vec2(stepUV.x,0.),Y=vec2(0.,stepUV.y);
+  vec3 n=texture2D(emulsion,p+Y).rgb,south=texture2D(emulsion,p-Y).rgb;
+  vec3 w=texture2D(emulsion,p-X).rgb,east=texture2D(emulsion,p+X).rgb;
+  vec3 luma=vec3(.25,.65,.10);
+  vec2 grad=abs(vec2(dot(east-w,luma),dot(n-south,luma)));
+  raw=mix(raw,(n+south+w+east)*.25,.25*smoothstep(.032,.20,min(grad.x,grad.y)));
+ }
+ vec4 kit=texture2D(nearby,st);
+ vec4 air=hasAir?texture2D(airBuffer,p):vec4(0.,0.,0.,1.);
+ vec3 lit=raw*air.a+air.rgb*.5;
+ if(!fieldLighting&&!underwater)lit+=texture2D(glow,p).rgb*.21;
+ if(underwater){
+  float d=max(0.,z(p)-nearClip);
+  vec3 murk=vec3(.018,.046,.041)*(.22+.78*skyLight);
+  lit=mix(murk,lit*vec3(.47,.75,.64),exp(-.142*d*d));
+  kit.rgb*=vec3(.55,.76,.68);
+ }
+ vec3 dye=iron(lit*(1.-kit.a)+kit.rgb);
+ ivec2 pt=ivec2(gl_FragCoord.xy);
+ int index=(pt.x&3)+4*(pt.y&3);
+ vec3 screen=clamp(dye,0.,1.);
+ if(printMode==0){
+  float e=(dither[index]+.5)*.105;
+  vec3 steps=floor(screen*31.+.5+e)/31.;
+  gl_FragColor=vec4(mix(screen,steps,.58),1.);
+ }else{
+  const float bayer[16]=float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
+  float offset=printMode==2?(bayer[index]+.5)/16.-.5:(dither[index]+.5)/8.;
+  vec3 quantized=clamp(floor(screen*31.+.5+offset),0.,31.)/31.;
+  gl_FragColor=vec4(quantized,1.);
+ }
+}`
+// Invert the planar projection of the clear aperture. Its local Z is
+// constant, so three rows suffice, even during cant and recoil.
+function projectGlass(u,m,eye){
+ const scope=u.scope.value,lens=eye?.userData?.scopeLens
+ scope.z=0
+ // A fixed hologram can replace a dial sight before the next input tick.
+ if(!lens?.visible||!(eye.userData.scopePower>1)||!lens.geometry.parameters?.width)return
+ // Recoil dims the reticle by up to 8%. Keep the power steady through it.
+ const blend=Math.min(1,lens.material.opacity/.92)
+ const power=1+(eye.userData.scopePower-1)*blend
+ const arc=lens.userData.arcWindow,r=arc?.radius??lens.geometry.parameters.width*.5
+ const dz=arc?.offset??0
+ m.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse).multiply(lens.matrixWorld)
+ const e=m.elements,x=e[12]+dz*e[8],y=e[13]+dz*e[9],w=e[15]+dz*e[11]
+ if(w<=eye.near)return
+ u.pupil.value.set(e[0]*r,e[4]*r,x,e[1]*r,e[5]*r,y,e[3]*r,e[7]*r,w).invert()
+ scope.set(.5+.5*x/w,.5+.5*y/w,1/power,arc?1:0)
+}
+export function ashPrint(renderer,cfg,lighting){
+ const point={minFilter:T.NearestFilter,magFilter:T.NearestFilter,colorSpace:T.SRGBColorSpace}
+ const layer=()=>new T.WebGLRenderTarget(1,1,{...point,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)})
+ const world=layer(),front=layer(),depth=shoreDepth(renderer,world,front)
+ const bloom=new T.WebGLRenderTarget(1,1,{depthBuffer:false})
+ const screen=new T.OrthographicCamera(-1,1,1,-1,0,1)
+ const uvStep={value:new T.Vector2()}
+ const plate=new T.ShaderMaterial({uniforms:{src:{value:world.texture},stepUV:uvStep},vertexShader:vertex,fragmentShader:ember,depthWrite:false,depthTest:false})
+ const lensProjection=new T.Matrix4()
+ const grid=worldGrid(renderer)
+ const u={ventBase:{value:new T.Vector4(0,0,0,0)},ventLift:{value:new T.Vector4()},ventLens:{value:new T.Vector4()},
+  printMode:{value:printMode(cfg)},scope:{value:new T.Vector4()},pupil:{value:new T.Matrix3()},
+  fieldLighting:{value:false},emulsion:{value:world.texture},nearby:{value:front.texture},glow:{value:bloom.texture},
+  zbuf:{value:world.depthTexture},stepUV:uvStep,skyLight:{value:.5},exposure:{value:1},nearClip:{value:.045},farClip:{value:192},
+  uContrast:{value:.46},uWarmth:{value:.82},underwater:{value:false},uTime:{value:0},hasAir:{value:false},airBuffer:{value:null}}
+ const finish=new T.ShaderMaterial({uniforms:u,vertexShader:vertex,fragmentShader:ink,depthWrite:false,depthTest:false})
+ const pass=new T.Mesh(new T.PlaneGeometry(2,2),plate)
+ pass.frustumCulled=false
+ const films=new T.Scene();films.add(pass)
+ const air=airPass(renderer,films,screen,vertex,lighting?.soft)
+ const intensity={value:1}
+ renderer.setClearColor(0,0)
+ function resize(w,h){
+  world.setSize(w,h);front.setSize(w,h)
+  bloom.setSize(Math.max(1,Math.ceil(w/4)),Math.max(1,Math.ceil(h/4)))
+  uvStep.value.set(1/w,1/h)
+ }
+ function draw(scene,camera,hands,eye,day){
+  u.printMode.value=printMode(cfg)
+  const water=scene.userData.fieldRendering?.waterFX
+  const under=u.underwater.value=submerged(camera,water)
+  u.uTime.value=water?.uniforms.uTime.value||0
+  depth.begin(water,cfg.water!=='terrain'&&!under)
+  try{
+   renderer.setRenderTarget(world);renderer.clear();grid.draw(scene,camera,cfg.softWobble)
+  }finally{depth.end()}
+  renderer.setRenderTarget(front);renderer.setClearColor(0,0);renderer.clear()
+  if(hands)renderer.render(hands,eye)
+  projectGlass(u,lensProjection,hands&&eye)
+  const vent=scene.userData.hotAir,base=u.ventBase.value
+  base.w=0
+  if(vent&&!under){
+   const proj=camera.projectionMatrix.elements
+   base.set(vent.x,vent.y,vent.z,1).applyMatrix4(camera.matrixWorldInverse)
+   base.w=1-T.MathUtils.smoothstep(Math.hypot(base.x,base.y,base.z),5,22)
+   u.ventLift.value.set(0,1,0,0).applyMatrix4(camera.matrixWorldInverse)
+   u.ventLens.value.set(1/proj[0],1/proj[5],proj[8],proj[9])
+  }
+  u.skyLight.value=day;u.nearClip.value=camera.near;u.farClip.value=camera.far
+  u.exposure.value=Math.pow(2,((cfg.exposure||100)-100)*.022)
+  const enhanced=lighting?.enabled?.()&&!under
+  u.hasAir.value=!under&&!!(scene.userData.fieldRendering||scene.userData.valleyMist?.volume||scene.fog)
+  if(u.hasAir.value)u.airBuffer.value=air.draw(scene,camera,world,!enhanced,intensity.value,under)
+  u.fieldLighting.value=true
+  if(enhanced&&lighting.render(scene,camera,world,day,finish))return
+  u.fieldLighting.value=false;u.emulsion.value=world.texture
+  if(!under){
+   renderer.setRenderTarget(bloom);pass.material=plate
+   renderer.render(films,screen)
+  }
+  pass.material=finish
+  renderer.setRenderTarget(null);renderer.render(films,screen)
+ }
+ function warm(scene,camera,hands,eye){
+  const before=renderer.getRenderTarget()
+  try{
+   scene.traverse(o=>{
+    if(!o.isMesh)return
+    if(Array.isArray(o.material))o.material.forEach(grid.prepare)
+    else grid.prepare(o.material)
+   })
+   renderer.setRenderTarget(world);renderer.compile(scene,camera)
+   if(hands){renderer.setRenderTarget(front);renderer.compile(hands,eye)}
+  }finally{renderer.setRenderTarget(before)}
+ }
+ function dispose(){
+  grid.dispose();world.dispose();front.dispose();bloom.dispose();air.dispose()
+  plate.dispose();finish.dispose();pass.geometry.dispose()
+ }
+ return {draw,resize,warm,dispose,prepareMaterial:grid.prepare,uniforms:{uContrast:u.uContrast,uWarmth:u.uWarmth,uVolumetricIntensity:intensity}}
+}

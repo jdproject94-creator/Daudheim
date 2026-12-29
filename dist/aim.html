@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101517">
+<title>First-person alignment · Daudheim</title>
+<link rel="icon" href="/mark.svg">
+<style>
+@font-face{font-family:head;src:url(/lib/barlow-condensed-latin-800-normal.woff2);font-weight:800;font-display:swap}
+@font-face{font-family:mono;src:url(/lib/ibm-plex-mono-latin-500-normal.woff2);font-weight:500;font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;background:#101517;color:#ede7d8;font:500 13px/1.5 mono,monospace}
+main{width:min(100% - 36px,1280px);margin:auto;padding:20px 0 32px}
+header,header a,.row,h2{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{padding-bottom:12px;border-bottom:1px solid #434846;color:#b3b6b0;letter-spacing:.12em;font-size:11px}
+a{color:#f1b171;text-underline-offset:4px}
+header a{color:inherit;text-decoration:none;font:800 24px head,sans-serif;letter-spacing:.035em}
+header img{width:25px;height:25px}
+header a,h1,h2{color:#eee9db}
+h1,h2{font:800 clamp(36px,5vw,60px)/1 head,sans-serif;margin:0}
+h2{font-size:clamp(26px,3vw,34px);margin:0 0 10px}
+.row{margin:24px 0 16px;flex-wrap:wrap}
+.row span,small{color:#bdbfb9;font-size:12px}
+form{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));align-items:center}
+input{position:absolute;width:1px;height:1px;opacity:0}
+label{display:grid;place-items:center;min-height:44px;cursor:pointer;user-select:none}
+.weapon{grid-column:span 4;font:800 24px head,sans-serif;color:#b0b4ae;border-bottom:2px solid #434846;margin-bottom:14px;padding-bottom:8px}
+input:checked+.weapon{color:#efb177;border-color:#efb177}
+.pose,.version{grid-column:span 2;background:#1c2326;color:#c8c8bf;border:1px solid #41484a}
+.pose+input+.pose,.version+input+.version{border-left:0}
+.version{display:none}
+input:checked+.pose,input:checked+.version{background:#e7aa6c;color:#101517;border-color:#e7aa6c}
+input:focus-visible+label,a:focus-visible{outline:2px solid #f1b171;outline-offset:3px;z-index:1}
+@media(hover:hover){input:not(:checked)+label:hover{background:#344043;color:#fff}a:hover{color:#ffd9b0}}
+.pair{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:24px}
+.frame,.frame img{display:block;width:100%;height:auto;background:#1c2326}
+.frame{cursor:zoom-in}
+#talon:checked~.pair .frame:not(.talon),#stk:checked~.pair .frame:not(.stk),#kbp:checked~.pair .frame:not(.kbp),
+#talon:checked~.slow:not(.talon),#stk:checked~.slow:not(.stk),#kbp:checked~.slow:not(.kbp),
+#ready:checked~.pair .frame:not(.ready),#ads:checked~.pair .frame:not(.ads),
+#mag:checked~.pair .frame:not(.mag),#rack:checked~.pair .frame:not(.rack),
+#glove:checked~.pair .frame:not(.glove),#dim:checked~.pair .frame:not(.dim){display:none}
+h2 span{color:#c7bca8;font:500 12px mono,monospace}
+.current h2{color:#f1b171}
+.slow{grid-column:1/-1;display:inline-flex;align-items:center;justify-self:start;min-height:48px}
+.underside{grid-column:1/-1;border-bottom:1px solid #434846;margin:12px 0 0}
+.underside summary{cursor:pointer;color:#f1b171;padding:14px 0}
+.underside .pair{margin:0 0 16px}
+#kbp:checked~.underside,#stk:checked~.underside .talon,#talon:checked~.underside .stk{display:none}
+footer{border-top:1px solid #434846;padding-top:14px}
+@media(max-width:760px){
+ main{width:calc(100% - 24px);padding-top:12px}
+ header{font-size:10px}
+ .row{margin:15px 0 14px;gap:6px}
+ .row span,small{font-size:11px}
+ form{font-size:12px}
+ .weapon{font-size:21px;margin-bottom:10px}
+ .pose{grid-column:span 4}
+ label.pose[for=rack]{border-left:1px solid #41484a}
+ label[for=rack],label[for=glove],label[for=dim]{margin-top:4px}
+ .version{display:grid;grid-column:span 6;margin-top:8px}
+ .pair{grid-template-columns:minmax(0,1fr);margin-top:14px}
+ #current:checked~.pair .previous,#previous:checked~.pair .current,
+ #current:checked~.underside .previous,#previous:checked~.underside .current,h2{display:none}
+}
+</style>
+</head>
+<body>
+<main>
+<header><a href="/"><img src="/mark.svg" alt="">DAUDHEIM</a>THE TOR &nbsp;/&nbsp; RANGE 02</header>
+<div class="row"><h1>FIRST-PERSON ALIGNMENT</h1><span>IN GAME &nbsp; WORLD 75° &nbsp;/&nbsp; VIEWMODEL 62°</span></div>
+<form aria-label="Compare weapon poses">
+<input type="radio" name="weapon" id="stk"><label class="weapon" for="stk">StK-47</label>
+<input type="radio" name="weapon" id="talon"><label class="weapon" for="talon">SP-Talon</label>
+<input type="radio" name="weapon" id="kbp" checked><label class="weapon" for="kbp">KBP-9</label>
+<input type="radio" name="pose" id="ready"><label class="pose" for="ready">Hipfire</label>
+<input type="radio" name="pose" id="ads"><label class="pose" for="ads">ADS</label>
+<input type="radio" name="pose" id="mag"><label class="pose" for="mag">Magazine</label>
+<input type="radio" name="pose" id="rack"><label class="pose" for="rack">Rack</label>
+<input type="radio" name="pose" id="glove" checked><label class="pose" for="glove">Glove</label>
+<input type="radio" name="pose" id="dim"><label class="pose" for="dim">Low light</label>
+<input type="radio" name="version" id="previous" class="version"><label class="version" for="previous">Previous · v99</label>
+<input type="radio" name="version" id="current" checked class="version"><label class="version" for="current">Current · v100</label>
+<div class="pair" aria-live="polite">
+<article class="previous">
+ <h2>Previous<span>v99</span></h2>
+ <a class="frame stk ready" href="/aim/v99-stk-ready.webp"><img src="/aim/v99-stk-ready.webp" alt="StK-47 hipfire stance, version 99" width="1280" height="720"></a>
+ <a class="frame stk ads" href="/aim/v99-stk-ads.webp"><img src="/aim/v99-stk-ads.webp" alt="StK-47 iron sights, version 99" width="1280" height="720" loading="lazy"></a>
+ <a class="frame stk mag" href="/aim/v99-stk-mag.webp"><img src="/aim/v99-stk-mag.webp" alt="StK-47 magazine exchange, version 99" width="1280" height="720" loading="lazy"></a>
+ <a class="frame stk rack" href="/aim/v99-stk-rack.webp"><img src="/aim/v99-stk-rack.webp" alt="StK-47 charging handle pull, version 99" width="1280" height="720" loading="lazy"></a>
+ <a class="frame stk glove" href="/aim/v99-stk-glove.webp"><img src="/aim/v99-stk-glove.webp" alt="StK-47 support glove close-up, version 99" width="1280" height="720" loading="lazy"></a>
+ <a class="frame stk dim" href="/aim/v99-stk-dim.webp"><img src="/aim/v99-stk-dim.webp" alt="StK-47 support glove close-up in low light, version 99" width="1280" height="720" loading="lazy"></a>
+ <a class="frame talon ready" href="/aim/v99-talon-ready.webp"><img src="/aim/v99-talon-ready.webp" alt="SP-Talon hipfire stance, version 99" width="1280" height="720" loading="lazy"></a>
+ <a class="frame talon ads" href="/aim/v99-talon-ads.webp"><img src="/aim/v99-talon-ads.webp" alt="SP-Talon iron sights, version 99" width="1280" height="720" loading="lazy"></a>
+ <a class="frame talon mag" href="/aim/v99-talon-mag.webp"><img src="/aim/v99-talon-mag.webp" alt="SP-Talon magazine exchange, version 99" width="1280" height="720" loading="lazy"></a>
+ <a class="frame talon rack" href="/aim/v99-talon-rack.webp"><img src="/aim/v99-talon-rack.webp" alt="SP-Talon charging handle pull, version 99" width="1280" height="720" loading="lazy"></a>
+ <a class="frame talon glove" href="/aim/v99-talon-glove.webp"><img src="/aim/v99-talon-glove.webp" alt="SP-Talon support glove close-up, version 99" width="1280" height="720" loading="lazy"></a>
+ <a class="frame talon dim" href="/aim/v99-talon-dim.webp"><img src="/aim/v99-talon-dim.webp" alt="SP-Talon support glove close-up in low light, version 99" width="1280" height="720" loading="lazy"></a>
+ <a class="frame kbp ready" href="/aim/v98-kbp-ready.webp"><img src="/aim/v98-kbp-ready.webp" alt="KBP-9 hipfire stance, version 99" width="1280" height="720" loading="lazy"></a>
+ <a class="frame kbp ads" href="/aim/v98-kbp-ads.webp"><img src="/aim/v98-kbp-ads.webp" alt="KBP-9 iron sights, version 99" width="1280" height="720" loading="lazy"></a>
+ <a class="frame kbp mag" href="/aim/v98-kbp-mag.webp"><img src="/aim/v98-kbp-mag.webp" alt="KBP-9 magazine exchange, version 99" width="1280" height="720" loading="lazy"></a>
+ <a class="frame kbp rack" href="/aim/v98-kbp-rack.webp"><img src="/aim/v98-kbp-rack.webp" alt="KBP-9 slide rack, version 99" width="1280" height="720" loading="lazy"></a>
+ <a class="frame kbp glove" href="/aim/v98-kbp-glove.webp"><img src="/aim/v98-kbp-glove.webp" alt="KBP-9 support glove close-up, version 99" width="1280" height="720" loading="lazy"></a>
+ <a class="frame kbp dim" href="/aim/v98-kbp-dim.webp"><img src="/aim/v98-kbp-dim.webp" alt="KBP-9 support glove close-up in low light, version 99" width="1280" height="720" loading="lazy"></a>
+</article>
+<article class="current">
+ <h2>Current<span>v100</span></h2>
+ <a class="frame stk ready" href="/aim/v100-stk-ready.webp"><img src="/aim/v100-stk-ready.webp" alt="StK-47 hipfire stance, version 100" width="1280" height="720"></a>
+ <a class="frame stk ads" href="/aim/v100-stk-ads.webp"><img src="/aim/v100-stk-ads.webp" alt="StK-47 iron sights, version 100" width="1280" height="720" loading="lazy"></a>
+ <a class="frame stk mag" href="/aim/v100-stk-mag.webp"><img src="/aim/v100-stk-mag.webp" alt="StK-47 magazine exchange, version 100" width="1280" height="720" loading="lazy"></a>
+ <a class="frame stk rack" href="/aim/v100-stk-rack.webp"><img src="/aim/v100-stk-rack.webp" alt="StK-47 charging handle pull, version 100" width="1280" height="720" loading="lazy"></a>
+ <a class="frame stk glove" href="/aim/v100-stk-glove.webp"><img src="/aim/v100-stk-glove.webp" alt="StK-47 support glove close-up, version 100" width="1280" height="720" loading="lazy"></a>
+ <a class="frame stk dim" href="/aim/v100-stk-dim.webp"><img src="/aim/v100-stk-dim.webp" alt="StK-47 support glove close-up in low light, version 100" width="1280" height="720" loading="lazy"></a>
+ <a class="frame talon ready" href="/aim/v100-talon-ready.webp"><img src="/aim/v100-talon-ready.webp" alt="SP-Talon hipfire stance, version 100" width="1280" height="720" loading="lazy"></a>
+ <a class="frame talon ads" href="/aim/v100-talon-ads.webp"><img src="/aim/v100-talon-ads.webp" alt="SP-Talon iron sights, version 100" width="1280" height="720" loading="lazy"></a>
+ <a class="frame talon mag" href="/aim/v100-talon-mag.webp"><img src="/aim/v100-talon-mag.webp" alt="SP-Talon magazine exchange, version 100" width="1280" height="720" loading="lazy"></a>
+ <a class="frame talon rack" href="/aim/v100-talon-rack.webp"><img src="/aim/v100-talon-rack.webp" alt="SP-Talon charging handle pull, version 100" width="1280" height="720" loading="lazy"></a>
+ <a class="frame talon glove" href="/aim/v100-talon-glove.webp"><img src="/aim/v100-talon-glove.webp" alt="SP-Talon support glove close-up, version 100" width="1280" height="720" loading="lazy"></a>
+ <a class="frame talon dim" href="/aim/v100-talon-dim.webp"><img src="/aim/v100-talon-dim.webp" alt="SP-Talon support glove close-up in low light, version 100" width="1280" height="720" loading="lazy"></a>
+ <a class="frame kbp ready" href="/aim/v100-kbp-ready.webp"><img src="/aim/v100-kbp-ready.webp" alt="KBP-9 hipfire stance, version 100" width="1280" height="720" loading="lazy"></a>
+ <a class="frame kbp ads" href="/aim/v100-kbp-ads.webp"><img src="/aim/v100-kbp-ads.webp" alt="KBP-9 iron sights, version 100" width="1280" height="720" loading="lazy"></a>
+ <a class="frame kbp mag" href="/aim/v100-kbp-mag.webp"><img src="/aim/v100-kbp-mag.webp" alt="KBP-9 magazine exchange, version 100" width="1280" height="720" loading="lazy"></a>
+ <a class="frame kbp rack" href="/aim/v100-kbp-rack.webp"><img src="/aim/v100-kbp-rack.webp" alt="KBP-9 slide rack, version 100" width="1280" height="720" loading="lazy"></a>
+ <a class="frame kbp glove" href="/aim/v100-kbp-glove.webp"><img src="/aim/v100-kbp-glove.webp" alt="KBP-9 support glove close-up, version 100" width="1280" height="720" loading="lazy"></a>
+ <a class="frame kbp dim" href="/aim/v100-kbp-dim.webp"><img src="/aim/v100-kbp-dim.webp" alt="KBP-9 support glove close-up in low light, version 100" width="1280" height="720" loading="lazy"></a>
+</article>
+</div>
+<details class="underside">
+<summary>Compare the grip from underneath</summary>
+<div class="pair">
+<article class="previous">
+ <h2>Previous<span>v99</span></h2>
+ <a class="frame stk" href="/aim/v99-stk-under.webp"><img src="/aim/v99-stk-under.webp" alt="StK-47 grip from underneath, version 99" width="1280" height="720" loading="lazy"></a>
+ <a class="frame talon" href="/aim/v99-talon-under.webp"><img src="/aim/v99-talon-under.webp" alt="SP-Talon grip from underneath, version 99" width="1280" height="720" loading="lazy"></a>
+</article>
+<article class="current">
+ <h2>Current<span>v100</span></h2>
+ <a class="frame stk" href="/aim/v100-stk-under.webp"><img src="/aim/v100-stk-under.webp" alt="StK-47 grip from underneath, version 100" width="1280" height="720" loading="lazy"></a>
+ <a class="frame talon" href="/aim/v100-talon-under.webp"><img src="/aim/v100-talon-under.webp" alt="SP-Talon grip from underneath, version 100" width="1280" height="720" loading="lazy"></a>
+</article>
+</div>
+</details>
+<a class="slow stk" href="/?model=gun-stk47&amp;view=Empty%20reload&amp;camera=first&amp;rate=0.25">Watch the current StK-47 reload at ¼ speed</a>
+<a class="slow talon" href="/?model=gun-val&amp;view=Empty%20reload&amp;camera=first&amp;rate=0.25">Watch the current SP-Talon reload at ¼ speed</a>
+<a class="slow kbp" href="/?model=gun-pm&amp;view=Empty%20reload&amp;camera=first&amp;rate=0.25">Watch the current KBP-9 reload at ¼ speed</a>
+</form>
+<footer><small>Tap an image for full resolution. The barrels sit level at hipfire. The glove close-ups show subtle stitching and the fit of the sleeve around the wrist. Range lighting is staged at The Tor.</small></footer>
+</main>
+</body>
+</html>

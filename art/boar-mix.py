@@ -1,0 +1,107 @@
+"""Render the boar bank. Run python art/boar-mix.py <dry-takes-directory>.
+Original Sound takes: grunt, charge, gore, hurt, death and steps (stereo WAV).
+Only the mono game strip and its sample offsets are used at runtime.
+"""
+from pathlib import Path
+import sys
+import numpy as np
+from scipy import signal
+from scipy.io import wavfile
+
+src = Path(sys.argv[1])
+dest = Path(__file__).resolve().parents[1] / 'dist'
+sr = 48000
+strip, index = [], {}
+def frames(seconds):
+    return int(round(sr * seconds))
+
+def read(name):
+    rate, x = wavfile.read(src/(name+'.wav'))
+    assert rate == sr and x.dtype == np.int16
+    return x.astype(float).mean(axis=1)/32768
+
+def fade(x, attack, decay):
+    a, b = frames(attack), frames(decay)
+    x[:a] *= np.sin(np.linspace(0, np.pi/2, a))**2
+    x[-b:] *= np.cos(np.linspace(0, np.pi/2, b))**2
+    return x
+
+def cut(source, a, b, speed=1, *, high=56, low=15800, tail=.045):
+    x = signal.resample_poly(source[frames(a):frames(b)], 100, round(speed*100))
+    x = signal.sosfilt(signal.butter(2, (high,low), fs=sr, btype='bandpass', output='sos'),x)
+    return fade(x,.003,tail)/max(abs(x))
+
+def level(x):
+    n = frames(.05)
+    c = np.cumsum(np.r_[0.,x*x])
+    return np.sqrt(max(c[n:]-c[:-n])/n)
+
+def mix(name, duration, loudness, *layers):
+    x = np.zeros(frames(duration))
+    for start, gain, clip in layers:
+        a = frames(start)
+        count = min(len(clip),len(x)-a)
+        x[a:a+count] += clip[:count]*gain
+    x = fade(x,.002,.037)
+    if name in ('charge','gore'):
+        # Vocal effort peaks with the thrust, just before the breath breaks.
+        accent = .62 if name=='charge' else .46
+        x *= 1 + .78*np.exp(-((np.arange(len(x))/sr-accent)/.064)**2)
+    # Match the loudest 50 ms to the other fauna, and soften isolated
+    # transients to leave headroom for game reflections and overlapping calls.
+    x *= loudness/level(x)
+    x = .91*np.tanh(x/.91)
+    x *= min(.86/max(abs(x)), loudness/level(x))
+    index.setdefault(name,[]).append([sum(map(len,strip))/sr,duration])
+    strip.extend((x,np.zeros(frames(.018))))
+
+g,c,t,h,d,s = map(read,('grunt','charge','gore','hurt','death','steps'))
+mix('grunt',.692,.134,(0,1,cut(g,.904,1.56,.95)))
+mix('grunt',.623,.137,(0,1,cut(g,5.513,6.11,.98)))
+mix('grunt',.580,.129,(0,1,cut(g,6.718,7.28,1.01)))
+mix('grunt',.901,.123,(0,1,cut(c,3.178,4.11,1.04,tail=.21)))
+mix('warn',.631,.218,(0,1,cut(c,2.485,3.054,.94)),(0,.53,cut(h,2.275,2.5,.85)))
+mix('warn',.646,.216,(0,1,cut(t,1.875,2.582,1.1)),(.32,.29,cut(g,6.906,7.226,1.03)))
+
+# The tell is low while the boar braces. Its explosive bark lands on launch
+# (0.62 s), and the shorter upward growl peaks on tusk contact (0.46 s).
+mix('charge',1.428,.263,
+    (0,.52,cut(c,4.46,5.08,.92,tail=.1)),
+    (.255,.59,cut(t,.445,1.394,.91,low=2300,tail=.124)),
+    (.526,.78,cut(c,1.312,2.09,.93,low=930)),
+    (.521,.85,cut(h,.847,1.395,.755,high=245)),
+    (1.031,.2,cut(g,1.114,1.485,.97)))
+mix('charge',1.410,.261,
+    (0,.61,cut(t,1.888,2.529,1.05,tail=.1)),
+    (.497,.83,cut(c,1.281,2.104,.93,low=1240)),
+    (.481,.84,cut(h,.842,1.419,.88)),
+    (.655,.29,cut(t,.724,1.446,.97,high=435)))
+mix('gore',1.061,.242,(0,1,cut(t,.297,1.465,1.09)),(.457,.21,cut(g,.948,1.518,.96)))
+mix('gore',1.034,.242,(0,.98,cut(t,.345,1.387,1.015)),(.38,.41,cut(c,1.31,1.803,.93)))
+mix('hurt',.555,.213,(0,1,cut(h,.843,1.414,1.03)))
+mix('hurt',.317,.218,(0,1,cut(h,2.259,2.51,.81)),(.012,.42,cut(g,6.827,7.105,.92)))
+mix('death',1.671,.232,(0,1,cut(d,.445,2.064,.97)),(.18,.32,cut(h,.852,1.404,.797)))
+mix('death',1.553,.231,(0,1,cut(d,.462,2.081,1.04)),(.818,.32,cut(c,2.475,3.043,.80)))
+# A little weight behind the individual cloven hooves. Keep the attacks
+# within the first 40 ms and their tails short enough for a running stride.
+a,b,e,f = (cut(s,lo,hi,rate,high=45,low=7650) for lo,hi,rate in
+           [(1.306,1.591,.91),(2.119,2.349,.95),(3.463,3.743,.97),(5.417,5.639,.96)])
+# Blend in some of Daudheim's own leaf and soil textures under the hooves.
+hz,ground = wavfile.read(dest/'field'/'steps.wav')
+ground = signal.resample_poly(ground.astype(float),sr,hz)
+leaf = cut(ground,16.208,16.449,.86,high=970,low=9000)
+soil = cut(ground,13.817,14.064,.94,high=92,low=4130)
+mix('step',.284,.158,(0,1,a),(.007,.43,leaf))
+mix('step',.238,.166,(0,.76,b),(.012,.54,a),(.008,.53,soil))
+mix('step',.272,.158,(0,1,e),(.014,.21,soil),(.028,.38,leaf))
+mix('step',.246,.172,(0,.31,f),(0,.81,e),(.004,.35,soil),(.03,.18,leaf))
+thud = cut(s,3.469,3.774,.59,high=38,low=1500)
+mix('impact',.464,.244,(0,1,thud),(0,.61,a),(.042,.47,b),(.083,.21,e),(.134,.27,cut(s,2.092,2.331,.79)),(.029,.71,leaf),(.154,.39,soil))
+mix('impact',.447,.240,(0,.94,thud),(.004,.6,f),(.051,.54,e),(.106,.31,b),(.027,.72,soil),(.101,.52,leaf))
+
+wavfile.write(dest/'boar.wav',sr,np.round(np.concatenate(strip)*32767).astype('<i2'))
+with open(dest/'boar-takes.js','w') as out:
+    print('// Generated by art/boar-mix.py. Offsets and durations in seconds.\nexport const takes={',file=out)
+    for name, spans in index.items():
+        print(' '+name+':['+','.join(f'[{a:.3f},{b:.3f}]' for a,b in spans)+'],',file=out)
+    print('}',file=out)

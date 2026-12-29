@@ -1,0 +1,14 @@
+#emilLine{position:absolute;bottom:13%;left:50%;transform:translateX(-50%);max-width:min(82vw,45em);width:max-content;line-height:1.45;text-align:center;text-shadow:0 1px 2px #000;background:#050807cf;padding:.55em 1em;color:#fff7e8;font:500 clamp(15px,1.46vw,26px)/1.42 var(--mono)}
+#emilLine b{font:800 1.08em var(--head);color:#ffc383;letter-spacing:.06em;text-transform:uppercase;margin-right:.64em}
+#stoneHint{display:flex;align-items:center;gap:1em;position:absolute;left:2.5vw;top:36%;max-width:min(36vw,26em);padding:.96em 1.15em;border-left:3px solid var(--copper);background:linear-gradient(105deg,#0c1517f5,#0a1011df);color:var(--bone);font:500 clamp(13px,1.1vw,19px)/1.45 var(--mono);text-shadow:0 1px 2px #000;pointer-events:none}
+#stoneHint svg{width:3.6em;height:3.6em;flex:none}
+#stoneHint strong{display:block;font:800 1.4em var(--head);letter-spacing:.05em;text-transform:uppercase;margin-bottom:.24em}
+#stoneHint b,#stoneHint strong{color:#ffc083}
+#stoneHint p{margin:0}
+#hud.earth #stoneHint:not([hidden]){display:flex}
+@media(max-width:750px),(max-height:530px){
+ #stoneHint{top:auto;bottom:20%;left:50%;transform:translateX(-50%);max-width:min(90vw,34em);width:max-content;padding:.5em .8em;line-height:1.3;gap:.5em}
+ #stoneHint strong{font-size:1.14em}
+ #stoneHint svg{display:none}
+ #emilLine{bottom:16%}
+}
