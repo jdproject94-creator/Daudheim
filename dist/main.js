@@ -1,5 +1,5 @@
 import {wireHotkeys} from './hotkey-page.js'
-import {normalizeHotkeys,commandKey,gameplayKey} from './hotkeys.js'
+import {normalizeHotkeys,commandKey,gameplayKey,slotActions} from './hotkeys.js'
 import {hint} from './key-hints.js'
 import {inertiaMode} from './inertia-presets.js'
 import {WORLD_FOV} from './viewmodel.js'
@@ -20,7 +20,7 @@ import {camMeter} from './cam-hud.js'
 import {crossingHint,crossingNotice} from './briefing.js'
 import {intakeScreen,reviewTape} from './intake.js'
 import {gapToStone} from './monument.js'
-import {registerTime,status,legalText} from './registry.js'
+import {registerTime,legalText} from './registry.js'
 import {inTor,broker} from './sector.js'
 import './title.js'
 import './orum.js'
@@ -32,10 +32,10 @@ let fieldNotice,terminal,contracts
 import {record,crossing,archiveSize,sampleLog,fossilEntry} from './threshold.js'
 let leaf=0
 import {compassLoot} from './bearings.js'
-import {crest,scenePortrait,observe,outstanding,settle,receipt} from './contacts.js'
+import {scenePortrait,observe,outstanding,settle,receipt} from './contacts.js'
 import {lockerWindow} from './locker.js'
 import {identity,assignKit,portraitName} from './lineage.js'
-import {hideFigure,showFigure,hudPrint,prepareFigure} from './figure-loader.js'
+import {hideFigure,showFigure,prepareFigure} from './figure-loader.js'
 import {creator} from './creator.js'
 import {lootWindow,signals} from './salvage.js'
 import {listSaves,writeSave,saveMenu} from './vault.js'
@@ -49,6 +49,10 @@ import {arrange,stackIds,restoreReserves} from './gear.js'
 import {guns} from './arsenal.js'
 import {assignSlot,cycleSlot,drawSlot,slotsFor,readBar,consumable,provisions,implementsById} from './hotbar.js'
 import {hotbarHUD} from './hotbar-view.js'
+import {beltVisibility} from './belt-visibility.js'
+import {thermalRelief} from './thermal.js'
+import {fieldVitals} from './field-vitals.js'
+import {insignia} from './allegiances.js'
 import {xpNext,itemIcon} from './gear.js'
 import {tracks} from './music.js'
 import {soundscape} from './sound.js'
@@ -80,7 +84,7 @@ let temporaryWater=study&&new URLSearchParams(location.search).get('shore')==='t
 if(temporaryWater)cfg.water='terrain'
 let mode='menu',parent='menu',screen='menu',game,p=fresh(),selected=p.gear.val,loadPromise,last=0,locked=false
 stats(p)
-const drawBar=hotbarHUD($('hotbar'))
+const belt=$('hotbar'),drawBar=hotbarHUD(belt),beltState=beltVisibility()
 const drawTape=camMeter($('fieldCam'))
 const award=signals($('gains'),sound)
 let lootKeys=null,lockerPanel=null
@@ -238,23 +242,14 @@ function handoff(){
  }
 }
 const impacts=[]
-let portraitOwner=null,portraitVest,portraitPack,portraitFaction
-function outfit(g){
- // A new identity replaces the profile. Day eight changes its faction in place.
- if(portraitOwner===p.identity&&portraitFaction===p.identity?.faction&&portraitVest===g.vest&&portraitPack===g.pack)return
- portraitOwner=p.identity;portraitFaction=p.identity?.faction;portraitVest=g.vest;portraitPack=g.pack
- const pic=hudPrint(p)
- $('fieldPortrait').style.backgroundImage='url('+pic+')'
- const {name,faction}=identity(p.identity)
- $('callName').textContent=portraitName(p.identity)
- $('myCall').title=name+' · '+status(p)
- $('playerCrest').setAttribute('aria-label',status(p))
- $('playerCrest').innerHTML=crest(faction,p)
-}
+const drawVitals=fieldVitals($('fieldVitals'),insignia[3],portraitName,xpNext)
+const slotHeld=action=>keys.has(action)
 function equipmentHUD(p){
- drawBar(p,cfg.hotkeys)
  const now=performance.now(),z=p.opticZoom||0
- outfit(p.gear)
+ const visibility=beltState(p,now,slotActions.some(slotHeld),coarse.matches||!fine.matches,pickedAt,input.aim)
+ if(belt.dataset.visibility!==visibility)belt.dataset.visibility=visibility
+ drawBar(p,cfg.hotkeys)
+ drawVitals(p)
  const tip=$('glassHint'),glass=p.tool==='binoculars'
  $('prompt').classList.toggle('besideGlass',glass)
  if(!glass)p.glassDrawn=null
@@ -305,7 +300,7 @@ function toolHint(p){
  const note=p.disturbed?.until>p.elapsed?p.disturbed.text:p.echoReadout||'Sweeping'
  return note+' &nbsp; / &nbsp; <kbd>LMB</kbd> Toss bolt &nbsp; <kbd>'+hint('KeyY')+'</kbd> Stow'
 }
-let lastAimLeft
+let lastAimLeft,pickedAt=-Infinity
 function draw(p,lightning,left=50){
  if(p.opening){$('pulse').hidden=true;return}
  if(p.swap){swapScene();return}
@@ -347,10 +342,10 @@ function draw(p,lightning,left=50){
   $('boss').querySelector('i').style.transform='scaleX('+p.boss.hp/p.boss.maxHP+')'
  }
  $('hearth').hidden=!p.nearHeat&&!p.skin
- if(p.skin||p.nearHeat)talk('hearth',p.skin?'Harvesting   /   '+p.skin.f.obj.name:p.warm?'Warming up   ·   +2 HP/s':p.hp>=p.maxHP?'Full health':p.stance>.5?'Stay still to heal':hint('KeyC')+'   /   Crouch here to heal')
- for(const [key,value] of [['food',p.hunger],['drink',p.thirst],['sleep',p.sleep]]){
-  const node=$(key),n=Math.ceil(value)
-  if(node.dataset.value!==String(n)){node.dataset.value=n;node.style.setProperty('--amount',n+'%');node.parentElement.classList.toggle('critical',n<=20)}
+ if(p.skin||p.nearHeat){
+  const comfort=p.thermal?.value<0?'Warming up':p.thermal?.wet>0?'Drying off':'Full health'
+  talk('hearth',p.skin?'Harvesting   /   '+p.skin.f.obj.name:p.warm?'Warming up   ·   Healing':
+   p.hp>=p.maxHP?comfort:p.stance>.5?'Stay still to heal':hint('KeyC')+'   /   Crouch here to heal')
  }
  $('awareness').hidden=!(p.alert>.04||p.stance>.4)
  $('detection').style.transform='scaleX('+Math.min(p.alert,1)+')'
@@ -366,8 +361,6 @@ function draw(p,lightning,left=50){
  const yaw=(-p.yaw*180/Math.PI%360+360)%360
  showBodies(p,game.casualties,yaw)
  $('cardinals').style.transform='translateX('+(-yaw*3.1/15)+'em)'
- $('hp').style.transform='scaleX('+p.hp/p.maxHP+')';$('st').style.transform='scaleX('+p.st/p.maxSt+')';$('xp').style.transform='scaleX('+p.xp/xpNext(p)+')'
- talk('rank',p.level);talk('hpText',p.hp+' / '+p.maxHP);talk('stText',Math.ceil(p.st)+' / '+p.maxSt)
  talk('meds',p.kit)
  talk('status',[p.lit?'Light on':'',p.afloat>.55?'Swimming':p.stance>.5?'Crouched':''].filter(Boolean).join('  ·  '))
  equipmentHUD(p)
@@ -576,6 +569,7 @@ function interact(){
    const amount=Math.min(p.maxHP-p.hp,24)
    p.hp+=amount;notify('Medical foam   /   +'+Math.ceil(amount)+' HP')
   }else{
+   thermalRelief(p,p.thermal?.value<0?'ration':'water')
    p.hunger=Math.min(100,p.hunger+34);p.thirst=Math.min(100,p.thirst+36)
    notify('Rations and filtered water')
   }
@@ -709,7 +703,7 @@ async function deploy(slot,clean=false,draft=null){
    selectFront(p)
   }
   await progress(84,'Preparing equipment')
-  outfit(p.gear)
+  drawVitals(p)
   await game.ready()
   // Slow or missing sound files use the cached procedural bank.
   // Leave the existing fallback cues available if a sample request stalls.
@@ -746,6 +740,7 @@ function back(){
 function pickSlot(i){
  if(mode!=='play'||i<0)return
  if(drawSlot(p,i,game)){
+  pickedAt=performance.now()
   touchAim=input.aim=input.tap=input.heavy=false
  }else if(!p.consume&&!p.skin&&!p.opening&&!p.scene&&!p.swap&&!p.fall&&!p.inMessel){
   const id=slotsFor(p)[i]

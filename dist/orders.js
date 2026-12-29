@@ -1,3 +1,4 @@
+import {foodRate,waterRate,sleepRate,lodge} from './thermal.js'
 import {hint as keyHint} from './key-hints.js'
 import {inventory,merchant,markup,settle} from './provisions.js'
 import {tradeFactor} from './road-news.js'
@@ -362,9 +363,9 @@ export function objectives(p,land,factions,pack){
 export function survive(p,dt,ui,sound){
  const q=(1-p.skills.survival*.01)*dt
  const old=[p.hunger,p.thirst,p.sleep]
- p.hunger=max(0,p.hunger-q*(.064+.028*p.sprint))
- p.thirst=max(0,p.thirst-q*(.087+.039*p.sprint))
- p.sleep=max(0,p.sleep-q*(.061+.01*p.sprint))
+ p.hunger=max(0,p.hunger-q*(.064+.028*p.sprint)*foodRate(p))
+ p.thirst=max(0,p.thirst-q*(.087+.039*p.sprint)*waterRate(p))
+ p.sleep=max(0,p.sleep-q*(.061+.01*p.sprint)*sleepRate(p))
  if(old[0]>=20&&p.hunger<20)ui.notify('You’re hungry. Eat a ration from your pack.')
  if(old[1]>=20&&p.thirst<20)ui.notify('You’re thirsty. Drink some water from your pack.')
  if(old[2]>=20&&p.sleep<20)ui.notify('You’re exhausted. Rest at a camp or in your bed.')
@@ -397,6 +398,7 @@ export function sleepFor(p,h){
  if(!plan?.hours||p.hp<=0||p.consume||p.fall||p.skin)return false
  const {hours,...values}=plan
  Object.assign(p,values)
+ lodge(p)
  registerTime(p)
  p.restNotice=deadlineWarning(p,hours*hourSeconds)||(hours<h?'Awake after '+hours+' h. Eat and drink before resting again.':'')
  p.climate=conditions(p.elapsed,p.elapsed,p);p.st=p.maxSt

@@ -76,5 +76,12 @@ export function rainCover(scene,U,skip){
   const i=Math.floor((x-origin.x)*S),j=Math.floor((z-origin.y)*S)
   return i<0||j<0||i>=N||j>=N?empty:heights[j*N+i]
  }
- return {bind,at,update,covered:p=>at(p.x,p.z)>Math.max(p.y,ground(p.x,p.z)+.75)}
+ // The moving rain texture can be stale in dry weather. Thermal shade
+ // samples the same fixed roof tiles without moving or uploading it.
+ function staticAt(x,z){
+  const i=Math.floor(x*S),j=Math.floor(z*S)
+  const tile=tiles.get(key(Math.floor(i/side),Math.floor(j/side)))
+  return tile?tile[(j&(side-1))*side+(i&(side-1))]:empty
+ }
+ return {bind,at,staticAt,update,covered:p=>at(p.x,p.z)>Math.max(p.y,ground(p.x,p.z)+.75)}
 }

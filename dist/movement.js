@@ -3,21 +3,38 @@ import {timber} from './timber.js'
 import * as T from './lib/three.module.min.js'
 import {ground,water} from './terrain.js'
 import {LIMIT,dist} from './sector.js'
+import {heatPace} from './thermal.js'
+import {ventX,ventZ} from './ash-wind.js'
 import {northX,northZ} from './north-wind.js'
 const {abs,round,floor,max,min,hypot}=Math
 export const clamp=(n,a,b)=>min(b,max(a,n))
 export {dist}
 
+// One body-height test for both temperature exposure and wind drag.
+export function underCover(p,land,room=land.indoors(p.x,p.z)){
+ if(room&&(p.y||0)<(room.ridge??Infinity))return true
+ const map=land.shelterMap
+ if(!map)return false
+ if(!map.staticAt)map.update(p)
+ const roof=(map.staticAt||map.at)(p.x,p.z)
+ return roof> -10000&&roof>ground(p.x,p.z)+(p.y||0)+1.67-.59*(p.stance||0)
+}
+
+// Use resolved displacement. Turning, leaning and pushing against a
+// wall do not increase exposure. Compass north counts as fully upwind
+// within the same eastward drift tolerance used for the movement cost.
+export function headwind(c,x,z){
+ if(!c.pale&&!c.ashfall)return 0
+ const d=hypot(x,z)
+ if(d<1e-7)return 0
+ if(c.ashfall>c.pale||!c.pale)return clamp((x*ventX+z*ventZ)/d,0,1)
+ const dot=-(x*northX+z*northZ)/d
+ return clamp((dot-northX)/(northZ-northX),0,1)
+}
+
 function mistPace(p,land,x,z){
  const length=hypot(x,z)
- if(!length)return 0
- const room=land.indoors(p.x,p.z)
- if(room&&p.y<(room.ridge??Infinity))return 0
- // Sample over the body, independent of camera lean. The roof atlas uses
- // world heights, whereas the player's vertical offset is terrain-relative.
- const map=land.shelterMap
- map.update(p)
- if(map.at(p.x,p.z)>ground(p.x,p.z)+p.y+1.67-.59*p.stance)return 0
+ if(!length||underCover(p,land))return 0
 
  // The ice stream drifts a few degrees east. Keep the compass axes and
  // the actual wind axes in the same bands, blending between them.
@@ -36,7 +53,7 @@ export function travelStep(p,land,forward,right,distance,sprint,step){
  const {effects,pale}=p.climate
  if(pale)effects.move=p.inMessel?0:mistPace(p,land,x,z)-5*(p.climate.sprinkle||0)
  const modifier=p.inMessel?0:effects.move+(sprint?effects.sprint:0)
- step.speed=distance*(1+.01*modifier)
+ step.speed=distance*(1+.01*modifier)*(p.inMessel?1:heatPace(p))
  step.x=x*step.speed
  step.z=z*step.speed
  return step

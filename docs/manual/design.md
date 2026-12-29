@@ -65,6 +65,18 @@ Food, water and rest decline over time. Sprinting accelerates all three. Crossin
 
 **Worked example.** With 17 water and no Fieldcraft, an eight-hour request can safely grant seven hours. At 2.4 water per hour that leaves 0.2. Preview and settlement must use the same calculation. A sleep crossing the legal deadline still changes status.
 
+## Heat and cold
+One meter records exposure, with cold to the left and heat to the right. A player who leaves the snow for a hot area must first warm through neutral. The two penalties cannot accumulate independently.
+
+| Exposure | As the meter fills | After 45 uninterrupted seconds at maximum |
+|---|---|---|
+| Heat | Water use rises to twice its usual rate. Movement slows by up to 25%. | Heat exhaustion doubles the rate at which rest drains. |
+| Cold | Food use rises to twice its usual rate. Maximum health falls by up to 33%, rounded to whole HP. | Frostbite takes one HP every five seconds, starting five seconds after onset. |
+
+Drinking filtered water removes up to 12 points of heat on the 100-point scale. A ration, stew, barley porridge or smoked boar removes up to 12 points of cold. Either can help at full thirst or hunger. A short dip below maximum resets the warning timer. Once frostbite or heat exhaustion sets in, bring exposure below 75% on that side to recover.
+
+A fire warms a fully chilled player in 25 seconds and dries soaked clothes in 30 seconds if they stay out of water. The separate crouch and safety requirements still apply to healing. Full shelter brings either extreme back to neutral in 45 seconds. Warming releases only the health held back by the cold limit. Wounds and frostbite damage remain. A completed stay in a bed clears exposure and wetness.
+
 ## Skills
 A level grants two points. A rank costs one point and each skill caps at 20. The first level threshold is 300 XP. Keep the displayed bonus, simulation and saved rank in agreement.
 
@@ -77,7 +89,7 @@ Food, water, ammunition and parts are resources with consequences. Quote quantit
 
 The ten hotbar slots are shortcuts to carried items. Any position can hold a gun, knife, field tool, injector, food or drink. Drawing a packed weapon equips its actual instance. Reassigning an item already on the bar swaps positions. A depleted stack keeps its position and becomes usable again on restock. Drawing a provision shows it in the first-person hands. Only using it spends a unit.
 
-**Authority** · gear.js, hotbar.js, hotkeys.js, fieldkit.js, orders.js, game.js, vault.js, rig.js and field-issue.js.
+**Authority** · thermal.js, field-shade.js, movement.js, gear.js, hotbar.js, hotkeys.js, fieldkit.js, orders.js, game.js, vault.js, rig.js and field-issue.js.
 
 # Work, Orum and recordings
 Orum is the unit of account. Use the circular lightning mark and an unambiguous amount. An offer, the wallet and the ledger must agree after a transaction. Reputation, shortages and Barter can affect an offer. Keep a record of the reason for a payment.
@@ -286,6 +298,13 @@ Niflmist is the prevailing weather in the northern biome. It builds gradually ac
 Niflmist extends well beyond Niflheim Vale. The Vale’s score follows the local boundary even when a storm displaces the mist. Check the crossing from Glacial Moraine in both directions.
 
 In the south, Ashfall can blow north beyond the reach of the Muspelheim score. The music covers the Volcanic Foothills and the full rift, including its northern edge in the Sulfur Fields. Test both approaches in clear weather and during Ashfall.
+
+## Exposure in the field
+Cold increases toward the north and heat toward the south, following the terrain blend. Niflmist adds cold and Ashfall adds heat. Under a full matching front, an exposed, dry player at the regional extreme reaches maximum in two minutes from neutral. At The Tor the same front takes ten minutes. Moving directly against the wind increases the weather contribution by up to 15%. Turning in place has no effect.
+
+Rain and wading wet clothing. Soaked clothing increases cold buildup by up to half. A roof prevents fresh rain from reaching the player. Open-air drying takes up to three minutes. Test immersion at the river edge, under a bridge and on its deck.
+
+Shade halves heat gain. At torso height, check the line toward the eclipse for up to 32 metres against terrain, static structures and approximate leafy crowns. A bare trunk, fog or a lower graphics setting cannot grant shade. Moving cover and individual branches are outside this approximation. The same wall can protect a player in the morning and leave them exposed later in the day.
 
 ## Gjallarhorn and shelter
 The warning window opens 55 seconds before the event. The last 16 seconds use a pulse interval of 3.9 seconds. Indoors, safe areas and qualifying campfires shelter the player. A roof that blocks Niflmist is not automatically a valid emission refuge. Check access to a suggested location against collision. Save the next pulse and recompute protection after restoration.
@@ -510,9 +529,13 @@ Prioritize silhouettes, palette discipline and hand-placed texture information. 
 **Jumping under canvas.** Keep the first-person view below the patrol tent’s lamp and roof when the player jumps. Limit eye height to 1.77 m above the pitch and ease the view back up past the eaves. Preserve the full jump, including a landing just outside the door. Check the lower sleeping shelter from both sides.
 
 ## Screen hierarchy
+Read health on the fixed Field Operative at bottom left. The figure shoulders the rifle and drops to one knee when the player crouches. Its kit stays the same across loadouts. Red rises from the boots as health falls. Blue hatching marks health temporarily withheld by cold. All injuries use one health pool. The segmented arc alone shows stamina and changes colour near exhaustion. Keep numerical health and stamina in the inventory.
+
+Read the fork, water drop and crescent as food, water and rest. The temperature gauge above them carries the exposure warning and the wet, headwind and shade marks. The tape tally remains at upper left. Keep the first-person weapon clear while aiming.
+
 At rest, prioritize the world, health, stamina, urgent needs, compass and weapon state. Use a small reticle at the ballistic centre. Preserve that point through changes in aspect, stance and optics. Context prompts should tell the player the available action. Retain controller or touch alternatives where they exist.
 
-Use dark steel, worn canvas, ivory type and small amber accents. Keep secondary detail legible without filling every surface with borders. Render items in a consistent horizontal profile with readable calibre, condition, tier and weight where applicable. The StK and its fitted version must be distinguishable. Use one representation of money across the ledger, shops, HUD and intake.
+Use dark steel, worn canvas, ivory type and small amber accents. Keep secondary detail legible without filling every surface with borders. In inventory, render items in a consistent horizontal profile with readable calibre, condition, tier and weight where applicable. The StK and its fitted version must be distinguishable. Use one representation of money across the ledger, shops, HUD and intake.
 
 | Surface | Review question |
 |---|---|
@@ -531,7 +554,7 @@ Press **Escape** to cancel a pending change. Outside a key change, Escape leaves
 
 The browser remembers the layout across character saves. If storage is unavailable, changes last for the session. Escape, Enter, menu navigation, mouse and touch controls keep their usual behaviour. Older layouts retain valid custom bindings. V remains available for reassignment.
 
-The lower-left tutorial buttons are gone from the desktop HUD. Show the assigned keys in contextual prompts. Above 1080 pixels wide the HUD still reports lamp, swimming and crouch status. On a touch screen, the lower toolbar provides Inventory, the trauma kit, View, Crouch and Light.
+The lower-left tutorial buttons are gone from the desktop HUD. Show the assigned keys in contextual prompts. Above 1080 pixels wide the HUD still reports lamp, swimming and crouch status. On a touch screen, the lower toolbar provides Inventory, the trauma kit, Crouch and Light.
 
 | Action | Default | Action | Default |
 |---|---|---|---|
@@ -543,6 +566,8 @@ The lower-left tutorial buttons are gone from the desktop HUD. Show the assigned
 | StK-47 selector / high ready | B / hold H | Pause | P |
 | Turn and look | Move mouse | Aim / fire | Right / left mouse button |
 | Quick save / quick load | F5 / F9 | Leave menu | Escape (fixed) |
+
+The desktop hotbar appears when selecting an item. It stays up while a slot key is held, fades after 1.65 seconds from selection and clears immediately on aim. Touch devices keep all ten targets visible. Long weapons sit diagonally inside the small squares.
 
 In inventory, drag onto any slot or select an item and press its hotbar key. Right-click a slot to clear it. The wheel cycles available items and adjusts zoom while aiming. Item assignments travel with the save.
 
@@ -635,7 +660,8 @@ Dialogue should be economical, specific to the speaker and intelligible without 
 | Ruins · v192 | Rework the drowned houses at the Orchard Weir and the buried buildings at Unterbrand. | Preserve the aqueduct, the drill camp, terrain and existing accounts. The visible damage establishes no new cause or chronology. |
 | Field sites · v193 | Give each workplace an identifiable task. Let terrain, use and exposure shape its profile. | Preserve The Tor, the v192 ruins, the field records and the existing service positions. New equipment provides visual evidence without adding services or changing ownership rules. |
 | Patrol shelters · v194 | Fit the existing tents at all capturable posts to the district, original faction and duty. | Preserve the camp footprint, access and live ownership signals. Leave the Sun Choir shrines, traders, ruins and terrain unchanged. |
-| Local climate | Regional lighting, particles and ambient balance follow the landscape. The northern weather event is Niflmist. | Greenrain, additional survival costs and revised hazard frequencies remain open. |
+| Local climate | Regional lighting, particles and ambient balance follow the landscape. The northern weather event is Niflmist. | Greenrain and revised hazard frequencies remain open. |
+| Field conditions · v204 | Read one health pool on a universal soldier and stamina on the surrounding arc. Heat, cold, wet clothing, wind and shade affect route planning. | Preserve actual damage on warming and preserve the ten inventory shortcuts. |
 | Score · v201 | Reserve *Beneath the Drift* for Niflheim Vale during automatic playback. Allow manual selection anywhere. | Keep footsteps and hazard warnings audible over the score. |
 | Score · v203 | Use *Skardaz* throughout the Volcanic Foothills and the Muspelheim rift. | Preserve the same playback position where the two areas overlap. Ashfall alone cannot trigger the music. |
 | Equipment | EFP on two-handed guns. B.8 in first person. M01 shared human base. | The pistol and knife retain independent poses. Keep the player’s bow. |
@@ -704,6 +730,8 @@ Run hotkey-input and hotkey-page with camera-input. Check both paths into Settin
 Run weapon-framing, cover-tilt, sleeve-motion and equipment-transfer. Check knife sprint and raised rifles at 9∶16 as well as landscape. Check the first approach to a patrol and use uniforms to confirm that the shared fabric cache preserves the colours of earlier outfits.
 
 For the regional scores in v201 and v203, run music, field-mix and field-sound. Cross the northern edge of the Muspelheim rift, continue into the foothills and leave the region. Select a track manually and cross a boundary before it ends. Check the return to automatic playback. Lower Music volume to zero and check that field sounds remain audible.
+
+Run field-vitals, belt-visibility, field-shade and thermal with the hotbar, save and weather tests. Check the arc at full, half and zero stamina. Reverse a crouch and recover from cold after taking damage. Verify that the same equipment and bindings survive a reload.
 
 {{tests}}
 
@@ -783,3 +811,5 @@ The private project sources for this manual live in docs/manual. Edit the main c
 **Revision 36 · 29 December 2026.** Chapters 1, 10–12, 14 and 15 document the return to first-person play in v202. This supersedes the alternate camera controls in revisions 29 and 31. The FM-500 still requires equipping. Save data is unchanged.
 
 **Revision 37 · 29 December 2026.** Chapters 1, 8 and 13–15 cover *Skardaz* in the Volcanic Foothills and the Muspelheim rift, the eight-track selector and the v203 listening checks. The engine reference records the shared transition rules for both regional scores.
+
+**Revision 38 · 29 December 2026.** Chapters 3, 8, 12, 14 and 15 record the v204 exposure rules, universal health figure, stamina arc and compact hotbar. The engine reference covers shade sampling, save compatibility and stance rendering.

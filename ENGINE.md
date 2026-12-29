@@ -435,3 +435,11 @@ node tools/operative-model.mjs /absolute/path/Trossman.glb --trossman
 Store ten inventory IDs in the character save. Keep bindings in browser settings. Resolve both draw and inventory assignment through hotkeys.js, including available keypad aliases. Register new actions in the shared control list and test collisions before adding another shortcut. Preserve weapon serials when moving between gear and the pack. Test held provisions through depletion and restock, including release after the last use.
 
 Sample the northern biome at the player and blend each dry forecast endpoint toward Niflmist before interpolating the weather front. Preserve rain and storm timing and calculate wind cost from travel direction. See tests/hotbar.test.mjs, tests/camera-input.test.mjs and tests/niflmist-pace.test.mjs.
+
+## Exposure and field HUD · v204
+
+Advance the signed thermal value on the simulation clock in dist/thermal.js. Keep baseHP separate from the cold cap and the HP actually displaced. Restore only displaced HP and preserve subsequent damage. Persist wetness, exposure and condition timers in the character snapshot. A missing thermal entry defaults to neutral. Recompute local shelter, shade and travel direction after loading.
+
+Use resolved horizontal travel for wind exposure. In heat, sample the world-space solar direction from torso height against fixed roof tiles, terrain and nearby tree cells. Cache the 32 m test for up to one sixth of a second during ordinary travel. Keep the result independent of camera orientation, rain texture uploads and shadow settings.
+
+Regenerate the universal 37-frame plate and its fill bounds together with node tools/vital-plates.mjs. The field HUD reads the interpolated crouch state and one health pool. Preserve the same percentage through a stance reversal. Stamina appears only on the arc. Keep the accessible description and inventory values. Use the input clock for the compact desktop hotbar, including wheel selections and rapid taps between rendered frames. Touch targets remain available while aiming.

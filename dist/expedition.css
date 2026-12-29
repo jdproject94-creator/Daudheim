@@ -1,9 +1,3 @@
-#nutrition{position:absolute;top:calc(3.6% + 6.53em);left:calc(2.3% + 6.06em);display:flex;gap:.62em;font-size:1em}
-#nutrition div{display:flex;align-items:center;gap:.19em;color:#e8dfa9}
-#nutrition div:nth-child(2){color:#92d6ed}
-#nutrition div:nth-child(3){color:#bdc3f8}
-#nutrition div.critical{color:#ff6e38}
-#nutrition i{width:2.15em;height:4px;box-shadow:0 0 2px #000;background:linear-gradient(90deg,currentColor var(--amount),#111a1cda var(--amount))}
 #awareness,#noticeEvent{letter-spacing:.08em;color:#ffcc89;text-transform:uppercase;font-size:.88em;background:linear-gradient(90deg,transparent,#0a1014bb 65%);padding:.6em 1em}
 /* The notice follows the forecast, effects and objective in normal flow. */
 #noticeEvent{white-space:pre-line;margin:.32em 0 .12em auto;padding:.36em 0 0;width:fit-content;max-width:100%;font-size:max(10px,.86em);line-height:1.32;letter-spacing:.045em;background:none;border-top:1px solid #bda57157}
@@ -123,11 +117,10 @@
  .hours{grid-template-columns:repeat(2,1fr)}
  .restDetails{padding:1em}
  .night{padding:1em}
- #nutrition{transform:scale(.85);transform-origin:top left;left:calc(2.3% + 4em)}
  #awareness{top:21%}
 }
 @media(max-width:500px){.exchange nav{display:grid;grid-template-columns:repeat(3,1fr)}.terminal header{gap:.37em}.terminal header time{font-size:.88em}.terminal nav button{font-size:.95em}}
-@media(max-height:520px){#nutrition{top:calc(3.6% + 5.89em)}.terminal header,.terminal footer{padding-block:.24em}}
+@media(max-height:520px){.terminal header,.terminal footer{padding-block:.24em}}
 @media(orientation:portrait){.home:has(#loadSaves:not([hidden])){bottom:11%}}
 
 .exchange .catalog{grid-auto-rows:max-content}

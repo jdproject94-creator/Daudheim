@@ -83,7 +83,10 @@ export {prepareArmory} from './forge-rig.js'
 import {weaponRain} from './weapon-rain.js'
 import {makeWeapon} from './weapon.js'
 import {bindCrowd} from './crowd.js'
-import {collision,clamp,dist,meleeHeight,travelStep} from './movement.js'
+import {biome} from './biomes.js'
+import {thermalStep} from './thermal.js'
+import {shadeAt} from './field-shade.js'
+import {collision,clamp,dist,meleeHeight,travelStep,headwind,underCover} from './movement.js'
 import {shelter} from './shelter.js'
 import {deerHerd} from './deer-herd.js'
 import {prepareDeer} from './red-deer.js'
@@ -890,9 +893,17 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   }
  }
  const still={forward:0,right:0,crouch:true,run:false}
+ const district={}
+ function exposure(dt,dx,dz){
+  p.nearHeat=nearFire(p,p.fireAt??={})
+  const {n,s}=biome(p.x,p.z,district)
+  const roof=underCover(p,land,indoor)
+  const shade=!roof&&(s>0||p.climate.ashfall>0)&&shadeAt(land,p)
+  thermalStep(p,dt,n,s,roof,ui.notify,sound,headwind(p.climate,dx,dz),shade)
+ }
  function conditionsOfBody(dt){
-  const at=p.fireAt??={},hot=nearFire(p,at),calm=!p.hurt&&!p.alert&&!p.y&&!p.skin&&!p.blade&&p.walk<.2&&p.delay<=0&&!p.reload
-  p.nearHeat=hot;p.warm=calm&&hot&&p.stance>.8&&p.hp<p.maxHP
+  const calm=!p.hurt&&!p.alert&&!p.y&&!p.skin&&!p.blade&&p.walk<.2&&p.delay<=0&&!p.reload
+  p.warm=calm&&p.nearHeat&&p.stance>.8&&p.hp<p.maxHP
   p.fireTimer=p.warm?(p.fireTimer||0)+dt:0
   if(p.fireTimer>=.5){p.fireTimer-=.5;p.hp=min(p.maxHP,p.hp+1)}
  }
@@ -964,6 +975,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   }
   gates.update(p,dt,gateActors)
   entries?.update(p,dt,gateActors)
+  const oldX=p.x,oldZ=p.z
   move(dt,p.skin?still:input)
   if(steppedIn)return
   indexBodies(p)
@@ -1018,7 +1030,8 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   defense.invasion(p)
   updateMonsters(dt)
   if(!p.hp)return
-  survive(p,dt,ui,sound)
+  exposure(dt,p.x-oldX,p.z-oldZ)
+  if(p.hp>0)survive(p,dt,ui,sound)
   metrics?.phase?.('monsters and survival')
   if(p.hp>0)hostiles.update(p,dt,t,enemies,world.drop)
   if(p.hp>0){wild.update(p,dt,t,enemies,hostiles);deer.update(p,dt,t)}
@@ -1037,7 +1050,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
  // and sample clearance behind the head so leaning beside cover stays safe.
  function fall(){
   if(p.fall)return
-  p.hp=0
+  p.hp=0;p.thermal.locked=0
   const eye=cam.position.clone(),yaw=cam.rotation.y
   const f=p.fall={age:0,eye,yaw,pitch:cam.rotation.x,roll:cam.rotation.z,fov:cam.fov,travel:0,done:false}
   for(let j=1;j<=19;j++){
@@ -1068,6 +1081,9 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   cam.rotation.set(clamp(p.pitch+p.pull,-1.5,1.5),p.yaw+p.sway,p.torque-.197*p.lean,'YXZ')
   cam.position.set(p.x+.47*p.lean*cos(p.yaw),(p.inMessel?0:ground(p.x,p.z))+p.y+1.67-.073*p.lean*p.lean-.59*p.stance,p.z-.47*p.lean*sin(p.yaw))
   const depth=p.inMessel?0:water(p.x,p.z)
+  // Water depth is relative to the ground or bridge deck. A raised
+  // platform, step or jump also lifts the clothing clear of the water.
+  p.immersion=max(0,depth-p.y)
   p.afloat=ease(1.04,1.43,depth)
   p.floatY=max(0,depth-1.28+.59*p.stance)
   cam.position.y+=p.floatY+p.afloat*(.034*sin(t*2.8)+.043*p.gait*sin(.8*p.stride))

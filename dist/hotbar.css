@@ -1,11 +1,22 @@
 /* Painted iron frames, worn brass tabs and the field kit contact sheet. */
 .beltRow{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:clamp(2px,.24vw,5px);isolation:isolate}
-#hotbar{position:absolute;left:50%;transform:translateX(-50%);bottom:max(2.6%,env(safe-area-inset-bottom));width:min(47vw,68vh,790px);pointer-events:auto}
+#hotbar{position:absolute;left:50%;transform:translateX(-50%);bottom:max(2.6%,env(safe-area-inset-bottom));width:min(36vw,50vh,600px);pointer-events:auto}
+#hotbar[data-visibility=pinned]{z-index:2}
+#hotbar:is([data-visibility=quiet],[data-visibility=aim]){opacity:0;visibility:hidden;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ #hotbar[data-visibility=quiet]{transition:opacity .16s ease-out,visibility 0s .16s}
+ #hotbar[data-visibility=open]{transition:opacity .08s ease-out}
+}
 .beltRow .beltCell{position:relative;min-width:0;aspect-ratio:1;display:grid;place-items:center;overflow:hidden;padding:0;touch-action:manipulation;container-type:inline-size;
  border:1px solid #a49c806b;background:repeating-linear-gradient(112deg,#a29c7b07 0 1px,transparent 1px 7px),linear-gradient(140deg,#242c29ec,#0a0e10db);
  box-shadow:0 2px 2px #01050591,inset 0 1px #ddd5b432,inset 0 -3px #0006;outline-offset:1px}
 .beltRow .beltCell>*{pointer-events:none}
 .beltCell svg,.beltCell .part9{position:absolute;width:92%;height:76%;bottom:8%;stroke:revert;stroke-width:revert;fill:revert;filter:brightness(1.17) drop-shadow(0 2px 1px #000b)}
+/* Long items need a diagonal bed to stay legible in a square field slot. */
+#hotbar .beltCell svg[viewBox="0 0 380 100"]{
+ width:103%;bottom:10%;transform:rotate(-25deg);
+ filter:brightness(1.95) drop-shadow(0 1px 1px #000)
+}
 .beltCell .part9{width:auto}
 .beltCell b,.beltCell small{position:absolute;z-index:1;font:600 clamp(9px,20cqw,14px)/1 var(--mono);text-shadow:1px 1px 1px #000;color:#c7c1a6}
 .beltCell b{left:6%;top:5%}
@@ -24,11 +35,10 @@
 .gear .quick9 .part9{width:auto}
 .gear .beltRow [data-drag=true]{touch-action:none}
 #hud #ammo{bottom:2.8%;max-width:23%}
-#hud:has(#optic9:not([hidden])) #hotbar,.weatherStudy #hotbar{display:none}
+.weatherStudy #hotbar{display:none}
 @media(max-width:1000px){
  #hud #ammo>svg{display:none}
  #hud #ammo{display:flex;flex-direction:column;align-items:flex-end;gap:.2em;font-size:.85em}
- #hotbar{width:49vw}
  .beltEditor{grid-template-columns:1fr auto;gap:.45em}
  .beltHelp{display:flex;align-items:center;gap:1em;grid-column:1/-1}
 }

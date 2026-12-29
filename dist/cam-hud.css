@@ -1,18 +1,18 @@
-/* Same anchor and scale as the portrait. Leave the survival icons clear. */
-#fieldCam{position:absolute;left:2.3%;top:calc(3.6% + 8.32em);display:flex;align-items:center;gap:.56em;padding:.3em .92em .31em .66em;background:linear-gradient(100deg,#0a1011fa,#11191ae0 89%,transparent);border-left:2px solid #b59b6f;font-variant-numeric:tabular-nums;color:#eee3cb;white-space:nowrap}
+/* Tape keeps the upper-left anchor. The condition dial sits by the hotbar. */
+#fieldCam{position:absolute;left:2.3%;top:3.6%;display:flex;align-items:center;gap:.56em;padding:.3em .92em .31em .66em;background:linear-gradient(100deg,#0a1011fa,#11191ae0 89%,transparent);border-left:2px solid #b59b6f;font-variant-numeric:tabular-nums;color:#eee3cb;white-space:nowrap}
 #fieldCam b{color:#dcc296;font:700 max(.88em,12px) var(--mono);letter-spacing:.08em}
 #fieldCam output{font:600 max(1.05em,14px) var(--mono);color:#f5d79f;min-width:4ch}
 #fieldCam span{white-space:pre-line;padding-left:.72em;border-left:1px solid #ceb78655;font:600 max(.94em,12px) var(--mono);color:#b5ead0}
 #hud.earth #fieldCam:not([hidden]){display:flex;top:3.6%}
 #fieldCam.standby{border-color:#cfae78}
 #fieldCam.standby b{color:#ddcaaa}
-#hud:has(#fieldCam:not([hidden])) #instinct{top:calc(3.6% + clamp(153px,12.3vw,220px))}
+#hud:has(#fieldCam:not([hidden])) #instinct{top:calc(3.6% + 3.2em)}
 @media(max-width:820px),(max-height:520px){
- #fieldCam{top:calc(3.6% + 8em);gap:.42em}
+ #fieldCam{gap:.42em}
  #fieldCam span{font:600 12px var(--head);letter-spacing:.02em}
 }
 @media(max-width:680px){
- #fieldCam{left:4%;top:calc(3.6% + 8em)}
+ #fieldCam{left:4%}
  #fieldCam span{position:absolute;top:100%;left:-2px;background:#0b1012df;padding:.24em .62em;border:0}
  #hud:has(#fieldCam:not([hidden])) #instinct{top:calc(14% + 5em)}
 }

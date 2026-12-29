@@ -1,0 +1,69 @@
+/* Field trim. The same pierced clasp binds the two upper readouts.
+   Keep the game’s weather tints, low-ammo warnings and focus rings. */
+#hud{--vellum:#ebdfbf;--bronze:#bfa16a}
+#hud #fieldCam,#hud #brief{
+ --binding:linear-gradient(180deg,var(--bronze) calc(50% - .62em),transparent calc(50% - .62em) calc(50% + .62em),var(--bronze) calc(50% + .62em))
+}
+#hud #fieldCam{
+ border-left-color:transparent;
+ background:var(--binding) left/2px 100% no-repeat border-box,
+  linear-gradient(100deg,#0d1211f5,#121917e6 84%,transparent)
+}
+#hud #fieldCam b{color:var(--vellum);text-transform:uppercase}
+#hud #fieldCam.standby{--bronze:#938971}
+#hud #brief{
+ border-right-color:transparent;
+ background:var(--binding) right/2px 100% no-repeat border-box,
+  linear-gradient(90deg,transparent,#0b1111ba 25%,#0a100feb)
+}
+#hud #brief.danger{--bronze:#ff8667}
+#hud #fieldCam::before,#hud #brief::before{
+ content:"";position:absolute;top:50%;transform:translateY(-50%);width:.86em;height:1.74em;
+ background:var(--bronze);pointer-events:none;
+ clip-path:polygon(evenodd,0 0,50% 11%,100% 0,100% 8%,66% 16%,100% 24%,100% 32%,68% 25%,
+  100% 50%,68% 75%,100% 68%,100% 76%,66% 84%,100% 92%,100% 100%,50% 89%,0 100%,
+  0 92%,34% 84%,0 76%,0 68%,32% 75%,0 50%,32% 25%,0 32%,0 24%,34% 16%,0 8%,0 0,
+  50% 30%,20% 50%,50% 70%,80% 50%,50% 30%,0 0)
+}
+#hud #fieldCam::before{left:calc(-.43em - 1px)}
+#hud #brief::before{right:calc(-.43em - 1px)}
+#hud #brief:not(.danger) strong,#hud #ammo strong{color:var(--vellum)}
+#hud #skyDial{color:var(--vellum)}
+#hud #ammo small{color:#e0c792}
+#hud #ammo div:not(.bladeKey){color:#f7edd6}
+@media(min-width:741px) and (min-height:521px) and (pointer:fine){
+ #hud #brief::after,#hud #ammo:not(:empty)::after{
+  content:"";position:absolute;right:0;bottom:-.58em;width:78%;height:.5em;
+  background:linear-gradient(90deg,transparent,var(--bronze) 76%);mask-image:none;pointer-events:none;
+  clip-path:polygon(0 40%,67% 40%,70% 5%,73% 40%,76% 40%,79% 5%,82% 40%,100% 40%,
+   100% 60%,82% 60%,79% 95%,76% 60%,73% 60%,70% 95%,67% 60%,0 60%)
+ }
+}
+
+/* Notched spear point. Tick and bearing positions stay on the original pitch. */
+#hud #compass::before{background:linear-gradient(90deg,var(--bronze),#ebdfbfcc 25% 75%,var(--bronze))}
+#hud #compass>b{
+ left:50%;transform:translateX(-50%);border:0;width:2em;height:.78em;
+ background:#ecc789;
+ clip-path:polygon(0 0,34% 15%,50% 0,66% 15%,100% 0,84% 34%,64% 40%,50% 100%,36% 40%,16% 34%)
+}
+#hud #cardinals span:not(:empty)::before{
+ width:.33em;background:var(--bronze);
+ clip-path:polygon(30% 0,70% 0,70% 36%,100% 57%,50% 100%,0 57%,30% 36%)
+}
+
+/* Keep all ten hit boxes rectangular. The held slot gets an inlaid point. */
+#hotbar .beltCell:not([aria-pressed=true],:hover,:focus-visible,.over9){
+ border-color:#bba27275;
+ background:linear-gradient(135deg,transparent 48%,#141b19bd),linear-gradient(160deg,#202825e6,#090f0fd9)
+}
+#hotbar .beltCell:not([aria-pressed=true]) b{color:var(--vellum)}
+#hotbar .beltCell[aria-pressed=true]{
+ border-color:#ecc989;
+ background:linear-gradient(130deg,#675237e6,#281e15f0);
+ box-shadow:inset 0 0 0 1px #b98b50,0 2px 4px #060808a8
+}
+#hotbar .beltCell[aria-pressed=true]::after{
+ width:52%;height:14%;background:#f5ce87;pointer-events:none;
+ clip-path:polygon(0 100%,13% 56%,35% 56%,50% 0,65% 56%,87% 56%,100% 100%)
+}

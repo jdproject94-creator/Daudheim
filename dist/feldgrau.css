@@ -169,20 +169,6 @@ kbd{border-radius:0;box-shadow:1px 1px 0 #050707;line-height:1.02}
  #menu nav:has(#loadSaves:not([hidden])) button{height:8.6vh}
 }
 
-/* Diegetic kit. Square prints and hard ticks keep the landmarks readable. */
-#hud .face,#hud .face:before,#hud #fieldPortrait,#hud .face #rank{border-radius:0}
-#hud .face{border:2px solid #0b0e10;box-shadow:0 0 0 1px #bfa977,0 0 0 3px #070b0d,0 .22em .46em #010608aa}
-#hud .face:before{background:var(--woven),linear-gradient(104deg,#e6d4b51f,transparent 63%,#110d0666)}
-#hud .face #rank{font:400 1em/1 var(--stamp);border:1px solid #c0a674;width:1.93em;height:1.76em;left:-.32em;bottom:-.32em;padding-left:.13em;background:#192222}
-#hud .gauges{background:linear-gradient(90deg,#0f1516f7 72%,#0a1011b8)}
-#hud .gauges strong{font:400 1em/1.28 var(--stamp);padding:.22em 0 .24em 2.66em;letter-spacing:.13em;color:#e9dab7}
-#hud .gauges strong:after{content:"";width:2.83em;height:1.02em;display:inline-block;vertical-align:middle;margin-left:.65em;background:var(--raven) center/contain no-repeat}
-#hud .bar:after{z-index:auto;pointer-events:none;inset:2px 1px;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),#060c0e52 calc(10% - 1px) 10%)}
-#hud .bar span,#hud .bar svg{z-index:1}
-#hud .bar i{box-shadow:inset 0 1px #ffebc888,inset 0 -2px #0004}
-#hud .health i{background:linear-gradient(#c5523d 46%,#922d22 46%)}
-#hud .energy i{background:linear-gradient(#889c6b 44%,#556c49 44%)}
-#hud .xp i{background:#e0ad5e}
 #hud #brief{border-right-color:#d4a362;background:linear-gradient(90deg,transparent,#0b1112b0 24%,#0b1112ca);text-shadow:1px 1px #030404}
 #hud #brief:after{content:"";position:absolute;height:7px;bottom:-8px;right:0;width:73%;background:var(--seam) right/auto 7px repeat-x;mask-image:linear-gradient(90deg,transparent,#000);opacity:.9}
 #brief strong{color:var(--bone)}
@@ -199,7 +185,7 @@ kbd{border-radius:0;box-shadow:1px 1px 0 #050707;line-height:1.02}
 #recognition strong{text-transform:uppercase}
 #recognition svg{transform:none}
 #recognition .sightPhoto{clip-path:none}
-@media(max-width:680px){#hud #brief:after,#hud .gauges strong:after{display:none}}
+@media(max-width:680px){#hud #brief:after{display:none}}
 
 /* Equipment cases, notice boards and Mimir field records. */
 #overlay :is(.panel,.exchange,.locker11,.receipt,.salvage,.obelisk-file){background:var(--steel);border-color:var(--iron);border-radius:0;box-shadow:var(--bezel)}

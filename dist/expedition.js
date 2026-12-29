@@ -277,7 +277,7 @@ export function* expeditionSteps(scene,land,sound,ui){
   if(foam||ration){
    const key=round(obj.x*10)+','+round(obj.z*10)
    const depleted=p.cacheState?.fieldKit?.[key]===p.climate.date
-   if(!depleted&&(foam?p.hp<p.maxHP:p.hunger<90||p.thirst<90)){
+   if(!depleted&&(foam?p.hp<p.maxHP:p.hunger<90||p.thirst<90||Math.abs(p.thermal?.value)>.1)){
     p.focus={what:'fieldKit',obj,key,foam,text:foam?'Apply medical foam':'Eat sealed ration and drink filtered water'}
     return
    }

@@ -65,12 +65,13 @@ export function forest(scene,walls,rooms,soft,catalog=false){
  }
  walls.trunkTable=[]
  const trees=[]
- function tree(x,z,h,pale){
+ function tree(x,z,h,pale,bare=false){
   const {near,radius:r}=grow(paint,batch,pale?3:4,rnd,x,z,h,true)
   shade(x,z,3+4*r,2.8+4*r)
   const width=r*2.18
   walls.push({x,z,y:0,w:width,d:width,h,trunk:near})
-  trees.push({x,z})
+  // Bare birch still has a collidable trunk, but no heat-blocking crown.
+  trees.push({x,z,h,type:bare?5:pale?3:4})
  }
  const nearRooms=rooms.filter(r=>abs(r.x)<80&&abs(r.z)<80)
  const nearWalls=walls.filter(r=>abs(r.x)<80&&abs(r.z)<80)
@@ -113,7 +114,7 @@ export function forest(scene,walls,rooms,soft,catalog=false){
  }
  const blocked=(x,z,r)=>z< -31&&abs(x)<44||hypot(x+12,z-32)<4.6||nearWalls.some(b=>abs(x-b.x)<b.w*.5+r && abs(z-b.z)<b.d*.5+r)
  for(const spec of [[6.02,30.34,15,true],[-7.44,31.12,12,true],[8.69,10.97,12,true],
-  [-9.74,10.15,16,true],[5.14,-7.7,14,true],[7.15,-11.43,10,false],
+  [-9.74,10.15,16,true,true],[5.14,-7.7,14,true],[7.15,-11.43,10,false],
   [-10.23,-10.8,15,true],[-7.25,-34.81,17,true],[9.85,-30.53,13,false]]){
   const [x,z]=spec
   if(clear(x,z,1.21) && !blocked(x,z,.52))tree(...spec)
@@ -461,5 +462,5 @@ export function forest(scene,walls,rooms,soft,catalog=false){
    }
   }
  }
- return {root,update,plants}
+ return {root,update,plants,townTrees:trees}
 }

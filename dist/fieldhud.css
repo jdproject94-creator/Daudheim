@@ -1,14 +1,6 @@
 /* Field readouts. Keep the lettering on its own unfiltered pixel grid. */
-#hud .face{border:3px solid #564d3c;box-shadow:0 0 0 1px #e1c995,0 0 0 3px #0c1112,0 4px 12px #0a0c0dcc}
-#hud .face:before{box-shadow:inset 0 0 9px 2px #050708ad,inset 0 0 0 1px #110f0c}
-#hud .gauges{background:linear-gradient(90deg,#111619fa 43%,#111619c7 77%,transparent)}
-#hud .gauges strong{color:#f1ebda;letter-spacing:.16em;font-weight:700}
-#hud .bar span{font-weight:600;color:#fffdf1;text-shadow:0 1px 1px #000,0 0 3px #0008}
-#hud .bar i{background-blend-mode:soft-light;box-shadow:inset 0 1px #fff3,inset 0 -3px 5px #0002}
-#hud .bar:after{content:'';position:absolute;inset:1px;background:repeating-linear-gradient(90deg,transparent 0 calc(20% - 1px),#090f1333 calc(20% - 1px) 20%);z-index:-1}
-#nutrition{padding:.18em .85em .2em .36em;background:linear-gradient(90deg,transparent,#090f12b0 8% 85%,transparent)}
 #instinct{
- position:absolute;left:2.7%;top:calc(3.6% + clamp(98px,8.6vw,149px));max-width:min(21.5em,34vw);
+ position:absolute;left:2.7%;top:calc(3.6% + 3.2em);max-width:min(21.5em,34vw);
  padding:.72em 1.22em .82em 2.46em;font:500 clamp(15px,1.16vw,18px)/1.4 system-ui,sans-serif;
  color:#faf4e6;text-wrap:pretty;letter-spacing:.006em;text-shadow:none;
  background:linear-gradient(105deg,#182022f7,#0e1316ea 65%,#0d1214cc);

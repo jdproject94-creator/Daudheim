@@ -1,3 +1,4 @@
+import {newThermal,applyColdCap,canRelieve,thermalRelief} from './thermal.js'
 import {settingsTabs,bindingPage} from './hotkey-page.js'
 import {hint,itemHelp} from './key-hints.js'
 import {inertiaMode,inertiaPresets} from './inertia-presets.js'
@@ -73,8 +74,8 @@ export const items={
  gameMeat:['Clean cut','gameMeat','Intact game meat. Metzger pays full price at the Feast Hall.','Clean kill · Trade'],
  damagedMeat:['Damaged cut','damagedMeat','Only part of the cut can be used. Metzger pays less for damaged game.','Trim loss · Trade'],
  frog:['Marsh frog','frog','A live, mottled frog from the shallows. Metzger buys them at the Feast Hall.','Catch · Trade'],
- porridge:['Barley porridge','porridge','Barley cooked in stock with onions.','Food +36 · Hydration +12'],
- roast:['Smoked boar','roast','Slices of smoked boar wrapped in rye flatbread.','Food +61 · Health +5'],
+ porridge:['Barley porridge','porridge','Barley cooked in stock with onions.','Food +36 · Hydration +12 · Cold −12%'],
+ roast:['Smoked boar','roast','Slices of smoked boar wrapped in rye flatbread.','Food +61 · Health +5 · Cold −12%'],
  wire:['Copper winding','wire','A coil of copper wire stripped from a relay.','Salvage  ·  Trade'],
  watch:['Stopped watch','watch','The second hand has melted into the glass. The case is still worth selling.','Valuable  ·  Trade'],
  tape:['Audio cassette','tape','A used audio cassette. It contains a short recording of wind in the reeds.','Salvage  ·  Trade'],
@@ -91,10 +92,10 @@ export const items={
  eye:['Eye of the deep','eye','A ring of light is still visible around the Behemoth’s pupil.','Unique trophy  ·  Trade'],
  knife:['FM-500','knife','Left-click for a light attack. Hold to chain varied cuts and thrusts. Right-click to stab down.','60 light  ·  110 stab  ·  23 stamina'],
  kit:['Trauma kit','kit','Hold the injector and press attack to restore up to 45 health.','Health +45'],
- water:['Filtered water','water','Clean water from a sealed canteen.','Hydration +48'],
+ water:['Filtered water','water','Clean water from a sealed canteen.','Hydration +48 · Heat −12%'],
  coffee:['Tinned coffee','coffee','Bitter, cold and strong. A short reprieve on the night watch.','Hydration +16  ·  Rest +18'],
- ration:['Field ration','ration','Pressed meat, rye crackers and a square of chocolate.','Food +41'],
- stew:['Hunter’s stew','stew','A pot of potatoes and smoked boar kept hot over the campfire.','Food +54  ·  Hydration +18  ·  Health +8'],
+ ration:['Field ration','ration','Pressed meat, rye crackers and a square of chocolate.','Food +41 · Cold −12%'],
+ stew:['Hunter’s stew','stew','A pot of potatoes and smoked boar kept hot over the campfire.','Food +54 · Hydration +18 · Health +8 · Cold −12%'],
  deerHide:['Red deer hide','deerHide','A winter hide with a dark ruff and a pale rump patch.','Animal part  ·  Trade'],
  deerAntlers:['Red deer antlers','deerAntlers','A matched pair of tines for tool handles and toggles.','Animal part  ·  Trade'],
  dogHide:['Corpse Hound hide','dogHide','Patrols use strips of hide to patch torn webbing.','Animal part  ·  Trade'],
@@ -189,7 +190,7 @@ export function fresh(){
  return {...Object.fromEntries(stackIds.map(k=>[k,0])),
   identity:identity(),gear:{...initialGear},
   locker:[],lensSettings:{},mounts:{},positions:{},serial:0,boltLog:{},boltFinds:{},condition:{},mods:{},bag:[],gun:'val',mag,m43:100,rounds:32,kit:3,water:2,ration:2,
-  level:1,xp:0,kills:0,hp:100,st:115,credits:0,reload:0,skills:skills0,points:0,hunger:92,thirst:90,sleep:100}
+  level:1,xp:0,kills:0,hp:100,thermal:newThermal(),st:115,credits:0,reload:0,skills:skills0,points:0,hunger:92,thirst:90,sleep:100}
 }
 // Old snapshots pooled the StK reserve with the 5.45 rifles. Migrate only
 // loose rounds, leaving loaded magazines, storage and the snapshot untouched.
@@ -213,15 +214,15 @@ export function stats(p){
  p.armor=Math.min(70,val.armor)
  p.plate=val.plate;p.helm=val.helm;p.ward=val.ward;p.edgeBonus=val.edge
  p.maxSt=val.st
- p.maxHP=Math.round((100+(p.level-1)*3)*(1+.01*(s.vitality||0)))
+ p.baseHP=Math.round((100+(p.level-1)*3)*(1+.01*(s.vitality||0)))
  p.speed=val.speed/100
  p.noise=Math.max(.30,val.noise/100)
  p.handling=val.handling/100
  p.st=Math.min(p.st,p.maxSt)
- p.hp=Math.min(p.hp,p.maxHP)
+ applyColdCap(p)
 }
 export function canConsume(p,id){
- return !!food[id]&&p[id]>0&&Object.keys(food[id][1]).some(key=>p[key]<(key==='hp'?p.maxHP:100))
+ return !!food[id]&&p[id]>0&&(canRelieve(p,id)||Object.keys(food[id][1]).some(key=>p[key]<(key==='hp'?p.maxHP:100)))
 }
 export function use(p,id,target){
  if(!Object.hasOwn(items,id))return false
@@ -233,6 +234,7 @@ export function use(p,id,target){
   if(target)return false
   if(!canConsume(p,id))return false
   p[id]--
+  thermalRelief(p,id)
   for(const [key,n] of Object.entries(food[id][1]))p[key]=Math.min(key==='hp'?p.maxHP:100,p[key]+n)
   return true
  }
@@ -269,7 +271,7 @@ function comparison(p,id){
  }
  if(!w||p.gear[w[0]]===id)return ''
  const old=wear[p.gear[w[0]]]?.[5]||{}
- const newStats={...p,gear:{...p.gear,[w[0]]:id}}
+ const newStats={...p,thermal:{...p.thermal},gear:{...p.gear,[w[0]]:id}}
  stats(newStats)
  const change=[]
  for(const key of Object.keys(attr)){

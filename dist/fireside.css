@@ -36,13 +36,6 @@
 .book #rollName svg{height:1.38em;width:1.38em;transform:rotate(-10deg)}
 .book #rollName:hover{background:#74543881;color:#fff1b9}
 .book #rollName:active svg{transform:rotate(27deg)}
-#hud .gauges #myCall{display:flex;align-items:center;min-width:0;padding-left:2.4em;gap:.42em;font-size:.99em;letter-spacing:.058em;max-width:100%}
-#hud .gauges #myCall:after{display:none}
-#callName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#playerCrest{display:flex;align-items:center;justify-content:center;flex:none;width:1.43em;height:1.36em;color:#edb968;filter:drop-shadow(0 1px 1px #050605)}
-#playerCrest svg{width:100%;height:100%;stroke-width:1.4}
-#hud .face #fieldPortrait{image-rendering:auto}
-#hud .face:before{background:none}
 
 /* Conversation stays in the lower part of the scene. The speaker and
    current line stay put as the player browses a long list of contracts. */

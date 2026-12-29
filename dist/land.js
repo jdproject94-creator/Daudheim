@@ -1104,5 +1104,5 @@ export function* landscapeSteps(scene,cam,soft,cells=false,aimEye=cam){
   }
   rain.geometry.attributes.position.needsUpdate=true
  }
- return {feast,feastInk,outdoors:[sky,trees.root,floorMesh,outskirts],relays,illumination,waterFX,shallows,footStairs,mounts,shelterMap,coatProps:deposits.bind,footfall:trail.footfall,clearTracks:trail.clearTracks,walls,rooms,addRoom,lights,shadow,update,indoors,dens,ruins,fields,places,features:[...ruins,...fields,...places]}
+ return {solar:U.solar.value,townTrees:trees.townTrees,feast,feastInk,outdoors:[sky,trees.root,floorMesh,outskirts],relays,illumination,waterFX,shallows,footStairs,mounts,shelterMap,coatProps:deposits.bind,footfall:trail.footfall,clearTracks:trail.clearTracks,walls,rooms,addRoom,lights,shadow,update,indoors,dens,ruins,fields,places,features:[...ruins,...fields,...places]}
 }
