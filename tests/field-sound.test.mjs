@@ -67,7 +67,7 @@ async function checkMP3(url,title){
  assert.equal(bytes.readUInt16BE(start)&0xffe6,0xffe2,url.pathname+' Layer III frame')
 }
 
-test('the archive links all six score files and six habitat loops, and lists every walking surface',async t=>{
+test('the archive links all score files and six habitat loops, and lists every walking surface',async t=>{
  const html=await readFile(new URL('soundcheck.html',dist),'utf8')
  const values=key=>Array.from(html.matchAll(new RegExp('data-'+key+'="([^"]+)"','g')),m=>m[1])
  assert.deepEqual(values('step'),surfaces)

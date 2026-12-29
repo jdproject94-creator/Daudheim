@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {makePlaylist,tracks} from '../dist/music.js'
+import {inNiflheim} from '../dist/biomes.js'
 
 // The audio clock is the only clock. Fetch, decode and all transitions
 // complete deterministically without Web Audio, media files or real timers.
@@ -26,7 +27,7 @@ async function rig(t,{menu=false,hold=[],missing=[]}={}){
   createBufferSource(){
    return {
     connect(node){this.channel=node;return node},disconnect(){this.disconnected=true},
-    start(at){this.at=at;this.end=at+this.buffer.duration;starts.push(this)},
+    start(at,offset=0){this.at=at;this.offset=offset;this.end=at+this.buffer.duration-offset;starts.push(this)},
     stop(at){this.end=at}
    }
   }
@@ -51,14 +52,26 @@ async function rig(t,{menu=false,hold=[],missing=[]}={}){
  return {...playlist,at,flush,ids,runs,ctx,announcements,starts,fetches,requests,intervals}
 }
 
-test('the title preload and selector refer to all six field tracks',async()=>{
+const rotation=['tor','birch','messel','iron','ferry','afterlight']
+test('the Niflheim score covers the Vale beyond the moraine, including its rift and eastern edge',()=>{
+ assert.equal(inNiflheim(0,-1330),false)
+ assert.equal(inNiflheim(0,-1331),true)
+ assert.equal(inNiflheim(63,-1440),true)
+ assert.equal(inNiflheim(-86,-1380),true)
+ assert.equal(inNiflheim(550,-1240),true)
+ for(const [x,z] of [[0,-1000],[1250,-850],[-1335,-12],[0,1435],[0,0]])
+  assert.equal(inNiflheim(x,z),false)
+})
+
+test('the selector includes the Vale cue and the title preloads only the Tor',async()=>{
  assert.deepEqual(tracks,[
   {id:'tor',title:'Tor at Twilight'},
   {id:'birch',title:'Birch Smoke'},
   {id:'messel',title:'Below Messel'},
   {id:'iron',title:'Reed Iron'},
   {id:'ferry',title:'Ferry Road'},
-  {id:'afterlight',title:'Afterlight'}
+  {id:'afterlight',title:'Afterlight'},
+  {id:'drift',title:'Beneath the Drift'}
  ])
  const html=await readFile(new URL('../dist/index.html',import.meta.url),'utf8')
  assert.deepEqual(html.match(/music\/\w+\.mp3/g),['music/tor.mp3'])
@@ -102,7 +115,139 @@ test('the late preload rotates without repeats and makes an equal-power blend',a
  assert.deepEqual(p.ids(),['tor','birch','messel','iron'])
  assert.ok(Math.abs(p.starts[3].at-p.starts[2].end-1.6)<1e-6)
  for(const second of [602,618,754,770])await p.at(second)
- assert.deepEqual(p.ids(),tracks.map(t=>t.id))
+ assert.deepEqual(p.ids(),rotation)
+ // Exhaust the whole bag. A seventh cue at its end must not be preloaded.
+ await p.at(906)
+ assert.deepEqual(p.runs(),[...rotation,'tor'])
+})
+
+async function followAt(p,time,id){
+ await p.at(time)
+ p.follow(id)
+ await p.flush()
+}
+
+test('entering and leaving Niflheim require half a second each and use seven-second fades',async t=>{
+ const p=await rig(t)
+ await followAt(p,1,'drift')
+ await followAt(p,1.49,'drift')
+ assert.deepEqual(p.runs(),['tor'])
+ await followAt(p,1.5,'drift')
+ assert.deepEqual(p.ids(),['tor','drift'])
+ assert.equal(p.starts[0].end,8.5)
+ assert.deepEqual(p.starts[1].channel.events.at(-1),[1,8.5])
+ await followAt(p,9,'birch')
+ await followAt(p,9.49,'birch')
+ assert.deepEqual(p.ids(),['tor','drift'])
+ await followAt(p,9.5,'birch')
+ assert.deepEqual(p.ids(),['tor','drift','birch'])
+ assert.equal(p.starts[1].end,16.5)
+ assert.deepEqual(p.starts[2].channel.events.at(-1),[1,16.5])
+ // Ordinary travel still respects the current piece's minimum play time.
+ await followAt(p,10,'tor')
+ await followAt(p,16,'tor')
+ assert.equal(p.ids().at(-1),'birch')
+ await followAt(p,25.5,'tor')
+ assert.equal(p.ids().at(-1),'tor')
+ await followAt(p,26,'drift')
+ await followAt(p,26.5,'drift')
+ assert.deepEqual(p.ids(),['tor','drift','birch','tor','drift'])
+ assert.equal(p.starts.at(-1).loop,true)
+})
+
+test('an interrupted Vale decode cannot start on exit or prevent a later visit',async t=>{
+ const hold=['drift'],p=await rig(t,{hold})
+ await followAt(p,3,'drift')
+ await followAt(p,3.5,'drift')
+ assert.equal(p.requests[0]?.id,'drift')
+ await followAt(p,4,'tor')
+ await followAt(p,4.5,'tor')
+ assert.ok(p.fetches[1].signal.aborted)
+ hold.length=0
+ p.requests[0].release();await p.flush()
+ assert.deepEqual(p.ids(),['tor'])
+ assert.deepEqual(p.announcements,['tor'])
+ await followAt(p,5,'drift')
+ await followAt(p,5.5,'drift')
+ assert.deepEqual(p.ids(),['tor','drift'])
+ assert.equal(p.starts[1].loop,true)
+})
+
+test('a quick reversal and re-entry during the fades keep both playheads without refetching',async t=>{
+ const p=await rig(t)
+ for(const [time,id] of [[6,'drift'],[6.5,'drift'],[7.5,'tor'],[8,'tor'],[9,'drift'],[9.5,'drift']])
+  await followAt(p,time,id)
+ assert.deepEqual(p.runs(),['tor','drift'])
+ assert.deepEqual(p.ids(),['tor','drift','tor','drift'])
+ assert.equal(p.starts[2].offset,8)
+ assert.equal(p.starts[3].offset,3)
+ assert.equal(p.starts[3].loop,true)
+ for(const voice of p.starts.slice(2))assert.ok(voice.channel.events[0][0]>0)
+ const [outgoing,incoming]=p.starts.slice(-2)
+ for(const [i,[gain]] of incoming.channel.events.entries()){
+  const [out]=outgoing.channel.events.at(i-25)
+  assert.ok(Math.abs(out*out+gain*gain-1)<1e-9)
+ }
+})
+
+test('a missing field file on exit falls back to an available regular piece',async t=>{
+ const p=await rig(t,{missing:['birch']})
+ await followAt(p,1,'drift');await followAt(p,1.5,'drift')
+ await followAt(p,20,'birch');await followAt(p,20.5,'birch')
+ assert.deepEqual(p.runs(),['tor','drift','birch','tor'])
+ assert.equal(p.starts.at(-1).loop,false)
+ assert.equal(p.starts[1].end,27.5)
+})
+
+test('the Vale loops at the source without preloading the shuffle, then menu resets it',async t=>{
+ const p=await rig(t)
+ await followAt(p,0,'drift')
+ await followAt(p,.5,'drift')
+ assert.deepEqual(p.ids(),['tor','drift'])
+ assert.equal(p.starts[1].loop,true)
+ // This mock does not advance looping playheads past the first buffer.
+ await followAt(p,137,'drift')
+ await followAt(p,153,'drift')
+ assert.deepEqual(p.runs(),['tor','drift'])
+ p.setMenu(true);await p.flush()
+ await followAt(p,154,'drift')
+ await followAt(p,155,'drift')
+ assert.deepEqual(p.ids(),['tor','drift','tor'])
+ assert.ok(!p.starts[2].loop)
+ p.setMenu(false)
+ await followAt(p,156,'drift')
+ assert.equal(p.ids().at(-1),'tor')
+ await followAt(p,156.5,'drift')
+ assert.deepEqual(p.ids(),['tor','drift','tor','drift'])
+})
+
+test('a manual field track in Niflheim plays once, then returns to the looping Vale cue',async t=>{
+ const p=await rig(t)
+ await followAt(p,0,'drift')
+ await followAt(p,.5,'drift')
+ await p.at(9);p.choose('iron');await p.flush()
+ assert.deepEqual(p.ids(),['tor','drift','iron'])
+ assert.ok(!p.starts[2].loop)
+ await followAt(p,20,'drift')
+ await followAt(p,145,'drift')
+ assert.deepEqual(p.ids(),['tor','drift','iron'])
+ await followAt(p,161,'drift')
+ assert.deepEqual(p.ids(),['tor','drift','iron','drift'])
+ assert.equal(p.starts.at(-1).loop,true)
+ assert.deepEqual(p.announcements,p.ids())
+})
+
+test('a short Vale crossing leaves the Tor alone, but the player can request Drift anywhere',async t=>{
+ const p=await rig(t)
+ await followAt(p,1,'drift')
+ await followAt(p,1.4,'tor')
+ await followAt(p,3,'tor')
+ assert.deepEqual(p.runs(),['tor'])
+ p.choose('drift');await p.flush()
+ assert.deepEqual(p.ids(),['tor','drift'])
+ assert.ok(!p.starts[1].loop)
+ await p.at(139);await p.at(155)
+ assert.deepEqual(p.ids(),['tor','drift','tor'])
 })
 
 test('brief crossings are ignored and an explicit selection lasts its piece',async t=>{
@@ -162,7 +307,7 @@ test('missing media tries each alternative at most once, then recovers on manual
  const missing=tracks.map(t=>t.id)
  const p=await rig(t,{missing})
  await p.at(200)
- assert.deepEqual(p.runs(),missing)
+ assert.deepEqual(p.runs(),rotation)
  assert.deepEqual(p.ids(),[])
  missing.length=0
  p.choose('birch');await p.flush()

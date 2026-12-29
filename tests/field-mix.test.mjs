@@ -198,6 +198,49 @@ test('every Wunder has distinct continuous, surge and contact recordings, with q
  }
 })
 
+test('field listener keeps the Vale score through danger, but returns to the regular score on exit',async t=>{
+ const old={AudioContext:globalThis.AudioContext,fetch:globalThis.fetch,setInterval:globalThis.setInterval}
+ t.after(()=>Object.assign(globalThis,old))
+ const heard=[],flush=()=>new Promise(resolve=>setImmediate(resolve))
+ let ctx
+ globalThis.setInterval=()=>0
+ globalThis.fetch=url=>url.pathname?.includes('/music/')?
+  Promise.resolve({ok:true,arrayBuffer:async()=>url.pathname}):new Promise(()=>{})
+ globalThis.AudioContext=class{
+  constructor(){ctx=this}
+  state='running';currentTime=0
+  resume(){}
+  createGain=node;createDelay=node;createBiquadFilter=node;createStereoPanner=node;createDynamicsCompressor=node
+  createBuffer(n,len,r){return {...clip(len,r,n),duration:len/r}}
+  createBufferSource(){return {...node(),start(){},stop(){}}}
+  createOscillator(){return this.createBufferSource()}
+  async decodeAudioData(){return {duration:158}}
+ }
+ const s=soundscape(id=>heard.push(id))
+ s.unlock()
+ await flush()
+ s.scene('play')
+ const p={x:0,z:-1330,climate:{light:1,pale:1}}
+ const cam={position:{x:0,y:1.6,z:p.z},rotation:{x:0,y:0,z:0}}
+ async function move(time,z){
+  ctx.currentTime=time
+  p.z=cam.position.z=z
+  s.listen(p,cam)
+  await flush()
+ }
+ await move(1,-1330);await move(16,-1330)
+ await move(17,-1331);await move(17.6,-1340)
+ p.climate={light:0,storm:1}
+ await move(18,-1440);await move(27,-1440)
+ assert.deepEqual(heard,['tor','birch','drift'])
+ await move(28,-1329);await move(28.6,-1329)
+ assert.deepEqual(heard,['tor','birch','drift','messel'])
+ await move(40,-1400);await move(40.6,-1400)
+ p.inMessel=true
+ await move(50,-1400);await move(50.6,-1400)
+ assert.deepEqual(heard.slice(-2),['drift','messel'])
+})
+
 test('distant Wunders track the nearest two cores, swap in decoded audio and gate pulsed surges',async t=>{
  const old={AudioContext:globalThis.AudioContext,fetch:globalThis.fetch,setInterval:globalThis.setInterval}
  t.after(()=>Object.assign(globalThis,old))

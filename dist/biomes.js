@@ -27,6 +27,8 @@ export function localityAt(x,z){
  const i=1+(b.r>765)+(b.r>973)+(b.r>1140)+(b.r>1330)
  return districts[key][i]
 }
+// Use the district, even when a smaller landmark replaces its map label.
+export const inNiflheim=(x,z)=>z<0&&localityAt(x,z)===districts.n.at(-1)
 export function hostMargin(x,z){
  const u=(x+86)/182,v=(z+1320)/111
  return (1-sqrt(u*u+v*v)+.054*sin(x*.039+z*.018)+.03*cos(z*.066-x*.04))*111

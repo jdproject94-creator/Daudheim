@@ -5,10 +5,14 @@ export const tracks=[
  {id:'messel',title:'Below Messel'},
  {id:'iron',title:'Reed Iron'},
  {id:'ferry',title:'Ferry Road'},
- {id:'afterlight',title:'Afterlight'}
+ {id:'afterlight',title:'Afterlight'},
+ {id:'drift',title:'Beneath the Drift'}
 ]
-const cues=new Set(tracks.map(t=>t.id)),places=new Set(['tor','birch','messel'])
+const vale='drift'
+const cues=new Set(tracks.map(t=>t.id)),places=new Set(['tor','birch','messel',vale])
 const overlap=8,preload=24,halfPi=Math.PI*.5
+// A reversed fade already has some of its power in the incoming channel.
+const rising=(initial,angle)=>Math.hypot(Math.sin(angle),initial*Math.cos(angle))
 export function makePlaylist(ctx,output,bed,announce,menu=false,random=Math.random){
  let decoder=ctx
  // A 160-second stereo cue occupies about 29 MiB at this rate. Keep only
@@ -23,8 +27,8 @@ export function makePlaylist(ctx,output,bed,announce,menu=false,random=Math.rand
  let rotation=[],changes=0
  function successor(){
   const playing=current?.id||last
-  if(manual&&mood!==playing&&!failed.has(mood))return mood
-  const eligible=id=>id!==playing&&!failed.has(id)
+  if((manual||mood===vale)&&mood!==playing&&!failed.has(mood))return mood
+  const eligible=id=>id!==vale&&id!==playing&&!failed.has(id)
   if(!rotation.some(eligible)){
    rotation=[...cues].filter(eligible)
    for(let i=rotation.length-1;i>0;i--){
@@ -57,28 +61,35 @@ export function makePlaylist(ctx,output,bed,announce,menu=false,random=Math.rand
   seconds=Math.max(.01,Math.min(seconds,buffer.duration/2))
   const src=ctx.createBufferSource(),channel=ctx.createGain()
   src.buffer=buffer
+  src.loop=id===vale&&mood===vale
   src.connect(channel).connect(output)
   rotation=rotation.filter(cue=>cue!==id)
   const start=pause&&previous?now+seconds+1.6:now
-  const voice={src,channel,id,start,end:start+buffer.duration,fade:seconds}
+  // On a quick U-turn use the outgoing performance's playhead and gain.
+  // Its source already has a stop scheduled, so hand off to a fresh one.
+  const reverse=tail?.id===id&&tail.stop>now&&tail.end>now+seconds&&tail.start<=now&&!pause
+  const offset=reverse?(now-tail.start+tail.offset)%buffer.duration:0
+  const voice={src,channel,id,start,offset,end:src.loop?Infinity:start+buffer.duration-offset,fade:seconds,initial:0}
   if(previous)last=previous.id
   current=voice
   src.onended=()=>finish(voice)
   const fade=channel.gain
-  fade.setValueAtTime(0,start)
   if(tail&&tail.stop>now){
    // Retire an interrupted blend from its actual level, without a click.
-   const gain=tail.channel.gain,stop=Math.min(tail.stop,now+.16)
+   const gain=tail.channel.gain,stop=reverse?now:Math.min(tail.stop,now+.16)
    const angle=halfPi*(now-tail.fadeStart)/(tail.stop-tail.fadeStart)
+   if(reverse)voice.initial=tail.from*Math.cos(angle)
    gain.cancelScheduledValues(now)
    gain.setValueAtTime(tail.from*Math.cos(angle),now)
    gain.linearRampToValueAtTime(0,stop)
    tail.src.stop(stop)
   }
+  fade.setValueAtTime(voice.initial,start)
   tail=previous
   if(previous){
    const out=previous.channel.gain
-   previous.from=Math.sin(halfPi*Math.max(0,Math.min(1,(now-previous.start)/previous.fade)))
+   const progress=Math.max(0,Math.min(1,(now-previous.start)/previous.fade))
+   previous.from=rising(previous.initial,halfPi*progress)
    previous.fadeStart=now
    previous.stop=now+seconds
    out.cancelScheduledValues(now)
@@ -88,11 +99,11 @@ export function makePlaylist(ctx,output,bed,announce,menu=false,random=Math.rand
   // Equal-power ramps work independently of rendering and timer frequency.
   for(let i=1;i<=24;i++){
    const angle=halfPi*i/24,t=now+seconds*i/24
-   fade.linearRampToValueAtTime(Math.sin(angle),start+seconds*i/24)
+   fade.linearRampToValueAtTime(rising(voice.initial,angle),start+seconds*i/24)
    if(previous)previous.channel.gain.linearRampToValueAtTime(previous.from*Math.cos(angle),t)
   }
   bed.gain.setTargetAtTime(0,now,.58)
-  src.start(start)
+  src.start(start,offset)
   show(id)
  }
  async function load(id,immediate=false,fade=1.65){
@@ -114,6 +125,11 @@ export function makePlaylist(ctx,output,bed,announce,menu=false,random=Math.rand
    if(request.immediate)manual=false
    // Restore the selector if the chosen file failed to decode.
    if(request.immediate&&current)announce(current.id)
+   if(current?.src.loop&&mood!==vale){
+    const alternative=successor()
+    if(alternative){choose(alternative,7,false);return}
+    current.src.loop=false
+   }
    tick()
    return
   }
@@ -132,21 +148,33 @@ export function makePlaylist(ctx,output,bed,announce,menu=false,random=Math.rand
   if(ready?.id===id){transition(fade);return}
   if(pending?.id===id){pending.immediate=true;pending.fade=fade;return}
   discard()
+  if(!user&&tail?.id===id&&tail.stop>ctx.currentTime){
+   ready={id,buffer:tail.src.buffer}
+   transition(fade)
+   return
+  }
   if(!failed.has(id))load(id,true,fade)
  }
  function follow(next){
   if(menu||!places.has(next))return
   const now=ctx.currentTime
   if(candidate!==next){candidate=next;since=now}
-  if(mood===candidate||now-since<(next==='messel'?3:6))return
-  if(!manual&&current&&now-current.start<16&&next!=='messel')return
+  const crossing=next===vale||mood===vale
+  if(mood===candidate||now-since<(crossing?.5:next==='messel'?3:6))return
+  if(!crossing&&!manual&&current&&now-current.start<16&&next!=='messel')return
   mood=candidate
+  if(crossing)failed.delete(mood)
   if(manual){
+   if(current?.id===vale&&mood===vale){
+    current.src.loop=true
+    current.end=Infinity
+   }
+   if(!pending?.immediate&&current?.src.loop&&mood!==vale){choose(mood,7,false);return}
    if(!pending?.immediate&&(ready||pending)?.id!==successor())discard()
    return
   }
   // Settlement transitions still take precedence over the shuffled bag.
-  if(current?.id===mood&&last&&last!==mood&&!failed.has(last)){
+  if(current?.id===mood&&last&&last!==vale&&last!==mood&&!failed.has(last)){
    rotation=[last,...rotation.filter(c=>c!==last)]
   }
   choose(mood,7,false)
@@ -157,7 +185,7 @@ export function makePlaylist(ctx,output,bed,announce,menu=false,random=Math.rand
   const left=current?current.end-ctx.currentTime:0
   if(ready&&left<=overlap){
    manual=false
-   transition(current&&left>0?left:overlap,++changes%3===0)
+   transition(current&&left>0?left:overlap,ready.id!==vale&&++changes%3===0)
   }else if(!ready&&left<=preload){
    const id=successor()
    if(id)load(id)

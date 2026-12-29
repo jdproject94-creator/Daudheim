@@ -22,7 +22,7 @@ Daudheim is a single-player survival sandbox. Play begins in first person. The c
 ## Test a proposed feature
 Ask what the player can perceive, which decision changes, what it costs, who remembers it and how the outcome survives a reload. For example, a Trossman losing a pack should affect a delivery. A second hunger gauge with no distinct decision adds another obligation. Keep alternate engines, multiplayer and speculative modes outside the current baseline.
 
-> Edition 34 covers field prompts, hand visibility and outfit loading in v200. Edition 33 covers the ten-slot hotbar, conflict warnings and northern weather in v199. Edition 32 covers Mimir fieldwork, recovery and keyboard settings in v198. Edition 31 covers shoulder aiming, movement and camera clearance in v197. Edition 30 updates the Niflmist headwind penalty in v196. Edition 29 covers the v195 field camera controls. Edition 28 documents the v194 patrol shelters. Edition 27 documents the v193 field sites. Edition 26 records the v192 ruins at the Orchard Weir and Unterbrand. Edition 25 documents the v191 map and settlement register. Edition 24 remains the reference for v190. “Open” marks an unsettled question. Historical source records retain their original date and status.
+> Edition 35 covers the Niflheim Vale score in v201. Edition 34 covers field prompts, hand visibility and outfit loading in v200. Edition 33 covers the ten-slot hotbar, conflict warnings and northern weather in v199. Edition 32 covers Mimir fieldwork, recovery and keyboard settings in v198. Edition 31 covers shoulder aiming, movement and camera clearance in v197. Edition 30 updates the Niflmist headwind penalty in v196. Edition 29 covers the v195 field camera controls. Edition 28 documents the v194 patrol shelters. Edition 27 documents the v193 field sites. Edition 26 records the v192 ruins at the Orchard Weir and Unterbrand. Edition 25 documents the v191 map and settlement register. Edition 24 remains the reference for v190. “Open” marks an unsettled question. Historical source records retain their original date and status.
 
 # Messel and the realm
 **Approved setting · 2047.** Altland administers entry through the Messel Obelisk. The government funds investigation, controlled settlement and resource work. Private and company-sponsored applicants can purchase Entry Permits. The permit price, screening process and precise residency rights remain open.
@@ -282,6 +282,8 @@ Niflmist blends smoothly with weather intensity and travel direction. A stationa
 
 ## Regional air
 Niflmist is the prevailing weather in the northern biome. It builds gradually across the boundary. Rainfall, Blodrain and thunderstorms still pass through on the world forecast, then Niflmist returns. Travellers elsewhere can see windswept heath in the east, drifting cinders in the south and low mist or pollen over the western basin during the same forecast. Keep the emission warning audible near the vents. A shelter marker must lead to dry, unobstructed footing even if the protected perimeter overlaps a reservoir.
+
+Niflmist extends well beyond Niflheim Vale. The Vale’s score follows the local boundary even when a storm displaces the mist. Check the crossing from Glacial Moraine in both directions.
 
 ## Gjallarhorn and shelter
 The warning window opens 55 seconds before the event. The last 16 seconds use a pulse interval of 3.9 seconds. Indoors, safe areas and qualifying campfires shelter the player. A roof that blocks Niflmist is not automatically a valid emission refuge. Check access to a suggested location against collision. Save the next pulse and recompute protection after restoration.
@@ -556,6 +558,16 @@ Start from the physical source, its scale, the listener's position and the space
 
 Check quiet and crowded scenes on headphones and speakers. Listen for clipped peaks, metallic voice artifacts, obvious loops, repeated identical transients and sudden changes in room tone. Verify synchronization, near and distant playback, transitions through doors and the audibility of warnings under weather and music. Record what was auditioned and any remaining limitations before sign-off.
 
+## Beneath the Drift
+
+**Niflheim Vale · v201.** Cross north from Glacial Moraine into Niflheim Vale. After half a second in the Vale, the score begins a seven-second crossfade into *Beneath the Drift*. This dark ambient piece lasts 2 minutes 38 seconds and repeats through nightfall and changes in weather. A landmark name appearing on the HUD leaves the piece playing. Cross back into Glacial Moraine and the usual adaptive score returns with the same delay and fade.
+
+The Vale piece stays out of the general shuffle. Choose it anywhere under **Settings → General → Now playing**. A manual choice takes priority for one piece, then automatic playback resumes according to the player’s current location.
+
+**Production record.** The creator approved this original track generated with Sound. The underlying model was unspecified. The standing Astra production standard remains in place for new work.
+
+**Listening record.** Offline checks covered the crossfades and a mix with wind, powder footsteps and Nadel. Listening on physical headphones and speakers remains pending. In the Sound archive, combine the score with **Wind** and the powder footsteps labelled **Ashfall**. Check Nadel in the field, listening for the swell before the discharge.
+
 ## Player injury reactions
 
 Use the selected player voice for every injury. Each voice has six gunshot reactions and nine general injury takes. Keep the original pitch. Choose a short, involuntary response that leaves the next footstep or weapon report audible. The approved gunshot takes last 0.31 to 0.46 seconds and end without a second breath.
@@ -616,6 +628,7 @@ Dialogue should be economical, specific to the speaker and intelligible without 
 | Field sites · v193 | Give each workplace an identifiable task. Let terrain, use and exposure shape its profile. | Preserve The Tor, the v192 ruins, the field records and the existing service positions. New equipment provides visual evidence without adding services or changing ownership rules. |
 | Patrol shelters · v194 | Fit the existing tents at all capturable posts to the district, original faction and duty. | Preserve the camp footprint, access and live ownership signals. Leave the Sun Choir shrines, traders, ruins and terrain unchanged. |
 | Local climate | Regional lighting, particles and ambient balance follow the landscape. The northern weather event is Niflmist. | Greenrain, additional survival costs and revised hazard frequencies remain open. |
+| Score · v201 | Reserve *Beneath the Drift* for Niflheim Vale during automatic playback. Allow manual selection anywhere. | Keep footsteps and hazard warnings audible over the score. |
 | Equipment | EFP on two-handed guns. B.8 in first person. M01 shared human base. | The pistol and knife retain independent poses. Keep the player’s bow. |
 | Camera · v197 | The camera key (V by default) toggles the shoulder view. Left Alt permits free look. Right mouse brings the shoulder aim closer. | Preserve muzzle clearance, a clear route to the target, interaction distance and recording rules. Draw the knife before attacking. |
 | Controls · v198 | Change keyboard controls in Settings → Hotkeys. Remove the lower-left tutorial buttons. | Preserve contextual prompts and access to touch actions. |
@@ -639,7 +652,7 @@ The deployed game is a browser-based Three.js r172 application using WebGL2. Jav
 | Combat | weapon.js, cover-tilt.js, ballistics.js, rig.js | Firing from a blocked muzzle or aiming down a different axis |
 | Character and camera | player-body.js, player-carry.js, shoulder-camera.js, movement.js, viewmodel.js, weapon-hud.js | Clipping, a blocked reticle or a displaced gameplay eye |
 | Persistence and intake | vault.js, registry.js, recorder.js, intake.js | Lost ownership, duplicate currency, resurrected loot or a reset deadline |
-| Rendering and audio | field-style.js, frame-budget.js, sound.js, field-bank.js | Hidden geometry cost, repeated allocations or masked threat cues |
+| Rendering and audio | field-style.js, frame-budget.js, sound.js, music.js, field-bank.js | Hidden geometry cost, repeated allocations or masked threat cues |
 
 ## Map review before release
 Start at Spur Camp. Test the first draw, context loss during loading and after the scene appears, a background tab, a resize and a return to the same camera. Turn the camera and inspect terrain and shadows. Repeat at the river for water and at the Frozen Host for partial snow cover. A labelled still permits a composition review only. Record which browser and renderer produced the live frames.
@@ -680,6 +693,8 @@ For v198, run mimir-duty, mimir-work and survey-cartridge alongside field-issue,
 Run hotkey-input and hotkey-page with camera-input. Check both paths into Settings and return to play with a changed layout. In both views verify that movement and weapon drawing continue while field prompts appear. On a fresh start, follow the first supply notice from its arrival around 82 seconds until it expires. Include a shot and a camera change while it is visible.
 
 Run weapon-framing, cover-tilt, sleeve-motion and equipment-transfer. Check knife sprint and raised rifles at 9∶16 as well as landscape. Check the first approach to a patrol and use uniforms to confirm that the shared fabric cache preserves the colours of earlier outfits.
+
+For v201, run music, field-mix and field-sound. Select the new track while playing and check the return to automatic playback. Lower Music volume to zero and check that the field sounds remain audible.
 
 {{tests}}
 
@@ -753,3 +768,5 @@ The private project sources for this manual live in docs/manual. Edit the main c
 **Revision 33 · 29 December 2026.** Chapters 3, 8 and 12 document the ten-slot hotbar, held provisions, hotkey conflicts and persistent northern Niflmist in v199.
 
 **Revision 34 · 29 December 2026.** Chapters 11, 12 and 15 cover the v200 fix for interrupted rendering during field prompts, portrait hand placement, held items and patrol outfit checks.
+
+**Revision 35 · 29 December 2026.** Chapters 1, 8 and 13–15 cover *Beneath the Drift* in Niflheim Vale, the soundtrack controls and outstanding listening checks for v201. The engine reference records the playback and transition rules.
