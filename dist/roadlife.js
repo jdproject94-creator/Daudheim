@@ -9,14 +9,16 @@ import {equip,stores,upkeep,unload,load,dry,dropFreight,salvageSupplies} from '.
 import {prepareIntel,sighting,traffic,reportedRisk,receiveTraffic,confidence} from './field-intel.js'
 import {indexRoad,crossings,initCommand,plan,stage,onStation,control,rivals,casualty,orders,relation} from './field-command.js'
 import {roadPerson,rememberLeg,arriveTired,rested,legCost,nextBreak,pauseTravel} from './individuals.js'
-import {issueFor,recoverRifle,spendRounds} from './field-issue.js'
+import {stationLabs,dutyPosition,advanceDuty,dutyDeath,refitDue} from './mimir-duty.js'
+import {hasStudy} from './survey-cartridge.js'
+import {roadIssue,roadTeam,recoverRifle,spendRounds} from './field-issue.js'
 import {recoverTape} from './field-tapes.js'
-import {emptyPack} from './scavenging.js'
+import {emptyPack,addRemains} from './scavenging.js'
 import {releaseRange} from './ranging.js'
 // The same route, roster, injuries and deadline drive distant and live crews.
 // Positions use metres along validated links. Sleep advances in five-minute
 // slices, including clashes, weather, price changes and missing patrols.
-import {dist,places,conditions,clockMinutes,emissionIn,publicFaction} from './sector.js'
+import {dist,places,conditions,hourSeconds,daySeconds,clockMinutes,emissionIn,publicFaction} from './sector.js'
 import {paths} from './routes.js'
 import {previousLength} from './watershed-miles.js'
 import {campsById} from './camp-sites.js'
@@ -62,9 +64,10 @@ function route(s){
  return edge
 }
 const stop=id=>places.find(a=>a.id===id)
-export const terminalName=s=>stop(s.to)?.name||'the outer track'
+export const terminalName=s=>s.mimir&&!['rest','return'].includes(s.mimir.phase)?s.mimir.label:stop(s.to)?.name||'the outer track'
 function roll(L){L.seed=(Math.imul(1664525,L.seed)+1013904223)>>>0;return L.seed/4294967296}
 export function locate(s,index=0,out={}){
+ if(s.mimir)return dutyPosition(s,index,out)
  if(s.sortie)return detourPosition(s,index,out)
  const edge=route(s),offset=s.meters-2.41*formation(s,index)
  let d=offset,line=edge.points
@@ -130,22 +133,41 @@ function minds(L,s){
 // Keep the historical two member keys stable. Carriers use a separate
 // numeric range from road guards, static sentries and binocular proxies.
 export const roadKey=(s,i)=>i<2?2*s.id+i:10000+2*s.id+i
-export const roadRole=(s,i)=>s.members.length===4?(i<2?'Convoy guard':'Supply carrier'):s.ally&&i?'Escort':roles[s.team]
+export function roadRole(s,i){
+ if(s.mimir){
+  if(s.mimir.kind==='search')return 'Mimir search party'
+  return i<2?'Research escort':'Mimir researcher'
+ }
+ if(s.members.length===4)return i<2?'Convoy guard':'Supply carrier'
+ return s.ally&&i?'Escort':roles[s.team]
+}
 const health=s=>s.members.reduce((hp,m)=>hp+m.hp,0)
 function crew(s,shift=0){
  const member=i=>({name:names[(roadKey(s,i)+shift*17)%names.length],hp:maxHp(s.team),facing:s.angle||0})
+ if(s.mimir?.kind==='survey')return Array.from({length:s.origin==='rim-7'?3:4},(_,i)=>member(i))
  return s.team===4&&!s.origin?[member(0),member(1),member(2),member(3)]:[member(0),member(1)]
+}
+function staff(L,s){
+ const fresh=crew(s,s.shift)
+ s.members=fresh.map((q,i)=>s.members?.[i]?.hp?s.members[i]:q)
+ s.hp=health(s);minds(L,s)
+ locate(s,0,s)
 }
 function prepare(L){
  initCommand(L);prepareCamps(L)
  for(const id of nodes.keys())stores(L,id)
+ stationLabs(L,s=>{
+  // Anchor stores and save migration on the existing inbound road.
+  s.from=nodes.get(s.origin)[0].to;s.to=s.origin;s.meters=route(s).length
+  staff(L,s)
+ })
  for(const s of L.squads){
   const fresh=!s.pack
   prepareIntel(L,s);equip(L,s)
-  if(fresh&&s.hp&&!s.wait)load(L,s)
+  if(fresh&&s.hp&&!s.wait&&!s.mimir)load(L,s)
  }
  manifests(L)
- for(const s of L.squads)if(s.hp&&!s.wait&&!s.order)s.order=plan(L,s,route(s),s.meters)
+ for(const s of L.squads)if(!s.mimir&&s.hp&&!s.wait&&!s.order)s.order=plan(L,s,route(s),s.meters)
 }
 export function startLife(p){
  p.factions??={v:1,states:{},raids:[],seq:0}
@@ -271,12 +293,14 @@ export function injury(p,s,index,points,killer){
   if(s.team===4&&!s.origin)s.hireAt=max(s.hireAt||0,L.at+240)
   dropFreight(s,index)
   casualty(L,s.team,killer)
-  if(s.hp&&!s.wait)s.order=plan(L,s,route(s),s.meters)
+  if(s.mimir)dutyDeath(L,s,index)
+  else if(s.hp&&!s.wait)s.order=plan(L,s,route(s),s.meters)
  }
  if(s.hp<=0){
   s.order=null
-  s.due=L.at+(s.ally?830:680)+roll(L)*230
   L.lost++
+  if(s.mimir)return true
+  s.due=L.at+(s.ally?830:680)+roll(L)*230
   if(s.ally){
    L.prices[s.to]={rate:1.08,until:L.at+140,unit:s.unit}
    freight(L,s,'loss')
@@ -294,41 +318,49 @@ function remoteCombat(p,s,o,dt){
  const i=s.members.findIndex(q=>q.hp&&!dry(q))
  if(i<0)return
  s.rearm=L.at+3+roll(L)*3;s.brake=max(s.brake,2.9)
- spendRounds(s.members[i],issueFor(2*s.id+i,s.team),2)
+ spendRounds(s.members[i],roadIssue(s,i),2)
  s.rearm+=(100-s.members[i].wear)*.012
  if(roll(L)>.79)return
  // Flanking an exposed column can cost it a load even if both guards survive.
  let idx=o.members.findIndex(q=>q.hp)
- if(o.members.length===4){
+ if(o.members.length>2){
   let closest=Infinity
-  for(let j=0;j<4;j++)if(o.members[j].hp){
+  for(let j=0;j<o.members.length;j++)if(o.members[j].hp){
    const d=dist(s,locate(o,j,memberPoint))
    if(d<closest){idx=j;closest=d}
   }
  }
- const damage=(s.team===2?71:s.team===5?36:48)*(.74+roll(L)*.55)
- if(!injury(p,o,idx,damage,s.team))return
+ const team=roadTeam(s,i)
+ const damage=(team===2?71:team===5?36:48)*(.74+roll(L)*.55)
+ remoteInjury(p,o,idx,damage,team)
+}
+function remoteInjury(p,o,idx,damage,killer){
+ const L=p.life
+ if(!injury(p,o,idx,damage,killer))return
  // The off-screen casualty and its actual possessions occupy the road until
  // the next recovery shift. Skip incidents that expired while the player slept.
- if(p.drops&&L.at+235>p.elapsed){
+ if(p.drops&&L.at+(hasStudy(o.members[idx].salvage)?2*daySeconds:235)>p.elapsed){
   const {x,z,angle}=locate(o,idx)
-  const rifle=issueFor(2*o.id+idx,o.team)
-  const contents=o.team===5?[['battery',1],['sample',1]]:o.team===3?[['wire',1]]:o.team===7?[['battery',1]]:[['tobacco',1]]
+  const rifle=roadIssue(o,idx),team=roadTeam(o,idx)
+  const contents=team===5?[['battery',1],['sample',1]]:team===3?[['wire',1]]:team===7?[['battery',1]]:[['tobacco',1]]
   salvageSupplies(o,contents)
   recoverRifle(contents,rifle,o.members[idx],8)
-  if(o.team===3)recoverTape(L,o.members[idx],contents)
+  if(team===3)recoverTape(L,o.members[idx],contents)
   emptyPack(o.members[idx],contents)
-  const casualty={x,z,facing:angle,rifle,group:o.shift&&o.team===3?'Relief pool':'Road crews',list:contents,type:o.team===2?'zealot':o.ally?'outrider':'outlaw',team:o.team,born:L.at,until:L.at+235,human:true,name:o.members[idx].name+' · '+o.unit}
+  const casualty={x,z,facing:angle,rifle,group:o.mimir?'Mimir expeditions':o.shift&&team===3?'Relief pool':'Road crews',list:contents,type:team===2?'zealot':o.ally?'outrider':'outlaw',team,born:L.at,until:L.at+235,human:true,name:o.members[idx].name+' · '+o.unit}
   if(o.ally&&!o.hp)casualty.signal='lost'+o.id
-  p.drops.unshift(casualty)
-  if(p.drops.length>75)p.drops.pop()
+  addRemains(p,casualty)
  }
+}
+function campInjury(p,s,i,damage,killer){
+ // Recoverable surveys must also survive an off-screen sentry kill.
+ return (s.mimir?remoteInjury:injury)(p,s,i,damage,killer)
 }
 function reinforce(L,h,b,units){
  const team=b.owner,ally=friendly(team),road=exits[h.id][Number(ally)]
  // Only recycle detachment records after the actor, remains and intelligence
  // referring to that shift have expired. Never respawn one at an old post.
- const old=L.squads.find(o=>o.origin&&!o.hp&&o.due<L.at)
+ const old=L.squads.find(o=>o.origin&&!o.mimir&&!o.hp&&o.due<L.at)
  const id=old?.id??L.squads.length,shift=(old?.shift??-1)+1
  const x=h.x,z=h.z+2.6
  const s={id,shift,team,ally,origin:h.id,born:L.at,x,z,angle:Math.PI/2,unit:'Watch '+(id+1)+'-'+(shift+1),
@@ -346,6 +378,12 @@ export function advanceLife(p,dt,asleep=false){
  const until=emissionIn(L.at),urgent=until>0&&until<45
  const local=clockMinutes(L.at),night=local<358||local>1220
  for(const s of L.squads){
+  if(s.mimir&&refitDue(L,s)&&(asleep||dist(p,stop(s.origin))>releaseRange+20&&dist(p,s)>releaseRange)){
+   s.shift++;s.mimir.phase='rest';s.mimir.ready=L.at+2*hourSeconds
+   delete s.mimir.replace
+   staff(L,s);equip(L,s);unload(L,s)
+   s.order??={kind:s.mimir.kind,from:s.origin,to:s.origin}
+  }
   if(!s.hp){
    if(!s.origin&&s.due<L.at&&(asleep||dist(p,nodes.get(circuits[s.id][1])[0].points[0])>releaseRange))dispatch(L,s)
    continue
@@ -357,6 +395,7 @@ export function advanceLife(p,dt,asleep=false){
   if(!(s.upkeep>L.at)){
    upkeep(L,s);s.upkeep=L.at+14+s.id%5
   }
+  if(s.mimir){advanceDuty(p,s,step,urgent,report);continue}
   if(s.wait>0){
    s.wait=max(0,s.wait-step)
    if(!s.wait){
@@ -390,7 +429,7 @@ export function advanceLife(p,dt,asleep=false){
    }
   }
  }
- advanceCamps(p,dt,asleep,reinforce,injury,roll)
+ advanceCamps(p,dt,asleep,reinforce,campInjury,roll)
  // Only resolve distant exchanges abstractly. Nearby combat belongs to
  // real actors with line-of-sight, ammunition bursts and armour penetration.
  if(L.at<(L.next||0))return
@@ -423,5 +462,9 @@ export function catchUp(p){
  while(p.elapsed-L.at>.0001)advanceLife(p,min(4,p.elapsed-L.at),true)
 }
 export function routeInfo(s){
- return {name:s.unit+'   /   '+terminalName(s),kind:campOrder(s)||(s.wait?'Resting':s.order?.until?'On watch':s.brake>.5?'Halted':'Travelling'),point:s,desc:s.members.filter(m=>m.hp).map(m=>m.name).join(' & ')+'  ·  '+publicFaction(banners[s.team])+'  ·  '+(campOrder(s)|| (s.wait?'Resupplying at '+terminalName(s):orders(s)+' · Heading to '+terminalName(s)))}
+ const dest=terminalName(s),task=s.mimir?orders(s):campOrder(s)
+ const kind=task||(s.wait?'Resting':s.order?.until?'On watch':s.brake>.5?'Halted':'Travelling')
+ const detail=task||(s.wait?'Resupplying at '+dest:orders(s)+' · Heading to '+dest)
+ const people=s.members.filter(m=>m.hp).map(m=>m.name).join(' & ')
+ return {name:s.unit+'   /   '+dest,kind,point:s,desc:people+'  ·  '+publicFaction(banners[s.team])+'  ·  '+detail}
 }

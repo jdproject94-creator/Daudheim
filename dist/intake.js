@@ -1,3 +1,4 @@
+import {hint as keyHint} from './key-hints.js'
 import {payout} from './registry.js'
 import {tapes,tapeIcon,personalTape} from './field-tapes.js'
 import {clips,replaceTape} from './recorder.js'
@@ -71,7 +72,7 @@ export function intakeScreen(p){
  ${count>1?'<button class="ft-bulk" data-cash="all">Sell all '+count+' <b>'+orum(total)+'</b></button>':''}
  </aside><article aria-live="polite">${first?recording(first):
  '<div class="ft-slab">'+tapeIcon(personalTape.id)+'<div><small>Marta Dietz &nbsp; / &nbsp; Intake clerk</small><h3>Blank tape loaded</h3></div></div><p>Your camera records automatically in Daudheim. Keep unusual creatures and events in view. Clear footage of a rare sighting is worth more than a firefight.</p><p>We can also recover footage from damaged tapes on fallen Field Operatives.</p>'}</article></div>
- <footer><small>F–42 &nbsp; / &nbsp; Recovery desk</small><button data-do="back">Step away &nbsp; <kbd>F</kbd></button></footer></section>`
+ <footer><small>F–42 &nbsp; / &nbsp; Recovery desk</small><button data-do="back">Step away &nbsp; <kbd>${keyHint('KeyF')}</kbd></button></footer></section>`
 }
 export function reviewTape(overlay,id,p){
  const t=holdings(p).list.find(row=>row.id===id)

@@ -1,5 +1,7 @@
+import {hint as keyHint} from './key-hints.js'
 import {capture} from './recorder.js'
 import {bindDrops,stashUnits} from './drop.js'
+import {cartridge} from './survey-cartridge.js'
 import {buildLandmarks,streamLandmarks,readArchive,hasBonus,unlockReserve} from './landmarks.js'
 import * as T from './lib/three.module.min.js'
 import {cacheModel} from './cache-props.js'
@@ -299,8 +301,8 @@ export function caches(scene,land,phys,sound,ui){
   const sealed=!stateOf(p,obj),low=p.stance>.4||p.crouch
   let text=obj.kind==='stash'?'Recover '+obj.name:'Search '+obj.name
   if(hasBonus(p,obj,stateOf(p,obj)))text='Access reserve  /  '+obj.name
-  if(obj.kind==='trader'&&sealed&&!p.cacheState.parcel)text=low?'Break seal & loot':'Deliver parcel · C to loot instead'
-  if(obj.trap&&sealed)text=low?'Disarm wire & search':p.skills.science?'Wire detected   /   Disarm':'Loose wire   /   C to disarm'
+  if(obj.kind==='trader'&&sealed&&!p.cacheState.parcel)text=low?'Break seal & loot':'Deliver parcel · '+keyHint('KeyC')+' to loot instead'
+  if(obj.trap&&sealed)text=low?'Disarm wire & search':p.skills.science?'Wire detected   /   Disarm':'Loose wire   /   '+keyHint('KeyC')+' to disarm'
   return {what:'cache',obj,text}
  }
  function open(p,o){
@@ -411,10 +413,11 @@ export function caches(scene,land,phys,sound,ui){
    if(!rec.away){rec.away=true;rec.run=state.turn}
    // Passersby on an actual resupply run can raid abandoned packs.
    if(!close&&(d<58||rec.run===state.turn))continue
-   const j=floor(rng(seed(o.x,o.z)+state.turn*1491)()*rec.list.length)
-   const row=rec.list[j],id=row[0],n=min(row[1],units[id]||1)
+   const row=pick(rec.list.filter(([id])=>id!==cartridge),rng(seed(o.x,o.z)+state.turn*1491))
+   if(!row)continue
+   const id=row[0],n=min(row[1],units[id]||1)
    row[1]-=n
-   if(!row[1])rec.list.splice(j,1)
+   if(!row[1])rec.list.splice(rec.list.indexOf(row),1)
    rec.report=(n>1?n+' × ':'')+items[id][0]+' missing'
    rec.raided=rec.at
    if(d<72)refresh(p)
@@ -439,7 +442,7 @@ export function caches(scene,land,phys,sound,ui){
   state.husk=null
   state.air={...chosen,faction,kind:'air',id:'air-'+(++state.turn),name:'Mule Drop',desc,until:p.elapsed+210}
   state.nextDrop=p.elapsed+330+floor(r()*156)
-  bulletin(p,state.air.name,'Red flare   ·   '+round(dist(p,chosen))+' m   ·   M  Journal')
+  bulletin(p,state.air.name,'Red flare   ·   '+round(dist(p,chosen))+' m   ·   '+keyHint('KeyM')+'  Journal')
   sound.cue('threshold',.43,.78,0,state.air)
   refresh(p)
  }

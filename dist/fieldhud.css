@@ -203,7 +203,7 @@
 #skyEffects .drain b{color:#ffab8e}
 #skyEffects .boon b{color:#b7d8a5}
 
-.weatherStudy #hotkeys,.weatherStudy #hud:not(.earth) #brief #target,.weatherStudy #hud:not(.earth) #brief #range{display:none!important}
+.weatherStudy #status,.weatherStudy #touchTools,.weatherStudy #hud:not(.earth) #brief #target,.weatherStudy #hud:not(.earth) #brief #range{display:none!important}
 #frontPicker{pointer-events:auto;position:absolute;z-index:12;bottom:3%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.18em;max-width:97vw;padding:.26em .38em;background:#081010dc;border-block:1px solid #ac926071;box-shadow:0 5px 25px #0005;white-space:nowrap;font:600 clamp(10px,.85vw,15px)/1.1 monospace}
 #frontPicker small{font:inherit;font-size:.88em;letter-spacing:.08em;text-transform:uppercase;color:#bda989;padding:0 .8em}
 #frontPicker button{border:1px solid transparent;padding:.56em .68em;font:inherit;letter-spacing:.025em;color:#d1caba;background:transparent;text-shadow:1px 1px #000}

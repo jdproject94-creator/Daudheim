@@ -42,6 +42,8 @@ export function cautious(m,now){
  return !!a&&resolve(a,m.hp,now)<.38
 }
 export function flanker(m,unit,now){
+ // The escort manoeuvres. A surveyor can still seek cover and return fire.
+ if(m.s?.mimir&&m.team===5)return false
  const a=m.record?.mind
  if(!a)return m.index%2===1
  const score=resolve(a,m.hp,now)

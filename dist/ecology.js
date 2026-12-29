@@ -3,12 +3,12 @@ import {campOrder} from './field-detours.js'
 import {avoidConvoy} from './convoy-risk.js'
 import {sighting} from './field-intel.js'
 import {dry} from './provisions.js'
-import {reloadIssue} from './field-issue.js'
+import {reloadIssue,issueFor,roadIssue,roadTeam} from './field-issue.js'
+import {workProgress,takingCover} from './mimir-work.js'
 import {orders} from './field-command.js'
 import {person,observe,shock,intention} from './individuals.js'
 import {travel} from './local-route.js'
 import {scanContacts,lastContact,turnTowards} from './contact-choice.js'
-import {issueFor} from './field-issue.js'
 import {advanceDuck,postureDrop} from './posture.js'
 import {npcTravel,poseState,flinch} from './patrol-motion.js'
 import {scavenge} from './scavenging.js'
@@ -47,21 +47,25 @@ export function ecology(scene,land,phys,sound,hostiles,world,wild){
   if(!q?.hp||guard&&dist(p,q)>liveRange+6)return
   // Keep an existing loadout and its private animation buffers where possible.
   const free=o=>!o.arrival&&!o.active&&o.guard===guard
-  const m=list.find(o=>o.team===s.team&&free(o))??list.find(free)
+  const team=roadTeam(s,i)
+  const m=list.find(o=>o.team===team&&free(o))??list.find(free)
   if(!m)return
-  const rifle=issueFor(key,s.team)
-  if(m.team!==s.team){
+  const rifle=guard?issueFor(key,team):roadIssue(s,i)
+  if(m.team!==team){
    m.model?.dispose?.()
    m.root.clear()
-   m.model=takePatrol(s.team,rifle);m.head=m.model.head;m.root.add(m.model.root)
+   m.model=takePatrol(team,rifle);m.head=m.model.head;m.root.add(m.model.root)
   }
-  const elite=s.team===2,faction=banners[s.team],name=guard?s.name:q.name
-  Object.assign(m,{serial:(m.serial||0)+1,active:true,key,s,rifle,index:i,team:s.team,faction,ally:s.ally,elite,
+  const elite=team===2,faction=banners[team],name=guard?s.name:q.name
+  Object.assign(m,{serial:(m.serial||0)+1,active:true,key,s,rifle,index:i,team,faction,ally:s.ally,elite,
    name,type:elite?'zealot':s.ally?'outrider':'outlaw',hp:q.hp,record:q,
    info:{name,faction,role:guard?s.wire?'Perimeter guard':s.camp?'Lookout':'Gate sentry':roadRole(s,i),hostile:!s.ally},
    suspect:0,down:0,angle:0,hit:0,death:0,attack:0,walk:0,stride:i,run:0,travelX:0,travelZ:0,reloadWindow:0,volleys:0,duckPhase:0,duck:0,recoil:0,ready:0,dir:i?1:-1,
    burst:0,pitch:0,cover:0,cool:guard?.68:1.35+i*.37,think:i*.09,target:null,chase:false,
    seat:guard?null:campSeat(s,i),rest:0,station:guard?s:locate(s,i),stepX:0,stepZ:0,stuck:0,move:0,holdFire:false,battle:null,last:null,hunt:null,impact:null})
+  // Keep the field coat and respirator readable beside the blue escorts.
+  // An unrelated road crew member with the same name can wear civilian kit.
+  if(s.mimir)m.info.group='Mimir expeditions'
   if(guard)person(q,'guard/'+s.id+'/'+q.at,s.tor?245:s.camp?126:156,p.life.camSeed)
   m.personal=m.searching=false
   const resume=guard||p.elapsed-q.at<9&&dist(q,m.station)<16
@@ -216,7 +220,7 @@ export function ecology(scene,land,phys,sound,hostiles,world,wild){
   // ordinary travel resume when the assignment ends.
   const idle=!point&&!q&&!lastContact(m)&&!m.arrival&&p.contact?.actor!==m
   const posted=idle&&(m.seat||s.order?.until>p.elapsed)
-  const goal=posted?m.station:idle&&intention(m,p.elapsed,combat.open)
+  const goal=posted?m.station:idle&&!s.mimir&&intention(m,p.elapsed,combat.open)
   if(goal){
    m.personal=true
    if(dist(m,goal)>.26)destination(m,goal,1.45,t)
@@ -256,7 +260,10 @@ export function ecology(scene,land,phys,sound,hostiles,world,wild){
     locate(s,m.index,m.station)
    }
    if((m.think-=dt)<=0){assess(m,p,animals,t);m.think=(far&&!m.target ? .43 : .15)+.013*m.index}
-   const searching=scavenge(m,p,dt,phys,combat,sound,t)
+   // The expedition keeps its formation and its assigned observation
+   // points. Its search is a mission, separate from opportunistic looting.
+   const searching=!s.mimir&&scavenge(m,p,dt,phys,combat,sound,t)
+   if(s.mimir)m.searchProgress=0
    const ox=m.x,oz=m.z
    const calm=!searching&&!m.target&&!m.battle?.plan&&!lastContact(m)
    const seated=m.seat&&calm&&dist(m,m.seat)<.12&&!(s.combat>p.elapsed)
@@ -283,11 +290,16 @@ export function ecology(scene,land,phys,sound,hostiles,world,wild){
    const q=m.target?.hp>0&&(m.target===p||m.target?.active)?m.target:null
    if(!m.ally)p.alert=max(p.alert,m.suspect)
    const look=q||lastContact(m)||(m.battle?.plan?m.battle:null)||(m.ally&&d<3.6?p:null)
-   if(!searching&&look)m.angle=atan2(look.x-m.x,look.z-m.z)
+   if(s.mimir&&calm&&!m.hit&&!m.reloadWindow&&!(s.combat>p.elapsed)&&speed<.12&&dist(m,m.station)<.3){
+    m.searchProgress=workProgress(s,m.index)
+    if(m.team===3&&(s.mimir.phase==='study'||s.mimir.phase==='rescue')&&!m.searchProgress)
+     m.angle=m.station.angle+.46*sin(t*.67+m.phase)
+   }
+   if(!searching&&!m.searchProgress&&look)m.angle=atan2(look.x-m.x,look.z-m.z)
    turnTowards(m,dt,!!q)
    const record=m.record
    record.facing=m.facing;record.x=m.x;record.z=m.z;record.at=p.elapsed
-   advanceDuck(m,m.cover>.1,dt)
+   advanceDuck(m,m.cover>.1||calm&&takingCover(s,m.index),dt)
    m.ready+=((q||lastContact(m)||m.battle?.plan?1:m.suspect*.76)-m.ready)*min(1,dt*(m.rifle==='pm'?5.8:10))
    m.pitch+=((q?clamp(atan2(ground(m.x,m.z)-ground(q.x,q.z)-postureDrop(m.duck,m.walk)
     +(q===p?.61*p.stance:q.human?postureDrop(q.duck,q.walk):.48),max(1,dist(m,q))),-.35,.5):0)-m.pitch)*min(1,dt*8)
@@ -302,7 +314,7 @@ export function ecology(scene,land,phys,sound,hostiles,world,wild){
   const m=p.contact?.actor
   if(!m?.active||m.guard||m.arrival||!m.ally||m.hp<=0||m.s.combat>p.elapsed||dist(p,m)>3.4||!phys.clear(p,m))return
   const s=m.s
-  return {what:'market',text:'Talk to '+m.name,obj:{x:m.x,z:m.z,id:'patrol'+s.id,kind:'patrol',squad:s.id,name:m.name+' · '+s.unit,faction:m.faction,stop:terminalName(s),orders:campOrder(s)||orders(s),waiting:s.wait>0}}
+  return {what:'market',text:'Talk to '+m.name,obj:{x:m.x,z:m.z,id:'patrol'+s.id,kind:'patrol',squad:s.id,name:m.name+' · '+s.unit,faction:m.faction,stop:terminalName(s),orders:campOrder(s)||orders(s),waiting:s.wait>0||s.mimir?.phase==='rest'}}
  }
  hostiles.road?.({list,strike},wild)
  return {list,posts,update,reset,focus,strike,alert,receive}

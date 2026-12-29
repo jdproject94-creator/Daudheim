@@ -3,6 +3,7 @@ import {equipped,owns,needed,receive} from './orders.js'
 import {base} from './rig.js'
 import {borrowed,reservedCount} from './salvage-types.js'
 import {guns} from './arsenal.js'
+import {cartridge,isCartridge} from './survey-cartridge.js'
 
 // Keep the live placement function out of serialized player data.
 const stores=new WeakMap()
@@ -32,7 +33,10 @@ export function stashUnits(p,id,limit){
  const row=[stack?id:base(id),count]
  if(!stack){
   const meta={id,condition:p.condition[id]}
-  if(guns[id]){
+  if(isCartridge(id)){
+   row.push(null)
+   meta.study=p.mods[id].study
+  }else if(guns[id]){
    row.push({mounts:{...p.mounts[id]},loaded:p.mag[id]??0})
    meta.dials=Object.entries(p.lensSettings||{}).filter(([k])=>k.startsWith(id+'/'))
   }else row.push(p.mods[id]||null)
@@ -57,7 +61,7 @@ export function recover(p,[kind,count,mod,meta]){
  const original=meta?.id
  const id=original&&base(original)===kind&&register(original)&&!owns(p,original)?original:kind
  const before=p.bag.length
- receive(p,id,count,mod)
+ receive(p,id,count,kind===cartridge?{study:meta?.study}:mod)
  if(!meta||p.bag.length===before)return
  const restored=p.bag[before]
  if(meta.condition!=null)p.condition[restored]=meta.condition

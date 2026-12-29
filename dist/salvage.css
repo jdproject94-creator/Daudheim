@@ -43,10 +43,7 @@
 .gear .stats.kitHandling b{margin:0;font-size:1.29em}
 .gear .stashIt{background:#161f20;text-transform:uppercase;letter-spacing:.08em;border:1px solid #756e58;padding:.54em .82em;font-size:.85em;margin-bottom:.62em;color:#cfcec3}
 .gear .stashIt:hover{border-color:#ffb164;color:#ffbf77}
-#hotkeys{gap:clamp(6px,1.2vw,20px)}
-#status{position:absolute;bottom:200%;left:0;white-space:nowrap}
-#hotkeys button{pointer-events:auto}
-@media(max-width:840px){#hotkeys{max-width:56%;flex-wrap:wrap}#hotkeys button{font-size:10px}#overlay.searching{justify-content:center;padding:0}.gear .items .stats b{font-size:1.45em}}
+@media(max-width:840px){#overlay.searching{justify-content:center;padding:0}.gear .items .stats b{font-size:1.45em}}
 @media(max-height:580px){.salvage{font-size:11px}.salvage .spec{min-height:5em}.salvage .spec span{display:none}.salvage header{padding:.57em 1em}.salvage article{max-height:42vh}}
 @media(prefers-reduced-motion:reduce){.dispatchGain,.salvage{animation:none}}
 #pulse{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse,transparent 32%,rgb(255 52 9 / var(--storm)) 80%,rgb(86 13 5 / calc(var(--storm) * 2)));mix-blend-mode:screen}

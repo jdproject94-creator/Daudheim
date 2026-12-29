@@ -187,6 +187,16 @@ export function control(L){
 const tasks={recover:'Regrouping',deliver:'Delivering supplies',patrol:'Patrolling',evade:'Passing through without stopping',
  search:'Searching for a missing crew',secure:'Securing',contest:'Challenging control of',reinforce:'Reinforcing',relieve:'Relieving the watch on'}
 export function orders(s){
+ const d=s?.mimir
+ if(d){
+  const search=d.kind==='search'
+  if(d.phase==='rest')return search?'Search detail on standby':'Resting at the lab'
+  if(d.phase==='return')return search?'Returning from search':'Returning to the lab'
+  if(d.phase==='rescue')return 'Assisting survivors'
+  if(d.phase==='stranded')return 'Waiting for relief'
+  if(d.phase==='study')return 'Recording '+d.label+' · '+d.steps+'/3'
+  return search?'Searching for '+d.unit+' near '+d.label:'Survey bound for '+d.label
+ }
  const a=s?.order
  if(!a)return ''
  return tasks[a.kind]+(a.site==null?'':' '+crossings[a.site].name)

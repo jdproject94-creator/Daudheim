@@ -1,7 +1,10 @@
+import {settingsTabs,bindingPage} from './hotkey-page.js'
+import {hint,itemHelp} from './key-hints.js'
 import {inertiaMode,inertiaPresets} from './inertia-presets.js'
 import {frameLimits} from './frame-budget.js'
 import {printHeight} from './field-style.js'
 import {tapes,tapeById,tapeIcon} from './field-tapes.js'
+import {cartridge,isCartridge,cartridgeIcon,studyLine,surveyPay} from './survey-cartridge.js'
 import {junk,reserved,borrowed} from './salvage-types.js'
 import {base,fittings,sockets,compatible,spec,partIcon} from './rig.js'
 import {icon,equipmentPrint} from './icons.js'
@@ -64,6 +67,7 @@ export const prices={gameMeat:55,damagedMeat:55,frog:12,arrows:6,porridge:32,roa
 export const stackIds=Object.keys(prices).filter(id=>id!=='knife')
 export const tiers={}
 export const items={
+ [cartridge]:['Mimir survey cartridge','recording','Sealed solid-state memory from a field scanner. Hand it to a Mimir search party or a trader at Mimir Station, Polar Station or Thermal Station.','Mimir Institute · Field survey'],
  gameMeat:['Clean cut','gameMeat','Intact game meat. Metzger pays full price at the Feast Hall.','Clean kill · Trade'],
  damagedMeat:['Damaged cut','damagedMeat','Only part of the cut can be used. Metzger pays less for damaged game.','Trim loss · Trade'],
  frog:['Marsh frog','frog','A live, mottled frog from the shallows. Metzger buys them at the Feast Hall.','Catch · Trade'],
@@ -131,7 +135,12 @@ for(const [id,[slot,price,name,effect]] of Object.entries(fittings)){
 }
 export function register(id){
  if(Object.hasOwn(items,id))return true
- if(typeof id!=='string'||!/^\w+~[1-9]\d{0,8}$/.test(id)||!Object.hasOwn(guns,base(id)))return false
+ if(typeof id!=='string'||!/^\w+~[1-9]\d{0,8}$/.test(id))return false
+ if(base(id)===cartridge){
+  Object.defineProperty(items,id,{value:items[cartridge]})
+  return true
+ }
+ if(!Object.hasOwn(guns,base(id)))return false
  for(const book of [items,prices,guns])Object.defineProperty(book,id,{value:book[base(id)]})
  return true
 }
@@ -139,6 +148,7 @@ export function itemIcon(id,mounts){
  const entry=items[id]
  if(!entry)return ''
  if(wear[id])return equipmentPrint(id)
+ if(isCartridge(id))return cartridgeIcon
  if(tapeById[id])return tapeIcon(id)
  if(id==='holo1')return '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M9 77V56h18l9-35h27l19 34v22Z" fill="#454a4e" stroke="#151618" stroke-width="5"/><path d="M38 27h22l8 21H34Z" fill="#7fa3a7"/><path d="M10 68h70M39 15h21" stroke="#919594" stroke-width="4"/><circle cx="51" cy="38" r="7" fill="none" stroke="#adffff" stroke-width="2"/></svg>'
  if(fittings[id])return partIcon(Object.keys(fittings).indexOf(id))
@@ -154,6 +164,7 @@ const patterns={
 }
 export function modText(p,id){
  const m=p.mods?.[id]
+ if(isCartridge(id))return studyLine(m?.study)
  if(!m||!patterns[m.k])return ''
  const [name,stat,scale]=patterns[m.k],n=scale*m.rank
  return name+' · '+stat+' '+(n>0?'+':'−')+Math.abs(n)+(m.k==='st'?'':'%')
@@ -303,7 +314,6 @@ export function arrange(p,moving,to){
  p.positions=layout
  return {ids,rows:Math.max(6,Math.ceil(taken.length/cols)+1)}
 }
-const num={val:3,second:4,pm:2,knife:1}
 const dotmarks=(p,id)=>Object.values(p.mounts[id]||{}).map(()=>'<i></i>').join('')
 // Keep the labels outside the sprite so the same art works on the HUD.
 function weaponLabel(p,id){
@@ -316,6 +326,7 @@ function weaponLabel(p,id){
 export function inventory(p,selected,active){
  const {ids,rows}=arrange(p),loose=stackIds.filter(k=>p[k]>0&&junk(p,k)),equipped=Object.values(p.gear),all=[...equipped,...ids,...loose].filter(id=>items[id])
  const sel=all.includes(selected)?selected:all[0],isOn=sel&&equipped.includes(sel)
+ const num={val:hint('Digit3'),second:hint('Digit4'),pm:hint('Digit2'),knife:hint('Digit1')}
  const g=spec(p,sel),[name,k,desc,bonus]=items[sel]||['Pack empty','','',''],part=fittings[sel]
  const opening=!active&&!p.staged
  function chip(id){
@@ -351,15 +362,17 @@ export function inventory(p,selected,active){
  const stat=(key,v)=>'<span>'+key+' <b>'+v+'</b></span>'
  const stats=stat('HP',value('hp')+'/'+p.maxHP)+stat('Stamina',value('st')+'/'+p.maxSt)+stat('Plate',p.plate)+stat('Helmet',p.helm)+stat('Armor',p.armor+'%')+stat('Ward',p.ward+'%')+stat('Noise',Math.round(p.noise*100)+'%')+stat('Reload',Math.round(p.handling*100)+'%')+stat('Sprint',Math.round(p.speed*100)+'%')+stat('Food',value('hunger')+'%')+stat('Water',value('thirst')+'%')+stat('Rest',value('sleep')+'%')
  const bid=equipmentBid(p,sel)
- const details=g?g.label+'  ·  '+(p.mag[sel]||0)+' / '+g.cap+' loaded  ·  '+p[g.ammo]+' spare  ·  '+g.dmg+(g.pellets>1?'×'+g.pellets:'')+' damage  ·  Pen '+g.pen:bonus
+ const survey=isCartridge(sel)
+ const price=survey?'Reward '+surveyPay(p.mods[sel]?.study):borrowed(p,sel)?'On loan · Metzger':bid?'Resale '+bid.toLocaleString('en-US'):''+(tapeById[sel]?payout(p,prices[sel]):prices[sel]||0).toLocaleString('en-US')
+ const details=survey?modText(p,sel):g?g.label+'  ·  '+(p.mag[sel]||0)+' / '+g.cap+' loaded  ·  '+p[g.ammo]+' spare  ·  '+g.dmg+(g.pellets>1?'×'+g.pellets:'')+' damage  ·  Pen '+g.pen:bonus
  return '<section class="panel gear">'+head(active?'Inventory':'Loadout',(identity(p.identity).name==='Operative'?status(p):identity(p.identity).name+'   ·   '+status(p))+'   /   LVL '+p.level+(p.staged&&!active?'   ·   Applies on Continue':''))+
  '<div class="kit9"><div class="worn9"><div class="body9"><div class="figure9"><canvas tabindex="0" aria-label="Rotate your equipped character" title="Drag to rotate"></canvas><div class="poseControls"><button data-do="showface" title="Toggle headgear in preview">Show face</button>'+(active?'<button data-do="editHero">Edit character</button>':'')+'</div></div><div>'+['hood','vest','pack'].map(dock).join('')+'</div></div>'+
  '<div class="weapons9">'+Object.keys(num).map(dock).join('')+'</div><div class="stats9">'+stats+'</div></div>'+
  '<div class="pack9"><h3>'+svg('pack')+(items[p.gear.pack]?.[0]||'Field pouch')+' <small>'+ids.length+' stacks</small><strong>'+p.credits.toLocaleString('en-US')+'</strong></h3>'+
  '<div class="grid bay9">'+cells+cargo+'</div>'+tradeRow+
  '<div class="quick9">'+partIcon(12)+' Z &nbsp; Binoculars '+partIcon(13)+' Y &nbsp; Echo '+(p.detector||1)+partIcon(14)+' LMB &nbsp; Bolt <button data-sort="true">Sort pack</button></div>'+
- '<article class="info9 g'+grade(sel)+'"><div><h4>'+name+'</h4><small>'+(isOn?'Equipped':reserved(p,sel)?'Job item':junk(p,sel)?'Vendor trash × '+p[sel]:stackIds.includes(sel)?p[sel]+' packed':'Packed')+' &nbsp; / &nbsp; '+(borrowed(p,sel)?'On loan · Metzger':bid?'Resale '+bid.toLocaleString('en-US'):''+(tapeById[sel]?payout(p,prices[sel]):prices[sel]||0).toLocaleString('en-US'))+'</small></div><em>'+details+'</em>'+
- (receptacles?'<section class="rails9">'+receptacles+'</section>':'<p>'+(modText(p,sel)||desc)+(wear[sel]&&p.condition?.[sel]!=null?' · Condition '+p.condition[sel]+'%':'')+'</p>')+
+ '<article class="info9 g'+grade(sel)+'"><div><h4>'+name+'</h4><small>'+(isOn?'Equipped':reserved(p,sel)?'Job item':junk(p,sel)?'Vendor trash × '+p[sel]:stackIds.includes(sel)?p[sel]+' packed':'Packed')+' &nbsp; / &nbsp; '+price+'</small></div><em>'+details+'</em>'+
+ (receptacles?'<section class="rails9">'+receptacles+'</section>':'<p>'+(survey?desc:modText(p,sel)||itemHelp(desc))+(wear[sel]&&p.condition?.[sel]!=null?' · Condition '+p.condition[sel]+'%':'')+'</p>')+
  '<aside>'+comparison(p,sel)+(part?target||'<small>No compatible weapon</small>':'')+
  (active&&stackIds.includes(sel)&&!reserved(p,sel)?'<button data-stash="'+sel+'" title="Leave a stash here in the field">Field stash</button>':'')+
  (sel?'<button data-options="'+sel+'" aria-label="More actions" title="More actions">•••</button>':'')+
@@ -374,8 +387,7 @@ export function pixelOptions(cfg){
 export function settings(cfg,playing){
  const option=(id,name,desc)=>'<label class="printOption">'+name+'<small>'+desc+'</small><input type="checkbox" id="'+id+'" aria-label="'+name+'" '+(cfg[id]?'checked':'')+'></label>'
  const range=(id,n,min,max,unit='')=>'<label>'+n+'<input type="range" min="'+min+'" max="'+max+'" value="'+cfg[id]+'" data-setting="'+id+'"><output>'+cfg[id]+unit+'</output></label>'
- const keys=[['WASD','Move'],['Mouse','Look'],['Shift','Sprint'],['C','Crouch / submerge in deep water'],['LMB / J','Fire'],['B','StK-47 selector'],['RMB','Aim'],['1','FM-500'],['2','Sidearm'],['3 / 4','Primaries'],['5','Trauma kit'],['Z + RMB','Binoculars'],['Wheel','Zoom while aiming'],['×','Unlooted body'],['Y + LMB','Detector / bolt'],['T','Flashlight'],['V','Toggle camera'],['Hold Left Alt','Look around in third person'],['R','Reload'],['Q / E','Lean L / R'],['Hold H','High ready'],['M','PDA'],['F','Interact'],['Tab / I','Inventory'],['Space','Jump'],['F3','Performance monitor'],['Esc / P','Pause']]
- return '<section class="panel settings">'+head('Settings','')+'<div>'+
+ return '<section class="panel settings">'+head('Settings','')+settingsTabs+'<div id="generalPage">'+
  range('volume','Master volume',0,100,'%')+range('music','Music volume',0,100,'%')+
  '<label>Now playing<select id="soundtrack"><option disabled value="" '+(!playing?'selected':'')+'>Automatic</option>'+tracks.map(({id,title})=>'<option value="'+id+'" '+(playing===id?'selected':'')+'>'+title+'</option>').join('')+'</select></label>'+
  range('sense','Sensitivity',5,100)+range('fov','Field of view',60,100,'°')+
@@ -387,12 +399,12 @@ export function settings(cfg,playing){
  '<label>Lighting<select id="lighting">'+[['compat','Standard'],['balanced','Half-res N8AO'],['high','Fine N8AO + shafts']].map(([mode,title])=>'<option value="'+mode+'" '+(cfg.lighting===mode?'selected':'')+'>'+title+'</option>').join('')+'</select></label>'+
  '<label>Shorelines<select id="shorelines"><option value="depth">Scene depth</option><option value="terrain" '+(cfg.water==='terrain'?'selected':'')+'>Terrain only</option></select></label>'+
  range('exposure','Exposure',70,140,'%')+
- '<h3>Controls</h3><div class="keys">'+keys.map(([k,v])=>'<span>'+v+'<kbd>'+k+'</kbd></span>').join('')+'</div><p>Your bed and locker are at Draugr lodging, west of the Feast Hall. Press F to use them. Crouch beside a fire to heal. Crosses on the compass mark bodies with loot.</p><p>Hold Q or E to lean. Left-click or press J to fire. Scroll while aiming to adjust magnification. If your mouse is free, drag or use the arrow keys to look. On touch screens, drag the left stick to move and swipe to turn.</p><button data-do="back" class="primary">Done</button></div></section>'
+ '<button data-do="back" class="primary">Done</button></div>'+bindingPage(cfg.hotkeys)+'</section>'
 }
 export function stopped(mode,p){
  let pause=mode==='pause'
  return '<section class="panel stopped">'+head(pause?'Paused':'Signal lost',p.inMessel?'Messel Pit':'Daudheim')+'<div><p>'+
- (pause?(p.inMessel?'Walk into the Obelisk to return to Daudheim. You’ll arrive at a random location outside The Tor.':p.opening?'The Eighth Horn  /  The Tor':'Press F to interact. Press M for your map and jobs. To reach Messel Pit, walk into the Obelisk at the top of the north steps in The Tor.'):'Load a save to pick up where you left off.')+'</p>'+
+ (pause?(p.inMessel?'Walk into the Obelisk to return to Daudheim. You’ll arrive at a random location outside The Tor.':p.opening?'The Eighth Horn  /  The Tor':'Press '+hint('KeyF')+' to interact. Press '+hint('KeyM')+' for your map and jobs. To reach Messel Pit, walk into the Obelisk at the top of the north steps in The Tor.'):'Load a save to pick up where you left off.')+'</p>'+
  '<h3>'+p.kills+(p.kills===1?' kill':' kills')+' <small>Level '+p.level+'</small></h3><button class="primary" data-do="'+(pause?'back':'start')+'">'+(pause?'Resume':'Redeploy')+'<i class="hash"></i></button>'+
  (pause?'<button class="secondary" data-do="settings">Settings</button>':'')+'<button class="secondary" data-do="menu">Main menu</button></div></section>'
 }

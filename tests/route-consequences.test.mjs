@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {commandKey,normalizeHotkeys} from '../dist/hotkeys.js'
 import {contents,transfer} from '../dist/locker.js'
 import {fresh,stats,use} from '../dist/gear.js'
 import {conditions,regions} from '../dist/sector.js'
@@ -87,8 +88,8 @@ test('map bearings are optional and the archive pin points at the case',()=>{
 })
 test('F5 consumes repeats without extra checkpoints or browser refresh during menus',()=>{
  const js=readFileSync(new URL('../dist/main.js',import.meta.url),'utf8')
- const part=js.slice(js.indexOf('let k=e.code',js.indexOf("window.addEventListener('keydown'")),js.indexOf("if(mode==='play'&&!e.ctrlKey"))
- const handler=new Function('mode','e','session','p','checkpoint',part)
+ const part=js.slice(js.indexOf('const k=commandKey(',js.indexOf("window.addEventListener('keydown'")),js.indexOf("if(mode==='play'&&!e.ctrlKey"))
+ const handler=new Function('commandKey','cfg','mode','e','session','p','checkpoint',part).bind(null,commandKey,{hotkeys:normalizeHotkeys()})
  let n=0,blocks=0
  const key={code:'F5',preventDefault:()=>blocks++}
  for(const mode of ['play','pause','gear','pda']){

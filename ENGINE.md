@@ -12,10 +12,10 @@ python -m http.server 8080 --bind 127.0.0.1 --directory dist
 
 | Control | Purpose |
 | --- | --- |
-| Settings → Lighting → Standard | Half-resolution contact occlusion and light shafts, quarter-resolution ember glow and fixed ash-and-iron grading. |
+| Settings → General → Lighting → Standard | Half-resolution contact occlusion and light shafts, quarter-resolution ember glow and fixed ash-and-iron grading. |
 | Half-res N8AO | Replaces contact occlusion with N8AO with half-resolution sampling on the world depth buffer. |
 | Fine N8AO + shafts | Increases occlusion quality and denoising. Both enhanced modes share the field’s light shafts and skip ember glow. |
-| Settings → Shorelines | Scene depth samples solid objects as well as the riverbed. Terrain only skips the depth copy. |
+| Settings → General → Shorelines | Scene depth samples solid objects as well as the riverbed. Terrain only skips the depth copy. |
 | C | Crouch on land or dip below the surface in deep water. Press again to rise. |
 | `river.html` | Save-free comparison. Drag to look, tap water for ripples, or switch to The Tor at night. Play here opens the corresponding unsaved weather session. |
 | `?weather=clear&bank=1` | Start a playable field study at the riverbank. |
@@ -370,13 +370,20 @@ node tools/operative-model.mjs /absolute/path/Trossman.glb --trossman
 
 ## Field camera · v197
 
-- V and View select a session preference. Keep the selection during aim, lean, high ready, reload, a blocked shot, jumps and steep pitch. Tools, scripted scenes, treatment, skinning, swimming, rooms without continuous collision coverage and Messel Pit retain their dedicated views. Never put camera state in a character save.
+- The camera key (V by default) and View select a session preference. Keep the selection during aim, lean, high ready, reload, a blocked shot, jumps and steep pitch. Tools, scripted scenes, treatment, skinning, swimming, rooms without continuous collision coverage and Messel Pit retain their dedicated views. Never put camera state in a character save.
 - Keep two persistent cameras. The Operative’s eye governs movement, hearing, interaction, recording, weapon clearance and the hand lamp. Fit the render lens before updating the landscape, water, weather, Wunders, distant scenery, rooms, light selection, patrols and shadows. Draw from that same lens. Keep visual inertia local to the first-person render. Use the world muzzle for the first visible shoulder tracer.
 - In `shoulder-camera.js`, the neutral offset is 0.55 m right, 0.12 m up and 1.36 m behind the eye. Full aim shortens the rear distance to 0.94 m and tightens the lens to at least 1.27×. Crouching shortens the arm by 8 cm and lifts the pivot 5.5 cm relative to the lowered eye. Left lean transfers to the opposite shoulder. The view follows input independently of target depth. Left Alt changes a relative orbit and leaves the body heading alone. Cancel the orbit on aim, fire, camera toggle and reset.
 - Run `collision.cameraSweep` and the self-excluding crowd sweep from the current eye on each fit. Pass a unit direction and a radius enclosing all four near-plane corners. Zero is a valid result. Compress immediately, ease extension and retest the entire diagonal before recovering lateral clearance. Avoid interpolating world positions across corners. Fade the local colour pass at low clearance and keep the shadow solid. Restore any temporary materials and visibility even when a draw throws.
 - Trace through the centre of the lens, then from the actual eye to that point using scenery and `magazine.aimDepth` for posed actors. Reject an intervening obstacle, a different nearer actor or a contact at or behind the player. Refit before discharge. The cover probe is still authoritative. Keep the origin, dispersion, drop and drag of the existing ballistics. A blocked shot consumes no ammunition.
 - Use `playerTravel` on resolved displacement and `playerBody.update` for both the visible rig and its shadow. Preserve walking at aiming speeds, a jog at 3.68 m/s, full running at sprint speed, kneeling, stair contacts and stops. Align the receiver before solving both glove contacts. Reserve the static preview gait for the inventory mannequin.
 - Register ordinary solids in `walls`. Use `walls.cameraPanels` for glass, lintels or a shelter fly that must stop the camera without changing walking, AI sight or shots. Both use terrain-relative base heights. For solid fixtures projecting into the player's head space, mark the panel `player` and extend its footprint to the floor. Use `phys.player` for movement, leaning and recovery of an old save. Keep NPC paths and bullet traces on `phys`. Only set `room.cameraCeiling` with a continuous overhead collider and solid walls. Leave it off for tents and incomplete rooms. Test approaches from outside as well as inside. Branch cards, decorative trim and loose effects without physical bounds do not stop the camera.
+
+## Hotkeys and field HUD · v198
+
+- In `hotkeys.js`, the original `KeyboardEvent.code` strings identify actions. Map each action to one physical key in `cfg.hotkeys`. Normalize old or incomplete preferences on load. Keep the layout in `localStorage.rogueSettings` independently of character slots. If a key is taken, swap assignments.
+- `hotkey-page.js` handles key capture on the shared Settings overlay from the main menu and pause. Consume the captured key before it reaches gameplay. Escape cancels a pending assignment and otherwise leaves Settings. Keep Enter, Escape, menu navigation, mouse and touch behaviour available. Reset and undo affect only the hotkeys.
+- Resolve keyboard events through `hotkeys.js` and display the current labels through `key-hints.js`. Check both press and release after a change, including a held movement key. Keep the desktop tutorial buttons off the field HUD. Preserve contextual prompts, status text and access to touch actions. Check the same camera action with a remapped key and the touch control.
+- Run `node --test tests/hotkey-*.test.mjs tests/camera-input.test.mjs`. Verify the current layout after a reload, then check that a reset and its undo leave General settings intact.
 
 ## Mouse look and camera diagnostics
 
@@ -393,6 +400,18 @@ node tools/operative-model.mjs /absolute/path/Trossman.glb --trossman
 - Keep the original JS paths in sync. The loader falls back when WebAssembly is unavailable. Queries exceeding 256 squads or sites and field searches exhausting the 16,384-node store retry in JS. Local and field path outputs are copied immediately. Spatial matches are scratch views consumed before another scan. Never retain them in state.
 - JS owns the simulation clock, random sequence, personal memory, guard duties, affiliations, combat outcomes and inventory. Apply changes in roster order. Keep the two local cell probes in order, the midpoint retry rule, float32 heap ranks, the field search's lowest-slot tie break, and the exact JS distance and clearance callbacks. No fast math.
 - Run `node --test tests/life-native.test.mjs` for the compiled module and disabled-WASM fallback. Run `node tests/life-compare.mjs /absolute/path/to/reference/dist 15` to compare decisions, steering, detours and hourly world state with save/restore. It times main-thread CPU work when supported, otherwise elapsed time. Use `node tests/life-bench.mjs` on each distribution in alternating fresh processes for Tor, contact and sleep. These are simulation benchmarks and exclude display FPS.
+
+## Mimir expeditions and recovery · v198
+
+- Regenerate `dist/mimir-routes.js` with `node tools/mimir-routes.mjs` after changing approach terrain, obstacles, hazards or objectives. Check the ten approaches and the standing positions at each of the three labs. Keep the two Nadel site IDs distinct. Use the generated points in both directions and for the search.
+- `roadlife.js` and `mimir-duty.js` append one survey and one search squad per lab to an existing v2 A-Life roster. Preserve earlier squad IDs and resume existing duties on reload. Exclude these squads from the pool of reusable camp detachments. Replace losses at home after a day, out of sight. Keep surviving members and their equipment.
+- `s.mimir` holds the trip ID, route position, activity, work progress and deadline. Calculate the deadline from both legs at survey speed, three readings and one in-game hour of grace. Match a search to that departure ID, even on a repeat visit to the same site. Allow one dispatch per late trip.
+- Member slots 0 and 1 belong to Field Operatives. The remaining one or two slots on a survey belong to researchers. Preserve slot numbers after casualties. Resolve appearance and equipment through `roadTeam` and `roadIssue` in `field-issue.js` for both local and distant encounters. A four-person survey has no freight carriers.
+- `ecology.js` and `optics.js` read the same mission clock through `mimir-work.js`. A change of viewing distance, a pooled actor or a crouch animation must never produce a reading or advance a rescue. Leave ordinary scavenging and permanent camp assignments outside these missions.
+- In `survey-cartridge.js`, `study.id` identifies the recording across transfers. The pack serial identifies the current inventory item. Preserve `mods[id].study` through the standard bag and locker paths. On a drop, put `{study}` in the fourth slot of the item row. Keep research out of recorder, tape and job state.
+- Use `addRemains` in `scavenging.js` for local and distant casualties. Remains holding a cartridge have a two-day recovery window. Ordinary scavengers skip it. The normal body limit may evict the remains once the cartridge changes hands.
+- `survey-intake.js` accepts handoffs at the exchanges at `spire`, `rim-7` and `rim-10`, or through a live, friendly Mimir searcher on duty and out of combat. Recheck range, receiver, item and quote at confirmation. Credit 40 Orum per usable reading once. The paid flag travels with the cartridge, including after the last searcher falls. Only delivery to a lab updates `life.studies[site]`.
+- Run `node --test tests/mimir-*.test.mjs tests/survey-*.test.mjs`. Check an existing save, a second reload, a missed return during sleep and a handoff followed by loss of the search pair.
 
 ## Combat pacing checks
 

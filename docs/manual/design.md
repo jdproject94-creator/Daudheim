@@ -2,13 +2,14 @@
 A Field Operative has two days of footage in a chest camera, a bed at the Eighth Horn and a reason to walk north. At Messel the recording is worth 900 Orum. The trip back through the stone can put the Operative anywhere in Daudheim. That asymmetry makes even a routine payday a decision about supplies, daylight and the return route.
 
 ## What the game promises
-Daudheim is a single-player survival sandbox. Play begins in first person. Press V for a view over the right shoulder. The player chooses a livelihood in an unsettled realm. Jobs, a recording economy, field research, hunting, trade and a changing balance of power give a journey purpose. There is no mandatory search for a missing scientist. A quiet return with useful intelligence can be a successful expedition.
+Daudheim is a single-player survival sandbox. Play begins in first person. The camera key (V by default) switches to a view over the right shoulder. The player chooses a livelihood in an unsettled realm. Jobs, a recording economy, field research, hunting, trade and a changing balance of power give a journey purpose. There is no mandatory search for a missing scientist. A quiet return with useful intelligence can be a successful expedition.
 
 | Decision | Information the player needs | What should persist |
 |---|---|---|
 | Leave The Tor | Weather, daylight, ammunition, food, water, tape and destination | Equipment, outstanding work and time inside |
 | Follow a road or cut across | Patrols, hostile posts, shelter, sightlines and likely encounters | Crew losses, supply movements and discoveries |
 | Stay to investigate | Sound, a physical tell, hazard timing and an escape route | Evidence, injury, expenditure and salvage |
+| Recover Mimir research | Which readings survived, where to hand them in and the offered Orum | One survey cartridge, its current holder and one payment |
 | Bank a tape or keep recording | Current value, legal status and the cost of returning from a random landing | One transaction, one replacement tape and the same elapsed-time ledger |
 
 ## Three scales of play
@@ -21,7 +22,7 @@ Daudheim is a single-player survival sandbox. Play begins in first person. Press
 ## Test a proposed feature
 Ask what the player can perceive, which decision changes, what it costs, who remembers it and how the outcome survives a reload. For example, a Trossman losing a pack should affect a delivery. A second hunger gauge with no distinct decision adds another obligation. Keep alternate engines, multiplayer and speculative modes outside the current baseline.
 
-> Edition 31 covers shoulder aiming, movement and camera clearance in v197. Edition 30 updates the Niflmist headwind penalty in v196. Edition 29 covers the v195 field camera controls. Edition 28 documents the v194 patrol shelters. Edition 27 documents the v193 field sites. Edition 26 records the v192 ruins at the Orchard Weir and Unterbrand. Edition 25 documents the v191 map and settlement register. Edition 24 remains the reference for v190. “Open” marks an unsettled question. Historical source records retain their original date and status.
+> Edition 32 covers Mimir fieldwork, recovery and keyboard settings in v198. Edition 31 covers shoulder aiming, movement and camera clearance in v197. Edition 30 updates the Niflmist headwind penalty in v196. Edition 29 covers the v195 field camera controls. Edition 28 documents the v194 patrol shelters. Edition 27 documents the v193 field sites. Edition 26 records the v192 ruins at the Orchard Weir and Unterbrand. Edition 25 documents the v191 map and settlement register. Edition 24 remains the reference for v190. “Open” marks an unsettled question. Historical source records retain their original date and status.
 
 # Messel and the realm
 **Approved setting · 2047.** Altland administers entry through the Messel Obelisk. The government funds investigation, controlled settlement and resource work. Private and company-sponsored applicants can purchase Entry Permits. The permit price, screening process and precise residency rights remain open.
@@ -94,6 +95,20 @@ These are base values in Orum. A dash means no additional cap or cooldown in the
 
 A probe, an artifact recovery and a first Niflmist observation yield 9 + 24 + 15 = 48 Orum on an eligible roll. For Draugr, that single roll returns 28. Do the rounding at the payable item, not separately for each recorded event.
 
+## Mimir survey cartridges
+
+**Approved interaction.** Search a dead Mimir scientist for the expedition’s survey data. The player can return it to a staffed laboratory or hand it to a search party met on the road. Neither requires a prior job.
+
+**Recovery in v198.** The researchers share one sealed solid-state cartridge per trip. A scientist killed before the first reading has no data to recover. Once the team has a reading, the first researcher to fall leaves the cartridge on their body. A search party can recover it before the player arrives.
+
+Use **Interact** (F by default) to search the remains and look for the orange grip. The inventory shows the site, number of readings and reward. Store the cartridge in the footlocker or carry it to a contact.
+
+At Mimir Station, Mimir Polar Station or Mimir Thermal Station, speak to the exchange staff. On the road, look for the **Mimir search party** role and wait for fighting to stop. Check the site, home lab and offer in conversation and choose **Hand over survey cartridge**. The cartridge stays off the ordinary sale list.
+
+Both routes pay 40 Orum per useful reading, up to 120 for a set of three. The player keeps the full amount. A search party that takes the cartridge still has to get it home. If the pair dies and the player recovers the same cartridge, the offer reads **Reward paid**. The lab will still take it.
+
+Keep the survey record separate from F–42 footage. A scientist’s readings have no place in Marta’s tape exchange. Handing them in must leave the Operative’s current roll, damaged tapes and numbered Field Tapes intact.
+
 ## Other work
 Keep paid work local to a credible contact. State what is needed, where the player can reasonably look and what evidence counts. Sealed parcels, hunting and scavenging should compete for time and space. Keep an ordinary job cassette distinct from the numbered Field Tapes.
 
@@ -130,6 +145,26 @@ Friendly teams coexist. Rival groups can enter a timed truce against a common th
 Persistent people own injuries, ammunition, equipment and memory. A rendered actor is a temporary representation. Nearby play shows the encounter. Distant updates continue the same route and expenditure. A squad returning to view must retain losses, cargo and current orders. Cosmetic pooling must never reroll a loadout.
 
 JavaScript holds the clock, random sequence, roster order, memory and decisions about the world. C++ compiled to WebAssembly accelerates bounded queries and scoring. The JavaScript fallback must produce equivalent outcomes. Keep pathfinding, worker scheduling and visible pose choices separate from ownership of simulation state.
+
+## Mimir expeditions
+
+**Approved routine.** One or two researchers ordinarily travel with two Field Operatives. They leave a laboratory to study a particular Wunder or unusual site, return to the same lab and rest before setting out again. If the crew is overdue, the lab sends Field Operatives to look for survivors and recover the survey.
+
+**Routes in v198.** Each lab runs one expedition at a time and cycles through its own list of destinations. The two Nadel sites are distinct. One guard leads and the other follows the researchers.
+
+| Home lab | Researchers | Unusual sites | Wunders |
+|---|---|---|---|
+| Mimir Station | 2 | The Buried Giant, The Breathing Hall | Nadel, Kiln |
+| Mimir Polar Station | 1 | The Frozen Host | Nadel, Krank |
+| Mimir Thermal Station | 2 | The Burn Scar | Wirbel, Galdr |
+
+A complete survey takes three 15-second readings. Fighting interrupts the work. An imminent emission or the loss of a scientist carrying the cartridge cuts the trip short. The returning party rests for two in-game hours at the lab. At ordinary pace this gives the player four minutes to catch them there.
+
+**Overdue crews.** Each laboratory keeps two other Field Operatives available for searches. One in-game hour after a missed return, the lab can send this pair along the survey route. A late crew may already be coming home. Researchers who lost both guards wait for help and attempt the return alone if nobody reaches them.
+
+The searchers check the route for the missing survey’s cartridge. On meeting survivors, one Operative checks on them for eight seconds while the other stands watch. The pair can bring back people, the cartridge, both or neither. After returning, the searchers rest for one in-game hour.
+
+**Field example.** A player finds a dead researcher with two readings and meets the search pair on the road. The pair pays 80 Orum. One of the guards is still missing, so the search continues.
 
 ## Freight
 Trossmen run regular supply traffic between major destinations and eligible captured camps. Shortages influence cargo and destination. A four-person convoy has two guards and two carriers. Losing a carrier removes the actual load. Personal provisions and treatment do not spend freight. The convoy can replenish a missing member out of view at a road stop.
@@ -296,7 +331,7 @@ The world camera’s default vertical FOV is 75° and the player may change it. 
 **Fitting procedure.** Measure the receiver-local sight height and rear Z. Put the root at X = 0, Y = −height and Z = −relief − rear Z, with zero rotation. A physical optic supplies its own relief. Measure a new front post and aperture together before adjusting a socket. Keep the cover probe, physical ejection and Model Viewer on the same projection.
 
 ## Shoulder view
-Press **V** or tap **View** to change perspective. The choice lasts for the session. Mouse movement turns the Operative and the camera together. Hold **Left Alt** to look around while keeping the same direction of travel. Release it to return smoothly. Aiming or attacking returns the view to the Operative’s heading immediately. If the browser denies pointer lock, drag to turn or drag with the right button held to aim.
+Press the camera key (**V** by default) or tap **View** to change perspective. The choice lasts for the session. Mouse movement turns the Operative and the camera together. Hold **Left Alt** to look around while keeping the same direction of travel. Release it to return smoothly. Aiming or attacking returns the view to the Operative’s heading immediately. If the browser denies pointer lock, drag to turn or drag with the right button held to aim.
 
 Hold the right mouse button with a firearm or bow to bring the view closer over the shoulder. The shoulder camera moves from 1.36 m to 0.94 m behind the eye and magnifies the view by at least 1.27×. In open space the centre of the reticle stays on the same line as the weapon comes up. Adjust a powered optic with the wheel. A shot starts at the Operative and travels towards the point under the reticle. A barred ring means the weapon or the path to that point is obstructed. Clear the obstruction or lower high ready to fire. Spread, recoil, drag and drop still apply. Drawing the bowstring remains a separate action.
 
@@ -306,7 +341,7 @@ Use the same clothing, helmet and pack as the inventory figure. In the field, us
 
 ## Weapon inertia
 
-**Balanced is the default.** Choose Light, Balanced or Heavy under Settings → Weapon inertia. The choice applies to the whole first-person rig and is saved in the browser independently of character saves. Light settles sooner and limits camera motion. Heavy retains the weight of the approved preview.
+**Balanced is the default.** Choose Light, Balanced or Heavy under Settings → General → Weapon inertia. The choice applies to the whole first-person rig and is saved in the browser independently of character saves. Light settles sooner and limits camera motion. Heavy retains the weight of the approved preview.
 
 {{inertia}}
 
@@ -359,7 +394,7 @@ Patrols with a clear shot can pause an open flank to fire. Inside 18 metres, an 
 A hit still produces a visible reaction. Over the next 0.85 seconds, further hits cannot keep resetting the firing delay. A reload runs for its full duration. Expect more sustained fire with unchanged accuracy and damage per shot.
 
 ## Fighting near cover
-Check the receiver and fitted bore against geometry after crouch and lean. Hold H for high ready. A blocked muzzle cannot fire or spend ammunition. Keep shot direction independent of incidental side movement at a door. Test a short barrel and a fitted suppressor at the same doorway. Recover without oscillation when backing away. Projectile motion uses simulated gravity, drag and swept contacts. Armour differentiates head, body and uncovered limbs. Case physics is cosmetic.
+Check the receiver and fitted bore against geometry after crouch and lean. Hold the high ready key (H by default). A blocked muzzle cannot fire or spend ammunition. Keep shot direction independent of incidental side movement at a door. Test a short barrel and a fitted suppressor at the same doorway. Recover without oscillation when backing away. Projectile motion uses simulated gravity, drag and swept contacts. Armour differentiates head, body and uncovered limbs. Case physics is cosmetic.
 
 **Scope.** Knife, bow, sidearm and tools retain their own poses. Shared handling changes must preserve their authored actions. Retired guns remain outside the supported pool. Old saves still need compatible item and ammunition migration.
 
@@ -438,6 +473,8 @@ For a crouch walk, lift the rear knee and keep both legs bent. Let the lead boot
 
 Review both rigs at low ready and while aiming. Check the planted boot against a fixed point on the ground, then watch the transition to the distant rig. Preserve movement speed, aimed alignment and the player's separate pose.
 
+**Mimir fieldwork.** Watch the two researchers stagger their checks during a reading. Their escorts should scan the surroundings. During a rescue, check that one searcher can crouch while the other covers the approach. Compare the view through optics with the same action up close.
+
 # Visual direction and interface
 ## Late PS1 image language
 Prioritize silhouettes, palette discipline and hand-placed texture information. Keep edges angular and selective. Spend triangles on an articulating silhouette, a readable socket or a seam that opens under stress. Use painted forms for stitching, stamped recesses, surface grain and small fasteners. Keep values distinct enough for characters to read against a wet forest floor.
@@ -477,21 +514,33 @@ Use dark steel, worn canvas, ivory type and small amber accents. Keep secondary 
 |---|---|
 | PDA and Echo | Is an observation distinguishable from a known position or a rumour? Are hidden collision shapes still hidden? |
 | Inventory, stash and exchange | Can a player see what changes ownership, what stays equipped and how much is paid? |
+| Mimir recovery | Can the player identify the survey, check the price and tell a searcher from an ordinary escort? |
 | Camp overlay | Are owner, contest, truce and dispatch legible without relying on flag colour alone? |
 | Main menu | Keep the stair composition and natural hanging banners. No soldier. Model Viewer stays directly accessible. |
 | Model Viewer | Switching weapons resets the correct projection. Exit returns to the menu without altering a save. |
 
 ## Desktop controls
-| Action | Input | Action | Input |
-|---|---|---|---|
-| Move / sprint | WASD / Shift | Lean / jump | Q, E / Space |
-| Interact / crouch | F / C | Lamp / Echo / optics | T / Y / Z |
-| Gear / PDA | I or Tab / M | Knife / sidearm | 1 / 2 |
-| Long guns | 3 / 4 | Heal / toggle camera | 5 / V |
-| Reload / StK selector | R / B | High ready | Hold H |
-| Turn / look around in third person | Mouse / hold Left Alt and move mouse | Aim / fire | Right / left mouse button |
 
-Draw the FM-500 with **1**. Left-click for a light attack, hold to chain attacks or right-click for a downward stab. The quick melee shortcut has been removed.
+**Hotkeys in v198.** From the main menu or pause screen, open **Settings → Hotkeys**. Select the key next to an action, then press its replacement. Choosing an occupied key swaps the two assignments. For example, assigning R to Interact on a fresh setup moves Reload to F.
+
+Press **Escape** to cancel a pending change. Outside a key change, Escape leaves Settings. **Restore defaults** resets all keyboard assignments. Select **Undo reset** to recover the previous layout before closing Settings or changing another key.
+
+The browser remembers the layout across character saves. If storage is unavailable, changes last for the session. Left Alt for free look, Escape, Enter, menu navigation, mouse and touch controls keep their usual behaviour.
+
+The lower-left tutorial buttons are gone from the desktop HUD. Show the assigned keys in contextual prompts. Above 1080 pixels wide the HUD still reports lamp, swimming and crouch status. On a touch screen, the lower toolbar provides Inventory, the trauma kit, View, Crouch and Light.
+
+| Action | Default | Action | Default |
+|---|---|---|---|
+| Move / sprint | WASD / either Shift | Lean / jump | Q, E / Space |
+| Toggle crouch / hold crouch | C / left Ctrl | Look / toggle camera | Arrow keys / V |
+| Interact / trauma kit | F / 5 | Flashlight / Echo / binoculars | T / Y / Z |
+| Inventory / PDA | Tab or I / M | FM-500 / sidearm | 1 / 2 |
+| Long guns | 3 and 4 | Fire / reload | J / R |
+| StK-47 selector / high ready | B / hold H | Pause | P |
+| Turn / look around in third person | Mouse / hold Left Alt and move mouse | Aim / fire | Right / left mouse button |
+| Quick save / quick load | F5 / F9 | Leave menu | Escape (fixed) |
+
+Draw the FM-500 with the knife key (**1** by default). Left-click for a light attack, hold to chain attacks or right-click for a downward stab. The quick melee shortcut has been removed.
 
 # Sound and presentation
 ## Production standard · Astra audio
@@ -562,7 +611,9 @@ Dialogue should be economical, specific to the speaker and intelligible without 
 | Patrol shelters · v194 | Fit the existing tents at all capturable posts to the district, original faction and duty. | Preserve the camp footprint, access and live ownership signals. Leave the Sun Choir shrines, traders, ruins and terrain unchanged. |
 | Local climate | Regional lighting, particles and ambient balance follow the landscape. The northern weather event is Niflmist. | Greenrain, additional survival costs and revised hazard frequencies remain open. |
 | Equipment | EFP on two-handed guns. B.8 in first person. M01 shared human base. | The pistol and knife retain independent poses. Keep the player’s bow. |
-| Camera · v197 | V toggles the shoulder view. Left Alt permits free look. Right mouse brings the shoulder aim closer. | Preserve muzzle clearance, a clear route to the target, interaction distance and recording rules. Draw the knife before attacking. |
+| Camera · v197 | The camera key (V by default) toggles the shoulder view. Left Alt permits free look. Right mouse brings the shoulder aim closer. | Preserve muzzle clearance, a clear route to the target, interaction distance and recording rules. Draw the knife before attacking. |
+| Controls · v198 | Change keyboard controls in Settings → Hotkeys. Remove the lower-left tutorial buttons. | Preserve contextual prompts and access to touch actions. |
+| Mimir · v198 | Send escorted researchers to Wunders and unusual sites, then home to rest. Search for overdue crews. Reward the return of recovered survey data at a lab or through a search party. | Track payment, delivery and the fate of the crew separately. Keep the recording economy independent. |
 | Roster | Corpse Hound, two Barrowmen variants and revised boar are reference assets. | Pendulum removed. Do not revive shelved variants through an old table. |
 | Ownership | Eighth Horn and Feast Hall are separate. Camp captures and supply runs are systemic. | Preserve the debug chest’s testing designation. Reassess it before a commercial economy pass. |
 | Unsettled | Cult naming, permit terms, smuggling, cropping under eclipse, additional creatures and follower scope | Do not describe these as a complete feature set. Consult the creator before adopting a consequential change. |
@@ -575,8 +626,10 @@ The deployed game is a browser-based Three.js r172 application using WebGL2. Jav
 | Concern | Ownership | Failure to guard against |
 |---|---|---|
 | Title and loading | main.js, title.js, asset-stage.js | Eager imports, a frozen progress screen or a first-encounter shader stall |
+| Hotkeys | main.js, hotkeys.js, hotkey-page.js, key-hints.js | A stuck input, duplicate keys or a prompt showing an old binding |
 | World and interiors | sector.js, terrain.js, village.js, hall-doors.js | Broken thresholds, invisible crowds, a hidden cell continuing to draw |
 | Field simulation | game.js, ecology.js, field-command.js, life-native.js | A second roster, duplicate consequences or divergent fallback logic |
+| Mimir surveys | roadlife.js, mimir-duty.js, survey-cartridge.js, survey-intake.js | A second copy of a reading, a repeated payment or a field handoff mistaken for delivery |
 | Combat | weapon.js, cover-tilt.js, ballistics.js, rig.js | Firing from a blocked muzzle or aiming down a different axis |
 | Character and camera | player-body.js, player-carry.js, shoulder-camera.js, movement.js, viewmodel.js, weapon-hud.js | Clipping, a blocked reticle or a displaced gameplay eye |
 | Persistence and intake | vault.js, registry.js, recorder.js, intake.js | Lost ownership, duplicate currency, resurrected loot or a reset deadline |
@@ -595,6 +648,10 @@ For both views, enter and leave the Eighth Horn, turn at the door as it closes, 
 
 In shoulder view, aim past each side of a jamb. Compare the barred reticle with the actual path from the eye. Hold still against a post, reverse and cross the doorway with the door moving. Look up into the rafters, down past the pack and back over both shoulders. Check a slow walk, ordinary travel, sprint, crouch and a stop against a wall. Compare the same view with Soft wobble and Cold print separately and together.
 
+Follow one Mimir survey through departure, fieldwork, return and rest. Repeat out of sight. Delay a crew long enough to trigger a search and reload while both groups are travelling. Try taking a cartridge before the searchers find it and again after they do. Compare the offer at all three labs with a field handoff. Reload after payment and check the cartridge, Orum balance and tape inventory.
+
+Change a movement key from the main menu and swap Interact and Reload from pause. Try the new keys at a body and a door. Test holding and releasing a key, cancelling a change and restoring defaults. Reload the page and check the settings in a second character slot. Check status messages and touch controls with the field HUD visible.
+
 ## Performance work
 Begin with a reproducible camera route and a baseline. Traverse The Tor in more than one direction, approach a closed door, enter and return outdoors, turn the lamp, then repeat with rain. Include first contact, simultaneous casualties and a warm repeat. Record hardware, browser, pixel setting, render path, frame pacing, cold-load time, longest frames, draw calls and memory when available.
 
@@ -611,6 +668,10 @@ Inspect CPU simulation and GPU drawing separately. Lowering resolution cannot re
 
 ## Regression index
 For the v193 works and field sites, include market-industry, trader-works, ruin-works and regional-visits alongside field-works. For the v194 patrol tents, run patrol-shelters with camp-control and camp-flags. The engine reference gives the coverage by district.
+
+For v198, run mimir-duty, mimir-work and survey-cartridge alongside field-issue, field-logistics and camp-control. Check a saved cartridge after a locker transfer and again after a field handoff.
+
+Run hotkey-input and hotkey-page with camera-input. Check both paths into Settings and return to play with a changed layout.
 
 {{tests}}
 
@@ -678,3 +739,5 @@ The private project sources for this manual live in docs/manual. Edit the main c
 **Revision 30 · 29 December 2026.** Chapter 8 raises the full Niflmist headwind penalty from 10% to 20% in v196. Crosswind and downwind speeds, shelter and stealth stay unchanged.
 
 **Revision 31 · 29 December 2026.** Chapters 10, 12, 14 and 15 cover shoulder aiming, free look, running, stance changes and indoor camera clearance in v197.
+
+**Revision 32 · 29 December 2026.** Chapters 1, 4, 6, 10–12, 14 and 15 cover Mimir expeditions, overdue crews, survey recovery and the new Hotkeys page in v198. The engine reference covers survey ownership across travel, casualties, handoff and save restoration, along with the keyboard settings and field HUD.

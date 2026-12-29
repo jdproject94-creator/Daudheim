@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {commandKey,gameplayKey,normalizeHotkeys} from '../dist/hotkeys.js'
+import {hint} from '../dist/key-hints.js'
 import {PerspectiveCamera,Ray,Scene} from '../dist/lib/three.module.min.js'
 import {fresh,stats,xpNext,itemIcon,items} from '../dist/gear.js'
 import {initRun} from '../dist/orders.js'
@@ -35,7 +37,7 @@ const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8')
 const touchAction=html.match(/<button id="toggleCamera"[^>]* data-do="([^"]+)"/)?.[1]
 const script=`"use strict"
  let mode='play',t=0,altFire=false,prevPrompt='',prevAmmo='',knifeTail=null
- const view=cam.clone(false),turns=frameLook(),cfg={sense:50},abs=Math.abs
+ const view=cam.clone(false),turns=frameLook(),cfg={sense:50,hotkeys:normalizeHotkeys()},abs=Math.abs
  const controls={setFreeLook:on=>{input.freeLook=on&&canFreeLook()}},touchAim=false
  const game={toggleCamera,select,reload},ui={draw,notify},nextLight=lightAttacks()
  ${main('let lastAimLeft','function clear()')}
@@ -88,7 +90,7 @@ function session({gun,eye}={},saved,extra=[]){
  const phys=collision([{x:3,z:4,w:6,h:3,y:0,d:.2},...extra])
  const cover=coverTilt(cam,eye,gun,phys)
  const rounds=magazine(phys,[],new Ray(),noop,noop,noop,ray=>shots.push(ray.clone()))
- const env={canLook,frameLook,simulationDelta:d=>d,lookScale:()=>1,p,window,input,keys:new Set(),notify:s=>notes.push(s),sound,session:true,study:false,studioMode:false,authorMode:false,
+ const env={commandKey,gameplayKey,hint,normalizeHotkeys,canLook,frameLook,simulationDelta:d=>d,lookScale:()=>1,p,window,input,keys:new Set(),notify:s=>notes.push(s),sound,session:true,study:false,studioMode:false,authorMode:false,
   handleOptions:()=>false,$,xpNext,icon,itemIcon,items,base,spec,inTor,coarse:{matches:false},talk:noop,drawTape:noop,
   crossingHint:noop,forecastDial:noop,showBodies:noop,observe:noop,equipmentHUD:noop,playerBody,aimLeft,frameAim,
   cam,scene,land,phys,ground,stands:null,eye,cuesFor,joystick:{x:0,y:0},document,ignoreClick:false,indoor:null,cover,lightning:0,dt:.016,

@@ -1,8 +1,10 @@
+import {hint as keyHint} from './key-hints.js'
 import {inventory,merchant,markup,settle} from './provisions.js'
 import {tradeFactor} from './road-news.js'
 import {huntingLoan} from './hunting-loan.js'
 import {artifacts,specimen,borrowed,reservedCount,reserved} from './salvage-types.js'
 import {tapeById} from './field-tapes.js'
+import {cartridge,isCartridge,validStudy,hasStudy} from './survey-cartridge.js'
 import {routeInfo} from './roadlife.js'
 import {registerTime,deadlineWarning} from './registry.js'
 import {broker,places,conditions,culls,rover,hourSeconds} from './sector.js'
@@ -30,7 +32,7 @@ export function xp(p,value,ui,sound){
  p.xp+=value
  while(p.xp>=xpNext(p)){
   p.xp-=xpNext(p);p.level++;p.points+=2;stats(p)
-  sound.level();ui.say?.('level');ui.notify('Level '+p.level+'    /    2 skill points   ·   M  Skills')
+  sound.level();ui.say?.('level');ui.notify('Level '+p.level+'    /    2 skill points   ·   '+keyHint('KeyM')+'  Skills')
  }
 }
 export function learn(p,id){
@@ -49,6 +51,14 @@ export function rep(p,faction){p.reputation[faction]=min(100,p.reputation[factio
 export const scrapYield=id=>Math.max(2,2*((tiers[id]||1)-1))
 export function receive(p,id,n=1,mod=null){
  if(!Object.hasOwn(items,id))return ''
+ if(isCartridge(id)){
+  const data=mod?.study
+  if(n!==1||!validStudy(data)||p.bag.some(k=>p.mods[k]?.study?.id===data.id)||p.locker.some(row=>row.mod?.study?.id===data.id))return ''
+  if(id===cartridge){
+   do{id=cartridge+'~'+(++p.serial)}while(owns(p,id)||p.locker.some(row=>row.id===id))
+   if(!register(id))return ''
+  }
+ }
  if(guns[id]&&mod?.mounts&&owns(p,id)){
   const kind=id
   do{id=kind+'~'+(++p.serial)}while(owns(p,id))
@@ -61,7 +71,7 @@ export function receive(p,id,n=1,mod=null){
   return scrap+' × Scrap'
  }else{
   p.bag.push(id)
-  if(mod&&tiers[id])p.mods[id]=mod
+  if(mod&&(tiers[id]||isCartridge(id)))p.mods[id]=mod
   if(guns[id]){
    if(mod?.mounts)p.mounts[id]={...mod.mounts}
    const cap=spec(p,id).cap
@@ -81,7 +91,7 @@ export function stock(p,a,tab){
   return tab==='supply'?['porridge','stew','roast','water','coffee']:[]
  }
  const arms=gunStores[a.faction],camp=a.kind==='camp'
- if(tab==='sell')return [...stackIds.filter(id=>p[id]&&!tapeById[id]),...p.bag.filter(id=>!borrowed(p,id)&&!reserved(p,id))]
+ if(tab==='sell')return [...stackIds.filter(id=>p[id]&&!tapeById[id]),...p.bag.filter(id=>!isCartridge(id)&&!borrowed(p,id)&&!reserved(p,id))]
  if(a.kind==='patrol')return tab==='supply'?['water','ration','kit','ammo','rounds','m43']:[]
  if(a.id==='depot'&&tab==='supply')return [...food,'kit']
  if(a.id==='depot-ammo'&&tab==='supply')return Object.keys(units)
@@ -92,7 +102,7 @@ export function stock(p,a,tab){
  return [...(p.detector<3&&!camp?['detector']:[]),...supplies]
 }
 export function quote(p,a,id,sell=false){
- if(tapeById[id])return {amount:0,cost:0}
+ if(tapeById[id]||isCartridge(id))return {amount:0,cost:0}
  if(sell&&['gameMeat','damagedMeat','frog'].includes(id)){
   const rate=a.id==='broker'?1:.52
   return {amount:min(1,lots(p,id)),cost:round(prices[id]*rate*(id==='damagedMeat'?.36:1))}
@@ -189,11 +199,11 @@ export function describeJob(j){
  switch(j.id){
   case 'mail':return 'Deliver the sealed pouch to the trader at '+byId(j.goal).name+'. They’ll pay you there.'+distance
   case 'case':return 'Recover the log from the field case at '+j.goal+' and bring it back to '+address+'.'+distance
-  case 'parts':return 'Bring '+j.qty+' × '+label(j.part)+' to '+address+'. Press F beside the body to skin it, then take the part.'
+  case 'parts':return 'Bring '+j.qty+' × '+label(j.part)+' to '+address+'. Press '+keyHint('KeyF')+' beside the body to skin it, then take the part.'
   case 'trophy':return leads[j.part]+' Bring it to '+address+'.'
   case 'hunt':return 'Kill two outlaws from any gang. Collect your pay at '+address+'.'
   case 'oath':return 'Kill two enemies with the FM-500. Report to Yrsa at '+address+'.'
-  case 'artifact':return 'Bring one artifact to '+address+'. Press Y near a Wunder and follow the Echo signal. Keep clear of the center.'
+  case 'artifact':return 'Bring one artifact to '+address+'. Press '+keyHint('KeyY')+' near a Wunder and follow the Echo signal. Keep clear of the center.'
  }
  return j.desc
 }
@@ -390,7 +400,9 @@ export function sleepFor(p,h){
  registerTime(p)
  p.restNotice=deadlineWarning(p,hours*hourSeconds)||(hours<h?'Awake after '+hours+' h. Eat and drink before resting again.':'')
  p.climate=conditions(p.elapsed);p.st=p.maxSt
- p.drops=[];p.event=null;p.nextEvent=p.elapsed+50+random()*76;p.hazard=p.find=null
+ // Leave recordings for search teams during the subsequent A-Life catch-up.
+ p.drops=(p.drops||[]).filter(d=>hasStudy(d.list)&&d.until>(p.life?.at??p.elapsed))
+ p.event=null;p.nextEvent=p.elapsed+50+random()*76;p.hazard=p.find=null
  p.alert=0;p.lit=false;p.scanning=false
  return true
 }

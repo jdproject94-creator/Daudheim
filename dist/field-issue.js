@@ -10,6 +10,11 @@ export function issueFor(serial=0,team=3){
  return team===3&&serial%5===2?'val':issue[team]??issueRifle
 }
 
+// Mimir's two escort positions are Field Operatives, including when the
+// surveyors travel with them. Preserve seat numbers after a casualty.
+export const roadTeam=(s,i)=>s.mimir&&i<2?3:s.team
+export const roadIssue=(s,i)=>issueFor(2*s.id+i,roadTeam(s,i))
+
 // Magazine state belongs to the persistent crew member, not the mesh.
 // Distant combat advances by bursts. A new burst follows a reload pause.
 export function reloadIssue(record,rifle){

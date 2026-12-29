@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {mouseCapture} from '../dist/mouse-capture.js'
+import {commandKey,gameplayKey,normalizeHotkeys} from '../dist/hotkeys.js'
 import {playPointer} from '../dist/play-pointer.js'
 import {frameLook} from '../dist/look-input.js'
 
@@ -176,9 +177,9 @@ test('Left Alt permits movement and arrow keys while held, without consuming unr
  const {input,game,p,controls}=fixture(),window=new EventTarget(),keys=new Set()
  const src=readFileSync(new URL('../dist/main.js',import.meta.url),'utf8')
  const handlers=src.slice(src.indexOf("window.addEventListener('keydown'"),src.indexOf("window.addEventListener('pagehide'"))
- new Function('window','input','controls','p','keys',
+ new Function('window','input','controls','p','keys','cfg','commandKey','gameplayKey',
   "let altFire=false;const mode='play',touchAim=false,study=false,session=true,studioMode=false,authorMode=false,handleOptions=()=>false;"+handlers
- )(window,input,controls,p,keys)
+ )(window,input,controls,p,keys,{hotkeys:normalizeHotkeys()},commandKey,gameplayKey)
  const key=(code,type='keydown',repeat=false)=>{
   const e=Object.assign(new Event(type,{cancelable:true}),{altKey:true,code,repeat})
   window.dispatchEvent(e)

@@ -71,7 +71,7 @@ export function staticClearance({vegetation=false}={}){
  return collision(headless(()=>buildWorld(vegetation)))
 }
 
-function audit(){
+async function audit(){
  const groups=[],walls=headless(()=>buildWorld(true,groups)),phys=collision(walls)
  const radius=.34,spacing=.1
  let failures=0,count=0,samples=0
@@ -117,9 +117,16 @@ function audit(){
   for(const lane of lanes)check(h.id+' → '+lane.from+'/'+lane.to,
    [h.x,h.z+2.6,...lane.path.flatMap(p=>[p.x,p.z])])
  }
- console.log('Outside The Tor: '+paths.length+' links, '+(count-paths.length)+' camp exits, '+samples+
+ const branches=count-paths.length
+ const {surveys,stations}=await import('../dist/mimir-routes.js')
+ for(const [lab,trips] of Object.entries(surveys)){
+  for(const trip of trips)check(lab+' → '+trip.label,trip.line)
+  for(const seat of stations[lab])check(lab+' standby',[...trips[0].line.slice(0,2),...seat])
+ }
+ console.log('Outside The Tor: '+paths.length+' links, '+branches+' camp exits, '+
+  (count-branches-paths.length)+' lab approaches and stations, '+samples+
   ' samples at ≤'+spacing+' m, '+radius+' m clearance radius, '+failures+' obstructed stretches.')
  if(failures)process.exitCode=1
 }
 
-if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))audit()
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))await audit()
