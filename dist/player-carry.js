@@ -27,6 +27,7 @@ export function playerHands(gun){
  }
  const right=arm(-1,vec(-.083,-.099,.273)),left=arm(1,vec(-.083,0,.55))
  const pole=vec(),offset=vec(),correction=vec(),inverse=new Quaternion()
+ const sight=new Quaternion(),angles=new Euler()
  let player,item,blade,bow,active=false
  function grip(a,x,y,z){
   a.palm.set(x,y,z)
@@ -37,10 +38,11 @@ export function playerHands(gun){
   hand.position.copy(wrist).sub(offset.copy(anchor).applyQuaternion(hand.quaternion))
   orientCuff(ik,carrier,hand,upper,fore,s)
  }
- function rest(a,swing,crouch){
+ function rest(a,swing,crouch,run){
   const side=a.s,step=swing*side
   a.hand.rotation.set(side<0?1.25:.28,0,side<0?-.09:1.04)
-  grip(a,side*(.295+.04*crouch),-.083+.065*step*step+.135*crouch,.105-.195*step+.10*crouch)
+  grip(a,side*(.295+.04*crouch),-.083+.065*step*step+.135*crouch+run*(.18-.08*step),
+   .105-.195*step+.10*crouch+run*(.11-.09*step))
  }
  function cut(swing,pitch){
   const b=player.blade,u=lightPhase(b?.phase||0,b?.tempo)
@@ -68,16 +70,25 @@ export function playerHands(gun){
   else if(load&&loose===-Infinity)loose=t
   const extend=loaded?draw:load*(1-smoothstep(t-loose,.055,.39))
   const free=loaded?0:r?1-smoothstep(r,.33,.86):1-extend
-  const angle=.56*extend,tilt=.26*(1-extend)+clamp(pitch,-.75,.75)*extend
+  // Raising the bow for aim does not draw its string or spend an arrow.
+  const raise=loaded&&!r?Math.max(extend,player.ads||0):extend
+  const angle=.56*raise,tilt=.26*(1-raise)+clamp(pitch,-.75,.75)*raise
   torso.rotation.y-=angle
   head.rotation.y+=angle
-  head.rotation.x+=.56*tilt*extend
+  head.rotation.x+=.56*tilt*raise
   const {root,nock,shaft}=bow
   if(bow.draw!==draw){bow.tension(draw);bow.draw=draw}
-  root.rotation.set(-tilt,PI+.86-.30*extend,.57*(1-extend),'YXZ')
+  root.rotation.set(-tilt,PI+.86-.30*raise,.57*(1-raise),'YXZ')
+  if(raise){
+   // At full draw the shaft points down the firing ray even on a slope.
+   // Both hand sockets follow the corrected riser and string.
+   sight.setFromEuler(angles.set(-m.pitch,PI,0,'YXZ'))
+   inverse.copy(torso.parent.quaternion).multiply(torso.quaternion).invert()
+   root.quaternion.slerp(inverse.multiply(sight),raise)
+  }
   const rise=.008*swing+.006*sin(1.8*t)
-  root.position.set(.13+.25*extend,.335+.217*extend+rise-.58*sin(tilt)*extend,
-   .408+(.60*cos(tilt)-.35)*extend)
+  root.position.set(.13+.25*raise,.335+.217*raise+rise-.58*sin(tilt)*raise,
+   .408+(.60*cos(tilt)-.35)*raise)
   left.hand.quaternion.copy(root.quaternion).multiply(bowPalm)
   grip(left,root.position.x,root.position.y,root.position.z)
   offset.set(0,nock.y,nock.z+44*(extend-draw)).multiplyScalar(.01)
@@ -95,7 +106,7 @@ export function playerHands(gun){
  function pose(m,t,swing,pitch){
   if(item==='bow')archery(m,t,swing,pitch)
   else if(item==='knife')cut(swing,pitch)
-  else{rest(left,swing,m.duck);rest(right,swing,m.duck)}
+  else{rest(left,swing,m.duck,m.run*m.walk);rest(right,swing,m.duck,m.run*m.walk)}
   solve(left);solve(right)
  }
  return (p,id)=>{

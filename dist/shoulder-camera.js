@@ -1,63 +1,98 @@
-import {Ray,Vector3} from './lib/three.module.min.js'
+import {MathUtils,Quaternion,Ray,Vector3} from './lib/three.module.min.js'
 import {maxTravel} from './ballistics.js'
 import {cameraRadius} from './movement.js'
 
-// Clearance is measured from the current eye every frame. Only the length
-// has memory. Interpolating world positions could cross a corner on a turn.
+const forward=new Vector3(0,0,-1)
+const {smoothstep}=MathUtils
+
+// Keep the lens parallel to mouse input. Changing what lies under the
+// reticle must never rotate the view, even at the edge of a door frame.
 export function shoulderCamera(cam,phys){
- const ray=new Ray(),point=new Vector3(),target=new Vector3(),anchor=new Vector3()
- const eyeHit={},viewHit={}
- const offset=new Vector3(.74,.18,2.18),reach=offset.length()
- let last,previous,distance,blocked=false
- function reset(){last=null;blocked=false}
- function fit(p,t,aimDepth){
-  const continuous=last===p&&t>=previous&&t-previous<=.25&&anchor.distanceToSquared(cam.position)<4
-  const dt=continuous?t-previous:0
-  if(!continuous){distance=reach;blocked=false}
-  last=p;previous=t
-  anchor.copy(cam.position)
-  // At steep pitches the line of sight sweeps through the forearm or
-  // pack. Give the eye the view before it would look through the rig.
-  const inset=blocked?.045:0
-  if(cam.rotation.x<-.76+inset||cam.rotation.x>1.06-inset){blocked=true;return false}
-  ray.origin.copy(anchor)
-  ray.direction.copy(offset).divideScalar(reach).applyQuaternion(cam.quaternion)
-  const radius=cameraRadius(cam)
-  let limit=phys.cameraSweep(ray,reach,radius)
-  if(phys.crowd)limit=phys.crowd.cameraSweep(ray,limit,radius)
-  // Hard stops on entry. Open the boom exponentially on the way out.
-  // Separate thresholds prevent rapid switches at the edge of cover.
-  if(limit<(blocked?1.38:1.24)){blocked=true;distance=1.24;return false}
-  distance=Math.min(limit,distance+(reach-distance)*(1-Math.exp(-9*dt)))
-  ray.at(distance,point)
-  ray.direction.set(0,0,-1).applyQuaternion(cam.quaternion)
-  const wall=phys.trace(ray,maxTravel)
-  const depth=aimDepth?aimDepth(ray,wall,eyeHit):wall
-  // At short ranges the sight line can cross the player's head. Do not
-  // allow the shoulder to look past cover and suggest an impossible shot.
-  // Similar triangles give the lateral clearance at the eye plane. A
-  // shortened boom needs a more distant target to clear the same body.
-  const scale=distance/reach
-  const gap=offset.x*scale*depth/(depth+offset.z*scale)
-  if(depth<(blocked?2:1.85)||gap<(blocked?.305:.29)){blocked=true;return false}
+ const ray=new Ray(),target=new Vector3(),anchor=new Vector3(),delta=new Vector3()
+ const eyeHit={},viewHit={},aim={position:cam.position,quaternion:new Quaternion(),blocked:false}
+ let last,previous,fraction,width,opacity=1
+ function reset(){last=null;aim.blocked=false}
+ function sight(view,aimDepth){
+  ray.origin.copy(view.position)
+  ray.direction.copy(forward).applyQuaternion(view.quaternion)
+  const rear=delta.subVectors(cam.position,view.position).dot(ray.direction)
+  const wall=phys.trace(ray,maxTravel+rear)
+  const depth=aimDepth?aimDepth(ray,wall,viewHit):wall
   ray.at(depth,target)
-  ray.origin.copy(point)
-  ray.direction.subVectors(target,point)
+  // A post between lens and body must never turn the shot sideways or
+  // behind the Operative. The second ray always starts at the real eye.
+  aim.blocked=depth-rear<.27
+  aim.quaternion.copy(cam.quaternion)
+  if(aim.blocked)return
+  ray.origin.copy(cam.position)
+  ray.direction.subVectors(target,cam.position)
   const length=ray.direction.length()
   ray.direction.divideScalar(length)
-  // A passer-by can be between the lens and our shoulder without
-  // touching the boom. Allow for head motion and stop at the eye plane.
-  const rear=length*offset.z*scale/(depth+offset.z*scale)
-  blocked=phys.trace(ray,length)<length-.025||
-   !!phys.crowd&&phys.crowd.cameraSweep(ray,rear,.08)<rear
-  // Parallax can put a second character under the reticle while the
-  // round would pass beside them. The intended actor may be intersected
-  // slightly earlier from the side, so compare identities, not distances.
-  if(!blocked&&aimDepth){
-   aimDepth(ray,length,viewHit)
-   if(viewHit.victim&&viewHit.victim!==eyeHit.victim)blocked=true
+  const clear=phys.trace(ray,length)
+  aim.blocked=clear<length-.015
+  if(!aim.blocked&&aimDepth){
+   const hit=aimDepth(ray,clear,eyeHit)
+   aim.blocked=hit<length-.015&&eyeHit.victim!==viewHit.victim
   }
-  return !blocked
+  aim.quaternion.setFromUnitVectors(forward,ray.direction)
  }
- return {point,target,fit,reset}
+ function sweep(ray,reach,radius){
+  const limit=phys.cameraSweep(ray,reach,radius)
+  return phys.crowd?phys.crowd.cameraSweep(ray,limit,radius):limit
+ }
+ function widen(view,side,up,back,radius){
+  ray.direction.set(side,up*fraction,back*fraction).applyQuaternion(view.quaternion)
+  const length=ray.direction.length()
+  ray.direction.divideScalar(length)
+  if(sweep(ray,length,radius)<length-1e-6)return false
+  ray.at(length,view.position)
+  return true
+ }
+ function fit(p,t,view,aimDepth,orbit){
+  const continuous=last===p&&t>=previous&&t-previous<=.25&&anchor.distanceToSquared(cam.position)<4
+  const dt=continuous?t-previous:0
+  last=p;previous=t;anchor.copy(cam.position)
+  const ads=p.ads||0,low=p.stance||0,lean=p.lean||0
+  // Lift slightly above a kneeling pack. Look over the other shoulder
+  // when peeking left, with a continuous transfer across the centre.
+  const up=.12+.055*low
+  const back=1.36-.42*ads-.08*low
+  view.rotation.set(Math.max(-1.5,Math.min(1.5,cam.rotation.x+(orbit?.pitch||0))),
+   cam.rotation.y+(orbit?.yaw||0),cam.rotation.z*.32,'YXZ')
+  // A sprinting boot reaches .68 m to the side. Ease past it when
+  // looking almost straight down, before testing the entire diagonal.
+  const down=smoothstep(-view.rotation.x,1.16,1.37)
+  const side=(.55+.2*down)*(1-2*smoothstep(-lean,0,.85))
+  // Preserve the user's base field of view and the selected scope power.
+  view.zoom=cam.zoom*Math.max(1+.27*ads,p.magnification||1)
+  view.updateProjectionMatrix()
+  ray.origin.copy(anchor)
+  ray.direction.set(side,up,back).applyQuaternion(view.quaternion)
+  const reach=ray.direction.length(),radius=cameraRadius(view)
+  ray.direction.divideScalar(reach)
+  const limit=sweep(ray,reach,radius)
+  // Smooth only the return from cover. Never interpolate across a corner.
+  const safe=Math.min(1,limit/reach)
+  fraction=continuous?Math.min(safe,1-(1-fraction)*Math.exp(-9*dt)):safe
+  ray.at(reach*fraction,view.position)
+  // A flat wall behind us need not push the lens into the pack. Keep
+  // shoulder clearance only if the *entire* wider diagonal is clear too.
+  const desired=continuous?1-(1-width)*Math.exp(-12*dt):1
+  width=fraction
+  // Test the endpoint first. Probing only the next eased step would
+  // repeatedly open and collapse against a stationary jamb.
+  if(desired>fraction+.001&&widen(view,side,up,back,radius)){
+   if(desired>=.999)width=1
+   else if(widen(view,side*desired,up,back,radius))width=desired
+   else view.position.set(side,up,back).multiplyScalar(fraction).applyQuaternion(view.quaternion).add(anchor)
+  }
+  view.updateMatrixWorld(true)
+  // Keep the lens in the same mode even at zero clearance. Only fade
+  // the local rig where the pack, head or stride would cross the reticle.
+  const lateral=Math.abs(side*width+lean*.47)
+  const edge=.42+.06*smoothstep(Math.abs(view.rotation.x),1.1,1.4)
+  opacity=smoothstep(back*fraction,.43,.81)*smoothstep(lateral-.22*down,edge,.52)
+  sight(view,aimDepth)
+ }
+ return {fit,reset,aim,target,get opacity(){return opacity}}
 }

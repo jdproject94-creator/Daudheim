@@ -111,32 +111,34 @@ export function collision(walls,jobs){
    bounds[n+3]=x+r;bounds[n+4]=y+13*a[j+3];bounds[n+5]=z+r
   }
  }
- // Share the grid with camera-only glass and lintels. The last slice is
- // excluded from every gameplay query and never interpreted as a tree.
+ // Share one grid. Only the player and camera touch projecting fixtures,
+ // and only the camera touches the final glass, trim and lintel slice.
  const panelStart=boundCount
- if(walls.cameraPanels)for(const w of walls.cameraPanels)addWall(w)
+ if(walls.cameraPanels)for(const w of walls.cameraPanels)if(w.player)addWall(w)
+ const playerEnd=boundCount
+ if(walls.cameraPanels)for(const w of walls.cameraPanels)if(!w.player)addWall(w)
  fill(null)
  for(let i=1;i<=cells;i++)counts[i]+=counts[i-1]
  const slots=new Int32Array(counts[cells])
  fill(slots)
- function blocked(x,z,r=.315,y=0,h=1.8){
+ function blocked(x,z,r=.315,y=0,h=1.8,end=panelStart){
   // Ordinary characters fit in a single padded cell. A wider clearance
   // probe (operative landing, patrol camp or drop) can reach over its edge.
-  if(r<=1)return inCell(key(x,z),x,z,r,y,h)
+  if(r<=1)return inCell(key(x,z),x,z,r,y,h,end)
   const overlap=r-1
   const lo=floor((x-overlap)*.2)+o,hi=floor((x+overlap)*.2)+o
   for(let j=floor((z-overlap)*.2)+o;j<=floor((z+overlap)*.2)+o;j++)
-   for(let k=lo+j*N;k<=hi+j*N;k++)if(inCell(k,x,z,r,y,h))return true
+   for(let k=lo+j*N;k<=hi+j*N;k++)if(inCell(k,x,z,r,y,h,end))return true
   return false
  }
- function inCell(k,x,z,r,y,h){
+ function inCell(k,x,z,r,y,h,end){
   if(counts[k]===counts[k+1])return false
   const high=y>.65
   let floorY
   for(let i=counts[k];i<counts[k+1];i++){
    const n=slots[i]
-   if(n>=panelStart)continue
-   const trunk=high&&stems.exists(n)
+   if(n>=end)continue
+   const trunk=high&&n<panelStart&&stems.exists(n)
    if(!trunk){
     const dx=x-clamp(x,bounds[n],bounds[n+3]),dz=z-clamp(z,bounds[n+2],bounds[n+5])
     if(dx*dx+dz*dz>=r*r)continue
@@ -147,7 +149,7 @@ export function collision(walls,jobs){
   }
   return false
  }
- function move(p,dx,dz,r=.315,y=0,h=1.8){
+ function move(p,dx,dz,r=.315,y=0,h=1.8,occupied=blocked){
   if(p.stance!=null&&y<.26){
    const depth=water(p.x,p.z)
    const slope=(ground(p.x+dx,p.z+dz)-ground(p.x,p.z))/max(.01,hypot(dx,dz))
@@ -156,8 +158,13 @@ export function collision(walls,jobs){
   }
   if(api.crowd?.move(p,dx,dz,r,y,h))return
   const a=clamp(p.x+dx,-LIMIT,LIMIT),b=clamp(p.z+dz,-LIMIT,LIMIT)
-  if(!blocked(a,p.z,r,y,h))p.x=a
-  if(!blocked(p.x,b,r,y,h))p.z=b
+  if(!occupied(a,p.z,r,y,h))p.x=a
+  if(!occupied(p.x,b,r,y,h))p.z=b
+ }
+ const player={
+  worldBlocked:blocked,clear,
+  blocked:(x,z,r,y,h)=>blocked(x,z,r,y,h,playerEnd),
+  move:(p,dx,dz,r,y,h)=>move(p,dx,dz,r,y,h,player.blocked)
  }
  const tmp=new T.Vector3(),sight=new T.Ray()
  const box=new T.Box3()
@@ -350,6 +357,6 @@ export function collision(walls,jobs){
    for(const g of grids)if(abs(g.cx-walls[i].x)<43&&abs(g.cz-z)<46)g.changed.add(i)
   })
  }
- const api={move,blocked,trace,cameraSweep,clear,route,scheduleRoute,prepareRoutes,crowd:null}
+ const api={move,blocked,player,trace,cameraSweep,clear,route,scheduleRoute,prepareRoutes,crowd:null}
  return api
 }

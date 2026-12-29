@@ -138,7 +138,7 @@ function woodland(mesh,materials,soft){
 // Rank overdue maps by elapsed simulation time, not a frame modulus. A
 // routine lamp refresh can then use a frame between two sun draws. A turn
 // of the hand lamp, change of owner, teleport or clock reset takes priority.
-function shadowSchedule(cam,sun,spot,torch,soft){
+function shadowSchedule(cam,sun,spot,torch,soft,aimEye){
  const eye=vec(),key=vec(),bulb=vec(),beam=vec()
  const facing=new T.Quaternion(),pointing=new T.Quaternion()
  const skyHz=soft?18:30,localHz=soft?10:17,beamHz=soft?15:24
@@ -152,8 +152,8 @@ function shadowSchedule(cam,sun,spot,torch,soft){
     key.distanceToSquared(direction)>.0001||abs(facing.dot(cam.quaternion))<.99
   let pool=!spot.shadow.map||pooled&&(reset||owner!==local||range!==spot.distance||
     bulb.distanceToSquared(spot.position)>.0016)
-  let lamp=!torch.shadow.map||hand&&(reset||!lit||beam.distanceToSquared(cam.position)>.0025||
-    abs(pointing.dot(cam.quaternion))<.99999)
+  let lamp=!torch.shadow.map||hand&&(reset||!lit||beam.distanceToSquared(aimEye.position)>.0025||
+    abs(pointing.dot(aimEye.quaternion))<.99999)
   // A moving flashlight gets an independent budget so it can never
   // starve the sky or a fire. Avoid stacking scheduled work with a
   // forced pass, except to stop starvation at low frame rates.
@@ -168,7 +168,7 @@ function shadowSchedule(cam,sun,spot,torch,soft){
   }
   if(sky){skyAt=t;eye.copy(cam.position);key.copy(direction);facing.copy(cam.quaternion)}
   if(pool){localAt=t;bulb.copy(spot.position);range=spot.distance}
-  if(lamp){beamAt=t;beam.copy(cam.position);pointing.copy(cam.quaternion)}
+  if(lamp){beamAt=t;beam.copy(aimEye.position);pointing.copy(aimEye.quaternion)}
   owner=pooled?local:null;lit=hand
   sun.shadow.needsUpdate=sky
   spot.shadow.needsUpdate=pool
@@ -208,7 +208,7 @@ function shadowSpot(lamp,res,nearPlane){
  lamp.shadow.camera.updateProjectionMatrix()
 }
 
-export function illumination(scene,cam,U,sun,hemi,torch,lights,fields,floor,soft,roomAt){
+export function illumination(scene,cam,U,sun,hemi,torch,lights,fields,floor,soft,roomAt,aimEye=cam){
  const slots=Array.from({length:4},(_,i)=>lightSlot(scene,i))
  const muzzle=lightSlot(scene,4)
  muzzle.name='Muzzle flash';muzzle.color.set(0xffb165);muzzle.distance=5.4
@@ -239,7 +239,7 @@ export function illumination(scene,cam,U,sun,hemi,torch,lights,fields,floor,soft
  const best=[null,null,null,null],rank=new Float64Array(4)
  const owners=[null,null,null,null],exposure=new Float32Array(4)
  const actors=new WeakSet(),arcs=[]
- const schedule=shadowSchedule(cam,sun,spot,torch,soft)
+ const schedule=shadowSchedule(cam,sun,spot,torch,soft,aimEye)
  let cellPass,actorLists=[],indoor=[],shadowRenderer,aim,local=null,share=0,previous,playerShadow
  function source(l){lights.push(l);return l}
  function playerRig(root){playerShadow=root;shadowRig(root)}
@@ -316,10 +316,10 @@ export function illumination(scene,cam,U,sun,hemi,torch,lights,fields,floor,soft
   let power=player?.kick>.08?min(1,player.kick)**2*4.1:0,distance=power?0:24*24
   if(power){
    if(tip&&eye){
-    projectedTip(muzzle.position,tip,eye,cam)
+    projectedTip(muzzle.position,tip,eye,aimEye)
     if(!tip.children[0]?.visible){power=0;distance=24*24}
     else power*=Math.min(1,tip.children[0].scale.x/72)
-   }else muzzle.position.set(.145,-.135,-.79).applyQuaternion(cam.quaternion).add(cam.position)
+   }else muzzle.position.set(.145,-.135,-.79).applyQuaternion(aimEye.quaternion).add(aimEye.position)
   }
   for(const list of actorLists)for(const m of list){
    if(m.active===false)continue

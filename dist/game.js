@@ -116,6 +116,9 @@ export async function createGame(canvas,cfg,sound,ui,progress){
  const print=fieldLight(renderer,cfg,soft),lab=fieldTools(renderer,print,ui.notify)
  const lighting=print.prepare()
  const scene=new FieldScene(),cam=new T.PerspectiveCamera(cfg.fov,1,.045,192)
+ // The field has a persistent render lens. Gameplay, sound and the
+ // recorder retain the Operative's eye even when looking back.
+ const view=cam.clone(false)
  const cinema=fieldCinema({cam})
  const hands=new T.Scene(),eye=new T.PerspectiveCamera(EYE_FOV,1,.01,6)
  function worldCase(gun,offset){
@@ -129,7 +132,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
  const budget=frameBudget(soft)
  let lastLines,sized=false
  function resize(){
-  for(const c of [cam,eye]){
+  for(const c of [cam,view,eye]){
    c.aspect=innerWidth/innerHeight;c.updateProjectionMatrix()
   }
   lastLines=targetLines(cfg)
@@ -141,7 +144,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
  }
  resize()
  const cells=new URLSearchParams(globalThis.location?.search).get('cells')!=='0'
- const land=await loadSteps(landscapeSteps(scene,cam,soft,cells),(label,i)=>progress(15+i,label))
+ const land=await loadSteps(landscapeSteps(scene,view,soft,cells,cam),(label,i)=>progress(15+i,label))
  land.relays.strike=sound.relay
  await progress(27,'Furnishing the Eighth Horn')
  const home=shelter(scene,land)
@@ -167,7 +170,13 @@ export async function createGame(canvas,cfg,sound,ui,progress){
  // The camera is a session preference, independent of inventory and character saves.
  let shoulder=new URLSearchParams(globalThis.location?.search).get('body')==='1'
  const avatar=playerBody(scene,cam,phys,ground,stands,land.footStairs,land.illumination)
+ const orbit={yaw:0,pitch:0}
+ function centreLook(){orbit.yaw=orbit.pitch=0}
+ function canFreeLook(){
+  return shoulder&&canLook(p)&&avatar.available(p,indoor)&&p.ads<.02&&!p.bowDraw
+ }
  function toggleCamera(){
+  centreLook()
   shoulder=!shoulder
   ui.notify(shoulder?'Third person':'First person')
  }
@@ -175,7 +184,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
  stories.flight.bind(phys)
  await progress(36,'Preparing the settlement')
  const enemies=[]
- const patrol=settlement(scene,land,phys,sound),unstable=anomalies(scene,land,sound,phys,ui,cam)
+ const patrol=settlement(scene,land,phys,sound),unstable=anomalies(scene,land,sound,phys,ui,view)
  const hostiles=factions(scene,land,phys,sound,ui)
  await progress(39,'Preparing wildlife')
  await prepareDeer()
@@ -194,7 +203,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
  await progress(45,'Placing travellers')
  const visitors=courtyard(scene,seats,phys,land.footStairs,sound)
  const crossers=transit(scene,phys,sound,ui,life,land.footStairs)
- const actions=kitActions(scene,land,phys,cam,sound,ui),scouts=scouting(scene,land,cam,life.list,life.posts,hostiles)
+ const actions=kitActions(scene,land,phys,cam,sound,ui),scouts=scouting(scene,land,view,life.list,life.posts,hostiles)
  const targets=[...hostiles.list,...life.list]
  const batchCharacters=new URLSearchParams(globalThis.location?.search).get('batch')==='1'
  const residents=[emil.root,...patrol.walkers.map(m=>m.root),...visitors.walkers.map(m=>m.root)]
@@ -274,7 +283,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   }
   await progress(63,'Collecting world assets')
   assets.collect(scene);assets.collect(hands,true)
-  await assets.run(scene,cam,hands,eye,(f,label)=>progress(64+15*f,label))
+  await assets.run(scene,view,hands,eye,(f,label)=>progress(64+15*f,label))
  }finally{
   for(const {actor,mesh} of staged){
    if(mesh)recycleFall(mesh)
@@ -286,7 +295,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   clearTimeout(resizeTimer);resizeTimer=setTimeout(resize,120)
  })
  function prepareWorld(){
-  avatar.update(p,t)
+  avatar.update(p,t,cover)
   land.illumination.update(t,p,weapon.muzzle,eye)
   lightHands(t,indoor)
   wakes.update(t,cam.position)
@@ -375,7 +384,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   cover.reset();inertia.reset();weapon.transfer.reset()
   shotWeapon=null
   beads.reset()
-  turns.reset()
+  turns.reset();centreLook()
   p=player;p.emission=null;p.fall=null;cam.position.opticZoom=0;cam.far=192;actions.clear(p);stats(p);p.award=ui.award;rounds.clear();outgoing.clear();dynamics?.reset()
   if(!saved&&!p.gear.val)use(p,issueRifle)
   // The weapon check is keyed to this absolute clock, as are saved runs.
@@ -421,7 +430,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
     if(pitPhys.blocked(p.x,p.z))Object.assign(p,{x:0,z:15.6,y:0,yaw:0,pitch:.37})
     actions.clear(p);p.near=false;indoor=null
    }else{
-    relocate(p,phys,!saved.data.watershed,land.fields)
+    relocate(p,phys.player,!saved.data.watershed,land.fields)
     indoor=land.indoors(p.x,p.z);p.near=dist(p,broker)<3.34&&phys.clear(p,broker)
    }
   }
@@ -489,10 +498,12 @@ export async function createGame(canvas,cfg,sound,ui,progress){
  const emitter=new T.Mesh(new T.SphereGeometry(.012,8,6),new T.MeshBasicMaterial({color:0xff3016,transparent:true,depthWrite:false}))
  const lightRay=new T.Ray()
  scene.add(emitter)
- function laser(id){
+ function laser(id,third){
   emitter.visible=false
   if(cover.lift>.04||!p.mounts[id]?.rail||p.blade||p.scene||p.consume||p.tool||p.skin||p.reload||p.opening||p.sprint>.45)return
-  lightRay.origin.copy(cam.position);cam.getWorldDirection(lightRay.direction)
+  const sight=third?avatar.aim:cam
+  if(third&&(sight.blocked||orbit.yaw||orbit.pitch))return
+  lightRay.origin.copy(cam.position);lightRay.direction.set(0,0,-1).applyQuaternion(sight.quaternion)
   const reach=phys.trace(lightRay,62)
   if(reach>=62)return
   emitter.visible=true;lightRay.at(max(.15,reach-.034),emitter.position)
@@ -507,6 +518,10 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   if(!p.mag[id]){sound.empty();p.delay=.21;reload();return}
   const bow=g.ammo==='arrows'
   if(!bow&&!cover.ready(ui.notify))return
+  // Refit after movement, changing doors and the current mouse sample.
+  // A visible target over a parapet still needs a clear line from the eye.
+  const sight=shoulder&&avatar.frame(p,t,view,indoor,true,rounds.aimDepth)?avatar.aim:cam
+  if(sight.blocked){ui.notify('Line of fire blocked');p.delay=.18;return}
   p.mag[id]--;p.delay=g.delay
   shotWeapon=id
   if(bow)sound.cue('loose',.48,.96+random()*.1)
@@ -516,7 +531,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   const salvo={}
   if(!bow&&g.pellets===1)outgoing.start(salvo)
   const projectile=bow?{...g,velocity:g.velocity*(.58+.42*p.bowDraw),dmg:g.dmg*(.35+.65*p.bowDraw)}:g
-  for(let i=0;i<g.pellets;i++)rounds.fire(projectile,spread+(g.pellets>1?.061:0),cam,salvo)
+  for(let i=0;i<g.pellets;i++)rounds.fire(projectile,spread+(g.pellets>1?.061:0),sight,salvo)
   hostiles.alert(p,g.range);life.alert(p,g.range);wild.alert(p,g.range);deer.alert(p,g.range)
   for(const m of enemies)if(m.active&&m.hp>0&&dist(m,p)<g.range)m.chase=true
   trace?.beforeShot(p)
@@ -764,7 +779,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
  const strideStep={x:0,z:0,speed:0}
  function move(dt,input){
   let {forward,right,aim,crouch,run,fire:attack}=input
-  const motion=p.inMessel?pitPhys:phys,depth=p.inMessel?0:water(p.x,p.z),swimming=depth>1.28
+  const motion=p.inMessel?pitPhys:phys.player,depth=p.inMessel?0:water(p.x,p.z),swimming=depth>1.28
   const duck=!!(crouch||p.crouch)
   const dip=duck&&swimming?.72*ease(1.28,1.65,depth):0
   p.dip=p.inMessel?0:(p.dip||0)+(dip-(p.dip||0))*(1-Math.exp(-dt*8))
@@ -1111,11 +1126,12 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   }
   camera()
   if(p.fall){
+   avatar.frame(p,t,view,indoor,false)
    land.shallows.bind(p)
-  land.update(t,lightning,p.lit,false,p.climate,lab.state)
-   home.update(t,cam);ui.fall?.(p.fall.age)
+   land.update(t,lightning,p.lit,false,p.climate,lab.state)
+   home.update(t,view);ui.fall?.(p.fall.age)
    prepareWorld()
-   print.draw(scene,cam,null,eye,p.climate.light)
+   print.draw(scene,view,null,eye,p.climate.light)
    return
   }
   if(p.scene){
@@ -1145,8 +1161,10 @@ export async function createGame(canvas,cfg,sound,ui,progress){
    fireMode:stkMode(p,id),shot:shotWeapon!==null&&shotWeapon===id,shotTime})
   if(!stowing)inertia.handling(weapon,dt,p.ads,reloadPhase,p.mounts[id]?.optic,t)
   shotWeapon=null
+  const third=avatar.frame(p,t,view,indoor,shoulder,rounds.aimDepth,orbit)
   if(weapon.transfer.moving)emitter.visible=false
-  else laser(id)
+  else laser(id,third)
+  if(!third)inertia.applyView(view)
   weapon.setHidden(!stowing&&!!(p.tool||p.consume||(p.opening&&t<drawRifle)))
   if(!stowing)tools.update({time:t,dt,gear:p.gear,identity:p.identity,tool:p.tool,zoom:p.opticZoom,throwPhase:p.throwPhase,consume:p.consume,signal:p.echoSignal||0,walk:carryGait,stride:p.stride})
   land.shallows.bind(p)
@@ -1159,10 +1177,10 @@ export async function createGame(canvas,cfg,sound,ui,progress){
    holdBeer(p.opening?t:READY,cam)
    bar.opening=p.opening
   }
-  emil.root.visible=hypot(cam.position.x-12.45,cam.position.z-17.45)<42
+  emil.root.visible=hypot(view.position.x-12.45,view.position.z-17.45)<42
   if(emil.root.visible)emil.pose(holdBeer&&p.opening&&t<13.67?'Serve':'Idle',t,bar.ale)
-  visitors.update(p,cam,t)
-  bar.update(t,cam,p.opening,renderer,soft,p.climate.clock,displayPatrols)
+  visitors.update(p,view,t)
+  bar.update(t,view,p.opening,renderer,soft,p.climate.clock,displayPatrols)
   if(dt>0&&!p.opening&&abs(p.x-15.5)<7.6&&abs(p.z-23)<6.65){
    // A nearby glass settles on the oak. The other tables answer out of time.
    const beat=(at,period)=>t%period>=at&&t%period-dt<at
@@ -1170,9 +1188,9 @@ export async function createGame(canvas,cfg,sound,ui,progress){
    if(beat(1.38,13.26))sound.cue('tumbler',.15,.87,0,{x:16.6,y:.9,z:21.8})
    if(beat(6.1,17.33))sound.cue('tumbler',.12,1.19,0,{x:11.24,y:.9,z:27.6})
   }
-  home.update(t,cam)
+  home.update(t,view)
   scouts(p,t)
-  patrol(p,t);unstable(p,t,shoulder)
+  patrol(p,t);unstable(p,t)
   metrics?.phase?.('animation and terrain')
   world.display(p,t,targets)
   metrics?.phase?.('remains')
@@ -1184,16 +1202,12 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   sound.weather?.(p.climate.rain,covered,p.climate.wind,p.climate.ashfall,p.climate.flurry,p.climate.pale)
   updateHabitat(p,dt,indoor,covered,entries?.doors)
   updateCampHud(p)
-  ui.draw(p,lightning*(1-.91*p.climate.blod),aimLeft(cam))
+  ui.draw(p,lightning*(1-.91*p.climate.blod),aimLeft(view),third,
+   third&&p.gun!=='knife'&&(avatar.aim.blocked||cover.blocked||cover.manual||cover.lift>.12),third&&!!(orbit.yaw||orbit.pitch))
   prepareWorld()
   metrics?.phase?.('effects and HUD')
-  const free=shoulder&&!cover.manual&&!cover.blocked&&cover.lift<=.12
-  if(!avatar.draw(p,t,fieldPass,eye,indoor,free,rounds.aimDepth)){
-   // Apply visual inertia only to the rendered view, after aim, traces, cover and HUD.
-   inertia.applyView(cam)
-   try{fieldPass.draw(scene,cam,p.scene?null:hands,eye,p.climate.light)}
-   finally{inertia.restoreView(cam)}
-  }
+  if(third)avatar.draw(p,t,fieldPass,eye,view)
+  else fieldPass.draw(scene,view,p.scene?null:hands,eye,p.climate.light)
   metrics?.phase?.('render submission')
  }
  // The Messel cordon has its own geometry and movement. While outside,
@@ -1263,7 +1277,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   return true
  }
  function arrive(dest,returning){
-  turns.reset();inertia.reset()
+  turns.reset();centreLook();inertia.reset()
   actions.clear(p);zero(p);rounds.clear();outgoing.clear();dynamics?.reset()
   Object.assign(p,dest,{inMessel:returning,crossings:(p.crossings||0)+1,
    y:0,vy:0,pitch:returning?.23:-.04,yaw:returning?0:atan2(dest.x,dest.z-stone.z),
@@ -1313,7 +1327,16 @@ export async function createGame(canvas,cfg,sound,ui,progress){
  function update(dt,input){
   // Consume exactly once, before movement, weapon traces and every substep.
   const yaw=p.yaw,pitch=p.pitch
-  turns.apply(p,cfg.sense*.000053*lookScale(p))
+  const free=input.freeLook&&canFreeLook()&&!input.fire&&!input.tap&&!input.aim&&!input.heavy
+  if(!free&&(orbit.yaw||orbit.pitch)){
+   if(input.aim||input.tap||input.fire||input.heavy||!canFreeLook())centreLook()
+   else{
+    const decay=Math.exp(-16*simulationDelta(dt))
+    orbit.yaw*=decay;orbit.pitch*=decay
+    if(abs(orbit.yaw)+abs(orbit.pitch)<.001)centreLook()
+   }
+  }
+  turns.apply(p,cfg.sense*.000053*lookScale(p),free?orbit:null)
   inertia.look(p.yaw-yaw,p.pitch-pitch,simulationDelta(dt))
   if(metrics){
    metrics.begin(renderer.info)
@@ -1372,7 +1395,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   phys.crowd.begin()
   enemies.forEach(dismiss);world.travel(p);hostiles.reset(p);wild.reset(p);deer.reset(p);life.reset(p);signs.reset();rider.reset();stories.reset();rounds.clear();outgoing.clear();dynamics?.reset();populate();refresh=t+.35
   indexBodies(p)
-  visitors.update(p,cam,t)
+  visitors.update(p,view,t)
   p.reload=0;p.blade=null;p.queuedCut=null;p.ads=p.walk=p.gait=p.sprint=p.kick=p.shake=0
   p.lean=0;p.hurt=0;zero(p)
   sound.cue('cloth',.31)
@@ -1385,5 +1408,5 @@ export async function createGame(canvas,cfg,sound,ui,progress){
  function mark(id){p.chosen=id;guide()}
  function save(){return snapshot(p,land,t)}
  ui.benchmark?.attach(scene,canvas)
- return {lab,ready,refuge,toggleCamera,swapCaption,cashTapes,registry,reset,update,select,casualties:land.casualties,dial:(aim,delta)=>turnDial(p,aim,delta),tool:name=>actions.tool(p,name),consume:id=>actions.consume(p,id),heal,skip,reload,look,mouseLook,pointerEvidence,clearLook:turns.reset,contract,save,rest,work,deliver,loot,inspect,takeLoot,deposit:id=>extras.deposit(p,id),mark,landmarks:land.landmarks,ruins:land.ruins,fields:land.fields,rooms:land.rooms,walls:land.walls}
+ return {lab,ready,refuge,toggleCamera,canFreeLook,swapCaption,cashTapes,registry,reset,update,select,casualties:land.casualties,dial:(aim,delta)=>turnDial(p,aim,delta),tool:name=>actions.tool(p,name),consume:id=>actions.consume(p,id),heal,skip,reload,look,mouseLook,pointerEvidence,clearLook:turns.reset,contract,save,rest,work,deliver,loot,inspect,takeLoot,deposit:id=>extras.deposit(p,id),mark,landmarks:land.landmarks,ruins:land.ruins,fields:land.fields,rooms:land.rooms,walls:land.walls}
 }

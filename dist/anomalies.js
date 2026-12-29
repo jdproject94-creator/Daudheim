@@ -50,19 +50,18 @@ export function anomalies(scene,land,sound,phys,ui,cam){
   p.undrGap=closest
   return closest<0?p.hazard:null
  }
- function unstable(p,t,shoulder=false){
+ function unstable(p,t){
   if(t<prev)next=0
   prev=t
   const time=Number.isFinite(p.elapsed)?p.elapsed:t
   if(time!==sampled||p.x!==sx||p.z!==sz)sample(p,t)
   if(nearby.length>pool.length)nearby.sort((a,b)=>a.range-b.range)
-  // The final shoulder frustum depends on contacts resolved after this
-  // update. The eye alone cannot cull a field at the edge of that view.
-  const cull=shoulder?null:view
-  if(nearby.length)cull?.update(cam)
+  // The render camera is already in its final pose for either perspective.
+  // Keep contacts and audio centred on the player during free look.
+  if(nearby.length)view?.update(cam)
   for(let i=0;i<pool.length;i++){
    const f=nearby[i]
-   if(f&&(!cull||cull.includes(f)))pool[i].draw(f,time,f.range,p.climate,land.illumination?.U)
+   if(f&&(!view||view.includes(f)))pool[i].draw(f,time,f.range,p.climate,land.illumination?.U)
    else pool[i].group.visible=false
   }
   sound.fields?.(nearby,p.scanning)

@@ -12,6 +12,8 @@ function prepare(m){
  m.customProgramCacheKey=()=>key+'-soft-wobble'
  m.onBeforeCompile=function(shader,r){
   before.call(this,shader,r)
+  // A player fade can inherit a material already prepared by staging.
+  if(shader.uniforms.retroGrid)return
   shader.uniforms.retroGrid=grids.get(r)||stable
   // Finish skinning, instancing, wind and projection before rounding XY.
   shader.vertexShader=shader.vertexShader.replace(/void\s+main\s*\(/,'void fieldPosition(')+`

@@ -21,7 +21,7 @@ Daudheim is a single-player survival sandbox. Play begins in first person. Press
 ## Test a proposed feature
 Ask what the player can perceive, which decision changes, what it costs, who remembers it and how the outcome survives a reload. For example, a Trossman losing a pack should affect a delivery. A second hunger gauge with no distinct decision adds another obligation. Keep alternate engines, multiplayer and speculative modes outside the current baseline.
 
-> Edition 30 updates the Niflmist headwind penalty in v196. Edition 29 covers the v195 field camera controls. Edition 28 documents the v194 patrol shelters. Edition 27 documents the v193 field sites. Edition 26 records the v192 ruins at the Orchard Weir and Unterbrand. Edition 25 documents the v191 map and settlement register. Edition 24 remains the reference for v190. “Open” marks an unsettled question. Historical source records retain their original date and status.
+> Edition 31 covers shoulder aiming, movement and camera clearance in v197. Edition 30 updates the Niflmist headwind penalty in v196. Edition 29 covers the v195 field camera controls. Edition 28 documents the v194 patrol shelters. Edition 27 documents the v193 field sites. Edition 26 records the v192 ruins at the Orchard Weir and Unterbrand. Edition 25 documents the v191 map and settlement register. Edition 24 remains the reference for v190. “Open” marks an unsettled question. Historical source records retain their original date and status.
 
 # Messel and the realm
 **Approved setting · 2047.** Altland administers entry through the Messel Obelisk. The government funds investigation, controlled settlement and resource work. Private and company-sponsored applicants can purchase Entry Permits. The permit price, screening process and precise residency rights remain open.
@@ -287,7 +287,7 @@ Use a physical collapse with ground contact. Keep death, dropped equipment, the 
 
 # Weapons, EFP stance and inertia
 ## Approved framing
-EFP is the standing default for two-handed firearms. A carbine using pistol ammunition still belongs in the long-gun slot. Apply the preset once to the complete receiver and attached hands. Do not move the reticle separately to correct a weapon. Keep camera zoom at one throughout the raise. A powered lens may sample a magnified scene inside its glass.
+EFP is the standing default for two-handed firearms. A carbine using pistol ammunition still belongs in the long-gun slot. Apply the preset once to the complete receiver and attached hands. Do not move the reticle separately to correct a weapon. In first person, keep camera zoom at one throughout the raise. A powered lens may sample a magnified scene inside its glass.
 
 {{stance}}
 
@@ -296,11 +296,13 @@ The world camera’s default vertical FOV is 75° and the player may change it. 
 **Fitting procedure.** Measure the receiver-local sight height and rear Z. Put the root at X = 0, Y = −height and Z = −relief − rear Z, with zero rotation. A physical optic supplies its own relief. Measure a new front post and aperture together before adjusting a socket. Keep the cover probe, physical ejection and Model Viewer on the same projection.
 
 ## Shoulder view
-Press **V** or tap **View** to change perspective. The choice lasts for the current game session. The Operative wears the same clothing, helmet and pack seen in the inventory. Walking, crouching, jumping, firing, reloading and drawing the bow keep the third-person body in view when there is room.
+Press **V** or tap **View** to change perspective. The choice lasts for the session. Mouse movement turns the Operative and the camera together. Hold **Left Alt** to look around while keeping the same direction of travel. Release it to return smoothly. Aiming or attacking returns the view to the Operative’s heading immediately. If the browser denies pointer lock, drag to turn or drag with the right button held to aim.
 
-The camera moves in as a door closes behind the player or a passer-by crosses the space behind the shoulder. It eases out as the space clears. If the camera cannot fit, the body would obscure the reticle or the shoulder cannot see the point under the sights, use first person. Steep angles, swimming and interiors with incomplete ceiling coverage also use first person. The selected view returns automatically.
+Hold the right mouse button with a firearm or bow to bring the view closer over the shoulder. The shoulder camera moves from 1.36 m to 0.94 m behind the eye and magnifies the view by at least 1.27×. In open space the centre of the reticle stays on the same line as the weapon comes up. Adjust a powered optic with the wheel. A shot starts at the Operative and travels towards the point under the reticle. A barred ring means the weapon or the path to that point is obstructed. Clear the obstruction or lower high ready to fire. Spread, recoil, drag and drop still apply. Drawing the bowstring remains a separate action.
 
-Aiming down sights, leaning, high ready, a blocked muzzle and equipment such as binoculars give the player the familiar eye view. Keep the authored perspective for the opening, treatment, skinning, scripted scenes, death and Messel Pit. The chest recorder keeps observing from the Operative. Reaching an object, taking a shot and making a knife strike all depend on the Operative’s position and line of sight. The reticle marks the sight line. Spread, drag and drop still apply.
+The camera follows a crouch and shifts to the left shoulder during a left lean. Looking almost straight down moves the camera outwards to clear a running stride. Inside a doorway it pulls forward immediately, keeps lateral clearance when possible and eases back out. Only the Operative fades when the pack or arms would obscure the view. Aiming, high ready, a blocked muzzle and steep slopes keep the selected camera. Swimming, equipment such as binoculars and interiors without continuous overhead collision still use the eye view. Keep the authored perspective for the opening, treatment, skinning, scripted scenes, death and Messel Pit.
+
+Use the same clothing, helmet and pack as the inventory figure. In the field, use planted steps during slow travel, a jog at normal speed and a longer running stride during a sprint. Blend into a low walk and then a kneel as a crouching Operative slows to a stop. The chest recorder stays with the wearer. Interaction distance, melee reach and the sound listener stay with the Operative during free look.
 
 ## Weapon inertia
 
@@ -487,6 +489,7 @@ Use dark steel, worn canvas, ivory type and small amber accents. Keep secondary 
 | Gear / PDA | I or Tab / M | Knife / sidearm | 1 / 2 |
 | Long guns | 3 / 4 | Heal / toggle camera | 5 / V |
 | Reload / StK selector | R / B | High ready | Hold H |
+| Turn / look around in third person | Mouse / hold Left Alt and move mouse | Aim / fire | Right / left mouse button |
 
 Draw the FM-500 with **1**. Left-click for a light attack, hold to chain attacks or right-click for a downward stab. The quick melee shortcut has been removed.
 
@@ -559,7 +562,7 @@ Dialogue should be economical, specific to the speaker and intelligible without 
 | Patrol shelters · v194 | Fit the existing tents at all capturable posts to the district, original faction and duty. | Preserve the camp footprint, access and live ownership signals. Leave the Sun Choir shrines, traders, ruins and terrain unchanged. |
 | Local climate | Regional lighting, particles and ambient balance follow the landscape. The northern weather event is Niflmist. | Greenrain, additional survival costs and revised hazard frequencies remain open. |
 | Equipment | EFP on two-handed guns. B.8 in first person. M01 shared human base. | The pistol and knife retain independent poses. Keep the player’s bow. |
-| Camera · v195 | V toggles first person and right shoulder. Draw the knife before attacking. | Preserve sight alignment, muzzle clearance, interaction distance and the recording rules. |
+| Camera · v197 | V toggles the shoulder view. Left Alt permits free look. Right mouse brings the shoulder aim closer. | Preserve muzzle clearance, a clear route to the target, interaction distance and recording rules. Draw the knife before attacking. |
 | Roster | Corpse Hound, two Barrowmen variants and revised boar are reference assets. | Pendulum removed. Do not revive shelved variants through an old table. |
 | Ownership | Eighth Horn and Feast Hall are separate. Camp captures and supply runs are systemic. | Preserve the debug chest’s testing designation. Reassess it before a commercial economy pass. |
 | Unsettled | Cult naming, permit terms, smuggling, cropping under eclipse, additional creatures and follower scope | Do not describe these as a complete feature set. Consult the creator before adopting a consequential change. |
@@ -589,6 +592,8 @@ The v193 field survey adds five working yards, seven trader camps and four repre
 At a two-tent post, enter each shelter from the fire and turn back at the bunks. Compare the inside and outside under rain, darkness and torchlight. Revisit after a change of ownership and check both exits. The eight Patrol shelters views are for observation. Use ordinary travel to reach an occupied post on foot.
 
 For both views, enter and leave the Eighth Horn, turn at the door as it closes, back into a tree and a stair rail, and let another person walk behind the shoulder. Repeat while crouching. Check the camp shelters from the entrance and under the fly. Test controls during a reload, a jump, a bow draw, a knife attack and a return from the PDA. Compare a close shot with the short and suppressed pistol. No ammunition may be spent when the muzzle is blocked.
+
+In shoulder view, aim past each side of a jamb. Compare the barred reticle with the actual path from the eye. Hold still against a post, reverse and cross the doorway with the door moving. Look up into the rafters, down past the pack and back over both shoulders. Check a slow walk, ordinary travel, sprint, crouch and a stop against a wall. Compare the same view with Soft wobble and Cold print separately and together.
 
 ## Performance work
 Begin with a reproducible camera route and a baseline. Traverse The Tor in more than one direction, approach a closed door, enter and return outdoors, turn the lamp, then repeat with rain. Include first contact, simultaneous casualties and a warm repeat. Record hardware, browser, pixel setting, render path, frame pacing, cold-load time, longest frames, draw calls and memory when available.
@@ -671,3 +676,5 @@ The private project sources for this manual live in docs/manual. Edit the main c
 **Revision 29 · 29 December 2026.** Chapters 1, 10–12, 14 and 15 cover the optional shoulder view in v195, the removal of quick melee and the collision and aiming checks for both perspectives.
 
 **Revision 30 · 29 December 2026.** Chapter 8 raises the full Niflmist headwind penalty from 10% to 20% in v196. Crosswind and downwind speeds, shelter and stealth stay unchanged.
+
+**Revision 31 · 29 December 2026.** Chapters 10, 12, 14 and 15 cover shoulder aiming, free look, running, stance changes and indoor camera clearance in v197.

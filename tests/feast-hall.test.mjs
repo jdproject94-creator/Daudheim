@@ -61,6 +61,7 @@ test('Feast Hall keeps public access to the clerk, meals, kitchen and butcher’
    for(let k=0;k<=120;k++){
     const x=ax+(bx-ax)*k/120,z=az+(bz-az)*k/120
     assert.ok(!phys.blocked(x,z),'blocked at '+x+','+z)
+    assert.ok(!phys.player.blocked(x,z),'player blocked at '+x+','+z)
    }
   }
  }

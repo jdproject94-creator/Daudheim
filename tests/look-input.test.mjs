@@ -65,6 +65,31 @@ test('coalesced evidence only corrects matching mouse totals, never adds a secon
  turns.apply(p,scale)
  assert.equal(p.yaw,-1024*scale)
 })
+test('pointer movement fills a missing or zero mouse stream without replacing a real reversal',()=>{
+ for(const [mouse,expected] of [[[],58],[[0],58],[[20,-20],0],[[21],21]]){
+  const p=player(),turns=frameLook()
+  turns.evidence(report(58,0))
+  turns.evidence(report(NaN,1))
+  mouse.forEach((v,i)=>turns.locked(report(v,i)))
+  turns.apply(p,scale)
+  assert.equal(p.yaw,expected?-expected*scale:0)
+ }
+})
+test('free look wraps relative yaw, limits the combined pitch and keeps the aim audit at the eye',()=>{
+ const p=player(),audit=cameraAudit(),turns=frameLook(audit),orbit={yaw:0,pitch:0}
+ p.yaw=2;p.pitch=.46
+ turns.locked(report(3600,1,-1400))
+ turns.add(400,-100)
+ turns.apply(p,.001,orbit)
+ assert.ok(Math.abs(orbit.yaw-(2*Math.PI-4))<1e-10)
+ assert.equal(orbit.pitch+p.pitch,1.43)
+ assert.equal(p.yaw,2);assert.equal(p.pitch,.46)
+ assert.equal(audit.end(p,{rotation:{y:p.yaw,x:p.pitch}},true).error,0)
+ turns.locked(report(0,2,4300));turns.apply(p,.001,orbit)
+ assert.equal(orbit.pitch+p.pitch,-1.43)
+ turns.apply(p,.001)
+ assert.equal(p.yaw,2);assert.equal(p.pitch,.46)
+})
 test('no delayed motion from the last report, focus loss, scripted camera or invalid numbers',()=>{
  const p=player(),turns=frameLook()
  turns.locked(report(2,1));turns.locked(report(950,2))

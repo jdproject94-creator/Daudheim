@@ -144,6 +144,10 @@ article .secondary{margin-top:auto!important;min-width:9em;width:auto!important;
 #hit,#aim{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:white;width:3px;height:3px;border-radius:50%;background:currentColor;filter:drop-shadow(0 1px 1px #0009)}
 #aim:before,#aim:after,#hit:before,#hit:after{content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:25px;height:1.5px;background:linear-gradient(90deg,currentColor 0 25%,transparent 25% 75%,currentColor 75% 100%)}
 #hit:after,#aim:after{transform:translate(-50%,-50%) rotate(90deg)}
+#aim.focused:before,#aim.focused:after{width:17px}
+#aim.blocked{color:#ff9567;background:none;border:1.5px solid currentColor;width:15px;height:15px}
+#aim.blocked:before{width:15px;background:currentColor;transform:translate(-50%,-50%) rotate(-45deg)}
+#aim.blocked:after{display:none}
 #hit{transform:translate(-50%,-50%) rotate(45deg);background:none}
 #hit:before,#hit:after{width:31px;height:2.3px}
 #notices{position:absolute;left:2.7%;bottom:13%;display:flex;align-items:flex-start;flex-direction:column;gap:6px}

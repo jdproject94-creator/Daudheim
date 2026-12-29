@@ -36,11 +36,12 @@ export function perimeter(walls){
 // A legacy position can now be in the middle of a lake. Start with fine
 // steps around the saved feet, then search a wider radius around the original location.
 // Accept only firm, unobstructed ground outside a Wunder's full sweep.
-function drySpot(q,phys,fields,r=.49){
+function drySpot(q,phys,fields,r=.49,visible=false){
  for(let i=1;i<=1600;i++){
   const d=i<=600?i*.066:39.6+(i-600)*.19
   const x=q.x+cos(i*2.399963)*d,z=q.z+sin(i*2.399963)*d
   if(max(abs(x),abs(z))>LIMIT-1||water(x,z)>0||phys.blocked(x,z,r))continue
+  if(visible&&!phys.clear(q,{x,z}))continue
   const y=ground(x,z)
   if(abs(ground(x+1,z)-y)>.48||abs(ground(x-1,z)-y)>.48||
      abs(ground(x,z+1)-y)>.48||abs(ground(x,z-1)-y)>.48)continue
@@ -51,8 +52,13 @@ function drySpot(q,phys,fields,r=.49){
 export function relocate(p,phys,legacy,fields=[]){
  if(gapToStone(p.x,p.z-stone.z)<.35)Object.assign(p,{x:0,z:stone.z+monument.entry+.4,y:0,yaw:0,pitch:.24})
  const unsafe=legacy&&(water(p.x,p.z)>.03||fields.some(f=>f.previous&&hypot(p.x-f.x,p.z-f.z)<(f.reach||f.r||4)+.5))
- if(!unsafe&&!phys.blocked(p.x,p.z,.32,p.y,1.22))return
- Object.assign(p,drySpot(p,phys,fields)||{x:0,z:-23},{y:0,vy:0})
+ // A fitting newly occupying a saved position can be closer to an
+ // exterior wall than to the aisle. Stay on the same side of the wall.
+ const world=phys.worldBlocked||phys.blocked
+ const fitting=!unsafe&&phys.worldBlocked&&phys.blocked(p.x,p.z,.315,p.y,1.22)&&!world(p.x,p.z,.315,p.y,1.22)
+ if(!unsafe&&!fitting&&!world(p.x,p.z,.32,p.y,1.22))return
+ const aisle=fitting&&drySpot(p,phys,fields,.32,true)
+ Object.assign(p,aisle||drySpot(p,phys,fields)||{x:0,z:-23},{y:0,vy:0})
 }
 // Stashes keep their IDs and contents. Do not run player-specific recovery
 // on the separate Messel floor when a checkpoint was made inside the pit.

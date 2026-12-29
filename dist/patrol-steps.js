@@ -141,8 +141,8 @@ function stepLoad({flight:f,index:i,phase:t}){
  return smooth(.012,.18,max(rise(i),rise(i+1),rise(i-1)*(1-t),rise(i+2)*t))
 }
 
-// Only upright forward locomotion uses the rolling walk. The shoulder
-// camera, stairs, scripted actions, low and lateral tracks stay independent.
+// Only upright forward locomotion uses the rolling walk. The mannequin,
+// stairs, scripted actions, low and lateral tracks stay independent.
 export function walkWeight(m){
  if(m.playerBody||!m.walk||m.rest||m.searchProgress||m.tapeHand)return 0
  let w=smooth(.14,.64,m.walk)*(1-smooth(0,.54,m.duck||0))*(1-(m.run||0))
@@ -209,7 +209,7 @@ export function patrolSteps(hips,legs,stance=.124,{
    if(abs(along)>.18)bearing=Math.sign(along)
   }else if(!world||w<.01)lateral=0
   const run=(m.run||0)*(1-blend)*w
-  const sideWeight=abs(lateral)*(1-run)
+  const sideWeight=abs(lateral)*(m.controlled?1:1-run)
   // Keep phase proportional to travelled metres, including shortened low
   // steps. A deterministic preview supplies its phase in complete cycles.
   let rate=(1+.72*sideWeight)*(1+.398*c)
@@ -218,7 +218,8 @@ export function patrolSteps(hips,legs,stance=.124,{
   previous=stride;identity=actor
   const beat=progress*cycle
   const strideWeight=smooth(0,.9,w)
-  const length=run?1.3+(m.runLength-1.3)*run:1.3
+  const baseLength=m.walkLength||1.3
+  const length=run?baseLength+(m.runLength-baseLength)*run:baseLength
   const depth=kneeWeight(c,w)*(1-blend)
   const kneel=low?depth*(1-smooth(.02,.35,w)*(1-blend)):depth
   const plant=smooth(.035,.40,kneel),trail=smooth(.4,.84,kneel)
@@ -310,15 +311,21 @@ export function patrolSteps(hips,legs,stance=.124,{
    // A walking foot must travel the same distance as the body during
    // support, even at a slow patrol pace. Fade to neutral on a stop.
    const amplitude=w+(1-w)*(walk+creep)
-   let forward=length*amplitude*(.25-.106*run-.019*walk+.036*creep-u+smooth(0,1,swing))/rate
+   // The player can sprint backwards. Mirror the running contact inside
+   // its support interval so toe-off stays behind the knee in either direction.
+   const reverseRun=run&&m.controlled&&bearing<0
+   const runPhase=reverseRun?(u<=support?support:1+support)-u:u
+   const strike=.25-.106*run-.019*walk+.036*creep
+   let forward=length*amplitude*((reverseRun?support-strike:strike)-u+smooth(0,1,swing))/rate
    // Keep the recovering leg flexed as the boot comes through. Leave
    // the support trajectory and strike velocity untouched.
-   if(run)forward-=run*(.033+.064*(length-1.78))*smooth(.74,.928,u)*(1-smooth(.928,1,u))
+   if(run)forward-=(reverseRun?-run:run)*(.033+.064*(length-1.78))*smooth(.74,.928,runPhase)*(1-smooth(.928,1,runPhase))
    // The feet track under the pelvis in motion. Only a sidestep
    // needs a wide base. The lead boot plants before the trailing knee drops.
    const track=max(minTrack,.084+.024*c)
    let width=s*(stance+(track-stance)*(strideWeight+(1-strideWeight)*(walk+creep))+sideWeight*(.094*w+creep*(.107-.094*w))+
     (s>0?(.024+.032*low)*plant:-.042*trail))
+   if(m.controlled)width+=s*.063*sideWeight*w*(1-c)*(1-blend)
    let stagger=-s*.144*lateral*(w+creep*(1-w))*bearing+(s>0?(.368+.038*low)*plant:-kneelZ*trail)
    const placed=guardMix?(s>0?guard.lead:guard.rear):0
    if(guardMix){
@@ -361,7 +368,7 @@ export function patrolSteps(hips,legs,stance=.124,{
     f.held=false;f.lastX=NaN
    }
    let arc=(.085-.03*c)*air
-   if(run)arc+=run*(.17*sin(PI*swing**.81)**2-arc)
+   if(run)arc+=run*(.17*sin(PI*(reverseRun?1-swing:swing)**.81)**2-arc)
    // Lift early behind the body, pass low and land heel first.
    arc*=w
    if(walk)arc+=walk*(air*(.059+.028*cos(PI*swing))-arc)
@@ -384,8 +391,8 @@ export function patrolSteps(hips,legs,stance=.124,{
     (.188-.125*c)*(1-smooth(0,.114,step)+smooth(.84,1,step)))+
     (s<0?1.32*smooth(.38,.93,kneel):-.075*transfer))
    if(run){
-    const push=1.05*smooth(.18,.474,u)*(1-smooth(.535,.813,u))
-    const catchHeel=.15*(1-smooth(0,.091,u)+smooth(.803,.98,u))
+    const push=1.05*smooth(.18,.474,runPhase)*(1-smooth(.535,.813,runPhase))
+    const catchHeel=.15*(1-smooth(0,.091,runPhase)+smooth(.803,.98,runPhase))
     roll+=run*(push-catchHeel-roll)
    }
    if(walk){
@@ -419,6 +426,9 @@ export function patrolSteps(hips,legs,stance=.124,{
   for(const {s,hip,knee,ankle,at,orientation,pass} of feet){
    target.copy(at).sub(hips.position).applyQuaternion(rootInverse)
    pole.set(s*(.07+.236*pass+brace*(s<0?.34:.097)+.094*c+.093*creep+.092*low*(s>0?plant:0)+(s>0?.18:-.148)*kneel),0,1)
+   // The knees pass closer together when the trailing foot crosses
+   // behind the lead foot during a diagonal retreat.
+   if(m.controlled)pole.x+=s*(bearing<0?.48:.26)*run*sideWeight
    hinge(hip.position,target,pole,thigh,shin,joint)
    hip.quaternion.setFromUnitVectors(down,pole.subVectors(joint,hip.position).normalize())
    lower.setFromUnitVectors(down,pole.subVectors(target,joint).normalize())

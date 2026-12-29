@@ -20,6 +20,7 @@ import {fabric} from './uniforms.js'
 const {sin,cos}=Math
 const V=(...p)=>new T.Vector3(...p)
 const stock=V(-.083,0,.026)
+const turn=new T.Quaternion(),goalRotation=new T.Quaternion(),upReady=new T.Euler(-1.45,.18,-.10,'YXZ')
 const shoulderWidth=.219,upper=.326,fore=.286
 const contacts=[V(-.113,-.102,.216),V(-.017,-.057,.469)]
 // Approach the fore-end from behind the palm so the cuff clears the knuckles.
@@ -198,7 +199,7 @@ export function bindCarrier(torso,height,variant=0,mode='patrol'){
  const grasp=new T.Quaternion().setFromEuler(new T.Euler(-1.39,0,.13))
  const stroke={},stk={}
  let fitted
- return (t,walk,ready=0,pitch=0,recoil=0,swing=0,shotAge=1,watch=false,sitting=0,leisure=null,reload=0,near=false,overrideFingers=false,partial=false,run=0,walkCycle=0,crouch=0,idle=null,aim=null,motion=null)=>{
+ return (t,walk,ready=0,pitch=0,recoil=0,swing=0,shotAge=1,watch=false,sitting=0,leisure=null,reload=0,near=false,overrideFingers=false,partial=false,run=0,walkCycle=0,crouch=0,idle=null,aim=null,motion=null,player=null)=>{
   if(gun.userData.rifle&&fitted!==gun.userData.rifle){
    fitted=gun.userData.rifle
    fitTrigger(arms[0].hand,fitted)
@@ -322,6 +323,19 @@ export function bindCarrier(torso,height,variant=0,mode='patrol'){
   // Seat long guns farther out on the shoulder under the skull. Ease
   // out a little more on uphill shots where the comb meets the hood.
   if(!pistol&&head?.userData.appearance?.hat==='wolf')gun.position.x-=(motion?1-motion.work:1)*ready*(.081+.023*smooth(.3,.75,-pitch))
+  if(player?.brace){
+   // Fold the receiver up into a high carry at a wall or on hold-H.
+   gun.quaternion.slerp(goalRotation.setFromEuler(upReady),player.brace)
+   gun.position.lerp(v.set(-.21,.365,.12),player.brace)
+  }else if(player?.focus&&aim?.hold&&!recoil&&!loading){
+   // Aim the visible bore from its shoulder pocket towards the lens
+   // target before the wrist constraints. Limit deflection at arm's reach.
+   torso.worldToLocal(v.copy(player.focus)).sub(gun.position).normalize()
+   other.set(0,0,1).applyQuaternion(gun.quaternion)
+   turn.setFromUnitVectors(other,v)
+   goalRotation.copy(gun.quaternion).premultiply(turn)
+   gun.quaternion.rotateTowards(goalRotation,Math.min(.36,gun.quaternion.angleTo(goalRotation))*aim.hold)
+  }
   gun.position.sub(v.copy(stock).applyQuaternion(gun.quaternion))
   // Project the stock into both reach envelopes. Preserve the receiver
   // rotation (and aim) rather than scaling either sleeve to meet a wrist.

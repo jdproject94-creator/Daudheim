@@ -12,6 +12,7 @@ import {snapshot,restore} from '../dist/vault.js'
 import {playerBody} from '../dist/player-body.js'
 import {aimLeft,frameAim} from '../dist/weapon-hud.js'
 import {zero,recoil} from '../dist/handling.js'
+import {canLook,frameLook} from '../dist/look-input.js'
 import {magazine} from '../dist/ballistics.js'
 import {ground} from '../dist/terrain.js'
 import {collision} from '../dist/movement.js'
@@ -34,6 +35,8 @@ const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8')
 const touchAction=html.match(/<button id="toggleCamera"[^>]* data-do="([^"]+)"/)?.[1]
 const script=`"use strict"
  let mode='play',t=0,altFire=false,prevPrompt='',prevAmmo='',knifeTail=null
+ const view=cam.clone(false),turns=frameLook(),cfg={sense:50},abs=Math.abs
+ const controls={setFreeLook:on=>{input.freeLook=on&&canFreeLook()}},touchAim=false
  const game={toggleCamera,select,reload},ui={draw,notify},nextLight=lightAttacks()
  ${main('let lastAimLeft','function clear()')}
  ${main('function action(a)','let cargo=null')}
@@ -50,6 +53,7 @@ const script=`"use strict"
  function frame(){
   t+=dt
   frameAim(cam,p,67)
+  ${game('const third=avatar.frame', 'if(weapon.transfer.moving)')}
   ${game('ui.draw(p,lightning*',"metrics?.phase?.('render submission')")}
  }
  function useWeapon(){
@@ -57,10 +61,14 @@ const script=`"use strict"
   ${game('const held=p.gear[p.gun],bow=', 'const follow=!occupied')}
   rounds.update(dt)
  }
- return {frame,probe,useWeapon,mode:next=>mode=next}
+ function turn(x,y){
+  turns.add(x,y)
+  ${game('const free=input.freeLook','inertia.look(p.yaw')}
+ }
+ return {frame,probe,useWeapon,turn,input,view,mode:next=>mode=next}
 `
 const land={features:[],ruins:[],dens:[],indoors:()=>null}
-function session({gun,eye}={},saved){
+function session({gun,eye}={},saved,extra=[]){
  const p=fresh()
  initRun(p);stats(p);zero(p)
  Object.assign(p,{elapsed:0,x:3,y:0,z:7,yaw:0,pitch:0,known:new Set(),seen:new Set(),ledger:[],
@@ -77,10 +85,10 @@ function session({gun,eye}={},saved){
  const cam=new PerspectiveCamera(67,16/9,.045,192),scene=new Scene(),hands={},wild={alert:noop}
  cam.position.set(p.x,ground(p.x,p.z)+1.67,p.z)
  scene.add(cam)
- const phys=collision([{x:3,z:4,w:6,h:3,y:0,d:.2}])
+ const phys=collision([{x:3,z:4,w:6,h:3,y:0,d:.2},...extra])
  const cover=coverTilt(cam,eye,gun,phys)
  const rounds=magazine(phys,[],new Ray(),noop,noop,noop,ray=>shots.push(ray.clone()))
- const env={p,window,input,keys:new Set(),notify:s=>notes.push(s),sound,session:true,study:false,studioMode:false,authorMode:false,
+ const env={canLook,frameLook,simulationDelta:d=>d,lookScale:()=>1,p,window,input,keys:new Set(),notify:s=>notes.push(s),sound,session:true,study:false,studioMode:false,authorMode:false,
   handleOptions:()=>false,$,xpNext,icon,itemIcon,items,base,spec,inTor,coarse:{matches:false},talk:noop,drawTape:noop,
   crossingHint:noop,forecastDial:noop,showBodies:noop,observe:noop,equipmentHUD:noop,playerBody,aimLeft,frameAim,
   cam,scene,land,phys,ground,stands:null,eye,cuesFor,joystick:{x:0,y:0},document,ignoreClick:false,indoor:null,cover,lightning:0,dt:.016,
@@ -127,12 +135,12 @@ test('V preserves live aim, reload, hit marker and knife attacks across a checkp
  const mag=p.mag[p.gear.val],eye=cam.position.clone()
  press('KeyH',true);probe()
  assert.ok(cover.manual)
- assert.equal(render(),false)
+ assert.equal(render(),true)
  press('KeyH',false)
  cam.position.z=p.z=4.38;probe()
  assert.ok(!cover.manual&&cover.blocked)
  key('KeyJ');useWeapon()
- assert.equal(render(),false)
+ assert.equal(render(),true)
  assert.equal(p.mag[p.gear.val],mag)
  assert.equal(shots.length,0)
  cam.position.z=p.z=eye.z
@@ -142,7 +150,7 @@ test('V preserves live aim, reload, hit marker and knife attacks across a checkp
  key('KeyJ');useWeapon()
  assert.equal(p.mag[p.gear.val],mag-1)
  assert.ok(shots[0].origin.equals(eye))
- assert.ok(shots[0].direction.z<-.99)
+ assert.ok(shots[0].direction.z<-.97&&shots[0].direction.x>.14)
  key('KeyR');key()
  assert.ok(p.reload>0)
  assert.equal(render(),false)
@@ -150,7 +158,7 @@ test('V preserves live aim, reload, hit marker and knife attacks across a checkp
  assert.equal(render(),true)
  assert.match($('ammo').innerHTML,/RELOADING/)
  p.ads=1
- assert.equal(render(),false);assert.equal($('aim').style.opacity,0)
+ assert.equal(render(),true);assert.equal($('aim').style.opacity,1)
  p.ads=0
  key('Digit2')
  assert.equal(render(),true)
@@ -170,4 +178,46 @@ test('V preserves live aim, reload, hit marker and knife attacks across a checkp
  assert.equal(next.render(),false)
  assert.equal(next.p.gun,'knife')
  assert.equal(next.p.blade.phase,0)
+})
+
+test('Left Alt orbits without turning the body and returns smoothly, firing and V cancel immediately',()=>{
+ const {input,press,p,cam,view,turn,render,key,$}=session()
+ key()
+ press('AltLeft',true)
+ assert.ok(input.freeLook)
+ turn(420,-80);render()
+ assert.equal(p.yaw,0);assert.equal(p.pitch,0)
+ assert.ok(view.rotation.y< -1&&view.rotation.x>.1)
+ assert.equal($('aim').style.opacity,0)
+ press('AltLeft',false)
+ turn(0,0);render()
+ assert.ok(view.rotation.y> -1&&view.rotation.y<0)
+ input.fire=true;turn(0,0);render()
+ assert.ok(view.quaternion.equals(cam.quaternion))
+ input.fire=false
+ press('AltLeft',true)
+ turn(-620,0);render()
+ assert.ok(view.rotation.y>1)
+ key()
+ assert.equal(render(),false)
+ assert.ok(!input.freeLook)
+ key();render()
+ assert.equal(view.rotation.y,0)
+})
+
+test('A clear shoulder over a post cannot spend ammunition on a blocked shot',()=>{
+ const {key,p,$,render,shots,notes,useWeapon}=session({},null,[{x:3.24,z:5.7,w:.15,h:3,y:0,d:.1}])
+ key();p.ads=1
+ let blocked
+ $('aim').classList={toggle(k,value){if(k==='blocked')blocked=value}}
+ assert.ok(render());assert.equal(blocked,true)
+ const n=p.mag[p.gear.val]
+ key('KeyJ');useWeapon()
+ assert.equal(shots.length,0)
+ assert.equal(p.mag[p.gear.val],n)
+ assert.equal(notes.at(-1),'Line of fire blocked')
+ key()
+ assert.equal(render(),false)
+ assert.equal(blocked,false)
+ assert.equal($('aim').style.opacity,0)
 })

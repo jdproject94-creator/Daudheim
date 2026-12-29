@@ -116,6 +116,7 @@ export function butchery(k,shadow){
  }
  function hooks(x,y,z,L,list){
   const a=x-L/2,b=x+L/2
+  k.cameraBounds(x,y,z,L,.086,.086)
   pipe(V(a,y,z),V(b,y,z),.043,iron,metal,6)
   for(const u of [a+.04,b-.04])pipe(V(u,y,z),V(u,k.h,z),.021,iron,metal,5)
   for(const [dx,h,w,style] of list){
@@ -125,6 +126,7 @@ export function butchery(k,shadow){
    for(let j=1;j<pts.length;j++)pipe(pts[j-1],pts[j],.014,iron,metal,5)
    if(!h)continue
    const base=y-h-.18
+   k.cameraBounds(u,base+(h+.18)/2,z,2*w+.12,h+.18,style===2?.184:1.48*w,true)
    if(style===2)lathe(u,base,z,[[0,w*.76,.048],[h*.1,w,.087],[h*.76,w*.87,.092],[h*.91,w*.61,.067],[h,w*.24,.044]],aged,2,8)
    else lathe(u,base,z,[[0,.042,.041,-.04],[h*.16,.85*w,.62*w,-.06],[h*.44,w,.74*w,-.033],[h*.74,w*.61,w*.47,.029],[h*.91,.049,.048],[h,.04,.039]],style?0xd5b090:aged,1)
    for(const [dy,r] of [[0,.041],[-h,.045]])pipe(V(u+(dy?-.04:0),base+h+dy,z),V(u+(dy?-.04:0),base+h+dy+.002,z),r,bone,metal,7,0)
@@ -132,11 +134,14 @@ export function butchery(k,shadow){
  }
  // Service counter with clear space at the customer's end.
  chopping(.53,1.059,.14,.58,.367)
+ k.cameraBounds(1.435,1.195,.081,.352,.27,.365)
  jar(1.535,1.06,.023,.194,0xb08759)
  jar(1.345,1.06,-.019,.255,0x9bafa4)
  jar(1.415,1.06,.182,.157,0xe1be89)
  for(let j=0;j<4;j++)herbs(-.072+j*.21,2.16,-1.562,j,.86+Math.sin(j)*.13)
+ k.cameraBounds(.23,1.96,-1.56,.98,.55,.11)
  box(.23,2.19,-1.56,.98,.081,.11,oak,wood)
+ k.cameraBounds(1.3275,1.185,-1.648,.81,.278,.162)
  for(let i=0;i<4;i++)jar(1.005+i*.215,1.046,-1.648,.18+.083*(i%2),[0xcc8041,0x788d80,0xb67a4b,0xb4b793][i])
  hooks(1.42,2.72,-2.12,1.52,[[-.46,.929,.183,0],[.077,.77,.234,2],[.51,.63,.146,1]])
  // The former bunk bay opens into the kitchen aisle on the right.
@@ -148,6 +153,7 @@ export function butchery(k,shadow){
  shadow(-1.92,-3.97,3.22,1.285)
  // Narrow dresser. A salt bin, preserves, spice bowls and serving tools.
  local(-3.418,-1.25,Math.PI/2,()=>{
+  k.cameraBounds(0,1.78,.148,3.335,1.55,.33)
   box(0,.488,.326,3.331,.866,.648,0x6b5041,wood)
   wall(0,.055,.326,3.331,.974,.65)
   box(0,.97,.326,3.362,.096,.715,0x98704a,wood)
@@ -164,8 +170,9 @@ export function butchery(k,shadow){
    lathe(u,1.018,.461,[[0,.079],[.123,.155],[.145,.158]],0x729086)
    pipe(V(u,1.156,.461),V(u,1.196,.461),.15,[0xa24926,0x768444,0xe2c492][i],wood,7,0)
   }
-  box(1.163,1.221,.372,.567,.406,.446,0x976b4a,wood)
+  k.cameraPanel(1.163,1.221,.372,.567,.406,.446,0x976b4a,wood)
   rect(V(1.163,1.221,.598),V(.552,0,0),V(0,.389,0),aged,ink,194/256,48/256,61/256,46/256)
+  k.cameraBounds(-1.19,1.36,.496,.314,.72,.226)
   lathe(-1.19,1.018,.496,[[0,.081],[.23,.113],[.234,.107]],0xa07754)
   for(let i=-1;i<=1;i++){
    const p=V(-1.19+.106*i,1.564+.04*i,.5+i*.052)

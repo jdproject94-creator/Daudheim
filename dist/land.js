@@ -948,7 +948,10 @@ import {finishSteps} from './loading-steps.js'
 export function landscape(scene,cam,soft){
  return finishSteps(landscapeSteps(scene,cam,soft))
 }
-export function* landscapeSteps(scene,cam,soft,cells=false){
+// cam is the persistent field render camera. All camera-dependent streaming,
+// weather and culling below must see the exact view used for this frame.
+// Keep the hand lamp attached to the player's aim when the lens moves back.
+export function* landscapeSteps(scene,cam,soft,cells=false,aimEye=cam){
  yield 'Building the villages'
  const {ruins,dens,fields}=regions()
  const footStairs=stairProfile()
@@ -976,8 +979,8 @@ export function* landscapeSteps(scene,cam,soft,cells=false){
  const hemi=new T.HemisphereLight(0xb0d6ff,0x716258,1.52),sun=new T.DirectionalLight(0xffead3,1.72)
  sun.position.set(7,13,-6)
  const torch=new T.SpotLight(0xfff6d9,0,30,.52,.77,1.43)
- cam.add(torch,torch.target);torch.position.set(.17,-.15,0);torch.target.position.set(0,-.13,-6)
- scene.add(cam,sky,floorMesh,hemi,sun)
+ aimEye.add(torch,torch.target);torch.position.set(.17,-.15,0);torch.target.position.set(0,-.13,-6)
+ scene.add(aimEye,sky,floorMesh,hemi,sun)
  const map=radial(),wake=waterWake(scene,U,map,soft,waterFX)
  function shadow(x,z,w=2,d=w){
   const o=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({color:0x020203,transparent:true,map,depthWrite:false,opacity:.88}))
@@ -1013,7 +1016,7 @@ export function* landscapeSteps(scene,cam,soft,cells=false){
   if(list)for(const r of list)if(abs(x-r.x)<r.w/2&&abs(z-r.z)<r.d/2)return r
  }
  const lightSky=daylight(U,sun,hemi)
- const illumination=lightRig(scene,cam,U,sun,hemi,torch,lights,fields,floorMesh,soft,indoors)
+ const illumination=lightRig(scene,cam,U,sun,hemi,torch,lights,fields,floorMesh,soft,indoors,aimEye)
  bindSurface(scene,{illumination,waterFX})
  const colors=seams.map(s=>new T.Color(s.ink)),localTint=new T.Color()
  function bloom(light){
@@ -1037,6 +1040,7 @@ export function* landscapeSteps(scene,cam,soft,cells=false){
  const deposits=onWorld(scene,U,rooms,walls,soft)
  const localAir=regionalAir(scene,cam,U,soft,indoors,shelterMap,fields,walls)
  function update(t,f,lit,enclosed=false,climate=conditions(0),tuning){
+  cam.updateMatrixWorld()
   climate=localAir(t,climate,enclosed)
   const {light,cloud,warm,a,rain:level,wind}=climate
   sky.visible=floorMesh.visible=trees.root.visible=!enclosed

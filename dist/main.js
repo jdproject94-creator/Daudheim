@@ -132,7 +132,7 @@ function finish(){
 }
 let controls
 const keys=new Set(),coarse=matchMedia('(pointer:coarse)')
-const input={heavy:false,aim:false,fire:false,tap:false,jump:false,forward:0,right:0,crouch:false,run:false}
+const input={heavy:false,aim:false,fire:false,tap:false,jump:false,forward:0,right:0,crouch:false,run:false,freeLook:false}
 let altFire=false,tab='map',resizeMap
 let joystick={x:0,y:0},touchAim=false,prevAmmo='',prevPrompt=''
 const talk=(id,text)=>{if($(id).textContent!==String(text))$(id).textContent=text}
@@ -295,10 +295,12 @@ function toolHint(p){
  return note+' &nbsp; / &nbsp; <kbd>LMB</kbd> Toss bolt &nbsp; <kbd>Y</kbd> Stow'
 }
 let lastAimLeft
-function draw(p,lightning,left=50){
+function draw(p,lightning,left=50,third=false,blocked=false,orbit=false){
  if(p.opening){$('pulse').hidden=true;return}
  if(p.swap){swapScene();return}
  if(p.scene)return
+ $('aim').classList.toggle('blocked',blocked)
+ $('aim').classList.toggle('focused',third&&p.ads>.5)
  if(left!==lastAimLeft){
   $('aim').style.left=$('hit').style.left=left+'%'
   lastAimLeft=left
@@ -360,7 +362,7 @@ function draw(p,lightning,left=50){
  talk('meds',p.kit)
  talk('status',[p.lit?'Light on':'',p.afloat>.55?'Swimming':p.stance>.5?'Crouched':''].filter(Boolean).join('  ·  '))
  equipmentHUD(p)
- $('aim').style.opacity=p.consume||p.tool==='binoculars'?0:p.tool==='echo'?.58:p.gun?Math.max(0,1-p.ads*2):0
+ $('aim').style.opacity=orbit||p.consume||p.tool==='binoculars'?0:p.tool==='echo'?.58:third&&p.gun?1:p.gun?Math.max(0,1-p.ads*2):0
  $('hit').style.opacity=p.hit*7;$('hit').style.color=p.red?'#ff6139':p.plated?'#ffc149':'white'
  $('wound').style.opacity=p.hurt+(p.hp<31?.34:0)
  $('flash').style.opacity=lightning*.078
@@ -389,7 +391,8 @@ function clear(){
  if(p)p.bowDraw=0
  keys.clear();controls?.reset();input.highReady=false;input.lean=input.forward=input.right=0;input.heavy=input.tap=input.fire=input.aim=input.jump=touchAim=altFire=false
 }
-const canCapture=()=>!coarse.matches&&!document.hidden&&(mode==='play'||mode==='loading')&&!(studioMode&&p?.opening)&&!game?.lab.isEditing()
+const fine=matchMedia('(any-pointer:fine)')
+const canCapture=()=>(!coarse.matches||fine.matches)&&!document.hidden&&(mode==='play'||mode==='loading')&&!(studioMode&&p?.opening)&&!game?.lab.isEditing()
 const mouse=mouseCapture(canvas,canCapture),capture=mouse.capture
 function unlock(){
  mouse.cancel()
@@ -672,7 +675,7 @@ async function deploy(slot,clean=false,draft=null){
   await Promise.all([prepareBarrows(),prepareCast(),prepareFigure(),prepareArmory(...[equipped.val,equipped.second,equipped.pm].map(x=>x?.split('~')[0]))])
   await sound.prepareClips(f=>progress(7+5*f,'Preparing field sounds'))
   if(!game)game=await createGame(canvas,cfg,sound,{metrics,benchmark,mouseSource:mouse.source,checkpoint,notify,draw,loadPit,crossed,end:show,fall:fallFrame,handoff,slotted,scene:beginScene,finish,award,onLoot},progress)
-  controls??=playPointer({canvas,stick:$('stick'),joystick,coarse,game,input,player:()=>p,
+  controls??=playPointer({canvas,stick:$('stick'),joystick,game,input,player:()=>p,
    playing:()=>mode==='play'&&!document.hidden,locked:()=>locked,capture,pending:mouse.pending,sound})
   await progress(80,resume?'Restoring the expedition':'Placing patrols')
   await game.reset(p,retry,resume)
@@ -799,7 +802,10 @@ function action(a){
    break
   }
   case 'camera':
-   if(mode==='play'&&!p.opening&&!p.scene&&!p.skin&&p.hp>0)game.toggleCamera()
+   if(mode==='play'&&!p.opening&&!p.scene&&!p.skin&&p.hp>0){
+    if(input.freeLook)controls.setFreeLook(false)
+    game.toggleCamera()
+   }
    break
   case 'reload':game.reload();break
   case 'heal':game.heal();break
@@ -1048,6 +1054,11 @@ overlay.addEventListener('input',e=>{
 })
 window.addEventListener('keydown',e=>{
  let k=e.code
+ if(k==='AltLeft'&&mode==='play'&&!e.metaKey&&(!e.ctrlKey||keys.has('ControlLeft'))&&!e.target.closest?.('[data-instrument]')){
+  if(!e.repeat&&!altFire&&!touchAim)controls.setFreeLook(true)
+  if(input.freeLook){keys.add(k);e.preventDefault()}
+  return
+ }
  // F5 must be consumed even on repeats and while a menu owns input.
  if(k==='F5'&&session&&!e.metaKey&&!e.altKey&&!e.ctrlKey){
   e.preventDefault()
@@ -1073,7 +1084,14 @@ window.addEventListener('keydown',e=>{
  }
  if(mode==='creator'){if(k==='Escape')back();return}
  if(mode==='models'){if(k==='Escape'){e.preventDefault();back()}return}
- if(mode==='loading'||e.metaKey||e.altKey)return
+ if(mode==='loading'||e.metaKey)return
+ if(e.altKey){
+  // Keep movement and view keys usable in free look without consuming
+  // unrelated shortcuts such as Alt+Tab or treating AltGr as Left Alt.
+  if(!input.freeLook||!['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','ControlLeft','Space',
+    'ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyJ','KeyV','Escape'].includes(k))return
+  e.preventDefault()
+ }
  if(study&&mode==='play'&&!p.inMessel&&(k==='BracketLeft'||k==='BracketRight')){
   e.preventDefault();if(!e.repeat)selectFront(p,k==='BracketLeft'?-1:1);return
  }
@@ -1137,9 +1155,16 @@ window.addEventListener('keydown',e=>{
  if(k==='KeyZ')action('glass')
  if(k==='F9'){e.preventDefault();if(listSaves().some(s=>s.slot==='manual'))deploy('manual');else notify('You haven’t made a manual save yet')}
  if(k==='Space')input.jump=true
- if(k==='KeyJ'){altFire=true;input.tap=true}
+ if(k==='KeyJ'){
+  if(input.freeLook)controls.setFreeLook(false)
+  altFire=true;input.tap=true
+ }
 })
-window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='KeyJ')altFire=false})
+window.addEventListener('keyup',e=>{
+ if(e.code==='AltLeft'&&keys.has(e.code)){e.preventDefault();controls.setFreeLook(false)}
+ keys.delete(e.code)
+ if(e.code==='KeyJ')altFire=false
+})
 window.addEventListener('pagehide',()=>checkpoint())
 function suspend(){mouse.cancel();clear();pause()}
 window.addEventListener('blur',()=>{closeOptions();suspend()})
@@ -1175,7 +1200,7 @@ function loop(now){
  input.lean=has('KeyE')-has('KeyQ')
  input.crouch=has('ControlLeft')
  input.run=has('ShiftLeft')||has('ShiftRight')||joystick.y<-.8
- if(coarse.matches)input.aim=touchAim
+ if(coarse.matches)input.aim=touchAim||controls.aiming()
  if(has('ArrowLeft')||has('ArrowRight')||has('ArrowUp')||has('ArrowDown'))game.look((has('ArrowRight')-has('ArrowLeft'))*dt*850,(has('ArrowDown')-has('ArrowUp'))*dt*550)
  controls.checkLock()
  const pointerFire=input.fire
