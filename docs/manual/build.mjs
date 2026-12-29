@@ -26,7 +26,7 @@ const tactical={val:talonTactical,stk47:stkTactical,pm:kbpTactical}
 const groups=[
  ['Rig and apparel','body-fit wolfshead m01-roster human-appearance packed-gloves arm-constraints sleeve-motion field-arms'],
  ['Gait and navigation','npc-handling npc-aim npc-idle npc-walk npc-run npc-crouch posture tactical-gait stair-steps step-surface guest-gait actor-contact life-native'],
- ['First-person view','field-tablet camera-input player-body look-input play-pointer hotkey-input hotkey-page ballistics hall-doors patrol-shelters woodland'],
+ ['First-person view','muninn field-tablet camera-input player-body look-input play-pointer hotkey-input hotkey-page ballistics hall-doors patrol-shelters woodland'],
  ['EFP and combat','homecoming weapon-framing weapon-inertia equipment-transfer cover-tilt weapon-recoil shot-motion discharge combat-scheduling issued-arsenal field-issue stk-motion talon-rig kbp-rig knife-combo bow'],
  ['Settlement','hall-doors horn-cycle horn-table eighth-horn-seats orum-chest tor-defenses tor-fringe field-works'],
  ['A-Life and trade','bounties holdup holdup-cargo camp-control camp-flags camp-hud convoy-pack convoy-risk convoy-supply can-alarms field-logistics field-command'],
@@ -36,7 +36,7 @@ const groups=[
  ['Survival and field HUD','field-meal field-packet mess-tin meal-audio field-bottle canteen-refill canteen-stock canteen-audio thermal field-shade field-vitals field-log field-readings ambient-temperature display-units display-options menu-clock belt-visibility hotbar hotkey-input hotkey-page camera-input sandbox-dialogue'],
  ['Weather and world','niflmist-flow niflmist-forecast niflmist-pace undr water-surface regional-air emission'],
  ['Creatures','boar-model boar-motion boar-combat barrows paw-steps stray-motion ragdoll-audit'],
- ['Rendering and release','loading title-load field-style field-mix player-hurt field-render field-loop combat-cache tor-batch']]
+ ['Rendering and release','loading title-load field-style field-mix muninn-receiver player-hurt field-render field-loop combat-cache tor-batch']]
 const tests=readdirSync('tests').filter(s=>s.endsWith('.test.mjs'))
 const a={
 skills:table(['Skill','Per rank or unlock'],Object.values(skills).map(x=>[x.name,x.desc])),

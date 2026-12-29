@@ -126,7 +126,7 @@ function checkpoint(slot='auto'){
 }
 function showInfo(text,title='Field information'){
  show('info')
- overlay.innerHTML='<section class="fieldNote" role="dialog" aria-labelledby="entryTitle"><header>PDA · Field log<button data-do="back" aria-label="Close">×</button></header><h2 id="entryTitle"></h2><p></p></section>'
+ overlay.innerHTML='<section class="fieldNote" role="dialog" aria-labelledby="entryTitle"><header>Muninn · Field log<button data-do="back" aria-label="Close">×</button></header><h2 id="entryTitle"></h2><p></p></section>'
  overlay.querySelector('h2').textContent=title
  overlay.querySelector('p').textContent=text
  overlay.querySelector('button').focus({preventScroll:true})

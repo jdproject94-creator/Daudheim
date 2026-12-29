@@ -12,6 +12,7 @@ import {inTor} from './sector.js'
 import {inNiflheim,inMuspelheim} from './biomes.js'
 import {nearFire} from './records.js'
 import {makePlaylist} from './music.js'
+import {muninnReceiver} from './muninn-receiver.js'
 import {loadMeals,mealPan} from './meal-audio.js'
 import {loadCanteen} from './canteen-audio.js'
 import {reports,eating,fieldClip} from './field-audio.js'
@@ -277,17 +278,6 @@ function clip(ctx,key){
  if(key==='ready')return printClip(ctx,.61,(tone,noise,steel)=>{
   noise(0,.32,90,3150,.73,.065);steel(.068,.89,.69);steel(.154,.65,1.19)
   noise(.13,.17,195,3400,.83);steel(.244,1.21,.81);tone(.25,.19,257,122,.36)
- })
- if(key==='static')return printClip(ctx,13,(tone,noise,steel,out)=>{
-  let hiss=0,h=0,glitch=0
-  for(let i=0;i<out.length;i++){
-   const t=i/SR,w=rand(-1,1),a=Math.max(0,Math.sin(1.45*t+.87*Math.sin(t*2.38)))**3
-   hiss+=.73*(w-hiss);h+=.14*(hiss-h)
-   if(i%477===0)glitch=Math.random()
-   const drop=1-a*(glitch<.29?.98:.21)
-   out[i]=drop*((hiss-h)*(.55-.15*a)+a*(.47*h+.04*Math.sin(TAU*100*t)))
-  }
-  for(let i=0;i<140;i++)noise(rand(0,12.87),rand(.007,.131),115,2360,rand(.18,.74))
  })
  if(key==='val'||key==='pm')return fieldClip(ctx,key==='pm'?'report:pistol0':'report:quiet0',printClip)
  // Sheath catch, rasp of the blade spine and a short inharmonic ring.
@@ -580,19 +570,15 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
   if(!ctx)return
   // An opened menu tab can play before it gets focus. Hidden gameplay
   // still pauses and goes silent.
-  ramp(bus.gain,mode!=='menu'&&globalThis.document?.hidden?0:gain,.027)
+  const hidden=globalThis.document?.hidden
+  ramp(bus.gain,mode!=='menu'&&hidden?0:gain,.027)
   syncField()
+  receiver(mode==='radio'&&gain>0&&!hidden)
   if(mode==='radio'){
-   score.gain.cancelScheduledValues(ctx.currentTime);score.gain.setValueAtTime(0,ctx.currentTime)
-   weather.gain.setValueAtTime(0,ctx.currentTime);world.gain.setValueAtTime(0,ctx.currentTime)
-   if(!receiver){
-    if(!bank.has('static'))bank.set('static',clip(ctx,'static'))
-    receiver=ctx.createBufferSource();receiver.buffer=bank.get('static');receiver.loop=true
-    const g=ctx.createGain();g.gain.value=.208;receiver.connect(g).connect(bus);receiver.start(0,rand(0,12))
-   }
+   score.gain.cancelScheduledValues(ctx.currentTime)
+   for(const layer of [score,weather,world])ramp(layer.gain,0,.015)
    return
   }
-  if(receiver){receiver.stop();receiver.disconnect();receiver=null}
   setScore(.16)
   ramp(weather.gain,mode==='audition'?0:mode==='play'?rainMix:mode==='menu'?.51:.19,.36)
   ramp(world.gain,mode==='pause'?.19:1,.046)
@@ -755,6 +741,7 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
    limiter.threshold.value=-9;limiter.knee.value=9;limiter.ratio.value=6
    limiter.attack.value=.002;limiter.release.value=.18
    limiter.connect(bus)
+   receiver=muninnReceiver(ctx,limiter)
    roof=ctx.createBiquadFilter()
    roof.type='lowpass';roof.frequency.value=9200;roof.Q.value=.51;roof.connect(limiter)
    weatherFloor=node(roof);weather=node(weatherFloor,0);score=node(limiter,0);world=node(limiter);fx=node(world)

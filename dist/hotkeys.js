@@ -13,7 +13,7 @@ export const hotkeyGroups=[
  ]},
  {name:'Field gear',bindings:[
   ['KeyF','Interact'],['KeyG','Quick first aid'],['KeyT','Flashlight'],['KeyY','Echo detector'],['KeyZ','Binoculars'],
-  ['Tab','Inventory'],['KeyI','Inventory (alternate)'],['KeyM','PDA']
+  ['Tab','Inventory'],['KeyI','Inventory (alternate)'],['KeyM','Muninn']
  ]},
  {name:'View',bindings:[
   ['ArrowLeft','Look left'],['ArrowRight','Look right'],['ArrowUp','Look up'],['ArrowDown','Look down']

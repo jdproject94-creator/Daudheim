@@ -17,7 +17,7 @@ function player(){
  return Object.assign(p,{x:8,z:6,seen:new Set(),known:new Set(),ledger:[],elapsed,climate:conditions(elapsed)})
 }
 
-test('PDA, conversation, receipts and radio reports redraw without changing source timestamps',t=>{
+test('Muninn, conversation, receipts and radio reports redraw without changing source timestamps',t=>{
  const p=player(),overlay={},who={name:'Lynx',faction:'Merc',role:'Field Operative'}
  t.after(()=>setDisplayUnits({clockFormat:'12h'}))
  finances(p,'Intake',80)

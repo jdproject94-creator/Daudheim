@@ -3,10 +3,30 @@ import {playerRig} from './player-rig.js'
 import {equipmentHand} from './field-arms.js'
 import {ease} from './sector.js'
 const {sin,cos,max}=Math
+// Recessed maker's plate on the actual lower bezel. Use a compact mask so
+// the imprint survives the field renderer's 360-line projection.
+function nameplate(shell){
+ const plate=document.createElement('canvas')
+ plate.width=384;plate.height=38
+ const c=plate.getContext('2d')
+ c.fillStyle='#1b211f';c.fillRect(0,0,384,38)
+ c.fillStyle='#b6b393';c.fillRect(7,5,96,28)
+ c.font='bold 26px monospace'
+ c.fillStyle='#191d1c';c.fillText('MIMIR',16,29)
+ c.fillStyle='#d8d5ba';c.fillText('MUNINN FT-12',123,29)
+ c.fillStyle='#bc8146'
+ for(let i=0;i<3;i++)c.fillRect(337+i*13,9,7,20)
+ const map=new T.CanvasTexture(plate)
+ map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+ const badge=new T.Mesh(new T.PlaneGeometry(9.7,.96),new T.MeshBasicMaterial({map}))
+ badge.name='Mimir · Muninn FT-12'
+ badge.position.set(-6.4,-8.26,1.19)
+ shell.add(badge)
+}
 // The viewer plays the training broadcast. In the field the same case
 // carries the interactive terminal, with a separate paused grip.
 export function fieldTablet(unit,mats,{kit,group}){
- const root=group(unit,'Field terminal'),shell=group(root,'Terminal housing'),k=kit(shell,mats)
+ const root=group(unit,'Muninn FT-12'),shell=group(root,'Terminal housing'),k=kit(shell,mats)
  root.visible=false
  const arms=playerRig(mats,root,unit.isScene?unit:mats),palms=[]
  const rubber=0x121717,olive=0x44483d,steel=0x575c5b
@@ -44,15 +64,25 @@ export function fieldTablet(unit,mats,{kit,group}){
  for(let i=0;i<3;i++)k.box(8.32+i*1.48,-8.25,1.32,1.31,.67,.25,i===2?0xb26636:steel,.11,1)
  for(const s of [-1,1])k.box(s*10,9.28,.1,2.7,.36,1.24,rubber,.12)
  k.finish()
- const forward=new T.Vector3(0,0,1)
- function hold(inset=0){
+ nameplate(shell)
+ const forward=new T.Vector3(0,0,1),shoulder=new T.Vector3(),guide=new T.Vector3()
+ function hold(inset=0,raising=false){
+  if(raising)root.updateWorldMatrix(true,false)
   for(const {palm,s,limb,axis,socket} of palms){
    palm.position.x=-s*inset
    limb.mount(root)
    limb.cuff.position.copy(socket).add(palm.position)
-   limb.cuff.quaternion.setFromUnitVectors(forward,axis)
-   limb.solve.follow()
-   limb.bind(palm,true)
+   if(raising){
+    // Fix shoulder and elbow guides in eye space while the wrists travel
+    // with the grip. The cuffs and leather flex independently of the case.
+    root.worldToLocal(shoulder.set(s*19,-18,6))
+    root.worldToLocal(guide.set(s*24,-24,-4))
+    limb.solve(guide,shoulder,0,axis)
+   }else{
+    limb.cuff.quaternion.setFromUnitVectors(forward,axis)
+    limb.solve.follow()
+   }
+   limb.bind(palm,!raising)
   }
  }
  if(unit.isScene)return reader(unit,root,shell,hold)
@@ -84,7 +114,7 @@ export function fieldTablet(unit,mats,{kit,group}){
   text('FIELD OPERATIVE',38,67,52,white,508)
   type('THE TOR',790,63,34,mint,195)
   line(32,92,960,58,amber)
-  text('DAUDHEIM    /    FIELD PDA',51,135,43,'#141918',852)
+  text('MIMIR    /    MUNINN FT-12',51,135,43,'#141918',852)
   for(let i=0;i<3;i++)line(928+i*17,124-i*8,9,10+i*8,'#141918')
   for(const [i,key,hint] of [
    [0,'M','Map, journal and contracts'],
@@ -137,7 +167,11 @@ function reader(scene,root,shell,hold){
  const glow=new T.PointLight(0xa0ffe4,66,24)
  glow.position.set(0,0,8);root.add(glow)
  const offset=new T.Vector3()
- let fit,host,draw,start,frame,focal
+ // A second view of the frozen equipment lets it lower without advancing a
+ // reload, a treatment or the simulation. Never move the gameplay camera.
+ const lower=new T.PerspectiveCamera()
+ let fit,host,draw,held,elapsed,last,frame,focal
+ const stowMs=185,liftMs=530
  function layout(){
   fit=tabletFit(innerWidth,innerHeight)
   camera.aspect=innerWidth/innerHeight
@@ -145,17 +179,29 @@ function reader(scene,root,shell,hold){
   focal=innerHeight*camera.projectionMatrix.elements[5]/2
   shell.rotation.z=fit.tall?Math.PI/2:0
   shell.scale.set(fit.tall?fit.stretch:1,fit.tall?1:fit.stretch,1)
-  hold(fit.tall?5.89:0)
   host.style.setProperty('--glass-w',fit.width+'px')
   host.style.setProperty('--glass-h',fit.height+'px')
  }
+ function stow(u){
+  const down=ease(0,1,u)
+  lower.position.set(-.07*down,.40*down,.018*down)
+  lower.rotation.set(.62*down,-.10*down,.21*down,'YXZ')
+  draw(held.parent,lower)
+ }
  function pose(u){
   const {scale}=fit
-  const carry=1-ease(0,1,u),settle=Math.sin(u*Math.PI)*u
-  const x=4*carry,y=-32*carry+.34*settle,z=-6*carry
-  const pitch=-.7*carry+.067*settle,yaw=-.17*carry,roll=-.23*carry+.018*settle
+  // The elbows bring the lower edge up first, then the wrists roll the
+  // glass level. Brake before the stop, with a small damped follow-through.
+  const carry=1-ease(-.08,.81,u),turn=1-ease(.03,.88,u)
+  const brake=ease(.44,.77,u)*(1-ease(.77,1,u))
+  const arc=sin(Math.PI*u)**2
+  const x=-4.7*carry-1.34*arc+.11*brake
+  const y=-(fit.tall?36:27)*carry+.39*brake
+  const z=-5.5*carry-3.1*arc+.22*brake
+  const pitch=-.78*turn+.041*brake,yaw=.28*turn-.036*arc,roll=.28*turn-.055*arc-.014*brake
   root.rotation.set(pitch,yaw,roll,'YXZ')
   root.position.set(x,y,z-focal/scale).sub(offset.set(0,0,1.261).applyQuaternion(root.quaternion))
+  hold(fit.tall?5.89:0,true)
   // Transform the accessible controls with the very same projection as
   // the glass. At rest remove the transform for exact map picking.
   host.style.setProperty('--glass-pose',u===1?'none':
@@ -164,21 +210,30 @@ function reader(scene,root,shell,hold){
   draw(scene,camera)
  }
  function tick(now){
-  const u=Math.min(1,Math.max(0,(now-start)/340))
-  pose(u)
-  if(u<1)frame=requestAnimationFrame(tick)
+  // Discard time lost to the first chart bake, tab suspension or a slow
+  // graphics submission instead of snapping straight to the raised pose.
+  elapsed+=Math.max(0,Math.min(40,now-last));last=now
+  if(elapsed<0)stow(1+elapsed/stowMs)
+  else pose(Math.min(1,elapsed/liftMs))
+  if(elapsed<liftMs)frame=requestAnimationFrame(tick)
  }
- function open(overlay,render){
+ function open(overlay,render,eye){
   host=overlay;draw=render;root.visible=true
   host.classList.add('handheld')
   layout()
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)pose(1)
-  else{
-   // Don't charge shader compilation or the first survey bake against
-   // the lift. The first animation frame owns the start of the clock.
-   pose(0)
-   frame=requestAnimationFrame(now=>{start=now;tick(now)})
-  }
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){pose(1);return}
+  held=eye
+  elapsed=held?-stowMs:0
+  if(held){
+   lower.projectionMatrix.copy(held.projectionMatrix)
+   lower.projectionMatrixInverse.copy(held.projectionMatrixInverse)
+   lower.near=held.near;lower.far=held.far
+   lower.userData=held.userData
+   host.classList.add('raising')
+   host.style.setProperty('--glass-pose','translateY(150vh)')
+   stow(0)
+  }else pose(0)
+  frame=requestAnimationFrame(now=>{last=now;frame=requestAnimationFrame(tick)})
  }
  function resize(){
   cancelAnimationFrame(frame)
@@ -188,7 +243,7 @@ function reader(scene,root,shell,hold){
   cancelAnimationFrame(frame)
   host.classList.remove('handheld','raising')
   for(const key of ['--glass-w','--glass-h','--glass-pose'])host.style.removeProperty(key)
-  host=draw=null;root.visible=false
+  host=draw=held=null;root.visible=false
  }
  return {root,open,resize,close,get active(){return !!host}}
 }

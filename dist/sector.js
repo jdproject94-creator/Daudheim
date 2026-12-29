@@ -81,7 +81,7 @@ for(const [i,z] of [-1280,-922,-550,143,547,980,1270,-1178,-990,1126,1345].entri
  places.push({id:'rim-'+i,name:['Wolfsgrund','Hirschhain','Eisentor','Erlenbruch','Steinlager','Goldweide','Sichelbogen','Mimir Polar Station','Schlehdorn','Aschenpass','Mimir Thermal Station'][i],x,z:verge(x,z)<12?z+25:z,faction:['Seeker','Scientist','Merc'][i%3],kind:'camp',radius:14})
 }
 // Runtime timestamps use seconds. Both calendar and fronts run at 30× real time. Sleep,
-// saves, the PDA and the sky all sample this same timeline.
+// saves, Muninn and the sky all sample this same timeline.
 export const firstLight=340,hourSeconds=120,daySeconds=24*hourSeconds
 // Only new expeditions receive a cleared perimeter. A saved first day
 // retains the original deadline, including across sleep and Pit visits.

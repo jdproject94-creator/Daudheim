@@ -279,7 +279,7 @@ export function task(p,a,id,land,ui,sound){
  if(!j){
   const v=offers(p,a,land).find(o=>o.id===id)
   if(!v)return false
-  p.side=v;p.chosen='side';ui.say?.('contract');ui.notify(v.name+'   ·   Check your PDA map');return true
+  p.side=v;p.chosen='side';ui.say?.('contract');ui.notify(v.name+'   ·   Check the map on your Muninn');return true
  }
  if(id!=='turnin'||a.id!==payee(p)||!ready(p,j))return false
  const value=needed(p,j)

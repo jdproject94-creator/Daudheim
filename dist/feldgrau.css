@@ -232,7 +232,7 @@ kbd{border-radius:0;box-shadow:1px 1px 0 #050707;line-height:1.02}
 #overlay .obelisk-file .leaf p{font-family:var(--mono);font-size:1em}
 #overlay .obelisk-file footer{flex-wrap:wrap}
 #overlay .obelisk-file footer button{letter-spacing:.05em}
-/* The PDA keeps green phosphor to distinguish live telemetry from paper. */
+/* Muninn keeps green phosphor to distinguish live telemetry from paper. */
 #overlay .terminal{
  --mint:#a8deb9;
  border:5px solid #282b25;border-radius:0;background:#0c1516;

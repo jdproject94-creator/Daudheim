@@ -6,7 +6,7 @@ import {stories} from '../dist/records.js'
 import {bridges,ring} from '../dist/hydrology.js'
 import {bed,waterline} from '../dist/terrain.js'
 import {freightLines} from '../dist/wayprint.js'
-import {destinations,locality,chartNames,threshold} from '../dist/atlas.js'
+import {destinations,locality,chartNames,threshold,prepareChart} from '../dist/atlas.js'
 import {terminal} from '../dist/pda.js'
 
 function traveler(x=0,z=0){
@@ -49,7 +49,7 @@ test('bridge names and archive destinations require field discovery, while broad
 
 // Record the game's Canvas2D commands without a native window. This checks
 // the live terminal, including clipping order, destination focus and input.
-test('the PDA uses surveyed freight tracks and bridge timbers, the gate road and the carved catchment',t=>{
+test('Muninn uses surveyed freight tracks and bridge timbers, the gate road and the carved catchment',async t=>{
  let raster,clipped=false
  const paths=[],draws=[],labels=[],stack=[],spans=[]
  globalThis.Path2D=class {
@@ -88,7 +88,14 @@ test('the PDA uses surveyed freight tracks and bridge timbers, the gate road and
   p.guide=p.pin;p.nav={name:p.pin.name}
  }}
  const overlay={querySelector}
+ const progress=[]
+ await prepareChart(f=>progress.push(f))
+ assert.ok(progress.every((f,i)=>f>=0&&f<1&&(!i||f>progress[i-1])))
+ const prepared=raster
+ assert.equal(prepared.width,1000)
+ await prepareChart(()=>assert.fail('repeated chart preparation'))
  terminal(overlay,'map',p,game)
+ assert.equal(raster,prepared)
  const [streets,tracks]=paths
  assert.ok(paths.every(o=>o.clipped))
  assert.deepEqual(tracks.path.lines,freightLines)

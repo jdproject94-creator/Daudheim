@@ -40,7 +40,7 @@ export const groups={
    'I’m happier on the road than I ever was at a desk.'],
   ['Check who’s meant to receive a parcel before you set out. They’re the one paying you.',
    'We pay well for hides and tusks. Bring a knife if you’re hunting.',
-   'A trader with a fresh delivery usually has cheaper supplies. Check the reports on your PDA.']],
+   'A trader with a fresh delivery usually has cheaper supplies. Check the reports on your Muninn.']],
  Remnant:['Why do the Remnant want the Obelisk closed?',
   ['Every new crew has to find its way back to The Tor. Too many people die trying.',
    'We’ve made a home here. We want our families to be safe from the men who come looking for artifacts.',

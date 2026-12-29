@@ -28,6 +28,7 @@ function asset(f){
  if(f==='stray-audio.js')digest.update(readFileSync('dist/stray.wav'))
  if(f==='barrow-audio.js')digest.update(readFileSync('dist/barrow70.wav'))
  if(f==='kbp-audio.js')digest.update(readFileSync('dist/kbp9.wav'))
+ if(f==='muninn-receiver.js')digest.update(readFileSync('dist/muninn-radio.mp3'))
  return f+'?v='+digest.digest('hex').slice(0,12)
 }
 const imports={}

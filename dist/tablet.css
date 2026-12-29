@@ -116,6 +116,10 @@
  .case-file .reward{font-size:1.76em}
  .cases .tally{font-size:.82em}
 }
+@container terminal (width < 300px){
+ #overlay.handheld .terminal header time{font:600 1em var(--head);letter-spacing:0}
+ #overlay.handheld .terminal header{gap:.26em}
+}
 @container terminal (height < 285px){
  #overlay.handheld .terminal footer{display:none}
  #overlay.handheld .terminal header{font-size:.84em}

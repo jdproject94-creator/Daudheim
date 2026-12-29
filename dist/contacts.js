@@ -6,7 +6,7 @@ import {photoStyle} from './faces.js'
 import {orum,ready,payee,needed,label} from './orders.js'
 import {publicFaction} from './sector.js'
 const teamTag=key=>key===banners[4]?publicFaction(key):key
-// The same silhouette appears on the PDA recognition page and on the
+// The same silhouette appears on Muninn’s recognition page and on the
 // contact tag. Enemy insignia come from the cloth stencils on their gear.
 const crestPaths={
  Draugr:'M50 4V96M14 24L50 60L86 24M28 88L50 66L72 88',

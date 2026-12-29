@@ -233,7 +233,7 @@ export function makeWeapon(camera,worldEject,cfg,tabletScene){
  const arms=playerRig(mats,base)
  camera.userData.handMats=mats
  const heldKit={kit,group,sleeve}
- const pda=fieldTablet(tabletScene||unit,mats,heldKit)
+ const muninn=fieldTablet(tabletScene||unit,mats,heldKit)
  const knife=fieldKnife(unit,mats,heldKit)
  camera.userData.handKnife=knife.root.getObjectByName("Knife grip")
  // Share the hand poses for weapons with matching grip sockets. Bake
@@ -454,8 +454,8 @@ export function makeWeapon(camera,worldEject,cfg,tabletScene){
   fitProjection(camera,tablet||skin>=.07?null:weapon)
   shade.visible=false
   animateFX(dt)
-  pda.root.visible=tablet
-  if(tablet)pda.pose(time,camera.aspect)
+  muninn.root.visible=tablet
+  if(tablet)muninn.pose(time,camera.aspect)
   // Stream newly acquired equipment. Keep controls and ammo live while
   // downloading, and replace only the temporary low-detail model.
   if(weapon && weapon!=='pm' && weapon!=='val' && weapon!=='stk47' && weapon!=='bow' && guns[weapon] && !models[weapon]?.sampleGun){
@@ -735,7 +735,7 @@ export function makeWeapon(camera,worldEject,cfg,tabletScene){
   if(!models[id])attach(id)
   return fit(models[id],id,mounts)
  }
- return {root:unit,update,muzzle,transfer,tablet:pda,receiver:base,get magazine(){return models[active]?.mag},prime,profile,finish:(wet,blood,id=active)=>models[id]?.weather?.(wet,blood),setHidden(hidden){unit.visible=!hidden}}
+ return {root:unit,update,muzzle,transfer,tablet:muninn,receiver:base,get magazine(){return models[active]?.mag},prime,profile,finish:(wet,blood,id=active)=>models[id]?.weather?.(wet,blood),setHidden(hidden){unit.visible=!hidden}}
 }
 
 export {group,kit,stencil,surface,sleeve}

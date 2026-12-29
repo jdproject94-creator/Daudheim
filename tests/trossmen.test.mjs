@@ -18,13 +18,14 @@ function player(){
  return Object.assign(p,{elapsed:0,climate:conditions(0),seen:new Set(),known:new Set([haven,rover]),ledger:[]})
 }
 
-test('team 4 keeps its settlements and shows the same Trossmen compass on the PDA, contact badge and cap',()=>{
+test('team 4 keeps its settlements and shows the same Trossmen compass on Muninn, contact badge and cap',()=>{
  const faction=banners[4],p=player()
  assert.equal(faction,'Seeker')
  assert.equal(haven.faction,faction)
  assert.equal(rover.faction,faction)
  assert.equal(publicFaction(faction),'Trossmen')
  assert.equal(roles[4],'Trossman')
+ assert.ok(groups.Seeker.flat().some(line=>line.includes('reports on your Muninn')))
  assert.equal(items.cap[0],'Trossman cap')
  const guide=fieldGuide(),badge=crest(faction),portrait=conversation(p,{name:'Switchback',faction},rover.name,'Supplies?','')
  for(const text of [guide,portrait,journal(p),groups[faction][0]]){

@@ -325,7 +325,7 @@ test('Wunder alerts, timed notices and hearth prompts clear independently of the
  assert.match($('range').textContent,/Beacon.*40 m\s+E$/)
 })
 
-test('the PDA header and weather display follow live units without touching field time',t=>{
+test('the Muninn header and weather display follow live units without touching field time',t=>{
  const {p,render,$,cfg}=session()
  t.after(()=>setDisplayUnits({}))
  p.climate=conditions(120)

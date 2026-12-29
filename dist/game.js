@@ -1,5 +1,6 @@
 import {playerTrail} from './discharge.js'
 import {claimBounty} from './bounties.js'
+import {prepareChart} from './atlas.js'
 import {fieldJobs} from './field-jobs.js'
 import {campSites} from './camp-sites.js'
 import {crossings} from './field-command.js'
@@ -277,8 +278,9 @@ export async function createGame(canvas,cfg,sound,ui,progress){
    await progress(62+variants.size/12,'Preparing combat  ·  '+type)
   }
   await progress(63,'Collecting world assets')
-  assets.collect(scene);assets.collect(hands,true)
+  assets.collect(scene);assets.collect(hands,true);assets.collect(tabletScene,true)
   await assets.run(scene,view,hands,eye,(f,label)=>progress(64+15*f,label))
+  await prepareChart(f=>progress(79+f,'Preparing the Muninn map'))
  }finally{
   for(const {actor,mesh} of staged){
    if(mesh)recycleFall(mesh)
@@ -289,13 +291,13 @@ export async function createGame(canvas,cfg,sound,ui,progress){
  window.addEventListener('resize',()=>{
   clearTimeout(resizeTimer)
   resizeTimer=setTimeout(()=>{
-   // Reallocating here would clear the stored landscape under the PDA.
+   // Reallocating here would clear the stored landscape under the Muninn.
    if(weapon.tablet.active)deferredSize=true
    else resize()
   },120)
  })
  const tablet={
-  open:overlay=>weapon.tablet.open(overlay,print.showTablet),
+  open:overlay=>weapon.tablet.open(overlay,print.showTablet,p.inMessel?null:eye),
   resize:weapon.tablet.resize,
   close(){
    weapon.tablet.close()

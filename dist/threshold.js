@@ -10,7 +10,7 @@ export function sampleLog(){
  return `<section class="obelisk-file specimen-file" aria-label="Messel excavation log">
  <article><header><small>Altland &nbsp; / &nbsp; Messel Pit &nbsp; • &nbsp; 2042</small><h2>${fossils[1]}</h2></header>
  <div class="leaf">${findings(fossils)}</div>
- <footer><small>Saved to your PDA</small><button data-do="back">Close &nbsp; / &nbsp; F</button></footer></article></section>`
+ <footer><small>Saved to your Muninn</small><button data-do="back">Close &nbsp; / &nbsp; F</button></footer></article></section>`
 }
 const archive=[
  ['Discovery','The Messel excavation',
@@ -24,7 +24,7 @@ const archive=[
  ['Fieldwork','Field Operatives',
   'Altland hires Field Operatives to explore Daudheim. They wear cameras so researchers can study what they encounter in the field.',
   'The Mimir Institute studies the Wunders and the artifacts found inside them. Traders buy artifacts, supplies and parts recovered from monsters.',
-  'You can take paid jobs from people in The Tor and other settlements. Check your PDA for the details of jobs you accept.'],
+  'You can take paid jobs from people in The Tor and other settlements. Check your Muninn for the details of jobs you accept.'],
  ['Draugr','The eight-day rule',
   'After eight full days in Daudheim, Altland declares you legally dead and seizes your property there. You become Draugr. Each return to Messel pauses the clock. It never resets.',
   'Some Draugr return to Altland to earn back what they lost. Most build a life in Daudheim instead. Some stay for the thrill. Others have no family waiting for them and little to lose by staying.'],

@@ -63,7 +63,7 @@ export function terminal(overlay,id,p,game){
  if(id==='journal')view=journal(p,game)
  if(id==='contracts')view=board(p,open,game.holdupNotice?.(p))
  if(id==='radio')view=broadcast(p)
- overlay.innerHTML='<section class="terminal" aria-label="Field PDA"><header><img alt="" src="mark.svg"><b>'+status(p)+'</b><span>PDA</span><time>'+climate.date+' &nbsp; / &nbsp; '+formatClock(climate.clock)+'</time><button data-do="back" aria-label="Close PDA">×</button></header>'+
+ overlay.innerHTML='<section class="terminal" aria-label="Muninn FT-12 field terminal"><header><img alt="" src="mark.svg"><b>Muninn FT-12</b><span>'+status(p)+'</span><time>'+climate.date+' &nbsp; / &nbsp; '+formatClock(climate.clock)+'</time><button data-do="back" aria-label="Close Muninn">×</button></header>'+
   '<nav>'+Object.entries(tabs).map(([k,name])=>'<button aria-pressed="'+(k===id)+'" data-tab="'+k+'">'+icon(k)+name+(k==='contracts'&&open.length?'<sup>'+open.length+'</sup>':'')+'</button>').join('')+'</nav>'+
   '<section class="screen '+id+'">'+view+'</section>'+
   '<footer><span>'+(id==='map'?(room?.name||area)+' &nbsp; / &nbsp; '+String(round((-p.yaw*180/PI%360+360)%360)%360).padStart(3,'0')+'°':'Daudheim &nbsp; / &nbsp; '+area)+'</span><button data-do="back"><kbd>'+keyHint('KeyM')+'</kbd> Close</button></footer></section>'

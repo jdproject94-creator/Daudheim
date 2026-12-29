@@ -76,7 +76,9 @@ test('boards are stable during selection and vary with day or completed work',()
 test('a courier keeps the original terms overnight, pays only at the recipient, and can take another job',()=>{
  const p=player(),a=byId('vesna')
  travel(p,a)
- assert.equal(task(p,a,'mail',land,ui,sound),true)
+ let notice
+ assert.equal(task(p,a,'mail',land,{notify:text=>notice=text},sound),true)
+ assert.match(notice,/map on your Muninn/)
  const {pay,goal}=p.side
  const recipient=byId(goal)
  p.elapsed=1440;p.climate=conditions(p.elapsed)

@@ -3,7 +3,7 @@
 #dispatch{
  position:absolute;top:max(3.6%,env(safe-area-inset-top));left:max(2.3%,env(safe-area-inset-left));
  width:min(31vw,clamp(238px,18vw,282px));z-index:12;pointer-events:none;
- display:flex;flex-direction:column;align-items:flex-start;gap:.25em;
+ display:flex;flex-direction:column;align-items:flex-start;gap:.25em;container:dispatch / inline-size;
  font:500 clamp(11.5px,.77vw,14px)/1.32 var(--mono);color:#f3efda;
  text-shadow:0 1px 2px #000,0 0 4px #000,1px 1px 1px #040604
 }
@@ -37,6 +37,10 @@
 #fieldLog header svg{width:1.22em;height:1.22em}
 #fieldLog header i{width:.38em;height:.38em;background:#d6be8a;transform:rotate(45deg)}
 #fieldLog time{margin-left:.18em;color:#e5ebd4;font-size:1.08em;font-variant-numeric:tabular-nums;letter-spacing:.035em}
+@container dispatch (width < 222px){
+ #fieldLog header{font:600 11px/1 var(--head);letter-spacing:.025em;gap:.32em;white-space:nowrap;flex-wrap:wrap}
+ #fieldLog header svg{display:none}
+}
 #fieldLog>:not(header,#gains,#notices),#notices>div{padding:.18em 0 .18em .56em;white-space:pre-line}
 #fieldLog #locationName{
  display:flex;align-items:center;gap:.45em;padding:.09em 0 .16em .42em;

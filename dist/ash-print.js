@@ -218,7 +218,7 @@ export function ashPrint(renderer,cfg,lighting){
  function showTablet(scene,camera){
   renderer.setRenderTarget(front);renderer.setClearColor(0,0);renderer.clear()
   renderer.render(scene,camera)
-  u.scope.value.z=0
+  projectGlass(u,lensProjection,camera)
   pass.material=finish
   renderer.setRenderTarget(null);renderer.render(films,screen)
  }

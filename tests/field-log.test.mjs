@@ -22,6 +22,8 @@ test('one upper-left field log hosts transients and paid loot outside the invent
  assert.match(sky,/id="skyName".*id="airTemperature"/)
  assert.doesNotMatch(sky,/id="(?:now|range|target|logClock|locationName)"/)
  assert.match(log,/role="log"/)
+ assert.match(log,/aria-label="Muninn field log"/)
+ assert.match(log,/<span>Muninn<\/span><i><\/i><span>Field log<\/span><\/span><time id="logClock"/)
  assert.match(log,/role="alert"/)
  assert.match(html,/id="pulse" hidden><\/div>/)
  assert.match(html,/href="field-log\.css/)
@@ -78,6 +80,7 @@ test('a readable field entry stays open for dismissal and uses its record title 
  assert.equal(parts.p.textContent,'Read <B>')
  assert.ok(parts.button.focused)
  assert.match(overlay.innerHTML,/role="dialog"/)
+ assert.match(overlay.innerHTML,/Muninn · Field log/)
  assert.match(overlay.innerHTML,/data-do="back"/)
  assert.ok(!overlay.innerHTML.includes('<B>'))
 })
@@ -99,7 +102,7 @@ test('pickup entries retain amounts, recovery destinations and payer without a r
  }
 })
 
-test('PDA rows stay opaque for seven seconds, then fade independently of the header',t=>{
+test('Muninn rows stay opaque for seven seconds, then fade independently of the header',t=>{
  const prior=globalThis.matchMedia
  t.after(()=>{if(prior)globalThis.matchMedia=prior;else delete globalThis.matchMedia})
  globalThis.matchMedia=()=>({matches:false})

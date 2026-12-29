@@ -137,4 +137,39 @@ test('The raised glass and both B.8 grips use a separate pause pass, including a
   assert.ok(visibleGloves(eye))
  }
  assert.ok(count>28)
+ globalThis.innerWidth=1366;globalThis.innerHeight=768
+ const hands=new Scene(),lower=[],lift=[]
+ hands.add(eye)
+ sample({weapon:'stk47',dt:.4})
+ const initial=eye.matrixWorld.clone()
+ tablet.open(overlay,(s,camera)=>{
+  if(s===hands){
+   assert.notEqual(camera,eye)
+   assert.ok(camera.projectionMatrix.equals(eye.projectionMatrix))
+   assert.ok(classes.has('raising'))
+   assert.equal(lift.length,0)
+   lower.push(camera.rotation.x)
+   return
+  }
+  draw(s,camera)
+  const center=tablet.root.localToWorld(new Vector3(0,0,1.261)).project(camera)
+  lift.push({y:center.y,pitch:tablet.root.rotation.x})
+ },eye)
+ for(let i=0;i<100&&pending.size;i++){
+  const [id,tick]=pending.entries().next().value
+  pending.delete(id)
+  tick(i*1000/60+(i>=2?1000:0)) // A stalled frame must not finish the draw.
+ }
+ assert.equal(pending.size,0)
+ assert.ok(lower.length>=9&&lower.every((x,i)=>!i||x>lower[i-1]))
+ assert.ok(lift.length>=30&&lift[0].y<-1&&lift[0].pitch<-.5)
+ assert.ok(lift.some(({y})=>y>0))
+ assert.ok(Math.abs(lift.at(-1).y)<1e-6&&lift.at(-1).pitch===0)
+ assert.ok(tablet.root.getObjectByName('Mimir · Muninn FT-12'))
+ assert.ok(!classes.has('raising'))
+ eye.updateMatrixWorld(true)
+ assert.ok(eye.matrixWorld.equals(initial))
+ tablet.close()
+ assert.equal(classes.size,0)
+ assert.equal(style.size,0)
 })

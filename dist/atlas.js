@@ -7,6 +7,7 @@ import {biome,localityAt,districts,frozenHost} from './biomes.js'
 import {bridgeAt,bridges,ring} from './hydrology.js'
 import {freightLines,gateRadius} from './wayprint.js'
 import {myths} from './myths.js'
+import {finishSteps} from './loading-steps.js'
 
 const {PI,hypot,round,min,max,floor}=Math
 export const threshold={name:'Messel Obelisk',x:0,z:sanctuary.z,openZ:sanctuary.z+monument.entry,detail:'Climb the north steps and walk into the Obelisk to reach Messel Pit. The return trip drops you somewhere outside The Tor.'}
@@ -41,10 +42,10 @@ export function locality(p){
  return bridgeAt(p.x,p.z)?.name||localityAt(p.x,p.z)
 }
 
-// Bake the field chart only on first opening the map. Height contours and
-// north-west hillshade use the same sampled surface as the player and rivers.
+// Prepare the chart during equipment loading so the first draw of the
+// Muninn doesn't have to sample a million elevations on the input frame.
 let raster
-function relief(){
+function* relief(){
  const n=1000,d=2*LIMIT/n
  const sheet=document.createElement('canvas')
  sheet.width=sheet.height=n
@@ -53,8 +54,12 @@ function relief(){
  // The terrain shader samples the climate field every 16 metres. A row of
  // 15 m colour swatches is enough. Keep actual shorelines at full scale.
  const swatches=Array.from({length:n/5},()=>({}))
- for(let i=0;i<n;i++)for(let j=0;j<n;j++)heights[i*n+j]=bed((j+.5)*d-LIMIT,(i+.5)*d-LIMIT)
+ for(let i=0;i<n;i++){
+  if(i%32===0)yield i/(2*n)
+  for(let j=0;j<n;j++)heights[i*n+j]=bed((j+.5)*d-LIMIT,(i+.5)*d-LIMIT)
+ }
  for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+  if(!j&&i%32===0)yield .5+i/(2*n)
   const k=i*n+j,h=heights[k],left=j?heights[k-1]:h,up=i?heights[k-n]:h
   const wet=h<waterline
   const contour=floor(left/5)!==floor(h/5)||floor(up/5)!==floor(h/5)
@@ -73,11 +78,20 @@ function relief(){
   im.data[4*k+3]=255
  }
  ctx.putImageData(im,0,0)
- return sheet
+ return raster=sheet
 }
 
+export async function prepareChart(progress){
+ if(raster)return
+ let deadline=performance.now()+24
+ for(const fraction of relief()){
+  if(performance.now()<deadline)continue
+  await progress(fraction)
+  deadline=performance.now()+24
+ }
+}
 export function landscape(c,s){
- c.drawImage(raster??=relief(),-LIMIT,-LIMIT,LIMIT*2,LIMIT*2)
+ c.drawImage(raster??finishSteps(relief()),-LIMIT,-LIMIT,LIMIT*2,LIMIT*2)
  // Ringed Wunders are radio sightings. The solid chart is still earned on foot.
  for(const {x,z,r,ink} of seams){
   const radius=max(12/s,r),a=c.createRadialGradient(x,z,0,x,z,radius*1.45)

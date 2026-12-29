@@ -304,7 +304,7 @@ export function forest(scene,walls,rooms,soft,catalog=false){
   return true
  })
  // Reserve the original forest seed sequence before growing the outer belt.
- // One packed transform per tree also feeds the collision index and PDA.
+ // One packed transform per tree also feeds the collision index and Muninn’s map.
  function plant(x,z){
   const id=key(floor(x/32),floor(z/32))
   if(abs(x)<49&&abs(z)<51)return

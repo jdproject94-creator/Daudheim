@@ -22,7 +22,7 @@ Daudheim is a single-player, first-person survival sandbox. The player chooses a
 ## Test a proposed feature
 Ask what the player can perceive, which decision changes, what it costs, who remembers it and how the outcome survives a reload. For example, a Trossman losing a pack should affect a delivery. A second hunger gauge with no distinct decision adds another obligation. Keep alternate engines, multiplayer and speculative modes outside the current baseline.
 
-> Edition 44 covers the four field meals in v210. Edition 43 covers the refillable field canteen in v209. Edition 42 covers the field clock, live location and local air temperature in v208. Edition 41 covers the field tablet, outlaw contracts and convoy robberies in v207. Edition 40 covers the A7 field injector in v206. Edition 39 covers the compact PDA feed in v205. Edition 38 covers survival and the field HUD in v204. Edition 37 covers the Muspelheim score in v203. Edition 36 covers first-person play and controls in v202. Edition 35 covers the Niflheim Vale score in v201. Edition 34 covers field prompts, hand visibility and outfit loading in v200. Edition 33 covers the ten-slot hotbar, conflict warnings and northern weather in v199. Edition 32 covers Mimir fieldwork, recovery and keyboard settings in v198. Edition 31 records the former field camera in v197. Edition 30 updates the Niflmist headwind penalty in v196. Edition 29 covers the v195 field camera controls. Edition 28 documents the v194 patrol shelters. Edition 27 documents the v193 field sites. Edition 26 records the v192 ruins at the Orchard Weir and Unterbrand. Edition 25 documents the v191 map and settlement register. Edition 24 remains the reference for v190. “Open” marks an unsettled question. Historical source records retain their original date and status.
+> Edition 45 covers the Muninn FT-12, its two-handed draw and German radio traffic in v211. Edition 44 covers the four field meals in v210. Edition 43 covers the refillable field canteen in v209. Edition 42 covers the field clock, live location and local air temperature in v208. Edition 41 covers the field tablet, outlaw contracts and convoy robberies in v207. Edition 40 covers the A7 field injector in v206. Edition 39 covers the compact PDA feed in v205. Edition 38 covers survival and the field HUD in v204. Edition 37 covers the Muspelheim score in v203. Edition 36 covers first-person play and controls in v202. Edition 35 covers the Niflheim Vale score in v201. Edition 34 covers field prompts, hand visibility and outfit loading in v200. Edition 33 covers the ten-slot hotbar, conflict warnings and northern weather in v199. Edition 32 covers Mimir fieldwork, recovery and keyboard settings in v198. Edition 31 records the former field camera in v197. Edition 30 updates the Niflmist headwind penalty in v196. Edition 29 covers the v195 field camera controls. Edition 28 documents the v194 patrol shelters. Edition 27 documents the v193 field sites. Edition 26 records the v192 ruins at the Orchard Weir and Unterbrand. Edition 25 documents the v191 map and settlement register. Edition 24 remains the reference for v190. “Open” marks an unsettled question. Historical source records retain their original date and status.
 
 # Messel and the realm
 **Approved setting · 2047.** Altland administers entry through the Messel Obelisk. The government funds investigation, controlled settlement and resource work. Private and company-sponsored applicants can purchase Entry Permits. The permit price, screening process and precise residency rights remain open.
@@ -149,7 +149,7 @@ Keep the survey record separate from F–42 footage. A scientist’s readings ha
 
 ## Outlaw contracts · v207
 
-Open **Contracts** on the field tablet. The board starts empty. A Rogue, Black Toll raider or member of Wolfshead earns a bounty by killing a Field Operative, a Trossman or a Mimir scientist, or by taking goods from a living Trossman convoy. Fixed shopkeepers do not take part in road combat. A threat or an empty search earns nothing.
+Open **Contracts** on the Muninn. The board starts empty. A Rogue, Black Toll raider or member of Wolfshead earns a bounty by killing a Field Operative, a Trossman or a Mimir scientist, or by taking goods from a living Trossman convoy. Fixed shopkeepers do not take part in road combat. A threat or an empty search earns nothing.
 
 Each case belongs to one person. Check their name, crew, faction insignia and case number. The most recent three reports identify victims and the places and times of the incidents. A robbery report lists the goods taken. **Track on map** sets a bearing to the last report. The outlaw may have moved. When you get close enough to identify someone, compare the number on the contact with the number on the contract.
 
@@ -267,7 +267,7 @@ Preserve The Tor, its residents, the Eighth Horn, the Messel Obelisk and the roa
 Keep the enlarged belt of mixed woodland inside the Ouroboros. Its centreline control polygon encloses about 0.857 km² including The Tor. Seven timber bridges cross the loop and thirteen more cross its tributaries. At Brunnenwerk keep the intake submerged below the timber walk. Reeds root in the shallows alongside it. Test the route from the water to the counter and to dry shelter.
 
 ## Regional field sites
-On the ground, a change of district should be visible before a name appears on the PDA. The following sequences run from the woodland outwards. Check the intervening country on a diagonal as well as along each main road.
+On the ground, a change of district should be visible before a name appears on the Muninn. The following sequences run from the woodland outwards. Check the intervening country on a diagonal as well as along each main road.
 
 | Direction | Districts in order | Field evidence to inspect |
 |---|---|---|
@@ -573,7 +573,7 @@ Prioritize silhouettes, palette discipline and hand-placed texture information. 
 
 **Regional materials.** In the north leave breaks in the snow for fractured ice and peat. The deeper rank under the ice should take longer to pick out than the shallow one. In the east check the stone against the ground on the downhill side, then walk its outline. Keep southern light mostly grey with isolated warm sources. Reserve wet charcoal, deep moss, olive and faded ochre for the western terraces and drowned timber.
 
-**Survey and PDA.** The overhead study shows the full catchment for review. In play the broad regions are printed on the chart. A bridge becomes a named destination once the player surveys its centre. Reveal the deck and the freight track only within the surveyed area. Test a partially discovered bridge at both zoom levels and compare the pin to the planks underfoot.
+**Survey and Muninn.** The overhead study shows the full catchment for review. In play the broad regions are printed on the chart. A bridge becomes a named destination once the player surveys its centre. Reveal the deck and the freight track only within the surveyed area. Test a partially discovered bridge at both zoom levels and compare the pin to the planks underfoot.
 
 **Ruin silhouettes.** At the weir, let one corner of a roof settle lower than the other. Cut gaps in the eaves and let the water interrupt the rooflines. Keep the tide stains level across the tilted masonry. Show rot at the exposed timber ends. At Unterbrand, leave a few charred rafters projecting beyond the collapsed roofs. Sink the lower courses and the chimney rubble into the ash. Check both sites in silhouette before adding small marks to the atlas.
 
@@ -586,7 +586,7 @@ Prioritize silhouettes, palette discipline and hand-placed texture information. 
 **Jumping under canvas.** Keep the first-person view below the patrol tent’s lamp and roof when the player jumps. Limit eye height to 1.77 m above the pitch and ease the view back up past the eaves. Preserve the full jump, including a landing just outside the door. Check the lower sleeping shelter from both sides.
 
 ## Screen hierarchy
-Keep the bracketed PDA Field Log and game clock visible below the tape tally at upper left throughout field play. Show the current location directly below them. Use the occupied room indoors and the chart’s local name outdoors. A tracked destination, range and bearing get a separate line. Keep the current location visible when a route changes or an alert expires.
+Keep the bracketed Muninn Field Log and game clock visible below the tape tally at upper left throughout field play. Show the current location directly below them. Use the occupied room indoors and the chart’s local name outdoors. A tracked destination, range and bearing get a separate line. Keep the current location visible when a route changes or an alert expires.
 
 Reserve the upper right for weather, its effects and local air temperature. The date remains on the field tablet. In **Settings → General**, choose **Time format** and **Temperature** independently. Default to 12-hour time with AM or PM and Celsius. Remember the 24-hour and Fahrenheit options across saves on this browser.
 
@@ -608,18 +608,20 @@ Use dark steel, worn canvas, ivory type and small amber accents. Keep secondary 
 
 | Surface | Review question |
 |---|---|
-| PDA and Echo | Is an observation distinguishable from a known position or a rumour? Are hidden collision shapes still hidden? |
+| Muninn and Echo | Is an observation distinguishable from a known position or a rumour? Are hidden collision shapes still hidden? |
 | Inventory, stash and exchange | Can a player see what changes ownership, what stays equipped and how much is paid? |
 | Mimir recovery | Can the player identify the survey, check the price and tell a searcher from an ordinary escort? |
 | Camp overlay | Are owner, contest, truce and dispatch legible without relying on flag colour alone? |
 | Main menu | Keep the stair composition and natural hanging banners. No soldier. Model Viewer stays directly accessible. |
 | Model Viewer | Switching weapons resets the correct projection. Exit returns to the menu without altering a save. |
 
-## Field tablet · v207
+## Muninn FT-12 · v211
 
-Press **M** or the assigned PDA key to bring the terminal up in both hands. The touch toolbar also opens it. Field time pauses while the terminal is raised. Use the chart, journal, contracts, factions, wallet, skills and radio on the glass. The number next to Contracts counts open bounties. The radio can relay a case report. Press the PDA key or Escape, or use the close button, to return to the previous equipment.
+Mimir manufactures the **Muninn FT-12** field terminal. The case bears the maker’s plate on the lower bezel. Use **Muninn** in the field log, dialogue, controls and job notices. Use the full model name on the terminal and in the Model Viewer.
 
-The three-dimensional case, rubber corners, speaker grille and worn grips frame the active display. Keep the map still while reading or placing a marker. Turn the unit upright on portrait displays. Respect reduced motion. The Model Viewer retains the short training broadcast.
+Press **M** or the assigned Muninn key to bring the terminal up in both hands. The touch toolbar also opens it. Field time pauses while the terminal is raised. Use the chart, journal, contracts, factions, wallet, skills and radio on the glass. The number next to Contracts counts open bounties. The radio can relay a case report. Press the Muninn key or Escape, or use the close button, to return to the previous equipment.
+
+The player lowers the held item, lifts the Muninn in both hands and turns the glass toward the face. The wrists settle after a small overshoot. The chart and controls move with the glass. Closing restores the held item immediately. The three-dimensional case, rubber corners, speaker grille and worn grips frame the display. Keep the map still while reading or placing a marker. Turn the unit upright on portrait displays. Respect reduced motion. The Model Viewer retains the short training broadcast.
 
 ## Desktop controls
 
@@ -636,7 +638,7 @@ The lower-left tutorial buttons are gone from the desktop HUD. Show the assigned
 | Move / sprint | WASD / either Shift | Lean / jump | Q, E / Space |
 | Toggle crouch / hold crouch | C / left Ctrl | Look | Arrow keys |
 | Interact / quick first aid | F / G | Flashlight / Echo / binoculars | T / Y / Z |
-| Inventory / PDA | Tab or I / M | Select hotbar item | 1–9, 0 |
+| Inventory / Muninn | Tab or I / M | Select hotbar item | 1–9, 0 |
 | Use held item | Left click or J | Fire / reload | J / R |
 | StK-47 selector / high ready | B / hold H | Pause | P |
 | Turn and look | Move mouse | Aim / fire | Right / left mouse button |
@@ -655,6 +657,14 @@ Always use Astra’s new audio features for new and revised Daudheim audio. This
 Start from the physical source, its scale, the listener's position and the space. Generate and audition several performances for repeated actions. Keep the clean source masters. Edit variations for timing and loudness, then check the exported assets in context. If Astra audio is unavailable, flag that production step as pending and clearly label any temporary cue. Obtain approval before substituting another production method.
 
 Check quiet and crowded scenes on headphones and speakers. Listen for clipped peaks, metallic voice artifacts, obvious loops, repeated identical transients and sudden changes in room tone. Verify synchronization, near and distant playback, transitions through doors and the audibility of warnings under weather and music. Record what was auditioned and any remaining limitations before sign-off.
+
+## Muninn receiver · v211
+
+Opening **Radio** brings in distant German voices. Keep the original pitch and order of the syllables. A few words may break through as the signal improves. Lose enough of each sentence to keep the message unclear. Soft static rises and falls with each transmission. Leave the background quiet between calls. The written Daudheim Wire carries the actual reports from the simulation.
+
+The receiver shuffles 40 bursts. A call may stand alone, draw a reply or prompt a third turn. Alternate operators within each exchange. End the exchange early if the other operator has no eligible recording. Allow 0.32 to 1.25 seconds between turns and four to eleven seconds between groups. The 14 most recently heard bursts stay out of the next draw, including across a new shuffle or a return to Radio in the same session. Fade out when the reader leaves Radio, mutes the game or hides the page.
+
+**Production and listening record.** Sound supplied the two German voice tracks, receiver hiss and switch sounds. The second performances varied the pace of the lines. Filtering and signal fades obscure whole stretches of speech. Listening covered the dry performances and all 40 compressed bursts. The interface did not identify the generation model. Astra confirmation and listening on physical speakers and headphones remain pending. The creator approved this mix for publication.
 
 ## Beneath the Drift
 
@@ -749,6 +759,7 @@ Dialogue should be economical, specific to the speaker and intelligible without 
 | Field sites · v193 | Give each workplace an identifiable task. Let terrain, use and exposure shape its profile. | Preserve The Tor, the v192 ruins, the field records and the existing service positions. New equipment provides visual evidence without adding services or changing ownership rules. |
 | Patrol shelters · v194 | Fit the existing tents at all capturable posts to the district, original faction and duty. | Preserve the camp footprint, access and live ownership signals. Leave the Sun Choir shrines, traders, ruins and terrain unchanged. |
 | Local climate | Regional lighting, particles and ambient balance follow the landscape. The northern weather event is Niflmist. | Greenrain and revised hazard frequencies remain open. |
+| Muninn FT-12 · v211 | Mimir manufactures the Muninn field terminal. | Use Muninn in the field and retain the model name on the case. Recorded chatter has no effect on cases or freight. |
 | Field readouts · v208 | Keep the clock and current place under the tape tally. Show air temperature with the weather. | Separate current place from tracked destination and air temperature from accumulated exposure. Preserve the player’s preferred time and temperature formats. |
 | Field meals · v210 | Use two bites for the packet foods and two spoonfuls for the tins. | Retain the existing nutrition, action lengths and single inventory charge. |
 | Field canteen · v209 | Keep one permanent two-drink canteen. Allow free refills at reachable water and paid refills by the drink. | Preserve saved and recovered portions. Prevent resale or storage of free refills. The approved Sound substitution applies to the canteen effects. |
@@ -778,7 +789,8 @@ The deployed game is a browser-based Three.js r172 application using WebGL2. Jav
 | World and interiors | sector.js, terrain.js, village.js, hall-doors.js | Broken thresholds, invisible crowds, a hidden cell continuing to draw |
 | Field simulation | game.js, ecology.js, field-command.js, life-native.js | A second roster, duplicate consequences or divergent fallback logic |
 | Convoy robbery and payment | holdup.js, provisions.js, bounties.js, roadlife.js | A demand transferring through cover, double delivery or payment for a replacement |
-| Field tablet | tablet.js, pda.js, contract-board.js, ash-print.js | Detached controls, a moving chart, a lost grip after a reload or an invented target |
+| Muninn FT-12 | tablet.js, pda.js, atlas.js, contract-board.js, ash-print.js | Detached controls, a moving chart, a lost grip after a reload or an invented target |
+| Muninn radio | muninn-receiver.js, muninn-calls.js, sound.js | Complete intelligible messages, unnatural speech, harsh static or a queued voice after exit |
 | Mimir surveys | roadlife.js, mimir-duty.js, survey-cartridge.js, survey-intake.js | A second copy of a reading, a repeated payment or a field handoff mistaken for delivery |
 | Combat | weapon.js, cover-tilt.js, ballistics.js, rig.js | Firing from a blocked muzzle or aiming down a different axis |
 | Character and camera | player-body.js, game.js, movement.js, viewmodel.js, weapon-hud.js | Missing hands, a visible shadow model, clipping during a lean or displaced sights |
@@ -788,7 +800,7 @@ The deployed game is a browser-based Three.js r172 application using WebGL2. Jav
 ## Map review before release
 Start at Spur Camp. Test the first draw, context loss during loading and after the scene appears, a background tab, a resize and a return to the same camera. Turn the camera and inspect terrain and shadows. Repeat at the river for water and at the Frozen Host for partial snow cover. A labelled still permits a composition review only. Record which browser and renderer produced the live frames.
 
-Use the overhead survey to choose a route. Walk both ways across a ring bridge and Moormill, cross a diagonal divide and follow a loaded convoy. Compare the PDA to the approach, test a service counter and find dry shelter. Check daylight, rain, night and torchlight at eye level. Verify the study leaves character slots alone. Separately load through the normal title, resume a v190 checkpoint and reload the migrated save. Flag any change to the settlement, terrain or distant landmarks before release.
+Use the overhead survey to choose a route. Walk both ways across a ring bridge and Moormill, cross a diagonal divide and follow a loaded convoy. Compare the Muninn to the approach, test a service counter and find dry shelter. Check daylight, rain, night and torchlight at eye level. Verify the study leaves character slots alone. Separately load through the normal title, resume a v190 checkpoint and reload the migrated save. Flag any change to the settlement, terrain or distant landmarks before release.
 
 The v193 field survey adds five working yards, seven trader camps and four representative ruins to the original ten stops. Compare the views at Steinau Werke, Kobalt Relais 92, Hasel Rangierhof 70 and Kobalt Rasthaus 80. Enter and leave both staffed labs and the dark lab at Station Six. Check the salvage approach at a survey ruin and the lane beneath an intact arch. At a captured post, compare the fixed equipment with the banner after a handover.
 
@@ -796,9 +808,11 @@ At a two-tent post, enter each shelter from the fire and turn back at the bunks.
 
 Enter and leave the Eighth Horn. Turn as the door closes. Aim past both sides of the jamb, then repeat while crouching and leaning. Test the camp shelters, trees and stair rails at eye level. Compare the short and suppressed pistol. A blocked muzzle must prevent firing and preserve ammunition.
 
-Check a reload, a jump, a bow draw, an equipped knife attack and a return from the PDA. Try V under the default layout, then remap a field action to it. Verify that pressing V changes nothing under the default layout and invokes only the new action after remapping. Check the same scene with Soft wobble and Cold print separately and together.
+Check a reload, a jump, a bow draw, an equipped knife attack and a return from the Muninn. Try V under the default layout, then remap a field action to it. Verify that pressing V changes nothing under the default layout and invokes only the new action after remapping. Check the same scene with Soft wobble and Cold print separately and together.
 
-Check the empty board, a real convoy handover and an interrupted attempt. Reload during a demand and after a payment. Kill a bounty holder, allow a patrol to kill another and check the wallet and case numbers after a replacement. Open the tablet during a reload, change tabs, resize the display and confirm the same weapon and remaining rounds on return.
+Check the empty board, a real convoy handover and an interrupted attempt. Reload during a demand and after a payment. Kill a bounty holder, allow a patrol to kill another and check the wallet and case numbers after a replacement. Open the Muninn during a reload, change tabs, resize the display and confirm the same weapon and remaining rounds on return.
+
+Check the first draw after loading and interrupt the lift. Check marker placement in portrait and landscape, with reduced motion on and off. Enter Radio, leave during a reply, then leave during a gap. Mute, restore and hide the page during a transmission. Check that returning produces one voice at a time. Listen across a full shuffle and reopen Radio several times. Check for repeated bursts, complete sentences, a speaker answering their own call and static in the gaps.
 
 Follow one Mimir survey through departure, fieldwork, return and rest. Repeat out of sight. Delay a crew long enough to trigger a search and reload while both groups are travelling. Try taking a cartridge before the searchers find it and again after they do. Compare the offer at all three labs with a field handoff. Reload after payment and check the cartridge, Orum balance and tape inventory.
 
@@ -929,3 +943,5 @@ The private project sources for this manual live in docs/manual. Edit the main c
 **Revision 43 · 29 December 2026.** Chapters 1, 3, 7 and 11–15 cover the v209 field canteen, water stops, single-drink purchases, retained reserves, grip and cap motion, readouts and sound checks. The engine reference records refill eligibility, the transfer point and save compatibility.
 
 **Revision 44 · 29 December 2026.** Chapters 1, 3 and 11–15 cover the four field meals, packaging, hand contacts, eating sounds and verification for v210. The engine reference records timing, item identity and sound playback.
+
+**Revision 45 · 29 December 2026.** Chapters 1, 4, 7 and 12–15 document Mimir’s Muninn FT-12, the two-handed draw, map preparation and forty German transmissions in v211. This release retains the field readouts, canteen and meal changes from v208–210.

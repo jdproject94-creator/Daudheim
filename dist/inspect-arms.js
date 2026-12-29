@@ -226,7 +226,7 @@ function clothing(slot, name, ids) {
   return result
 }
 
-const tablet = entry('gear-tablet', 'Field terminal', 'PDA tuned to Mimir’s broadcast',
+const tablet = entry('gear-tablet', 'Muninn FT-12', 'Field terminal manufactured by Mimir',
   {Held:0, Broadcast:9}, (rig, clip, t) => {
     rig.equip(null, {tablet:true, time:clip === 'Broadcast' ? 6 + t : 9.8})
   }, {yaw:.18, orbitOnly:[]})

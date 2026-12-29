@@ -21,10 +21,11 @@ test('Settings exposes all keyboard actions on a separate page, preserving other
  for(const group of hotkeyGroups)for(const [id,name] of group.bindings)
   assert.deepEqual(buttons.get(id),[name,keyName(hotkeys[id])])
  assert.deepEqual(buttons.get('KeyG'),['Quick first aid','V'])
+ assert.deepEqual(buttons.get('KeyM'),['Muninn','M'])
  assert.equal(buttons.has('KeyV'),false)
  assert.deepEqual(buttons.get('KeyT'),['Flashlight','R'])
 })
-test('current keys replace interaction, weapon, medical and PDA hints independently of saves',()=>{
+test('current keys replace interaction, weapon, medical and Muninn hints independently of saves',()=>{
  const p=fresh()
  initRun(p)
  Object.assign(p,{elapsed:0,climate:conditions(0),seen:new Set(),known:new Set(),ledger:[]})
@@ -42,6 +43,7 @@ test('the field HUD has no desktop tutorial strip and keeps touch actions and st
  const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8')
  assert.doesNotMatch(html,/id="hotkeys"/)
  assert.match(html,/id="status"/)
+ assert.match(html,/<button data-do="pda">Muninn<\/button>/)
  const tools=html.match(/<div id="touchTools">([^]*?)<\/div>/)[1]
  assert.deepEqual([...tools.matchAll(/data-do="(\w+)"/g)].map(m=>m[1]),['gear','heal','stance','lamp'])
 })
