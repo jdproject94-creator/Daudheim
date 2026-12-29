@@ -40,13 +40,8 @@ export function interceptPoint(s,target){
  return {x:q.x,z:q.z}
 }
 
-function margin(L,s,q,d){
- if(!q.hp||q.wait||!q.cargo||safe(q.x,q.z))return -Infinity
- let haul=0
- for(const k in q.cargo)haul+=(prices[k]||0)*max(0,q.cargo[k])
- if(!haul)return -Infinity
+export function opposition(L,s,q){
  const fighters=firepower(s)
- if(fighters<.68)return -Infinity
  let help=0,escort=firepower(q)
  for(const r of L.squads){
   if(!r.hp||r===s||r===q||r.wait)continue
@@ -58,7 +53,15 @@ function margin(L,s,q,d){
   if(allied)help+=weight*firepower(r)
   else escort+=weight*firepower(r)
  }
- const available=fighters+help
+ return {fighters,available:fighters+help,escort}
+}
+function margin(L,s,q,d){
+ if(!q.hp||q.wait||q.spoiled||q.heldBy!=null||!q.cargo||safe(q.x,q.z))return -Infinity
+ let haul=0
+ for(const k in q.cargo)haul+=(prices[k]||0)*max(0,q.cargo[k])
+ if(!haul)return -Infinity
+ const {fighters,available,escort}=opposition(L,s,q)
+ if(fighters<.68)return -Infinity
  if(available<.51*escort)return -Infinity
  const cover=.38*(underCanopy(s.x,s.z)-underCanopy(q.x,q.z))
  const grade=max(-.17,min(.17,(ground(s.x,s.z)-ground(q.x,q.z))*.05))
@@ -91,10 +94,11 @@ export function avoidConvoy(L,actor,target){
  const s=squad(raider),q=squad(merchantActor)
  if(!merchant(q))return false
  if(safe(merchantActor.x,merchantActor.z))return true
+ if(q.heldBy===s.id&&s.holdup)return true
  // Either side may respond to a direct threat. Camp guards also defend
  // the inner perimeter regardless of the value of a passing load.
  if(s.combat>L.at||raider.home&&dist(raider.home,merchantActor)<10||
     merchantActor.target===raider||merchantActor.battle?.q===raider||
     raider.target===merchantActor||raider.battle?.q===merchantActor)return false
- return margin(L,s,q,dist(s,q))<=0
+ return q.escape>L.at||margin(L,s,q,dist(s,q))<=0
 }

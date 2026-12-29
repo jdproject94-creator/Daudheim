@@ -36,6 +36,11 @@ function pact(r){
 }
 export function copy(r){
  if(r.kind==='pact')return ['factions','Faction desk',...pact(r)]
+ if(r.kind==='bounty'){
+  const who=r.name+' ('+factionName(r.team)+')',number='#'+r.id.slice(6)
+  return ['field','Contracts',r.closed?'Bounty '+number+' closed':r.pay+' Orum bounty on '+who,
+   r.closed?'The contract on '+who+' has ended.':'See contract '+number+' for the last report.']
+ }
  if(r.kind==='road'){
   const road=location(r.site)+' road',who=factionName(r.owner),where=r.meters+' m '+bearing[r.bearing]+' of '+location(r.site)
   if(r.disputed)return ['field','Road watch',road+' contested',who?'Last reported control lay with '+who+'. The latest patrol reported a challenge.':'Patrols reported a dispute over the approach. Control remains unclear.']

@@ -1,4 +1,5 @@
 import {playerTrail} from './discharge.js'
+import {claimBounty} from './bounties.js'
 import {fieldJobs} from './field-jobs.js'
 import {campSites} from './camp-sites.js'
 import {crossings} from './field-command.js'
@@ -82,6 +83,7 @@ export {prepareCast} from './identities.js'
 export {prepareArmory} from './forge-rig.js'
 import {weaponRain} from './weapon-rain.js'
 import {makeWeapon} from './weapon.js'
+import {holdupNotice} from './holdup.js'
 import {bindCrowd} from './crowd.js'
 import {biome} from './biomes.js'
 import {thermalStep} from './thermal.js'
@@ -127,7 +129,8 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   if(offset)worldSocket(cam,eye,offset.applyQuaternion(inertia.mount.quaternion).add(inertia.mount.position))
   return dynamics?.eject(cam,gun,offset)
  }
- const weapon=makeWeapon(eye,physicsEnabled?worldCase:null,cfg),tools=makeTools(eye),beads=weaponRain(eye,weapon)
+ const tabletScene=new T.Scene()
+ const weapon=makeWeapon(eye,physicsEnabled?worldCase:null,cfg,tabletScene),tools=makeTools(eye),beads=weaponRain(eye,weapon)
  const inertia=weaponInertia(weapon.root,cfg)
  hands.add(eye)
  const kitAsh=onKit(eye.userData.handMats)
@@ -280,10 +283,23 @@ export async function createGame(canvas,cfg,sound,ui,progress){
    actor.dispose?.()
   }
  }
- let resizeTimer
+ let resizeTimer,deferredSize=false
  window.addEventListener('resize',()=>{
-  clearTimeout(resizeTimer);resizeTimer=setTimeout(resize,120)
+  clearTimeout(resizeTimer)
+  resizeTimer=setTimeout(()=>{
+   // Reallocating here would clear the stored landscape under the PDA.
+   if(weapon.tablet.active)deferredSize=true
+   else resize()
+  },120)
  })
+ const tablet={
+  open:overlay=>weapon.tablet.open(overlay,print.showTablet),
+  resize:weapon.tablet.resize,
+  close(){
+   weapon.tablet.close()
+   if(deferredSize){deferredSize=false;resize()}
+  }
+ }
  function prepareWorld(){
   shadowBody.update(p,t)
   land.illumination.update(t,p,weapon.muzzle,eye)
@@ -535,6 +551,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   trace?.afterShot(p)
  }
  function damage(m,points,title,melee=false,blocked=false,ammo){
+  if(m.human&&m.hp<=0)return
   if(!m.human)recordWound(m,melee,ammo)
   if(m.drone){
    p.hit=.16;p.plated=blocked
@@ -567,6 +584,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
    if(++p.side.done===2)ui.notify('The road is clear. Return to your contact.')
   }
   world.drop(p,m);xp(p,gain,ui,sound);if(random()<.28)ui.say?.('kill')
+  if(m.human&&m.record?.bounty)claimBounty(p,m,finances)
   populate()
  }
  function startKnife(heavy){
@@ -1408,5 +1426,5 @@ export async function createGame(canvas,cfg,sound,ui,progress){
  function mark(id){p.chosen=id;guide()}
  function save(){return snapshot(p,land,t)}
  ui.benchmark?.attach(scene,canvas)
- return {lab,ready,refuge,swapCaption,cashTapes,registry,reset,update,select,equipPacked,casualties:land.casualties,dial:(aim,delta)=>turnDial(p,aim,delta),tool:name=>actions.tool(p,name),consume:id=>actions.consume(p,id),heal,skip,reload,look,mouseLook,pointerEvidence,clearLook:turns.reset,contract,save,rest,work,deliver,loot,inspect,takeLoot,deposit:id=>extras.deposit(p,id),mark,landmarks:land.landmarks,ruins:land.ruins,fields:land.fields,rooms:land.rooms,walls:land.walls}
+ return {lab,ready,refuge,swapCaption,cashTapes,registry,reset,update,select,equipPacked,casualties:land.casualties,dial:(aim,delta)=>turnDial(p,aim,delta),tool:name=>actions.tool(p,name),consume:id=>actions.consume(p,id),heal,skip,reload,look,mouseLook,pointerEvidence,clearLook:turns.reset,contract,save,rest,work,deliver,loot,inspect,takeLoot,deposit:id=>extras.deposit(p,id),mark,tablet,holdupNotice,landmarks:land.landmarks,ruins:land.ruins,fields:land.fields,rooms:land.rooms,walls:land.walls}
 }

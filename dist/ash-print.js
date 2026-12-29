@@ -213,6 +213,15 @@ export function ashPrint(renderer,cfg,lighting){
   pass.material=finish
   renderer.setRenderTarget(null);renderer.render(films,screen)
  }
+ // The field, light shafts, depth and weather buffers already contain the
+ // paused frame. Replace only the near pass while raising the tablet.
+ function showTablet(scene,camera){
+  renderer.setRenderTarget(front);renderer.setClearColor(0,0);renderer.clear()
+  renderer.render(scene,camera)
+  u.scope.value.z=0
+  pass.material=finish
+  renderer.setRenderTarget(null);renderer.render(films,screen)
+ }
  function warm(scene,camera,hands,eye){
   const before=renderer.getRenderTarget()
   try{
@@ -229,5 +238,5 @@ export function ashPrint(renderer,cfg,lighting){
   grid.dispose();world.dispose();front.dispose();bloom.dispose();air.dispose()
   plate.dispose();finish.dispose();pass.geometry.dispose()
  }
- return {draw,resize,warm,dispose,prepareMaterial:grid.prepare,uniforms:{uContrast:u.uContrast,uWarmth:u.uWarmth,uVolumetricIntensity:intensity}}
+ return {draw,showTablet,resize,warm,dispose,prepareMaterial:grid.prepare,uniforms:{uContrast:u.uContrast,uWarmth:u.uWarmth,uVolumetricIntensity:intensity}}
 }

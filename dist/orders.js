@@ -1,5 +1,6 @@
 import {foodRate,waterRate,sleepRate,lodge} from './thermal.js'
 import {hint as keyHint} from './key-hints.js'
+import {bounties} from './bounties.js'
 import {inventory,merchant,markup,settle} from './provisions.js'
 import {tradeFactor} from './road-news.js'
 import {huntingLoan} from './hunting-loan.js'
@@ -353,6 +354,12 @@ export function objectives(p,land,factions,pack){
  for(const s of p.life?.squads||[])if(s.ally&&s.met&&s.hp>0)order['road'+s.id]=routeInfo(s)
  if(p.chosen?.startsWith('road')&&!order[p.chosen]){
   const lost='lost'+p.chosen.slice(4);p.chosen=order[lost]?lost:''
+ }
+ if(p.chosen?.startsWith('bounty')){
+  const b=bounties(p).find(q=>q.id===p.chosen)
+  if(b)order[b.id]={name:b.name+' #'+b.id.slice(6),point:{x:b.x,z:b.z},kind:'Last report',
+   desc:b.faction+' · Last reported position',pay:b.pay}
+  else p.chosen=''
  }
  if(p.pin)order.pin={name:p.pin.name,desc:p.pin.note||'You marked this location on your map.',point:p.pin,kind:'Beacon'}
  p.objectives=order

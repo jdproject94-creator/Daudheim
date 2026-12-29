@@ -1,4 +1,5 @@
 import {sceneryGeometry} from './scenery.js'
+import {bountyRole} from './bounties.js'
 import {postureDrop} from './posture.js'
 import {searchHeight} from './search-pose.js'
 import {idRange} from './ranging.js'
@@ -142,6 +143,7 @@ export function recognition(scene,phys,cam,actors,fields=[]){
   if(under&&!label?.drone&&phys.trace(ray,nearest)>=nearest-.36&&!screened(ray,nearest-.37)){
    label={name:under.name,faction:'Wunder',undr:true,role:under.hint,range:Math.round(nearest),reach:under.peak.toFixed(1),moving:!!under.drift}
   }
+  if(label?.actor?.record)label.role=bountyRole(label.role,label.actor.record)
   p.contact=label
  }
  return {identify,registry,staff}

@@ -1,4 +1,5 @@
 import {waitToSearch} from './individuals.js'
+import {reportLoot} from './bounties.js'
 // Only possessions belong to the persistent roster. A streamed actor may
 // be reassigned, so a search also has to match its original owner.
 import {dist,daySeconds} from './sector.js'
@@ -73,11 +74,13 @@ function search(m,p,dt,phys,combat,sound,t){
  m.searchProgress=Math.min(1,j.progress)
  if(!j.taken&&j.progress>=.7){
   const pack=record.salvage??=[]
+  const before=pack.length
   for(let n=0;n<2&&pack.length<8;n++){
    const i=d.list.findIndex(eligible)
    if(i<0)break
    pack.push(...d.list.splice(i,1))
   }
+  if(pack.length>before)reportLoot(p,m,d)
   if(!d.list.length){
    if(d.signal===p.chosen)p.chosen=''
    d.searched=true;d.until=Math.min(d.until,p.elapsed+90)

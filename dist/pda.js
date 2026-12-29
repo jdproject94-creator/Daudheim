@@ -15,8 +15,11 @@ import {conversation,response} from './contacts.js'
 import {skillView,journal} from './exchange.js'
 import {orum,cullOffers} from './orders.js'
 import {fieldGuide} from './bulletin.js'
-const tabs={map:'Map',journal:'Journal',factions:'Factions',wallet:'Wallet',skills:'Skills',radio:'Radio'}
+import {bounties} from './bounties.js'
+import {board,wireBoard} from './contract-board.js'
+const tabs={map:'Map',journal:'Journal',contracts:'Contracts',factions:'Factions',wallet:'Wallet',skills:'Skills',radio:'Radio'}
 const symbols={
+ contracts:'M5 3h14v18H5zM9 7h6M12 10a3 3 0 1 0 .01 6A3 3 0 0 0 12 10M12 8v3m0 4v3m-5-5h3m4 0h3',
  factions:'M4 3v18M4 4l8-1 8 3-2 4 2 4-8-3-8 1M9 8l2-2 2 2-2 2z',
  journal:'M5 3h15v18H5zM8 3v18M11 8h6M11 12h6M11 16h3',
  map:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17',
@@ -39,6 +42,7 @@ export function terminal(overlay,id,p,game){
  let view=''
  const room=game.rooms.find(r=>abs(p.x-r.x)<=r.w/2&&abs(p.z-r.z)<=r.d/2)
  const {climate}=p
+ const open=bounties(p)
  const area=locality(p),routes=id==='map'?destinations(p):null
  if(id==='map')view='<div class="chart"><canvas id="survey" aria-label="Daudheim field chart. Select a marker to set a waypoint."></canvas>'+
   '<div class="north">N<i></i></div><div id="scale"></div>'+
@@ -56,12 +60,14 @@ export function terminal(overlay,id,p,game){
  if(id==='factions')view=fieldGuide(p)
  if(id==='skills')view=skillView(p)
  if(id==='journal')view=journal(p,game)
+ if(id==='contracts')view=board(p,open,game.holdupNotice?.(p))
  if(id==='radio')view=broadcast(p)
  overlay.innerHTML='<section class="terminal" aria-label="Field PDA"><header><img alt="" src="mark.svg"><b>'+status(p)+'</b><span>PDA</span><time>'+climate.date+' &nbsp; / &nbsp; '+climate.clock+'</time><button data-do="back" aria-label="Close PDA">×</button></header>'+
-  '<nav>'+Object.entries(tabs).map(([k,name])=>'<button aria-pressed="'+(k===id)+'" data-tab="'+k+'">'+icon(k)+name+'</button>').join('')+'</nav>'+
+  '<nav>'+Object.entries(tabs).map(([k,name])=>'<button aria-pressed="'+(k===id)+'" data-tab="'+k+'">'+icon(k)+name+(k==='contracts'&&open.length?'<sup>'+open.length+'</sup>':'')+'</button>').join('')+'</nav>'+
   '<section class="screen '+id+'">'+view+'</section>'+
   '<footer><span>'+(id==='map'?(room?.name||area)+' &nbsp; / &nbsp; '+String(round((-p.yaw*180/PI%360+360)%360)%360).padStart(3,'0')+'°':'Daudheim &nbsp; / &nbsp; '+area)+'</span><button data-do="back"><kbd>'+keyHint('KeyM')+'</kbd> Close</button></footer></section>'
  if(id==='radio')tune(overlay)
+ if(id==='contracts')wireBoard(overlay,p,open)
  if(id!=='map')return
  const canvas=overlay.querySelector('#survey')
  const map=canvas.parentElement
@@ -69,6 +75,9 @@ export function terminal(overlay,id,p,game){
  const village=inTor(p.x,p.z)&&(!p.nav||p.guide===broker||inTor(p.guide.x,p.guide.z))
  let zoom=village?3:p.nav?hypot(p.guide.x-p.x,p.guide.z-p.z)>165?1:2:3
  let s=1,drag=null,cx=village?0:p.x,cz=village?-23:p.z,markers=[]
+ if(p.chosen?.startsWith('bounty')&&p.nav===p.objectives?.[p.chosen]){
+  cx=p.guide.x;cz=p.guide.z;zoom=2
+ }
  const clamp=x=>max(-LIMIT,min(LIMIT,x))
  function updatePin(){
   const {nav,guide}=p,d=round(hypot(guide.x-p.x,guide.z-p.z))

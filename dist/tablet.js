@@ -3,11 +3,12 @@ import {playerRig} from './player-rig.js'
 import {equipmentHand} from './field-arms.js'
 import {ease} from './sector.js'
 const {sin,cos,max}=Math
-// A live display on the same first-person rig as the firearms.
+// The viewer plays the training broadcast. In the field the same case
+// carries the interactive terminal, with a separate paused grip.
 export function fieldTablet(unit,mats,{kit,group}){
- const root=group(unit,'Field terminal'),k=kit(root,mats)
+ const root=group(unit,'Field terminal'),shell=group(root,'Terminal housing'),k=kit(shell,mats)
  root.visible=false
- const arms=playerRig(mats,root),palms=[]
+ const arms=playerRig(mats,root,unit.isScene?unit:mats),palms=[]
  const rubber=0x121717,olive=0x44483d,steel=0x575c5b
  k.box(0,0,-.23,30.9,18.6,2.35,rubber,.73,1)
  k.box(0,0,.63,29.85,17.91,1.05,olive,.42)
@@ -33,13 +34,28 @@ export function fieldTablet(unit,mats,{kit,group}){
    }
    digit.thumb([[17.4,-3.2,1.17],[16.38,-2.39,1.88],[15.2,-1.27,2.33],[14.01,-.1,2.42],[13.63,1.17,2.26],[13.64,1.96,2.21],[13.65,2.31,2.28]].map(([x,y,z])=>[x*s,y,z]),1.14,[s,0,0])
   },false)
-  palms.push({palm,limb:s<0?arms.left:arms.right,
+  palms.push({palm,s,limb:s<0?arms.left:arms.right,
    axis:new T.Vector3(s*7,-17,19).normalize(),socket:new T.Vector3(s*18,-6.12,.12)})
  }
  for(let i=0;i<17;i++)k.box((i-8)*.38,8.25,1.169,.22,.61,.07,rubber,.03,1)
  k.rod(-11.83,8.26,1.17,.182,.12,0xff8936,3)
  k.rod(-11.08,8.26,1.17,.136,.12,0x88efbf,3)
+ k.box(9.8,-8.25,1.18,4.6,.82,.17,rubber,.12,1)
+ for(let i=0;i<3;i++)k.box(8.32+i*1.48,-8.25,1.32,1.31,.67,.25,i===2?0xb26636:steel,.11,1)
+ for(const s of [-1,1])k.box(s*10,9.28,.1,2.7,.36,1.24,rubber,.12)
  k.finish()
+ const forward=new T.Vector3(0,0,1)
+ function hold(inset=0){
+  for(const {palm,s,limb,axis,socket} of palms){
+   palm.position.x=-s*inset
+   limb.mount(root)
+   limb.cuff.position.copy(socket).add(palm.position)
+   limb.cuff.quaternion.setFromUnitVectors(forward,axis)
+   limb.solve.follow()
+   limb.bind(palm,true)
+  }
+ }
+ if(unit.isScene)return reader(unit,root,shell,hold)
  const can=document.createElement('canvas');can.width=1024;can.height=576
  const c=can.getContext('2d'),texture=new T.CanvasTexture(can)
  texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=8
@@ -71,7 +87,7 @@ export function fieldTablet(unit,mats,{kit,group}){
   text('DAUDHEIM    /    FIELD PDA',51,135,43,'#141918',852)
   for(let i=0;i<3;i++)line(928+i*17,124-i*8,9,10+i*8,'#141918')
   for(const [i,key,hint] of [
-   [0,'M','Open your map and journal'],
+   [0,'M','Map, journal and contracts'],
    [1,'F','Talk, trade or search'],
    [2,'Y','Scan for artifacts']
   ]){
@@ -90,7 +106,6 @@ export function fieldTablet(unit,mats,{kit,group}){
   }
   texture.needsUpdate=true
  }
- const forward=new T.Vector3(0,0,1)
  function pose(t,ratio=16/9){
   const up=ease(6,7.15,t),down=ease(13.95,15,t),carry=1-up+down
   const seat=ease(6.75,7.11,t)*(1-ease(7.11,7.51,t))
@@ -98,14 +113,82 @@ export function fieldTablet(unit,mats,{kit,group}){
   root.scale.setScalar(s)
   root.position.set(s*(.106*sin(t*1.49)+4.3*(1-up)-2.8*down),-.27+.084*cos(t*2.04)+.38*seat-carry*35,-distance+.09*sin(t*1.93)-3.2*carry)
   root.rotation.set(-.064+.008*sin(t*1.68)-.68*carry+.054*seat,.014*cos(t)-.28*(1-up)+.22*down,.008*sin(1.82*t)-.27*(1-up)+.31*down,'YXZ')
-  for(const {palm,limb,axis,socket} of palms){
-   limb.mount(root)
-   limb.cuff.position.copy(socket)
-   limb.cuff.quaternion.setFromUnitVectors(forward,axis)
-   limb.solve.follow()
-   limb.bind(palm,true)
-  }
+  hold()
   notice(t)
  }
  return {root,pose}
+}
+
+// Centimetres at the glass. Rotate the chassis on end for a phone and
+// move both grips to the short edges. Never stretch the hands themselves.
+export function tabletFit(w,h){
+ const tall=h>w,side=tall?14.4:25.6,long=tall?25.6:14.4
+ const ratio=T.MathUtils.clamp(w/h,tall?.50:1.12,tall?.92:1.85)
+ const width=Math.round(Math.min(w*(tall?.81:.718),h*ratio*(tall?.79:.724)))
+ const height=Math.round(width/ratio),scale=width/side
+ return {width,height,tall,scale,stretch:height/(scale*long)}
+}
+
+function reader(scene,root,shell,hold){
+ const camera=new T.PerspectiveCamera(46,1,.5,160)
+ const key=new T.DirectionalLight(0xffe6be,2.25)
+ key.position.set(-4,7,5)
+ scene.add(key,new T.HemisphereLight(0xcadddf,0x879591,1.85))
+ const glow=new T.PointLight(0xa0ffe4,66,24)
+ glow.position.set(0,0,8);root.add(glow)
+ const offset=new T.Vector3()
+ let fit,host,draw,start,frame,focal
+ function layout(){
+  fit=tabletFit(innerWidth,innerHeight)
+  camera.aspect=innerWidth/innerHeight
+  camera.updateProjectionMatrix()
+  focal=innerHeight*camera.projectionMatrix.elements[5]/2
+  shell.rotation.z=fit.tall?Math.PI/2:0
+  shell.scale.set(fit.tall?fit.stretch:1,fit.tall?1:fit.stretch,1)
+  hold(fit.tall?5.89:0)
+  host.style.setProperty('--glass-w',fit.width+'px')
+  host.style.setProperty('--glass-h',fit.height+'px')
+ }
+ function pose(u){
+  const {scale}=fit
+  const carry=1-ease(0,1,u),settle=Math.sin(u*Math.PI)*u
+  const x=4*carry,y=-32*carry+.34*settle,z=-6*carry
+  const pitch=-.7*carry+.067*settle,yaw=-.17*carry,roll=-.23*carry+.018*settle
+  root.rotation.set(pitch,yaw,roll,'YXZ')
+  root.position.set(x,y,z-focal/scale).sub(offset.set(0,0,1.261).applyQuaternion(root.quaternion))
+  // Transform the accessible controls with the very same projection as
+  // the glass. At rest remove the transform for exact map picking.
+  host.style.setProperty('--glass-pose',u===1?'none':
+   `perspective(${focal}px) translate3d(${x*scale}px,${-y*scale}px,${z*scale}px) rotateY(${yaw}rad) rotateX(${-pitch}rad) rotateZ(${-roll}rad)`)
+  host.classList.toggle('raising',u<1)
+  draw(scene,camera)
+ }
+ function tick(now){
+  const u=Math.min(1,Math.max(0,(now-start)/340))
+  pose(u)
+  if(u<1)frame=requestAnimationFrame(tick)
+ }
+ function open(overlay,render){
+  host=overlay;draw=render;root.visible=true
+  host.classList.add('handheld')
+  layout()
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)pose(1)
+  else{
+   // Don't charge shader compilation or the first survey bake against
+   // the lift. The first animation frame owns the start of the clock.
+   pose(0)
+   frame=requestAnimationFrame(now=>{start=now;tick(now)})
+  }
+ }
+ function resize(){
+  cancelAnimationFrame(frame)
+  layout();pose(1)
+ }
+ function close(){
+  cancelAnimationFrame(frame)
+  host.classList.remove('handheld','raising')
+  for(const key of ['--glass-w','--glass-h','--glass-pose'])host.style.removeProperty(key)
+  host=draw=null;root.visible=false
+ }
+ return {root,open,resize,close,get active(){return !!host}}
 }

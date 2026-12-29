@@ -6,7 +6,22 @@ import {confidence} from './field-intel.js'
 const life=12*hourSeconds
 const location=id=>places.find(p=>p.id===id)?.name
 export function stories(L){
- return (L?.wire||[]).filter(r=>r.at<=L.at&&r.at>L.at-life)
+ const rows=(L?.wire||[]).filter(r=>r.at<=L.at&&r.at>L.at-life)
+ // One rotating public notice, read from the board itself. Never evict a
+ // field report or publish a live position, private inventory or death cause.
+ if(!L||rows.length>=32)return rows
+ let lead
+ for(const b of L.bounties||[]){
+  const at=b.incidents[0].at
+  if(at<=L.at&&at>L.at-life&&(!lead||at>lead.incidents[0].at))lead=b
+ }
+ lead??=L.closedBounties?.[0]
+ if(lead){
+  const at=lead.closedAt??lead.incidents[0].at
+  if(at<=L.at&&at>L.at-life)rows.push({key:'contracts',kind:'bounty',at,
+   id:lead.id,name:lead.name,pay:lead.pay,team:lead.team,closed:lead.closedAt!=null})
+ }
+ return rows
 }
 function file(L,key,item){
  const feed=L.wire??=[]

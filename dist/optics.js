@@ -8,7 +8,8 @@ import {liveRange,idRange} from './ranging.js'
 import * as T from './lib/three.module.min.js'
 import {ground} from './terrain.js'
 import {locate,banners,roles,roadKey,roadRole} from './roadlife.js'
-import {friendly,callsign} from './allegiances.js'
+import {friendly,callsign,postLifetime} from './allegiances.js'
+import {bountyRole} from './bounties.js'
 const {sin,cos,abs,min,max,hypot,PI}=Math
 
 // Distant patrol uniforms. A pack, helmet profile, respirator, armband and
@@ -268,7 +269,7 @@ export function scouting(scene,land,cam,actors=[],posts=[],hostiles){
     // the outstanding fraction without changing the authoritative route.
     const travel=min(1.36,s.bank||0)*speed
     draw(s,i,id,position.x+sin(heading)*travel,position.z+cos(heading)*travel,heading,speed,q.hp,q.name,
-     roadRole(s,i))
+     bountyRole(roadRole(s,i),q))
    }
   }
   for(const s of posts){
@@ -287,13 +288,13 @@ export function scouting(scene,land,cam,actors=[],posts=[],hostiles){
     if(live.has(id))continue
     let q=p.factions.states[id]
     if(q&&!q.hp&&p.elapsed<q.until)continue
-    if(!q?.hp||p.elapsed-q.last>(home.team===2?1350:780)){
+    if(!q?.hp||p.elapsed-q.last>postLifetime(home.team)){
      if(!vacancies.has(id))vacancies.set(id,hostiles.spot(home,i))
      q=vacancies.get(id)
     }
     if(!q)continue
     const elite=home.team===2
-    draw(home,i,id,q.x,q.z,q.facing??(home.seats?Math.atan2(home.x-q.x,home.z-q.z):Math.atan2(q.x-home.x,q.z-home.z)),0,q.hp||1,callsign(home,i),roles[home.team])
+    draw(home,i,id,q.x,q.z,q.facing??(home.seats?Math.atan2(home.x-q.x,home.z-q.z):Math.atan2(q.x-home.x,q.z-home.z)),0,q.hp||1,callsign(home,i),bountyRole(roles[home.team],q))
    }
   }
  }

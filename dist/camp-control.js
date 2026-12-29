@@ -1,4 +1,6 @@
 import {candidates} from './field-jobs.js'
+import {reportRoadKill} from './bounties.js'
+import {postLifetime} from './allegiances.js'
 import {neighbors} from './life-native.js'
 import {campRadius,campSites,campsById} from './camp-sites.js'
 import {rivals,casualty} from './field-command.js'
@@ -26,21 +28,24 @@ function exchange(p,h,b,s,guards,injure,roll){
  if(L.at<(b.volley||0)||!guards.length)return
  b.volley=L.at+4.5
  const i=s.members.findIndex(m=>m.hp&&!dry(m))
- const guard=guards[0]
+ const guard=guards[0].record
  s.combat=L.at+5
  if(i>=0){
   spendRounds(s.members[i],roadIssue(s,i),3)
   const hit=roll(L)<.79?45+roll(L)*42:0
   guard.hp=max(0,guard.hp-hit);guard.last=L.at
   if(!guard.hp){
-   guard.until=L.at+780;casualty(L,h.team,s.team)
+   guard.until=L.at+postLifetime(h.team);casualty(L,h.team,s.team)
   }
  }
  const n=s.members.findIndex(m=>m.hp)
- const shooter=guards.find(m=>m.hp&&!dry(m))
+ const shooter=guards.find(({record})=>record.hp&&!dry(record))
  if(shooter&&n>=0){
-  spendRounds(shooter,issueFor(0,h.team),2)
-  if(roll(L)<.59)injure(p,s,n,19+roll(L)*26,h.team)
+  const {record,index}=shooter
+  spendRounds(record,issueFor(index,h.team),2)
+  if(roll(L)<.59&&injure(p,s,n,19+roll(L)*26,h.team)){
+   reportRoadKill(p,{home:h,index,team:h.team,record,x:record.x,z:record.z},s,n)
+  }
  }
 }
 function defenders(p,h,remote){
@@ -50,7 +55,7 @@ function defenders(p,h,remote){
   const key=h.id+'-'+i
   let q=ledger?.[key]
   if(q&&!q.hp&&(q.until>p.life.at||!remote))continue
-  if(!q?.hp||remote&&p.life.at-q.last>780){
+  if(!q?.hp||remote&&p.life.at-q.last>postLifetime(h.team)){
    const pt=h.seats?.[i]||h
    q={x:pt.x,z:pt.z,hp:(h.team===7?87:96)+7*i,last:p.life.at,facing:Math.atan2(h.x-pt.x,h.z-pt.z),
     suspect:0,track:0,tx:h.x,tz:h.z}
@@ -58,7 +63,7 @@ function defenders(p,h,remote){
   }
   // The assigned sentries pursue up to 43 m, then return to the same fire.
   // Do not hand their seats to a second faction while they are still alive.
-  guards.push(q)
+  guards.push({record:q,index:i})
  }
  return guards
 }

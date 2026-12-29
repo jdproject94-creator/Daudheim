@@ -38,6 +38,32 @@ function fixture(request){
 }
 
 const raw={unadjustedMovement:true}
+test('a quick tablet close waits for its own release, then a later Escape is still a lock loss',()=>{
+ const {mouse,doc,lock,requests}=fixture(()=>Promise.resolve())
+ let exits=0
+ doc.exitPointerLock=()=>exits++
+ lock(true)
+ mouse.release()
+ mouse.capture()
+ assert.equal(mouse.pending(),true)
+ assert.equal(requests.length,0)
+ doc.pointerLockElement=null
+ assert.equal(mouse.changed(),true)
+ assert.deepEqual(requests,[raw])
+ lock(true)
+ doc.pointerLockElement=null
+ assert.equal(mouse.changed(),false)
+ lock(true)
+ mouse.release()
+ mouse.capture()
+ mouse.release() // the player reopened the terminal before the release
+ doc.pointerLockElement=null
+ assert.equal(mouse.changed(),true)
+ assert.equal(exits,2)
+ assert.equal(requests.length,1)
+ assert.equal(mouse.pending(),false)
+})
+
 test('request raw movement once, keep it on success and release it on loss',async()=>{
  const {mouse,requests,lock}=fixture(()=>Promise.resolve())
  mouse.capture();mouse.capture()

@@ -124,8 +124,8 @@ export function unload(L,s){
  s.orum+=min(max(0,3500-s.orum),130+max(0,mouths-2)*45+min(90,delivered*3))
  for(const q of s.members)if(q.hp){
   if(q.salvage)for(let i=q.salvage.length-1;i>=0;i--){
-   const [k,n]=q.salvage[i]
-   if(!base[k]||d[k]+n>base[k]*2)continue
+   const [k,n,,meta]=q.salvage[i]
+   if(meta?.spoils||!base[k]||d[k]+n>base[k]*2)continue
    d[k]+=n;s.orum+=max(1,round(prices[k]*n*.32));q.salvage.splice(i,1)
   }
   if(q.wear<80&&s.orum>=36){s.orum-=36;q.wear=min(100,q.wear+45)}
@@ -191,7 +191,11 @@ export function load(L,s){
  let room=(convoy?2*s.members.slice(2).filter(q=>q.hp).length:1)-goods.filter(k=>s.cargo[k]>0).length
  for(const {k} of consignments(L,s,s.from,s.to)){
   if(room<=0)break
-  if(!s.cargo[k]&&move(depot,s.cargo,k,batch[k]))room--
+  if(!s.cargo[k]&&move(depot,s.cargo,k,batch[k])){
+   room--
+   // Passing through a stop with the old cargo isn't a new shipment.
+   if(convoy&&s.spoiled)delete s.spoiled
+  }
  }
  shortages(L,s.from,depot)
 }
@@ -233,6 +237,25 @@ export function settle(p,a,id,sell,n,cost){
  if(!stock||stock[id]==null)return
  stock[id]+=sell?n:-n
  if(!s)shortages(p.life,a.id==='depot-ammo'?'depot':a.id,stock)
+}
+// Commit only at handover. The outlaw keeps the most valuable small
+// share in a personal salvage slot, out of the squad's automatic sales.
+export function spoilFreight(convoy,robberRecord){
+ if(convoy?.team!==4||convoy.origin!=null||!(convoy.hp>0)||convoy.wait||convoy.spoiled||
+    !convoy.cargo||!(robberRecord?.hp>0)||robberRecord.salvage?.length>=8)return null
+ let id,count,value=0
+ for(const k of goods){
+  const stock=convoy.cargo[k]
+  if(!Number.isSafeInteger(stock)||stock<=0)continue
+  const n=min(stock,ammunition.includes(k)?5:1)
+  if(n*prices[k]>value){id=k;count=n;value=n*prices[k]}
+ }
+ if(!id)return null
+ const pack=robberRecord.salvage??=[]
+ pack.push([id,count,null,{spoils:true,convoy:convoy.unit}])
+ convoy.cargo[id]-=count
+ convoy.spoiled=true
+ return [id,count]
 }
 // Each surviving porter carries up to two lots. Move the fallen porter's
 // share into their own pack so both live and distant remains use it once.

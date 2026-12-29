@@ -1,9 +1,11 @@
 import {candidates} from './field-jobs.js'
+import {reportRoadKill,reconcileBounties} from './bounties.js'
 import {neighbors} from './life-native.js'
 import {advanceCamps,prepareCamps} from './camp-control.js'
 import {exits} from './camp-routes.js'
 import {detourPosition,consider,march,formation,campOrder} from './field-detours.js'
 import {avoidConvoy} from './convoy-risk.js'
+import {challenge,advanceHoldup} from './holdup.js'
 import {desk,freight,manifests} from './newswire.js'
 import {equip,stores,upkeep,unload,load,dry,dropFreight,salvageSupplies} from './provisions.js'
 import {prepareIntel,sighting,traffic,reportedRisk,receiveTraffic,confidence} from './field-intel.js'
@@ -285,6 +287,7 @@ export function injury(p,s,index,points,killer){
  if(!q.hp)return false
  q.hp=max(0,q.hp-points)
  if(points>0){
+  if(s.holdup||s.heldBy!=null)s.combat=L.at+5
   const witness=q.hp?index:s.members.findIndex(q=>q.hp)
   if(witness>=0)rememberLeg(roadPerson(L,s,witness,maxHp(s.team)),s,L.at,!q.hp)
  }
@@ -332,7 +335,10 @@ function remoteCombat(p,s,o,dt){
  }
  const team=roadTeam(s,i)
  const damage=(team===2?71:team===5?36:48)*(.74+roll(L)*.55)
- remoteInjury(p,o,idx,damage,team)
+ if(remoteInjury(p,o,idx,damage,team)){
+  const shooter={s,index:i,team,record:s.members[i],...locate(s,i)}
+  reportRoadKill(p,shooter,o,idx)
+ }
 }
 function remoteInjury(p,o,idx,damage,killer){
  const L=p.life
@@ -351,6 +357,7 @@ function remoteInjury(p,o,idx,damage,killer){
   if(o.ally&&!o.hp)casualty.signal='lost'+o.id
   addRemains(p,casualty)
  }
+ return true
 }
 function campInjury(p,s,i,damage,killer){
  // Recoverable surveys must also survive an off-screen sentry kill.
@@ -372,12 +379,14 @@ function reinforce(L,h,b,units){
  s.order=plan(L,s,route(s),s.meters)
  L.squads[id]=s
 }
-export function advanceLife(p,dt,asleep=false){
+export function advanceLife(p,dt,asleep=false,handover){
  const L=p.life
  L.at+=dt
  const until=emissionIn(L.at),urgent=until>0&&until<45
  const local=clockMinutes(L.at),night=local<358||local>1220
  for(const s of L.squads){
+  if(s.holdup)advanceHoldup(p,s,asleep,urgent,locate,handover)
+  if(s.heldBy!=null&&L.squads[s.heldBy]?.holdup?.target!==s.id)delete s.heldBy
   if(s.mimir&&refitDue(L,s)&&(asleep||dist(p,stop(s.origin))>releaseRange+20&&dist(p,s)>releaseRange)){
    s.shift++;s.mimir.phase='rest';s.mimir.ready=L.at+2*hourSeconds
    delete s.mimir.replace
@@ -395,6 +404,7 @@ export function advanceLife(p,dt,asleep=false){
   if(!(s.upkeep>L.at)){
    upkeep(L,s);s.upkeep=L.at+14+s.id%5
   }
+  if(s.heldBy!=null)continue
   if(s.mimir){advanceDuty(p,s,step,urgent,report);continue}
   if(s.wait>0){
    s.wait=max(0,s.wait-step)
@@ -404,17 +414,17 @@ export function advanceLife(p,dt,asleep=false){
    }
    continue
   }
-  if(!urgent)consider(L,s)
+  if(!urgent&&!(s.escape>L.at))consider(L,s)
   if(s.sortie){
    s.brake=max(0,s.brake-step)
-   march(L,s,s.brake?0:step*(s.ambush!=null?2.5:1.53),urgent)
+   march(L,s,s.brake?0:step*(s.ambush!=null||s.escape>L.at?2.5:1.53),urgent)
    continue
   }
   if(s.to==='hall'&&s.ally&&Boolean(L.trace)!==(s.order?.kind==='search'))s.order=plan(L,s,route(s),s.meters)
   if(s.order?.until&&onStation(L,s,urgent)){s.brake=max(0,s.brake-step);continue}
   if(s.brake>0){s.brake=max(0,s.brake-step);continue}
   const terrain=water(s.x,s.z)>.15?.66:1,speed=(s.team===5?1.12:s.ally?1.46:1.54)
-  const pace=urgent?1.7:night&&s.ally?.78:1
+  const pace=urgent||s.escape>L.at?1.7:night&&s.ally?.78:1
   s.meters+=speed*pace*step*terrain*(s.thirsty||s.hungry?.82:1)
   const length=route(s).length
   if(s.meters>=length)arrive(L,s)
@@ -446,6 +456,7 @@ export function advanceLife(p,dt,asleep=false){
    if((!near||nearby)&&(abs(a.x-b.x)>27||abs(a.z-b.z)>27||dist(a,b)>27))continue
    if(!rivals(a,b,L)||!asleep&&dist(b,p)<releaseRange)continue
    if(avoidConvoy(L,a,b))continue
+   if(!urgent&&a.ambush===b.id&&challenge(L,a,b,locate))continue
    if(a.members.every(q=>!q.hp||dry(q))&&b.members.every(q=>!q.hp||dry(q)))continue
    a.combat=b.combat=L.at+4
    if(a.members.some(q=>q.hp&&!dry(q)))a.brake=2.8
@@ -454,6 +465,7 @@ export function advanceLife(p,dt,asleep=false){
   }
  }
  control(L)
+ reconcileBounties(p)
  traffic(L,crossings,p.drops,asleep,p,releaseRange,nearby)
  desk(L,crossings)
 }

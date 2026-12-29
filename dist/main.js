@@ -355,11 +355,12 @@ function draw(p,lightning,left=50){
  talk('alertText',p.alert>=.95?'Detected':p.alert>.07?'Suspicious':'Concealed')
  const mule=p.cacheState?.air,urgent=mule&&mule.until>p.elapsed&&(!p.cacheState.muleRead||p.chosen==='air'||Math.hypot(mule.x-p.x,mule.z-p.z)<70)
  const bulletin=urgent?mule:p.event?.until>p.elapsed?p.event:null
- $('noticeEvent').hidden=!bulletin&&!p.points
- if(bulletin||p.points){
+ const holdup=game.holdupNotice?.(p)
+ $('noticeEvent').hidden=!bulletin&&!p.points&&!holdup
+ if(bulletin||p.points||holdup){
   const news=bulletin?hint('KeyM')+'  /  '+bulletin.name+'  ·  '+Math.ceil((bulletin.until-p.elapsed)/2)+' min':''
   const points=p.points?hint('KeyM')+'  /  '+p.points+(p.points===1?' skill point':' skill points'):''
-  talk('noticeEvent',[news,points].filter(Boolean).join('\n'))
+  talk('noticeEvent',[holdup,news,points].filter(Boolean).join('\n'))
  }
  const yaw=(-p.yaw*180/Math.PI%360+360)%360
  showBodies(p,game.casualties,yaw)
@@ -399,16 +400,13 @@ function clear(){
 }
 const fine=matchMedia('(any-pointer:fine)')
 const canCapture=()=>(!coarse.matches||fine.matches)&&!document.hidden&&(mode==='play'||mode==='loading')&&!(studioMode&&p?.opening)&&!game?.lab.isEditing()
-const mouse=mouseCapture(canvas,canCapture),capture=mouse.capture
-function unlock(){
- mouse.cancel()
- if(document.pointerLockElement)document.exitPointerLock?.()
-}
+const mouse=mouseCapture(canvas,canCapture),capture=mouse.capture,unlock=mouse.release
 document.addEventListener('pointerlockchange',()=>{
  const was=locked;locked=document.pointerLockElement===canvas
- mouse.changed();controls?.lockChanged()
+ const expected=mouse.changed()
+ controls?.lockChanged()
  if(locked&&!canCapture()){unlock();return}
- if(was&&!locked&&mode==='play'&&!game?.lab.isEditing())pause()
+ if(was&&!locked&&!expected&&mode==='play'&&!game?.lab.isEditing())pause()
 })
 let inspector=null,viewerTicket=0
 async function inspectModels(initial){
@@ -437,6 +435,7 @@ function mannequin(){
  showFigure(canvas,p,false,false,faceOnly)
 }
 function show(next){
+ if(mode==='pda')game.tablet.close()
  game?.lab.setPlaying(next==='play')
  if(study&&next==='menu'&&game&&mode!=='loading'){location.assign(location.pathname);return}
  if(mode==='gear'||mode==='creator')hideFigure()
@@ -487,7 +486,10 @@ function show(next){
  else if(mode==='reader'){overlay.innerHTML=intakeScreen(p);overlay.scrollTop=0}
  else if(mode==='samples'){overlay.innerHTML=sampleLog();overlay.scrollTop=0}
  else if(mode==='threshold'){overlay.innerHTML=record(p,leaf);overlay.scrollTop=0}
- else if(mode==='pda')openTab('map')
+ else if(mode==='pda'){
+  game.tablet.open(overlay)
+  openTab('map')
+ }
  else if(mode==='handover')overlay.innerHTML=receipt(p,place,game,pending)
  else if(mode==='chat')overlay.innerHTML=gossip(p,p.contact)
  else if(mode==='contract')overlay.innerHTML=contracts(p)
@@ -612,7 +614,11 @@ function openTab(id){
  sound.scene(tab==='radio'?'radio':'pause')
  resizeMap=terminal(overlay,tab,p,game)
 }
-window.addEventListener('resize',()=>{if(mode==='pda'&&tab==='map')resizeMap?.()})
+window.addEventListener('resize',()=>{
+ if(mode!=='pda')return
+ game.tablet.resize()
+ if(tab==='map')resizeMap?.()
+})
 function prepare(){
  return loadPromise??=Promise.all([import('./game.js'),import('./pda.js'),import('./bulletin.js')])
   .then(([world,pda,book])=>{
@@ -799,7 +805,7 @@ function action(a){
   case 'skip':if(mode==='play'){if(p.scene)finish();else if(p.opening)game.skip()}break
   case 'pda':
    if(mode==='pda'){back();break}
-   if(mode==='play'&&!p.opening)show('pda')
+   if(mode==='play'&&!p.opening&&!p.scene&&!p.skin)show('pda')
    break
   case 'back':back();break
   case 'menu':checkpoint();session=false;p=fresh();stats(p);show('menu');break
@@ -966,6 +972,8 @@ document.addEventListener('click',e=>{
   const {x,z,name,note}=spot
   p.pin={x,z,name,note}
   game.mark('pin');checkpoint();openTab('map')
+ }else if(mode==='pda'&&b.hasAttribute('data-untrack')){
+  game.mark('');checkpoint();openTab('contracts')
  }else if(mode==='pda'&&b.dataset.goal){
   game.mark(b.dataset.goal);checkpoint();openTab('map')
  }else if(mode==='pda'&&b.dataset.pin){

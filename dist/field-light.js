@@ -46,7 +46,7 @@ export function fieldLight(renderer,cfg,soft=false){
   }
  }
  return {
-  uniforms:print.uniforms,prepareMaterial:print.prepareMaterial,resize:print.resize,warm:print.warm,
+  uniforms:print.uniforms,prepareMaterial:print.prepareMaterial,resize:print.resize,warm:print.warm,showTablet:print.showTablet,
   prepare(){return select(cfg.lighting??'compat')},
   draw(scene,camera,hands,eye,day){
    if(closed)return

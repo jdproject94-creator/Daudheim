@@ -10,6 +10,7 @@ import {issueFor,spendRounds,reloadIssue} from './field-issue.js'
 import {advanceDuck,postureDrop} from './posture.js'
 import {npcTravel,poseState,flinch,volley} from './patrol-motion.js'
 import {claim,scavenge} from './scavenging.js'
+import {reportKill} from './bounties.js'
 import {searchPose,searchHeight} from './search-pose.js'
 import {feud} from './allegiances.js'
 import {perimeter,rearm,shakeCans} from './hearthside.js'
@@ -26,10 +27,9 @@ import {safe,places,LIMIT} from './sector.js'
 import {dist,clamp} from './movement.js'
 
 const {sin,cos,atan2,hypot,min,max,abs,PI,random,round}=Math
-import {banners as names,outlaws,roles,callsign} from './allegiances.js'
+import {banners as names,outlaws,roles,callsign,postLifetime} from './allegiances.js'
 import {post,hideouts} from './camp-sites.js'
 export {hideouts}
-const duration=k=>k===2?1350:780
 const v=(...a)=>new T.Vector3(...a)
 export function factions(scene,land,phys,sound,ui){
  // Never scan the full sector per frame. The ambient squads and two possible
@@ -105,7 +105,7 @@ export function factions(scene,land,phys,sound,ui){
   const m=list.find(m=>!m.active&&m.team===home.team&&(home.seats||!m.seat))??list.find(m=>!m.active)
   if(!m)return
   const elite=home.type==='zealot'
-  if(!d||d.hp<=0||p.elapsed-d.last>duration(home.team)){
+  if(!d||d.hp<=0||p.elapsed-d.last>postLifetime(home.team)){
    const pos=spot(home,i)
    if(!pos)return
    const ambush=home.raid&&!home.mule&&!home.gate
@@ -260,7 +260,7 @@ export function factions(scene,land,phys,sound,ui){
    for(let i=0;i<h.count;i++){
     const state=p.factions.states[h.id+'-'+i]
     if(state?.hp<=0&&(p.elapsed<state.until||dist(p,h)<27))continue
-    const q=state?.hp>0&&p.elapsed-state.last<duration(h.team)?state:h
+    const q=state?.hp>0&&p.elapsed-state.last<postLifetime(h.team)?state:h
     const range=dist(p,q)
     if(range<d){best=q;d=range}
    }
@@ -308,7 +308,7 @@ export function factions(scene,land,phys,sound,ui){
   }
  }
  function fallen(m,p){
-  m.hp=0;m.down=p.elapsed;m.data.until=p.elapsed+duration(m.team)
+  m.hp=0;m.down=p.elapsed;m.data.until=p.elapsed+postLifetime(m.team)
   m.death=1;m.cool=5;m.chase=false;m.target=null
   record(m,p)
  }
@@ -344,6 +344,7 @@ export function factions(scene,land,phys,sound,ui){
  }
  function fire(m,q,p,t,drop){
   // Recheck at the muzzle in case a ceasefire started between scans.
+  if(m.road&&q.road&&(m.s.heldBy===q.s.id||q.s.heldBy===m.s.id))return
   if(q!==p&&q.human&&!rivals(m,q,p.life)||m.record?.loaded===0&&m.record.reserve===0)return
   // The final shot traces from the live muzzle, so a player can duck behind a low wall.
   m.model.flash.getWorldPosition(barrel)
@@ -412,6 +413,7 @@ export function factions(scene,land,phys,sound,ui){
   }else{
    const hitPoints=(m.mounted?62:elite?42:32)*retained*throughPlate(pen,protection(q,part))
    const down=()=>{
+    reportKill(p,m,q)
     const {x,y,z}=ray.direction
     q.impact={x,y,z,strength:1}
     const body=drop?.(p,q)

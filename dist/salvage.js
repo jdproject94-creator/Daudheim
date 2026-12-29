@@ -46,7 +46,9 @@ export function lootWindow(panel,view,p,take,close){
   if(!list.length){info.textContent='Nothing remaining';return}
   const [id,n,mod,meta]=list[at]
   const w=items[id],salvage=owns(p,id)&&!guns[id],bid=equipmentBid(p,id,mod||null,meta?.condition??100)
-  panel.querySelector('small').textContent=(what==='drop'?(obj?.skinned?'Harvest':'Personal effects'):'Field salvage')+'   /   '+(at+1)+' of '+list.length
+  const source=meta?.spoils?'Stolen freight'+(meta.convoy?' · '+meta.convoy:''):
+   what==='drop'?(obj?.skinned?'Harvest':'Personal effects'):'Field salvage'
+  panel.querySelector('small').textContent=source+'   /   '+(at+1)+' of '+list.length
   for(const b of body.children)b.setAttribute('aria-pressed',+b.dataset.pick===at)
   if(scroll)body.children[at]?.scrollIntoView({block:'nearest'})
   info.style.setProperty('--glow',tint(id))
@@ -63,7 +65,7 @@ export function lootWindow(panel,view,p,take,close){
   for(const id of [...Object.values(p.gear),...p.bag]){
    if(guns[id]||isCartridge(id))counts.set(base(id),(counts.get(base(id))||0)+1)
   }
-  body.innerHTML=list.map(([id,n,mod],i)=>'<button data-pick="'+i+'" style="--glow:'+tint(id)+'"><i>'+itemIcon(id,mod?.mounts)+'</i><b>'+items[id][0]+'</b><strong>×'+n+'</strong><small>'+(guns[id]||isCartridge(id)?counts.get(base(id))||0:lots(p,id))+'</small></button>').join('')
+  body.innerHTML=list.map(([id,n,mod,meta],i)=>'<button data-pick="'+i+'" style="--glow:'+tint(id)+'"><i>'+itemIcon(id,mod?.mounts)+'</i><b>'+items[id][0]+(meta?.spoils?' · Stolen freight':'')+'</b><strong>×'+n+'</strong><small>'+(guns[id]||isCartridge(id)?counts.get(base(id))||0:lots(p,id))+'</small></button>').join('')
   select(at)
  }
  function collect(i){

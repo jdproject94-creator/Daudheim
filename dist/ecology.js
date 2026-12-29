@@ -1,6 +1,7 @@
 import {campSeat} from './camp-control.js'
 import {campOrder} from './field-detours.js'
 import {avoidConvoy} from './convoy-risk.js'
+import {challenge} from './holdup.js'
 import {sighting} from './field-intel.js'
 import {dry} from './provisions.js'
 import {reloadIssue,issueFor,roadIssue,roadTeam} from './field-issue.js'
@@ -185,7 +186,12 @@ export function ecology(scene,land,phys,sound,hostiles,world,wild){
    if(!scan.test(a,score)||a.human&&avoidConvoy(p.life,m,a))continue
    if(!a.human&&r>30*sight)continue
    if(m.guard&&dist(a,s)>(s.camp?28:39))continue
-   scan.see(a,score,canSee(m,a,p))
+   const visible=canSee(m,a,p)
+   if(visible&&a.road&&!a.guard&&!m.guard){
+    const raider=m.ally?a.s:s,convoy=m.ally?s:a.s
+    if(raider.ambush===convoy.id&&challenge(p.life,raider,convoy,locate))continue
+   }
+   scan.see(a,score,visible)
   }
   const q=scan.pick(m)
   if(!m.guard&&!m.arrival){
@@ -216,11 +222,12 @@ export function ecology(scene,land,phys,sound,hostiles,world,wild){
   const point=combat.engage(m,q,p,t,list)
   if(m.arrival&&!q&&!point){onward(m,p,t);return}
   if(q||point){s.brake=max(.49,s.brake);s.combat=p.elapsed+5}
+  if(!q&&!point&&s.heldBy!=null){m.personal=true;m.move=0;return}
   // The two sentries cover opposite approaches. Personal searches and
   // ordinary travel resume when the assignment ends.
   const idle=!point&&!q&&!lastContact(m)&&!m.arrival&&p.contact?.actor!==m
   const posted=idle&&(m.seat||s.order?.until>p.elapsed)
-  const goal=posted?m.station:idle&&!s.mimir&&intention(m,p.elapsed,combat.open)
+  const goal=posted?m.station:idle&&!s.mimir&&!s.holdup&&intention(m,p.elapsed,combat.open)
   if(goal){
    m.personal=true
    if(dist(m,goal)>.26)destination(m,goal,1.45,t)
@@ -240,9 +247,16 @@ export function ecology(scene,land,phys,sound,hostiles,world,wild){
   if(m.ally&&!q&&d<3.6&&p.contact?.actor===m){s.brake=max(.44,s.brake);s.met=true}
   if(!m.ally&&d<25&&canSee(m,p,p))s.met=true
  }
+ function handover(p,s,i,q,j){
+  const a=followers.get(roadKey(s,i)),b=followers.get(roadKey(q,j))
+  if(!a?.hp||!b?.hp||a.record!==s.members[i]||b.record!==q.members[j]||
+     a.target||b.target||dist(a,b)>2.2||abs(ground(a.x,a.z)-ground(b.x,b.z))>.68||
+     phys.blocked((a.x+b.x)/2,(a.z+b.z)/2,.18)||!phys.clear(a,b)||!hostiles.sees(a,b,p))return
+  return a
+ }
  function update(p,dt,t,animals){
   if(p.elapsed>=next)stream(p)
-  advanceLife(p,dt)
+  advanceLife(p,dt,false,handover)
   for(const m of list){
    if(!m.active)continue
    const far=dist(p,m)>75
@@ -262,8 +276,10 @@ export function ecology(scene,land,phys,sound,hostiles,world,wild){
    if((m.think-=dt)<=0){assess(m,p,animals,t);m.think=(far&&!m.target ? .43 : .15)+.013*m.index}
    // The expedition keeps its formation and its assigned observation
    // points. Its search is a mission, separate from opportunistic looting.
-   const searching=!s.mimir&&scavenge(m,p,dt,phys,combat,sound,t)
-   if(s.mimir)m.searchProgress=0
+   const holding=s.holdup||s.heldBy!=null
+   const searching=!holding&&!s.mimir&&scavenge(m,p,dt,phys,combat,sound,t)
+   if(s.mimir||holding)m.searchProgress=0
+   if(holding)m.searching=false
    const ox=m.x,oz=m.z
    const calm=!searching&&!m.target&&!m.battle?.plan&&!lastContact(m)
    const seated=m.seat&&calm&&dist(m,m.seat)<.12&&!(s.combat>p.elapsed)
@@ -289,7 +305,9 @@ export function ecology(scene,land,phys,sound,hostiles,world,wild){
    const speed=npcTravel(m,ox,oz,dt),d=dist(p,m)
    const q=m.target?.hp>0&&(m.target===p||m.target?.active)?m.target:null
    if(!m.ally)p.alert=max(p.alert,m.suspect)
-   const look=q||lastContact(m)||(m.battle?.plan?m.battle:null)||(m.ally&&d<3.6?p:null)
+   const other=holding&&p.life.squads[s.holdup?.target??s.heldBy]
+   const face=other&&followers.get(roadKey(other,s.holdup?.j??other.holdup?.i))
+   const look=q||face||lastContact(m)||(m.battle?.plan?m.battle:null)||(m.ally&&d<3.6?p:null)
    if(s.mimir&&calm&&!m.hit&&!m.reloadWindow&&!(s.combat>p.elapsed)&&speed<.12&&dist(m,m.station)<.3){
     m.searchProgress=workProgress(s,m.index)
     if(m.team===3&&(s.mimir.phase==='study'||s.mimir.phase==='rescue')&&!m.searchProgress)
@@ -300,7 +318,7 @@ export function ecology(scene,land,phys,sound,hostiles,world,wild){
    const record=m.record
    record.facing=m.facing;record.x=m.x;record.z=m.z;record.at=p.elapsed
    advanceDuck(m,m.cover>.1||calm&&takingCover(s,m.index),dt)
-   m.ready+=((q||lastContact(m)||m.battle?.plan?1:m.suspect*.76)-m.ready)*min(1,dt*(m.rifle==='pm'?5.8:10))
+   m.ready+=((q||s.holdup||lastContact(m)||m.battle?.plan?1:m.suspect*.76)-m.ready)*min(1,dt*(m.rifle==='pm'?5.8:10))
    m.pitch+=((q?clamp(atan2(ground(m.x,m.z)-ground(q.x,q.z)-postureDrop(m.duck,m.walk)
     +(q===p?.61*p.stance:q.human?postureDrop(q.duck,q.walk):.48),max(1,dist(m,q))),-.35,.5):0)-m.pitch)*min(1,dt*8)
    pose(m,t,p)
@@ -312,7 +330,7 @@ export function ecology(scene,land,phys,sound,hostiles,world,wild){
  }
  function focus(p){
   const m=p.contact?.actor
-  if(!m?.active||m.guard||m.arrival||!m.ally||m.hp<=0||m.s.combat>p.elapsed||dist(p,m)>3.4||!phys.clear(p,m))return
+  if(!m?.active||m.guard||m.arrival||!m.ally||m.hp<=0||m.s.heldBy!=null||m.s.combat>p.elapsed||dist(p,m)>3.4||!phys.clear(p,m))return
   const s=m.s
   return {what:'market',text:'Talk to '+m.name,obj:{x:m.x,z:m.z,id:'patrol'+s.id,kind:'patrol',squad:s.id,name:m.name+' · '+s.unit,faction:m.faction,stop:terminalName(s),orders:campOrder(s)||orders(s),waiting:s.wait>0||s.mimir?.phase==='rest'}}
  }

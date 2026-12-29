@@ -5,12 +5,14 @@ import {sleeve} from './field-arms.js'
 import {sleeveMotion} from './sleeve-motion.js'
 
 const rigs=new WeakMap(),identity=new Quaternion()
-export function playerRig(mats,root){
- if(!rigs.has(mats)){
+// A paused inspection scene may share the wardrobe, but must leave the
+// playing rig exactly where it was, even halfway through a stow or reload.
+export function playerRig(mats,root,owner=mats){
+ if(!rigs.has(owner)){
   const left=limb(root,mats,-1),right=limb(root,mats,1)
-  rigs.set(mats,{left,right})
+  rigs.set(owner,{left,right})
  }
- return rigs.get(mats)
+ return rigs.get(owner)
 }
 
 function limb(root,mats,side){

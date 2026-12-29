@@ -4,6 +4,8 @@ export const banners=['Rogues','Black Toll','Sun Choir','Merc','Seeker','Scienti
 export const roles=['Outlaw','Collector','Cantor','Field Operative','Trossman','Surveyor','Oathkeeper','Tag hunter']
 export const friendly=k=>k>=3&&k<=6
 export const outlaws=[0,1,7]
+// The simulation, field optics and reports agree on when a seat is refilled.
+export const postLifetime=team=>team===2?1350:780
 export const feud=(a,b)=>a.team!==b.team&&outlaws.includes(a.team)&&outlaws.includes(b.team)
 export const hostileTeams=[0,1,2,7]
 

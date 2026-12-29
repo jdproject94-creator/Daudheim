@@ -222,7 +222,7 @@ import {kbpHands,sampleKbp} from './kbp-motion.js'
 import {kbpBrassTime,kbpPose} from './kbp-cycle.js'
 import {fieldTablet} from './tablet.js'
 import {equipmentTransfer} from './equipment-transfer.js'
-export function makeWeapon(camera,worldEject,cfg){
+export function makeWeapon(camera,worldEject,cfg,tabletScene){
  const unit=group(camera,'First person'),base=group(unit,'Hold')
  unit.scale.setScalar(.01)
  const mats=skins(),models={}
@@ -233,7 +233,7 @@ export function makeWeapon(camera,worldEject,cfg){
  const arms=playerRig(mats,base)
  camera.userData.handMats=mats
  const heldKit={kit,group,sleeve}
- const pda=fieldTablet(unit,mats,heldKit)
+ const pda=fieldTablet(tabletScene||unit,mats,heldKit)
  const knife=fieldKnife(unit,mats,heldKit)
  camera.userData.handKnife=knife.root.getObjectByName("Knife grip")
  // Share the hand poses for weapons with matching grip sockets. Bake
@@ -735,7 +735,7 @@ export function makeWeapon(camera,worldEject,cfg){
   if(!models[id])attach(id)
   return fit(models[id],id,mounts)
  }
- return {root:unit,update,muzzle,transfer,receiver:base,get magazine(){return models[active]?.mag},prime,profile,finish:(wet,blood,id=active)=>models[id]?.weather?.(wet,blood),setHidden(hidden){unit.visible=!hidden}}
+ return {root:unit,update,muzzle,transfer,tablet:pda,receiver:base,get magazine(){return models[active]?.mag},prime,profile,finish:(wet,blood,id=active)=>models[id]?.weather?.(wet,blood),setHidden(hidden){unit.visible=!hidden}}
 }
 
 export {group,kit,stencil,surface,sleeve}

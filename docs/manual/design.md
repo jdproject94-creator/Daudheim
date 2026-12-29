@@ -22,7 +22,7 @@ Daudheim is a single-player, first-person survival sandbox. The player chooses a
 ## Test a proposed feature
 Ask what the player can perceive, which decision changes, what it costs, who remembers it and how the outcome survives a reload. For example, a Trossman losing a pack should affect a delivery. A second hunger gauge with no distinct decision adds another obligation. Keep alternate engines, multiplayer and speculative modes outside the current baseline.
 
-> Edition 40 covers the A7 field injector in v206. Edition 39 covers the compact PDA feed in v205. Edition 38 covers survival and the field HUD in v204. Edition 37 covers the Muspelheim score in v203. Edition 36 covers first-person play and controls in v202. Edition 35 covers the Niflheim Vale score in v201. Edition 34 covers field prompts, hand visibility and outfit loading in v200. Edition 33 covers the ten-slot hotbar, conflict warnings and northern weather in v199. Edition 32 covers Mimir fieldwork, recovery and keyboard settings in v198. Edition 31 records the former field camera in v197. Edition 30 updates the Niflmist headwind penalty in v196. Edition 29 covers the v195 field camera controls. Edition 28 documents the v194 patrol shelters. Edition 27 documents the v193 field sites. Edition 26 records the v192 ruins at the Orchard Weir and Unterbrand. Edition 25 documents the v191 map and settlement register. Edition 24 remains the reference for v190. “Open” marks an unsettled question. Historical source records retain their original date and status.
+> Edition 41 covers the field tablet, outlaw contracts and convoy robberies in v207. Edition 40 covers the A7 field injector in v206. Edition 39 covers the compact PDA feed in v205. Edition 38 covers survival and the field HUD in v204. Edition 37 covers the Muspelheim score in v203. Edition 36 covers first-person play and controls in v202. Edition 35 covers the Niflheim Vale score in v201. Edition 34 covers field prompts, hand visibility and outfit loading in v200. Edition 33 covers the ten-slot hotbar, conflict warnings and northern weather in v199. Edition 32 covers Mimir fieldwork, recovery and keyboard settings in v198. Edition 31 records the former field camera in v197. Edition 30 updates the Niflmist headwind penalty in v196. Edition 29 covers the v195 field camera controls. Edition 28 documents the v194 patrol shelters. Edition 27 documents the v193 field sites. Edition 26 records the v192 ruins at the Orchard Weir and Unterbrand. Edition 25 documents the v191 map and settlement register. Edition 24 remains the reference for v190. “Open” marks an unsettled question. Historical source records retain their original date and status.
 
 # Messel and the realm
 **Approved setting · 2047.** Altland administers entry through the Messel Obelisk. The government funds investigation, controlled settlement and resource work. Private and company-sponsored applicants can purchase Entry Permits. The permit price, screening process and precise residency rights remain open.
@@ -125,6 +125,16 @@ Both routes pay 40 Orum per useful reading, up to 120 for a set of three. The pl
 
 Keep the survey record separate from F–42 footage. A scientist’s readings have no place in Marta’s tape exchange. Handing them in must leave the Operative’s current roll, damaged tapes and numbered Field Tapes intact.
 
+## Outlaw contracts · v207
+
+Open **Contracts** on the field tablet. The board starts empty. A Rogue, Black Toll raider or member of Wolfshead earns a bounty by killing a Field Operative, a Trossman or a Mimir scientist, or by taking goods from a living Trossman convoy. Fixed shopkeepers do not take part in road combat. A threat or an empty search earns nothing.
+
+Each case belongs to one person. Check their name, crew, faction insignia and case number. The most recent three reports identify victims and the places and times of the incidents. A robbery report lists the goods taken. **Track on map** sets a bearing to the last report. The outlaw may have moved. When you get close enough to identify someone, compare the number on the contact with the number on the contract.
+
+Each bounty starts with 100 Orum. Each qualifying death adds 150. A completed robbery adds 75. An outlaw who also takes possessions from a fallen victim adds 75 for that search, regardless of how many items change hands. A first killing therefore pays 250 Orum and a first robbery pays 175. The board lists the highest offers first.
+
+Kill the named outlaw to receive the current offer directly in the wallet. No advance acceptance is required. A hunt for Metzger or a trader’s job can continue at the same time. A target killed by someone else, lost with a patrol or replaced at a post carries no reward for the player. Keep the five latest closed cases for reference. A replacement never inherits the previous occupant’s bounty.
+
 ## Other work
 Keep paid work local to a credible contact. State what is needed, where the player can reasonably look and what evidence counts. Sealed parcels, hunting and scavenging should compete for time and space. Keep an ordinary job cassette distinct from the numbered Field Tapes.
 
@@ -186,6 +196,14 @@ The searchers check the route for the missing survey’s cartridge. On meeting s
 Trossmen run regular supply traffic between major destinations and eligible captured camps. Shortages influence cargo and destination. A four-person convoy has two guards and two carriers. Losing a carrier removes the actual load. Personal provisions and treatment do not spend freight. The convoy can replenish a missing member out of view at a road stop.
 
 An outlaw considers the return, remaining ammunition, relative strength, support and likely interception point. Carriers count less than escorts. A dry or dead combatant supplies no effective firepower. Follow the road to intercept. Let the convoy avoid credible threats. A two-person Trossman camp patrol does not become a four-person trade convoy.
+
+## Roadside holdups · v207
+
+A convoy facing an armed interception can stand and fight, run for the next stop or halt under threat. The decision depends on ammunition, supporting crews, escort strength, the approach and the escort’s nerve. Watch for a raised weapon and a stopped column. Nearby travellers receive the crew names, bearing and distance. The player can disrupt the handover by engaging the raiders. An interrupted demand leaves the freight with its carriers.
+
+Allow at least nine seconds from the demand and three consecutive seconds within reach. Nearby actors must get within 2.2 metres with a clear path and sightline. Both people must still be alive when the goods change hands. The convoy then moves on with a smaller load. A successful robber takes one supply item or up to five cartridges from that shipment. Search the robber for **Stolen freight**. The item details name the convoy. Once collected, the goods join the ordinary stack in the backpack. The depot cannot deliver or sell that same share again.
+
+These interactions concern NPC trade convoys. They introduce no automatic loss from the player’s pack. A nearby fight, an approaching emission or the loss of a carrier can end the attempt before a transfer. A demand ends after 36 seconds if the robber cannot reach the carrier.
 
 ## Freight across the Ouroboros
 The v191 network has 71 links and two exits at each of 99 capturable camps. A crew heading to Brunnenwerk from Lindenmarkt takes the long way round to Brunnen Bridge. The straight line between the two counters crosses open water. Trace the actual load from departure to receipt before judging how often the eastern post can replenish its stock.
@@ -556,6 +574,12 @@ Use dark steel, worn canvas, ivory type and small amber accents. Keep secondary 
 | Main menu | Keep the stair composition and natural hanging banners. No soldier. Model Viewer stays directly accessible. |
 | Model Viewer | Switching weapons resets the correct projection. Exit returns to the menu without altering a save. |
 
+## Field tablet · v207
+
+Press **M** or the assigned PDA key to bring the terminal up in both hands. The touch toolbar also opens it. Field time pauses while the terminal is raised. Use the chart, journal, contracts, factions, wallet, skills and radio on the glass. The number next to Contracts counts open bounties. The radio can relay a case report. Press the PDA key or Escape, or use the close button, to return to the previous equipment.
+
+The three-dimensional case, rubber corners, speaker grille and worn grips frame the active display. Keep the map still while reading or placing a marker. Turn the unit upright on portrait displays. Respect reduced motion. The Model Viewer retains the short training broadcast.
+
 ## Desktop controls
 
 **Hotkeys in v202.** From the main menu or pause screen, open **Settings → Hotkeys**. Select the key next to an action, then press its replacement. Choosing an occupied key names the other action and offers a swap. For example, assigning R to Interact on a fresh setup moves Reload to F only when you confirm. Select Cancel or press Escape to keep both keys.
@@ -672,6 +696,7 @@ Dialogue should be economical, specific to the speaker and intelligible without 
 | Field sites · v193 | Give each workplace an identifiable task. Let terrain, use and exposure shape its profile. | Preserve The Tor, the v192 ruins, the field records and the existing service positions. New equipment provides visual evidence without adding services or changing ownership rules. |
 | Patrol shelters · v194 | Fit the existing tents at all capturable posts to the district, original faction and duty. | Preserve the camp footprint, access and live ownership signals. Leave the Sun Choir shrines, traders, ruins and terrain unchanged. |
 | Local climate | Regional lighting, particles and ambient balance follow the landscape. The northern weather event is Niflmist. | Greenrain and revised hazard frequencies remain open. |
+| Field tablet · v207 | Open cases from actual outlaw killings and completed convoy robberies. Track the last report and pay once for a player kill. | Preserve separate trader jobs, freight balances and individual identities across saves. |
 | Field log · v205 | Group alerts and pickups under the upper-left tape tally. Use a narrow, translucent background and omit personal thoughts. | Preserve survival and hazard warnings, dialogue, targeting and the recording economy. |
 | Field conditions · v204 | Read one health pool on a universal soldier and stamina on the surrounding arc. Heat, cold, wet clothing, wind and shade affect route planning. | Preserve actual damage on warming and preserve the ten inventory shortcuts. |
 | Trauma kit · v206 | Use the approved A7 without a safety pin for both held and quick treatment. | Preserve healing, cost and timing. The discarded injector is a visual effect. |
@@ -696,6 +721,8 @@ The deployed game is a browser-based Three.js r172 application using WebGL2. Jav
 | Hotkeys | main.js, hotkeys.js, hotkey-page.js, key-hints.js | A stuck input, duplicate keys or a prompt showing an old binding |
 | World and interiors | sector.js, terrain.js, village.js, hall-doors.js | Broken thresholds, invisible crowds, a hidden cell continuing to draw |
 | Field simulation | game.js, ecology.js, field-command.js, life-native.js | A second roster, duplicate consequences or divergent fallback logic |
+| Convoy robbery and payment | holdup.js, provisions.js, bounties.js, roadlife.js | A demand transferring through cover, double delivery or payment for a replacement |
+| Field tablet | tablet.js, pda.js, contract-board.js, ash-print.js | Detached controls, a moving chart, a lost grip after a reload or an invented target |
 | Mimir surveys | roadlife.js, mimir-duty.js, survey-cartridge.js, survey-intake.js | A second copy of a reading, a repeated payment or a field handoff mistaken for delivery |
 | Combat | weapon.js, cover-tilt.js, ballistics.js, rig.js | Firing from a blocked muzzle or aiming down a different axis |
 | Character and camera | player-body.js, game.js, movement.js, viewmodel.js, weapon-hud.js | Missing hands, a visible shadow model, clipping during a lean or displaced sights |
@@ -714,6 +741,8 @@ At a two-tent post, enter each shelter from the fire and turn back at the bunks.
 Enter and leave the Eighth Horn. Turn as the door closes. Aim past both sides of the jamb, then repeat while crouching and leaning. Test the camp shelters, trees and stair rails at eye level. Compare the short and suppressed pistol. A blocked muzzle must prevent firing and preserve ammunition.
 
 Check a reload, a jump, a bow draw, an equipped knife attack and a return from the PDA. Try V under the default layout, then remap a field action to it. Verify that pressing V changes nothing under the default layout and invokes only the new action after remapping. Check the same scene with Soft wobble and Cold print separately and together.
+
+Check the empty board, a real convoy handover and an interrupted attempt. Reload during a demand and after a payment. Kill a bounty holder, allow a patrol to kill another and check the wallet and case numbers after a replacement. Open the tablet during a reload, change tabs, resize the display and confirm the same weapon and remaining rounds on return.
 
 Follow one Mimir survey through departure, fieldwork, return and rest. Repeat out of sight. Delay a crew long enough to trigger a search and reload while both groups are travelling. Try taking a cartridge before the searchers find it and again after they do. Compare the offer at all three labs with a field handoff. Reload after payment and check the cartridge, Orum balance and tape inventory.
 
@@ -832,3 +861,5 @@ The private project sources for this manual live in docs/manual. Edit the main c
 **Revision 39 · 29 December 2026.** Chapters 12, 14 and 15 cover the upper-left PDA feed, explicit dismissal of longer entries and removal of the Operative’s thought bubbles in v205. The engine reference covers saving and loading older characters.
 
 **Revision 40 · 29 December 2026.** Chapters 1, 3, 11 and 13–15 cover the A7 field injector in v206. The engine reference records sleeve contact, thumb travel, sound timing and release. Treatment balance is unchanged.
+
+**Revision 41 · 29 December 2026.** Chapters 1, 4, 6, 12 and 15 document the v207 field tablet, outlaw contracts, incident tracking, convoy holdups and transfer of stolen freight. The release keeps the exposure rules, field log and A7 injector from v204–206.
