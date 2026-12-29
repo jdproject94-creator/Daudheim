@@ -33,7 +33,7 @@ const groups=[
  ['Recording and travel','recorder field-recorder tape-swap'],
  ['River, travel and saves','watershed bridge-walk atlas-watershed watershed-save'],
  ['Regional terrain','woodland remnant-stone frozen-host ground-cover'],
- ['Survival and field HUD','field-bottle canteen-refill canteen-stock canteen-audio thermal field-shade field-vitals field-log field-readings ambient-temperature display-units display-options menu-clock belt-visibility hotbar hotkey-input hotkey-page camera-input sandbox-dialogue'],
+ ['Survival and field HUD','field-meal field-packet mess-tin meal-audio field-bottle canteen-refill canteen-stock canteen-audio thermal field-shade field-vitals field-log field-readings ambient-temperature display-units display-options menu-clock belt-visibility hotbar hotkey-input hotkey-page camera-input sandbox-dialogue'],
  ['Weather and world','niflmist-flow niflmist-forecast niflmist-pace undr water-surface regional-air emission'],
  ['Creatures','boar-model boar-motion boar-combat barrows paw-steps stray-motion ragdoll-audit'],
  ['Rendering and release','loading title-load field-style field-mix player-hurt field-render field-loop combat-cache tor-batch']]

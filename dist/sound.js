@@ -12,6 +12,7 @@ import {inTor} from './sector.js'
 import {inNiflheim,inMuspelheim} from './biomes.js'
 import {nearFire} from './records.js'
 import {makePlaylist} from './music.js'
+import {loadMeals,mealPan} from './meal-audio.js'
 import {loadCanteen} from './canteen-audio.js'
 import {reports,eating,fieldClip} from './field-audio.js'
 const stkLevels={reach:.082,pouch:.158,release:.27,scrape:.15,seat:.348,slap:.36,pull:.327,snap:.422}
@@ -732,7 +733,10 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
    ctx=new Context({latencyHint:'interactive'})
    // Decode the mechanical samples at unlock. Synthesized cues remain usable offline.
    if(!archive)reactions.prime(ctx)
-   if(!archive&&ctx.decodeAudioData)loadCanteen(ctx,bank).catch(()=>{})
+   if(!archive&&ctx.decodeAudioData){
+    loadCanteen(ctx,bank).catch(()=>{})
+    loadMeals(ctx,bank).catch(()=>{})
+   }
    if(!archive&&ctx.decodeAudioData)loadWunders(ctx,bank).then(()=>{wundersReady=true}).catch(()=>{})
    if(!archive&&ctx.decodeAudioData)for(const key of ['ward','gateRoll',...doorSamples]){
     const url=new URL('./tor-'+key+'.wav',import.meta.url)
@@ -997,23 +1001,26 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
   const {x,y,z}=point
   play(key,blood?(head?.62:.47):.31,rand(.86,1.17),0,false,0,{x,y,z})
  }
- // Rotate each gesture independently. Interrupting a drink does not
+ // Rotate each gesture independently. Interrupting an action does not
  // advance takes that never played. The old cues cover a cold audio bank.
  const takes=new Map()
+ const mealFallback={sleeve:'cloth',fold:'packet',rip:'tear',slide:'packet',rye:'bite',roll:'bite',rim:'tab',broth:'slice',oats:'slice',taste:'gulp',finish:'gulp'}
  const substitute={grip:'cloth',loosen:'cap',tilt:'pop',sip:'glug',gulp:'glug',lower:'cloth',seal:'cap',dip:'glug'}
  function consume(id,phase,previous=0){
   if(!eating[id])return
   for(const [at,key,level,pitch=1] of eating[id]){
    if(previous>=at||phase<at)continue
-   if(id!=='water'&&id!=='refill'){
+   const meal=mealFallback[key]
+   if(!meal&&id!=='water'&&id!=='refill'){
     play(key,level,pitch*rand(.96,1.04),at<.5?.104:0)
     continue
    }
-   const take=takes.get(key)||0,asset='canteen:'+key+take
+   const take=takes.get(key)||0,asset=(meal?'meals:':'canteen:')+key+take
    if(bank.has(asset)){
-    play(asset,level,rand(.988,1.012),key==='loosen'||key==='seal'?-.09:key==='tilt'?.13:0)
+    const pan=meal?(mealPan[key]??0):key==='loosen'||key==='seal'?-.09:key==='tilt'?.13:0
+    play(asset,level,rand(.988,1.012),pan)
     takes.set(key,1-take)
-   }else play(substitute[key],level*.77,pitch)
+   }else play(meal||substitute[key],level*.77,pitch)
   }
  }
  const crowPreview=new Set()

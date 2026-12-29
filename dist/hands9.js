@@ -1,6 +1,6 @@
 // Camera-space field equipment, in centimetres. Palms follow the objects,
 // then elbows solve from the two wrist sockets. Use the weapon rig's sleeves,
-// gloves, materials and knife.
+// gloves and materials.
 import * as T from './lib/three.module.min.js'
 import {equipmentHand} from './field-arms.js'
 import {group,kit,surface,stencil} from './weapon.js'
@@ -8,23 +8,17 @@ import {seatWrist} from './sleeve-motion.js'
 import {consumable,implementsById,provisions} from './hotbar.js'
 import {makeFlask} from './field-bottle.js'
 import {makeInjector} from './stim-injector.js'
+import {s,mix,pulse,place,motionTrack} from './hand-motion.js'
+import {isMeal,mealRig} from './field-meal.js'
 import {playerRig} from './player-rig.js'
 
 export const durations={ale:5.8,kit:1.48,water:3.15,coffee:2.75,ration:3.5,stew:4.1}
 // Roast and porridge reuse animation timings but have their own held meshes.
 const equipment=new Set(['ale',...Object.keys(implementsById),...Object.keys(provisions)])
 const {sin,cos,PI,min,max,floor}=Math,q=PI/2,tau=2*PI
-const s=(a,b,p)=>{const t=max(0,min(1,(p-a)/(b-a)));return t*t*(3-2*t)}
-const mix=(a,b,u)=>a+(b-a)*u
-const pulse=(a,b,c,d,x)=>s(a,b,x)*(1-s(c,d,x))
 const ink=0x11171a,soft=0x21272a,metal=0x687477,rim=0xb4bcb9,brass=0xc18e48
 const nylon=0x3b433e,orange=0xec8732,olive=0x606048
 const V=(...p)=>new T.Vector3(...p)
-function place(g,x,y,z,a=0,b=0,c=0){
- g.position.set(x,y,z)
- g.rotation.set(a,b,c,'YXZ')
- return g
-}
 function ring(k,x,y,z,r,width,color,flat=true,n=32){
  k.put(new T.TorusGeometry(r,width,6,n),x,y,z,color,0,flat?[q,0,0]:null)
 }
@@ -46,8 +40,9 @@ function roundPalm(g,r,side){
   [x-.25*side,-.06,.35,4.12,1.66],[x-.53*side,.05,-.83,3.8,1.32]
  ]
 }
-function wrap(parent,mats,r,side=-1,release=false){
+function wrap(parent,mats,r,side=-1,release=false,webRows=4){
  const g=group(parent,'Wrapped glove')
+ g.userData.thumbWebRows=webRows
  g.userData.gripRadius=r-.045
  const openHand=equipmentHand(g,mats,roundPalm(g,r,side),[0,side,0],(digit,open)=>{
   for(let i=0;i<4;i++){
@@ -307,16 +302,8 @@ function glassRig(root,mats){
   return grips
  }
 }
-// Cylindrical wrappers use a partial arch so the lettering follows the
-// tin. Scuffs and crimp marks are baked once per food type.
-function wrapper(g,id,r,y,h){
- const [title,band,paper,sub,lot]={
-  coffee:['KAFFEE','#743b25','#d0b98d','SCHWARZ   •   250 ML','Nº7'],
-  porridge:['GERSTE','#4b5a44','#deceaa','GERSTENBREI   /   325 g','Nr. 6'],
-  roast:['KEILER','#713c2c','#d6bc83','RAUCHFLEISCH   •   160 g','B17'],
-  stew:['EINTOPF','#762b20','#dec498','WILDSCHWEIN   /   325 g','Nr. 3'],
-  ration:['RATION','#443e2c','#b6965d','ROGGENKEKS   •   80 g','M24']
- }[id]
+function coffeeLabel(g,r,y,h){
+ const [title,band,paper,sub,lot]=['KAFFEE','#743b25','#d0b98d','SCHWARZ   •   250 ML','Nº7']
  const map=surface((c,w,h)=>{
   c.fillStyle=paper;c.fillRect(0,0,w,h)
   c.fillStyle=band;c.fillRect(0,12,w,7);c.fillRect(0,h-19,w,7)
@@ -339,9 +326,9 @@ function wrapper(g,id,r,y,h){
    c.fillStyle='#ebdcc141';c.fillRect(x+3,0,rand()*3,h)
   }
  },512,256)
- const shape=r?new T.CylinderGeometry(r,r,h,32,1,true,-1.265,2.53):new T.PlaneGeometry(9.56,h)
+ const shape=new T.CylinderGeometry(r,r,h,32,1,true,-1.265,2.53)
  const o=new T.Mesh(shape,new T.MeshPhongMaterial({map,specular:0x222222,shininess:9}))
- o.position.set(0,y,r?0:2.253);g.add(o)
+ o.position.set(0,y,0);g.add(o)
 }
 // A returnable Steinie bottle. The whole animation pivots about the
 // uncapped lip. The grip and thumb follow it in local coordinates.
@@ -493,24 +480,6 @@ function aleRig(root,mats){
   return [grip,null]
  }
 }
-function motionTrack(keys){
- const slopes=keys.map((k,i)=>k.map((v,j)=>{
-  if(!i||i===keys.length-1||!j)return 0
-  const a=keys[i-1],b=keys[i+1],u=(v-a[j])/(k[0]-a[0]),w=(b[j]-v)/(b[0]-k[0])
-  return u*w>0?2*u*w/(u+w):0
- }))
- return (g,time)=>{
-  const t=min(keys.at(-1)[0],max(0,time))
-  let i=0
-  while(i<keys.length-2&&keys[i+1][0]<t)i++
-  const a=keys[i],b=keys[i+1],dt=b[0]-a[0],u=(t-a[0])/dt
-  function sample(j){
-   return mix(a[j],b[j],u*u*(3-2*u))+u*(1-u)*dt*((1-u)*slopes[i][j]-u*slopes[i+1][j])
-  }
-  place(g,sample(1),sample(2),sample(3),sample(4),sample(5),sample(6))
- }
-}
-
 // A gloved right hand seats below the printed shoulder. The fingers follow
 // the rubber, leaving the thumb web free of the wrist binding at full tilt.
 function flaskGrip(bottle,mats){
@@ -682,7 +651,7 @@ function coffeeTin(g,mats){
  ring(k,0,-11.89,0,2.76,.12,0x84888a)
  ring(k,0,-.04,0,2.26,.065,metal)
  k.oval(0,-.06,1.23,.89,.048,.88,metal)
- k.finish();wrapper(g,'coffee',3.14,-3.31,4.25)
+ k.finish();coffeeLabel(g,3.14,-3.31,4.25)
  const tab=group(g,'Ring pull'),t=kit(tab,mats)
  t.box(0,0,.16,1.05,.135,.91,rim,.061)
  t.pin([0,0,0],[0,.2,0],.25,metal)
@@ -692,209 +661,38 @@ function coffeeTin(g,mats){
  h.oval(0,-.032,1.23,.86,.066,.85,0x17130e);h.finish()
  return {tab,hole}
 }
-function stewTin(g,mats,id){
- const barley=id==='porridge'
- const k=kit(g,mats)
- k.pin([0,-9.36,0],[0,-.21,0],4.51,metal,0,36,4.51,true)
- barrel(k,-9.39,.25,4.56,0x84948e)
- for(const y of [-8.9,-8.35,-7.8,-7.25,-6.7,-1.24,-.71,-.18])ring(k,0,y,0,4.49,.147,rim)
- ring(k,0,-.19,0,4.29,.21,rim)
- const stew=group(g,'Stew level'),stuff=kit(stew,mats)
- barrel(stuff,-.66,.12,4.47,barley?0xb19964:0x784021)
- const liner=new T.CylinderGeometry(4.43,4.43,9,36,1,true)
- liner.index.array.reverse();liner.computeVertexNormals()
- k.put(liner,0,-4.68,0,0x847355)
- for(let j=0;j<45;j++){
-  const a=j*2.4,r=3.66*((j+.6)/45)**.5
-  stuff.oval(r*cos(a),-.54+.07*sin(3*a),r*sin(a),.32+.45*(j%4)/3,.23,.43,(barley?[0xd1bb85,0xbfaa78,0x988652,0x6d693a,0xbea974]:[0x844121,0x954518,0xc68741,0x57371a,0x966332])[j%5],1,[0,a,0],7)
- }
- k.finish();stuff.finish();wrapper(g,id,4.54,-3.97,4.91)
- const lid=place(group(g,'Peeled lid'),0,-.18,-4),t=kit(lid,mats)
- t.pin([0,-.068,4],[0,.068,4],4.26,0xadaca0,0,40)
- for(const r of [1.48,2.3,3.53,4.07]){
-  ring(t,0,.04,4,r,.084,metal)
-  ring(t,0,-.04,4,r,.084,0x8b836d)
- }
- for(let j=0;j<16;j++){
-  const a=2.4*j,r=3.41*((j+.6)/16)**.5
-  t.oval(r*cos(a),-.084,4+r*sin(a),.083+.09*sin(j)**2,.039,.141+.26*cos(j)**2,0x995c28,1,[0,a,0],5)
- }
- lid.stew=stew
- t.finish()
- return lid
-}
-
-function fieldRation(g,mats,id){
- const k=kit(g,mats),foil=id==='roast'?0x6f513a:0x988150
- k.box(0,-7.76,0,10.91,13.92,4.41,foil,.84)
- k.box(0,-.64,0,10.71,1.2,4.38,0x927847,.43)
- k.box(0,-.05,0,9.91,.14,3.59,0x251c14,.059)
- for(const i of [-1,1]){
-  k.box(5.67*i,-7.44,0,.84,14.41,.4,0x796641,.09)
-  k.box(5.77*i,-7.44,.22,.082,14.33,.047,0xb69859)
- }
- for(let i=0;i<28;i++){
-  k.box(-5.1+.38*i,-.14,2.15,.26,.28+.36*sin(i*23)**2,.11,0xad9d75,.02,0,[0,0,.55])
- }
- k.box(0,-14.78,0,12.19,.98,1.03,0x73603f,.16)
- for(let i=0;i<4;i++)k.box(0,-14.46-i*.19,.52,12.11,.07,.06,0xb6955b)
- for(let i=0;i<3;i++)k.box(-.34,-.38,-1.02+i*1.09,5.16,.47,.93,0xa36728,.13,1)
- k.finish();wrapper(g,id,0,-3.03,4.21)
- const seal=group(g,'Torn foil seam'),t=kit(seal,mats)
- t.box(0,.45,0,12.19,1.36,1.35,0x987947,.18)
- for(let j=0;j<4;j++)t.box(0,.47+j*.174,.691,12.08,.081,.047,0xbea467)
- for(const i of [-1,1])t.box(i*4.96,.11,.702,1.84,.19,.04,0x834025)
- t.finish()
- return seal
-}
-function cracker(parent,mats,roast){
- const root=group(parent,'Rye cracker'),end=group(root,'Bite'),c=kit(root,mats),e=kit(end,mats)
- if(roast){
-  root.name='Smoked boar in rye'
-  for(const [piece,y] of [[c,1],[e,4.8]]){
-   piece.box(0,y,0,4.1,3.84,1.15,0xb58856,.42,1)
-   for(let j=-1;j<=1;j++)piece.box(1.04*j,y,.55,.93,3.75,.26,j?0x843c24:0x9c5740,.09,1)
-   piece.box(-1.58,y,.56,1.24,3.9,.49,0xc39154,.22,1)
-  }
-  c.finish();e.finish()
-  return {root,end}
- }
- // An irregular fracture line is shared by the two pieces.
- for(let i=0;i<13;i++){
-  const y=3.61+.42*sin(4*i)+.11*sin(13*i),x=-1.98+i*.33
-  c.box(x,y/2-.74,0,.348,y+1.48,.572,0xc68d43)
-  e.box(x,(y+6.11)/2,0,.348,6.13-y,.572,0xc68d43)
- }
- for(let j=0;j<9;j++)for(let i=0;i<5;i++){
-  const k=j<6?c:e,x=i*.86-1.72,y=j*.82-1
-  k.rod(x,y,.288,.105,.051,0x674323,1,7)
-  if(!i||i===4)k.box(x*1.204,y,0,.36,.77,.58,0xb77530,.143,1)
-  k.oval(x+.16,y-.28,.284,.114,.054,.034,0xebbb75,1,null,5)
- }
- c.finish();e.finish()
- return {root,end}
-}
-function foodRig(root,mats,id,knifeModel){
- const g=group(root,'Provision • '+id)
- const coffee=id==='coffee',stew=id==='stew'||id==='porridge',ration=id==='ration'||id==='roast'
- const grip=place(wrap(g,mats,coffee?3.14:stew?4.53:3.9),ration?-1.45:0,coffee?-8.07:stew?-6.62:-9.22,ration?-.79:0)
- const hand=stew?knifeModel.clone():pinch(root,mats,coffee?.53:.35)
- let lid,tab,hole,seal,biscuit,crumbs
- if(coffee)({tab,hole}=coffeeTin(g,mats))
- if(stew){
-  lid=stewTin(g,mats,id)
-  root.add(hand)
-  hand.wrist=V(...hand.userData.socket)
-  hand.getObjectByName('Wet bevel').visible=false
- }
- if(ration){
-  seal=fieldRation(g,mats,id)
-  biscuit=cracker(hand,mats,id==='roast')
-  crumbs=group(root,'Crumbs')
-  const dust=kit(crumbs,mats)
-  for(let j=0;j<12;j++)dust.oval(1.34*sin(j*3.81),1.13*cos(j*1.7),1.19*sin(j),.032+.052*sin(j)**2,.054,.055,0xcf9348,1,[.32,j,.14],5)
-  dust.finish()
- }
- const socket=V(),dir=V(),ax=V(),az=V(),up=V(0,1,0),mat=new T.Matrix4()
- const rot=new T.Quaternion(),euler=new T.Euler()
- function contact(x,y,z,a,b,c){
-  socket.set(x,y,z).applyQuaternion(g.quaternion).add(g.position)
-  rot.setFromEuler(euler.set(a,b,c,'YXZ')).premultiply(g.quaternion)
- }
- function reach(t){hand.position.lerp(socket,t);hand.quaternion.slerp(rot,t)}
- function openTin(p){
-  const on=s(.154,.216,p),off=s(.47,.554,p),cut=s(.217,.482,p)
-  const a=-1.28+cut*3.39,v=pulse(.217,.235,.449,.483,p)
-  const jig=v*(.49*sin(p*103)+.12*sin(p*161))
-  const lever=s(.453,.512,p)
-  // The last uncut segment snaps. The metal flexes, then spins out
-  // of frame under gravity before the rim reaches the mouth.
-  const drop=max(0,(p-.515)*4.1)
-  lid.visible=drop<.36
-  place(lid,-33*drop,-.18+21*drop-344*drop*drop,-4-19*drop,-2.51*s(.461,.53,p)-8*drop,12*drop,6*drop)
-  lid.stew.position.y=-3.79*s(.652,.703,p)-4.24*s(.741,.8,p)
-  // Aim the real blade at the can's rolled rim. Roll is relative to
-  // the cutting edge, so the wrist can lever the lid up at the end.
-  socket.set(3.49*cos(a),7*(1-on)-.33-1.7*v+2.93*lever+.47*jig,3.49*sin(a)).applyQuaternion(g.quaternion).add(g.position)
-  dir.set(-.85,-.19-.17*v+.037*jig+.24*lever,-.46+.095*cut).normalize()
-  ax.crossVectors(dir,up).normalize();az.crossVectors(ax,dir)
-  rot.setFromRotationMatrix(mat.makeBasis(ax,dir,az))
-  rot.multiply(hand.quaternion.setFromAxisAngle(up,.37-.59*cut+.58*lever))
-  socket.sub(dir.multiplyScalar(29.8)).addScaledVector(az,-.86)
-  place(hand,29,-36,-14,.23,-.43,.76)
-  reach(s(.037,.165,p)*(1-off))
- }
- function snack(p){
-  const tear=s(.221,.347,p),lift=s(.418,.491,p)
-  const bite1=pulse(.478,.568,.571,.644,p),bite2=pulse(.651,.76,.779,.884,p)
-  const bite=bite1+bite2
-  const pluck=pulse(.301,.395,.45,.504,p)
-  // First pull the seal, release it, then reach back into the pouch.
-  if(p<.301){
-   contact(4.65+11.8*tear,.56+2.67*tear,.12+3.23*tear,-.11,.12,-.1+.38*tear)
-   place(hand,25,-24,-21,.25,.16,-.65)
-   reach(s(.091,.191,p))
-   hand.open(.74*(1-s(.117,.19,p))+.72*s(.264,.304,p))
-  }else{
-   place(hand,9.4-2.5*bite,-7.7-1.8*bite,-28.22+18.87*bite,.43+.86*bite,-.47-.21*bite,.73+.36*bite)
-   reach(pluck*(1-lift))
-   contact(4.65+11.8*tear,.56+2.67*tear,.12+3.23*tear,-.11,.12,-.1+.38*tear)
-   reach(1-s(.301,.37,p))
-   hand.open(.71*(1-s(.379,.426,p))+.44*s(.786,.863,p))
-   hand.position.y-=29*s(.857,.99,p)
-  }
-  seal.visible=tear<1
-  place(seal,tear*11.83,tear*3.46-12*s(.284,.347,p),tear*3.1,0,0,.14*tear)
-  biscuit.root.visible=p>.387&&p<.781
-  biscuit.end.visible=p<.568
-  const age=(p-(p<.76?.562:.76))*durations.ration
-  crumbs.visible=age>0&&age<.197
-  if(crumbs.visible){
-   place(crumbs,.86+age*2.76,-4.16-342*age*age,-10.36-27*age,age*9,age*6,age*4)
-   crumbs.scale.setScalar(.61+age*5)
-  }
-  place(biscuit.root,-1.58,-5.86*(1-s(.368,.431,p)),0,0,0,.09)
- }
- function drink(p){
-  const pull=pulse(.178,.257,.27,.323,p)
-  tab.rotation.x=.07+1.11*pull+.17*s(.229,.264,p)
-  hole.visible=p>.231
-  contact(0,1.42+pull,-1.12+.68*pull,.15,-.23,-.04)
-  place(hand,21,-26,-21,-.17,.28,0)
-  reach(pulse(.043,.167,.277,.397,p))
-  hand.open(.57*(1-s(.102,.176,p)+s(.254,.353,p)))
- }
+function coffeeRig(root,mats){
+ const g=group(root,'Provision • coffee')
+ const grip=place(wrap(g,mats,3.14),0,-8.07,0)
+ const hand=pinch(root,mats,.53)
+ const {tab,hole}=coffeeTin(g,mats)
+ const socket=V(),rot=new T.Quaternion(),euler=new T.Euler()
  return ({consume:{phase:p},bob,step,time,carry=0,drop=0})=>{
   const down=1-s(0,.139,p)+s(.875,1,p)
-  const sip=stew?pulse(.535,.661,.791,.927,p):coffee?pulse(.321,.501,.695,.884,p):0
-  const gulp=stew?pulse(.653,.69,.705,.73,p)+pulse(.724,.77,.785,.812,p):
-   pulse(.498,.54,.554,.6,p)+pulse(.629,.68,.699,.74,p)
-  const cut=stew?pulse(.195,.238,.45,.524,p):0
-  const tug=ration?pulse(.196,.25,.279,.365,p):0
-  const jig=.29*cut*sin(p*103)
-  const lower=ration?11.1*s(.401,.526,p):0
-  const x=-5.21+.46*bob+.69*sin(8*p)-tug*2.57+jig
-  const a=coffee?.59:stew?.633:.218
-  place(g,mix(x,-.94+.41*gulp,sip),mix(-3.57+.43*step+.27*sin(2*time)-lower+jig,-5.96+.32*gulp,sip)-down*33,
-   mix((stew?-43.15:-36.96)+.32*step+(ration?-2.69:0),stew?-9.61:-7.71,sip),
-   mix(a-.37*down+.01*jig,1.598+.134*gulp+.027,sip),.073+.027*cos(11*p),-.134-.105*tug+.021*sin(14*p)+.052*cut)
-  // Settle the container below the reticle. Animate the object before
-  // solving both wrists, keeping the glove planted on the grip.
+  const sip=pulse(.321,.501,.695,.884,p)
+  const gulp=pulse(.498,.54,.554,.6,p)+pulse(.629,.68,.699,.74,p)
+  place(g,mix(-5.21+.46*bob+.69*sin(8*p),-.94+.41*gulp,sip),
+   mix(-3.57+.43*step+.27*sin(2*time),-5.96+.32*gulp,sip)-down*33,
+   mix(-36.96+.32*step,-7.71,sip),mix(.59-.37*down,1.625+.134*gulp,sip),
+   .073+.027*cos(11*p),-.134+.021*sin(14*p))
   g.position.x-=carry*(5.25-.37*bob)
   g.position.y-=drop+carry*(4.9-.32*step)
   g.rotation.z+=carry*(.18+.018*bob+.02*sin(1.45*time))
   g.rotation.y+=carry*.16
-  if(stew)openTin(p)
-  else if(ration){
-   contact(1.69,.65+2.8*s(.409,.445,p),.12,.109,-.243,.051)
-   snack(p)
-  }else drink(p)
+  const pull=pulse(.178,.257,.27,.323,p)
+  tab.rotation.x=.07+1.11*pull+.17*s(.229,.264,p)
+  hole.visible=p>.231
+  socket.set(0,1.42+pull,-1.12+.68*pull).applyQuaternion(g.quaternion).add(g.position)
+  rot.setFromEuler(euler.set(.15,-.23,-.04,'YXZ')).premultiply(g.quaternion)
+  place(hand,21,-26,-21,-.17,.28,0)
+  const reach=pulse(.043,.167,.277,.397,p)
+  hand.position.lerp(socket,reach);hand.quaternion.slerp(rot,reach)
+  hand.open(.57*(1-s(.102,.176,p)+s(.254,.353,p)))
   if(carry){
-   hand.position.lerp(dir.set(21,(stew?-54:-29)+.41*step,-21),carry)
+   hand.position.lerp(socket.set(21,-29+.41*step,-21),carry)
    hand.rotation.z+=carry*.28
   }
   hand.position.y-=drop
-  hand.visible=!(stew&&carry===1)
   return [grip,hand]
  }
 }
@@ -1067,7 +865,7 @@ function stimRig(root,mats){
 }
 
 export function makeTools(eye){
- const {handMats:mats,handKnife:knife}=eye.userData
+ const {handMats:mats}=eye.userData
  const unit=group(eye,'Field equipment'),cache=new Map()
  unit.scale.setScalar(.01);unit.visible=false
  const {left,right}=playerRig(mats,unit)
@@ -1078,14 +876,14 @@ export function makeTools(eye){
   seatWrist(arm,hand)
   const glass=hand.focus!=null
   dir.set(glass?elbow*1.17:elbow,glass?-36:-29.1,1)
-  if(active==='water')dir.y=min(dir.y,arm.position.y-18)
+  if(active==='water'||isMeal(active))dir.y=min(dir.y,arm.position.y-18)
   limb.solve(dir)
   limb.bind(hand,true)
  }
  function build(id){
   if(!cache.has(id)){
    const root=group(unit,id);root.visible=false
-   const pose=id==='ale'?aleRig(root,mats):id==='kit'?stimRig(root,mats):id==='water'?waterRig(root,mats):id==='echo'?echoRig(root,mats):id==='binoculars'?glassRig(root,mats):foodRig(root,mats,id,knife)
+   const pose=id==='ale'?aleRig(root,mats):id==='kit'?stimRig(root,mats):id==='water'?waterRig(root,mats):id==='echo'?echoRig(root,mats):id==='binoculars'?glassRig(root,mats):id==='coffee'?coffeeRig(root,mats):mealRig(root,mats,id,wrap)
    cache.set(id,{pose,root})
   }
  }
@@ -1111,7 +909,7 @@ export function makeTools(eye){
   const bob=walk*sin(stride),step=walk*cos(2*stride)
   const lower=1-s(0,1,draw)
   const pose={...data,time,bob,step,lower:27*lower,aspect:eye.aspect}
-  if(id==='kit'||id==='water'){
+  if(id==='kit'||id==='water'||isMeal(id)){
    pose.consume=consume||{phase:0}
    pose.drop=34*(held||consume?.held?lower:1-s(0,.19,consume.phase))
   }else if(held||consume?.held){

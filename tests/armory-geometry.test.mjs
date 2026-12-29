@@ -125,9 +125,9 @@ test('B.8 support thumbs taper from the leather web to the pad across reload pos
 
 test('Current grips use B.8 in gameplay clips with fixed wrist reach and stable buffers',async t=>{
  localRig(t)
- const current=/^gun-(stk47|pm|val|knife|bow)$|^gear-(echo|tablet|kit|bolt|water|coffee|ale|stew|ration|binoculars)$/
+ const current=/^gun-(stk47|pm|val|knife|bow)$|^gear-(echo|tablet|kit|bolt|water|coffee|ale|stew|porridge|roast|ration|binoculars)$/
  const entries=arms.filter(a=>current.test(a.id))
- assert.equal(entries.length,15)
+ assert.equal(entries.length,17)
  const hands=new Map(),armsBySide=new Map()
  assert.ok(!arms.some(a=>a.id==='gear-watch'))
  for(const entry of [...entries,entries[0]]){

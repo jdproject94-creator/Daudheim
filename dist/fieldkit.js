@@ -152,7 +152,7 @@ export function kitActions(scene,land,phys,cam,sound,ui){
     return
    }
    c.phase=min(1,was+dt/durations[c.id])
-   sound.consume?.(c.refill?'refill':c.id,c.phase,was)
+   sound.consume?.(c.refill?'refill':c.item||c.id,c.phase,was)
    if(was<point&&c.phase>=point){
     const hp=p.hp
     if(c.refill?refillCanteen(p):use(p,c.item||c.id)){

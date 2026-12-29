@@ -15,13 +15,21 @@ export const reports={
 // long frame, plays its cue once. Interrupted animations leave no timers.
 const openCanteen=[[.055,'grip',.145],[.185,'loosen',.28]]
 const closeCanteen=[[.739,'lower',.15],[.843,'seal',.29]]
+function packed(bite){
+ return [[.063,'fold',.122],[.161,'rip',.229],[.361,'slide',.152],
+  [.472,'sleeve',.073],[.591,bite,.253],[.775,bite,.224],[.89,'finish',.067],[.898,'sleeve',.049]]
+}
+function tinned(meal){
+ return [[.046,'sleeve',.084],[.193,'rim',.106],[.209,meal,.144],[.413,'taste',.136],
+  [.499,'sleeve',.051],[.586,'rim',.089],[.598,meal,.149],[.79,'taste',.13],[.89,'finish',.079]]
+}
 export const eating={
  kit:[[.323,'pop',.15,1.28],[.558,'stim',.3],[.81,'cloth',.15,.84]],
  water:[...openCanteen,[.394,'tilt',.116],[.56,'sip',.3],[.70,'gulp',.25],...closeCanteen],
  refill:[...openCanteen,[.444,'dip',.30],...closeCanteen],
  coffee:[[.23,'tab',.235],[.54,'glug',.19,1.18],[.68,'glug',.16]],
- stew:[[.22,'pierce',.24],[.32,'slice',.18],[.42,'slice',.19,.88],[.49,'peel',.18],[.69,'gulp',.21],[.77,'gulp',.16,.85]],
- ration:[[.23,'tear',.195],[.4,'packet',.155],[.56,'bite',.21],[.76,'bite',.17,.83]]
+ stew:tinned('broth'),porridge:tinned('oats'),
+ ration:packed('rye'),roast:packed('roll')
 }
 
 function discharge(ctx,kind,render){

@@ -236,7 +236,7 @@ function equipment([id, name, detail, action, duration]) {
   if(id==='water')clips.Refill=durations.water
   return entry('gear-'+id, name, detail, clips, (rig, clip, t, phase) => {
     const consume = clip==='Refill' ? {id,phase,held:true,refill:true,water:0}
-      : id === 'kit' || id === 'water' ? (clip === action ? {id, phase, held:true} : null)
+      : id === 'kit' || id === 'water' || action === 'Eat' ? (clip === action ? {id, phase, held:true} : null)
       : durations[id] ? {id, phase:clip === action ? phase : .15} : null
     rig.tool({
       tool:id, time:t, consume, signal:.67, throwPhase:id === 'echo' ? phase : null,
@@ -277,8 +277,10 @@ export const arms = [
     ['ale','Horn Helles','Brown glass · 5.2% ABV · The Tor','Drink'],
     ['water','Field canteen','Dornwald · 0.75 L · Two drinks','Drink'],
     ['coffee','Tinned coffee','Pull-tab can','Drink'],
-    ['ration','Field ration','Rye crackers in a foil pouch','Eat'],
-    ['stew','Hunter’s stew','A tin of boar stew and a field knife','Eat']
+    ['ration','Field ration','Pressed meat between rye crackers','Eat'],
+    ['roast','Smoked boar','Smoked boar in rye flatbread','Eat',durations.ration],
+    ['porridge','Barley porridge','Barley cooked in stock with onions','Eat',durations.stew],
+    ['stew','Hunter’s stew','Smoked boar and potatoes with a field spoon','Eat']
   ].map(equipment),
   bolt, ...Object.entries(fittings).map(attachment)
 ]

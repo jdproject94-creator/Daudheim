@@ -22,7 +22,7 @@ Daudheim is a single-player, first-person survival sandbox. The player chooses a
 ## Test a proposed feature
 Ask what the player can perceive, which decision changes, what it costs, who remembers it and how the outcome survives a reload. For example, a Trossman losing a pack should affect a delivery. A second hunger gauge with no distinct decision adds another obligation. Keep alternate engines, multiplayer and speculative modes outside the current baseline.
 
-> Edition 43 covers the refillable field canteen in v209. Edition 42 covers the field clock, live location and local air temperature in v208. Edition 41 covers the field tablet, outlaw contracts and convoy robberies in v207. Edition 40 covers the A7 field injector in v206. Edition 39 covers the compact PDA feed in v205. Edition 38 covers survival and the field HUD in v204. Edition 37 covers the Muspelheim score in v203. Edition 36 covers first-person play and controls in v202. Edition 35 covers the Niflheim Vale score in v201. Edition 34 covers field prompts, hand visibility and outfit loading in v200. Edition 33 covers the ten-slot hotbar, conflict warnings and northern weather in v199. Edition 32 covers Mimir fieldwork, recovery and keyboard settings in v198. Edition 31 records the former field camera in v197. Edition 30 updates the Niflmist headwind penalty in v196. Edition 29 covers the v195 field camera controls. Edition 28 documents the v194 patrol shelters. Edition 27 documents the v193 field sites. Edition 26 records the v192 ruins at the Orchard Weir and Unterbrand. Edition 25 documents the v191 map and settlement register. Edition 24 remains the reference for v190. “Open” marks an unsettled question. Historical source records retain their original date and status.
+> Edition 44 covers the four field meals in v210. Edition 43 covers the refillable field canteen in v209. Edition 42 covers the field clock, live location and local air temperature in v208. Edition 41 covers the field tablet, outlaw contracts and convoy robberies in v207. Edition 40 covers the A7 field injector in v206. Edition 39 covers the compact PDA feed in v205. Edition 38 covers survival and the field HUD in v204. Edition 37 covers the Muspelheim score in v203. Edition 36 covers first-person play and controls in v202. Edition 35 covers the Niflheim Vale score in v201. Edition 34 covers field prompts, hand visibility and outfit loading in v200. Edition 33 covers the ten-slot hotbar, conflict warnings and northern weather in v199. Edition 32 covers Mimir fieldwork, recovery and keyboard settings in v198. Edition 31 records the former field camera in v197. Edition 30 updates the Niflmist headwind penalty in v196. Edition 29 covers the v195 field camera controls. Edition 28 documents the v194 patrol shelters. Edition 27 documents the v193 field sites. Edition 26 records the v192 ruins at the Orchard Weir and Unterbrand. Edition 25 documents the v191 map and settlement register. Edition 24 remains the reference for v190. “Open” marks an unsettled question. Historical source records retain their original date and status.
 
 # Messel and the realm
 **Approved setting · 2047.** Altland administers entry through the Messel Obelisk. The government funds investigation, controlled settlement and resource work. Private and company-sponsored applicants can purchase Entry Permits. The permit price, screening process and precise residency rights remain open.
@@ -90,6 +90,19 @@ Food, water, ammunition and parts are resources with consequences. Quote quantit
 The ten hotbar slots are shortcuts to carried items. Any position can hold a gun, knife, field tool, injector, food or drink. Drawing a packed weapon equips its actual instance. Reassigning an item already on the bar swaps positions. A depleted stack keeps its position and becomes usable again on restock. Drawing a provision shows it in the first-person hands. Only using it spends a unit.
 
 **A7 field injector.** Select the trauma kit on the hotbar to hold it ready. Left-click or press J to use it. Quick first aid (G by default) starts treatment directly from the pack. Both routes take 1.48 seconds. About 0.95 seconds into the action, the player spends one kit and recovers health. Using a held kit readies the next one if supplies remain.
+
+## Field meals · v210
+
+Draw a meal from the hotbar to hold it. Use the held meal or choose **Eat** in the pack. Each action spends one portion at 78% of the animation. An interruption before that point leaves the stack intact. After eating from the hotbar, the next serving comes to hand if one remains.
+
+| Meal | Time | Food restored | Other benefits |
+|---|---:|---:|---|
+| Field ration | 3.5 s | 41 | — |
+| Smoked boar | 3.5 s | 61 | 5 health |
+| Hunter’s stew | 4.1 s | 54 | 18 hydration and 8 health |
+| Barley porridge | 4.1 s | 36 | 12 hydration |
+
+All four relieve up to 12 points of cold. These values and the time spent eating carry over from the previous build.
 
 ## Field canteen · v209
 The 0.75 L Dornwald holds two drinks. It starts full in hotbar slot **6**. The empty canteen stays in the pack, keeps its shortcut and can still be drawn. If the player drinks the last portion while holding it, it returns to the ready position.
@@ -478,6 +491,8 @@ For new base-mesh work, use the quad authoring reference, with three compact def
 
 **A7 · v206.** The right hand holds the etched barrel with the needle retracted. There is no safety pin to pull. The left forearm rises as the needle extends. Keep the pressure sleeve against the jacket while the right thumb depresses the plunger. The fluid level falls behind fixed graduations. The needle retracts before the fingers open and the spent injector spins clear. Check the thumb joint and cuff seam on both builds.
 
+**Eating · v210.** Hold the packet in the left hand. Pinch and tear the strip with the right, leaving one corner attached. Squeeze the food up, take it between thumb and forefinger and bring it to the mouth twice. The first bite leaves an uneven edge. The flatbread pulls sideways as the boar tears free. For stew and porridge, start with an open tin and bring in a spoon from the right. Lift two spoonfuls, lower the surface after each scoop and return the spoon empty. Keep both elbows below the wrists.
+
 **Dornwald canteen · v209.** The right hand grips the lower body. The left hand comes up to twist the cap, lifts it clear and lets it hang from its keeper. Keep the elbows below the wrists. For a drink, settle the rim at the lower lip and tip the base twice. For a refill, lower the mouth, roll the canteen to let air escape and raise it upright. The left hand retrieves the same cap and seats it before tightening. Check both motions in the Model Viewer, including the water level, the keeper and the return to the ready grip.
 
 **NPCs and equipment previews.** Use tapered PS1 mitts with a separate index and thumb. Join the other three fingers into a curved mass, with painted separations. Preserve thumb opposition and weapon contacts. Do not replace the first-person rig with the distant hand.
@@ -538,6 +553,9 @@ Review both rigs at low ready and while aiming. Check the planted boot against a
 **Mimir fieldwork.** Watch the two researchers stagger their checks during a reading. Their escorts should scan the surroundings. During a rescue, check that one searcher can crouch while the other covers the approach. Compare the view through optics with the same action up close.
 
 # Visual direction and interface
+
+**Field provisions · v210.** The green ration packet carries a mountain print. The russet packet carries a boar. Keep worn ink, crimped foil and the fold shadows visible in the ready grip. Distinguish the tins by their bands and woodcuts as well as their contents. The stew has smoked meat and potato in dark broth. The porridge shows barley grains and onion. Check the exposed food and the label together in the Model Viewer.
+
 ## Late PS1 image language
 Prioritize silhouettes, palette discipline and hand-placed texture information. Keep edges angular and selective. Spend triangles on an articulating silhouette, a readable socket or a seam that opens under stress. Use painted forms for stitching, stamped recesses, surface grain and small fasteners. Keep values distinct enough for characters to read against a wet forest floor.
 
@@ -658,6 +676,12 @@ Check quiet and crowded scenes on headphones and speakers. Listen for clipped pe
 
 **Settings → General → Now playing** lists eight tracks. Six take part in the general shuffle. *Beneath the Drift* and *Skardaz* play automatically only in their respective regions. Neither region applies in Messel. Choose any track manually for one performance. Automatic playback then resumes according to the player’s current location.
 
+## Eating sounds · v210
+
+The creator approved Sound for these effects while Astra was unavailable. The packet opens with a short rip and crinkle. The rye breaks sharply and the flatbread gives a softer tear. The spoon touches the rim before the food lifts. Keep the chewing and swallow centred. Alternate takes for each contact.
+
+Offline listening covered the source takes, edited meal sequences and final preview against forest and wind ambience. Physical headphone and speaker checks in busy gameplay remain open. Check for masking of nearby warnings during the louder bites.
+
 ## Canteen sounds · v209
 
 **Production record.** The creator approved Sound in place of Astra for the canteen effects. The standing Astra standard continues for other work. Each field gesture has two takes. The vendor has a separate pour.
@@ -726,6 +750,7 @@ Dialogue should be economical, specific to the speaker and intelligible without 
 | Patrol shelters · v194 | Fit the existing tents at all capturable posts to the district, original faction and duty. | Preserve the camp footprint, access and live ownership signals. Leave the Sun Choir shrines, traders, ruins and terrain unchanged. |
 | Local climate | Regional lighting, particles and ambient balance follow the landscape. The northern weather event is Niflmist. | Greenrain and revised hazard frequencies remain open. |
 | Field readouts · v208 | Keep the clock and current place under the tape tally. Show air temperature with the weather. | Separate current place from tracked destination and air temperature from accumulated exposure. Preserve the player’s preferred time and temperature formats. |
+| Field meals · v210 | Use two bites for the packet foods and two spoonfuls for the tins. | Retain the existing nutrition, action lengths and single inventory charge. |
 | Field canteen · v209 | Keep one permanent two-drink canteen. Allow free refills at reachable water and paid refills by the drink. | Preserve saved and recovered portions. Prevent resale or storage of free refills. The approved Sound substitution applies to the canteen effects. |
 | Field tablet · v207 | Open cases from actual outlaw killings and completed convoy robberies. Track the last report and pay once for a player kill. | Preserve separate trader jobs, freight balances and individual identities across saves. |
 | Field log · v205 | Group alerts and pickups under the upper-left tape tally. Use a narrow, translucent background and omit personal thoughts. | Preserve survival and hazard warnings, dialogue, targeting and the recording economy. |
@@ -807,6 +832,8 @@ For the regional scores in v201 and v203, run music, field-mix and field-sound. 
 Run field-vitals, belt-visibility, field-shade and thermal with the hotbar, save and weather tests. Check the arc at full, half and zero stamina. Reverse a crouch and recover from cold after taking damage. Verify that the same equipment and bindings survive a reload.
 
 Run stim-injector with hotbar and thermal. Try both treatment paths at full health, near the cold limit and with one kit left. Interrupt before and after the healing point and check the saved kit count and HP.
+
+Run field-meal, field-packet, mess-tin and meal-audio with armory-geometry and sleeve-motion. Test both hotbar and pack use, interrupted use, the last serving and the transition back to a weapon. Inspect the torn strip and the spoon on a backward seek.
 
 Run field-bottle, canteen-refill, canteen-stock and canteen-audio with hotbar, field-logistics, pricebook and thermal. Drink the last portion and refill from a low bank. Try a blocked tap, a bridge and a rain barrel. Walk away just before and after the transfer. Compare the charge and merchant stock for one drink and for a refused purchase. Reload at zero and with surplus water.
 
@@ -900,3 +927,5 @@ The private project sources for this manual live in docs/manual. Edit the main c
 **Revision 42 · 29 December 2026.** Chapters 1, 8, 12 and 14–15 document the persistent field log, current location, local air reading, seven-second notifications and display preferences in v208. The engine reference covers timing and location updates. Existing saves retain their original timestamps.
 
 **Revision 43 · 29 December 2026.** Chapters 1, 3, 7 and 11–15 cover the v209 field canteen, water stops, single-drink purchases, retained reserves, grip and cap motion, readouts and sound checks. The engine reference records refill eligibility, the transfer point and save compatibility.
+
+**Revision 44 · 29 December 2026.** Chapters 1, 3 and 11–15 cover the four field meals, packaging, hand contacts, eating sounds and verification for v210. The engine reference records timing, item identity and sound playback.
