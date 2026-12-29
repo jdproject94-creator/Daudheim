@@ -1,5 +1,7 @@
 import {equipFieldGun} from './stk-carry.js'
-import {issueFor} from './field-issue.js'
+import {issueFor,roadTeam} from './field-issue.js'
+import {workProgress,takingCover} from './mimir-work.js'
+import {dutySpeed} from './mimir-duty.js'
 import {distantCut} from './m01-tailor.js'
 import {postureDrop,kneeWeight} from './posture.js'
 import {liveRange,idRange} from './ranging.js'
@@ -102,8 +104,12 @@ function silhouette(team){
   add(box,c,x,y,z,w,h,d,angles.x,angles.y,angles.z)
  }
  if(team!==7){
-  barrel(dark,.02,.296,.28,.078,.096,.66)
-  barrel(0x161915,.423,.109,.35,.046,.047,.25)
+  // The KBP-9 has no shoulder stock or long fore-end at scope distance.
+  if(team===5)barrel(dark,.068,.296,.28,.06,.076,.225)
+  else{
+   barrel(dark,.02,.296,.28,.078,.096,.66)
+   barrel(0x161915,.423,.109,.35,.046,.047,.25)
+  }
   add(box,dark,.032,.194,.289,.061,.179,.079,.091,0,0,-.3)
  }
  const body=finish()
@@ -196,18 +202,19 @@ export function scouting(scene,land,cam,actors=[],posts=[],hostiles){
  const pool=new Map(),active=[],live=new Set(),position={},bounds=new T.Sphere()
  const cone=new T.Frustum(),projection=new T.Matrix4(),vacancies=new Map()
  bounds.radius=1.53
- let range,time,x0,z0
+ let range,time,elapsed,x0,z0
  function draw(s,i,id,x,z,heading,speed,hp,name,role,guard=false){
   const d=hypot(x-x0,z-z0)
   if(d<liveRange-10||d>range)return
   bounds.center.set(x,ground(x,z)+.91,z)
   if(!cone.intersectsSphere(bounds))return
   let m=pool.get(id)
-  if(m&&m.team!==s.team){
+  const team=roadTeam(s,i)
+  if(m&&m.team!==team){
    m.root.removeFromParent();m.shadow.removeFromParent();m=null
   }
   if(!m){
-   const team=s.team,faction=banners[team],ally=friendly(team)
+   const faction=banners[team],ally=friendly(team)
    m={...rig(team),team,shadow:land.shadow(0,0,1.27,.94),human:true,guard,ally,index:i,key:id,elite:team===2,faction,
     info:{faction,role,hostile:!ally},last:-Infinity,phase:pool.size*1.43}
    scene.add(m.root)
@@ -218,13 +225,15 @@ export function scouting(scene,land,cam,actors=[],posts=[],hostiles){
   m.z=blend===1?z:m.z+(z-m.z)*blend
   // Match the identity seed used by the original rig on either side
   // of the transition. A fixed post is not a numbered route member.
-  m.last=time;m.s=typeof id==='string'?null:s;m.info.name=m.name=name;m.hp=hp
+  m.last=time;m.s=typeof id==='string'?null:s;m.info.name=m.name=name;m.info.role=role;m.hp=hp
   m.active=m.root.visible=true
   m.root.position.set(m.x,ground(m.x,m.z),m.z)
   m.shadow.visible=d<188&&m.root.position.y>-.06
   if(m.shadow.visible)m.shadow.position.set(m.x,m.root.position.y+.025,m.z)
   m.root.rotation.y=heading
-  animate(m,time,time*6.45+m.phase,min(1,speed*.72),0,s.seats&&hypot(s.seats[i].x-x,s.seats[i].z-z)<.11?1:0)
+  const progress=s.combat>elapsed?0:workProgress(s,i)
+  m.duck=takingCover(s,i)?1:min(1,progress*4,(1-progress)*4)
+  animate(m,time,time*6.45+m.phase,min(1,speed*.72),m.duck,s.seats&&hypot(s.seats[i].x-x,s.seats[i].z-z)<.11?1:0)
   active.push(m)
  }
  return (p,t)=>{
@@ -244,7 +253,7 @@ export function scouting(scene,land,cam,actors=[],posts=[],hostiles){
   if(!zoom||p.opening||p.scene||!p.life?.squads)return
   range=min(cam.far-8,idRange(zoom,scene.fog?.density)+30)
   if(range<liveRange-10)return
-  time=t;x0=p.x;z0=p.z
+  time=t;elapsed=p.elapsed;x0=p.x;z0=p.z
   cam.updateMatrixWorld()
   cone.setFromProjectionMatrix(projection.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
   for(const s of p.life.squads){
@@ -253,7 +262,8 @@ export function scouting(scene,land,cam,actors=[],posts=[],hostiles){
     const q=s.members[i],id=roadKey(s,i)
     if(!q.hp||live.has(id))continue
     locate(s,i,position)
-    const heading=position.angle,speed=s.sortie?.rest||s.order?.until||s.wait||s.brake?0:s.team===5?1.12:s.ally?1.46:1.54
+    const heading=position.angle,speed=s.sortie?.rest||s.order?.until||s.wait||s.brake||s.mimir&&s.combat>elapsed?0:
+     s.mimir?dutySpeed(s):s.team===5?1.12:s.ally?1.46:1.54
     // Remote movement advances in batches. Carry the visible stride through
     // the outstanding fraction without changing the authoritative route.
     const travel=min(1.36,s.bank||0)*speed

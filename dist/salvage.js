@@ -1,4 +1,6 @@
+import {hint as keyHint,itemHelp} from './key-hints.js'
 import {tapeById} from './field-tapes.js'
+import {isCartridge,studyLine,surveyPay} from './survey-cartridge.js'
 import {base,fittingNames} from './rig.js'
 import {itemIcon,items,tiers,prices,equipmentBid,modText} from './gear.js'
 import {lots,owns,scrapYield} from './orders.js'
@@ -15,7 +17,7 @@ export function signals(el,sound){
   const a=document.createElement('div')
   a.className='dispatchGain';a.style.setProperty('--glow',tint(id))
   a.innerHTML='<i>'+icon(id)+'</i><div><small></small><b></b></div><strong></strong>'
-  a.querySelector('small').textContent=cash?name:tapeById[id]?'Redeem at Messel Pit':(guns[id]?'Weapon recovered':tiers[id]?'Gear secured':'Added to pack')
+  a.querySelector('small').textContent=cash?name:isCartridge(id)?'Return to a Mimir lab or search party':tapeById[id]?'Redeem at Messel Pit':(guns[id]?'Weapon recovered':tiers[id]?'Gear secured':'Added to pack')
   a.querySelector('b').textContent=cash?'+'+n.toLocaleString('en-US'):name
   a.querySelector('strong').textContent=cash?'':('+'+n)
   sound.reward(cash);el.prepend(a)
@@ -33,7 +35,7 @@ export function signals(el,sound){
 export function lootWindow(panel,view,p,take,close){
  let at=0
  const {name,list,what,obj}=view
- panel.innerHTML='<section class="salvage" role="dialog" aria-label="Search inventory"><header><div><small></small><h2></h2></div><button data-do="back" aria-label="Close">×</button></header><div class="lootledger"><div class="lootcolumns"><span>Recovered item</span><span>Qty</span><span>Pack</span></div><article aria-label="Recovered items"></article></div><div class="spec" aria-live="polite"></div><footer><button data-scoop="one"><kbd>F</kbd> Take</button><button data-scoop="all"><kbd>R</kbd> Take all</button><button data-do="back"><kbd>Esc</kbd> Leave</button></footer></section>'
+ panel.innerHTML='<section class="salvage" role="dialog" aria-label="Search inventory"><header><div><small></small><h2></h2></div><button data-do="back" aria-label="Close">×</button></header><div class="lootledger"><div class="lootcolumns"><span>Recovered item</span><span>Qty</span><span>Pack</span></div><article aria-label="Recovered items"></article></div><div class="spec" aria-live="polite"></div><footer><button data-scoop="one"><kbd>'+keyHint('KeyF')+'</kbd> Take</button><button data-scoop="all"><kbd>'+keyHint('KeyR')+'</kbd> Take all</button><button data-do="back"><kbd>Esc</kbd> Leave</button></footer></section>'
  panel.querySelector('h2').textContent=name||'Field cache'
  const body=panel.querySelector('article'),info=panel.querySelector('.spec')
  function select(i,scroll=true){
@@ -45,18 +47,20 @@ export function lootWindow(panel,view,p,take,close){
   for(const b of body.children)b.setAttribute('aria-pressed',+b.dataset.pick===at)
   if(scroll)body.children[at]?.scrollIntoView({block:'nearest'})
   info.style.setProperty('--glow',tint(id))
-  info.innerHTML='<div class="spec-head"><b>'+(salvage?'Duplicate · strip for parts':w[0])+'</b><em>'+(salvage?scrapYield(id)+' × Scrap':bid?'Resale '+(bid*n).toLocaleString('en-US'):''+(prices[id]*n).toLocaleString('en-US'))+'</em></div><div class="spec-body"><i>'+icon(id)+'</i><div><p>'+w[3]+'</p><span>'+(mod?.mounts?fittingNames(mod.mounts)+' · '+mod.loaded+' loaded':mod?modText({mods:{[id]:mod}},id):w[2])+'</span>'+(meta?.condition!=null?'<span class="condition">Condition '+Math.round(meta.condition)+'%</span>':'')+'</div></div>'
+  const detail=isCartridge(id)?studyLine(meta?.study):w[3]
+  const value=isCartridge(id)?'Reward '+surveyPay(meta?.study):salvage?scrapYield(id)+' × Scrap':bid?'Resale '+(bid*n).toLocaleString('en-US'):''+(prices[id]*n).toLocaleString('en-US')
+  info.innerHTML='<div class="spec-head"><b>'+(salvage?'Duplicate · strip for parts':w[0])+'</b><em>'+value+'</em></div><div class="spec-body"><i>'+icon(id)+'</i><div><p>'+detail+'</p><span>'+(mod?.mounts?fittingNames(mod.mounts)+' · '+mod.loaded+' loaded':mod?modText({mods:{[id]:mod}},id):itemHelp(w[2]))+'</span>'+(meta?.condition!=null?'<span class="condition">Condition '+Math.round(meta.condition)+'%</span>':'')+'</div></div>'
   const note=id==='tape'&&obj?.kind==='archive'&&p.lore?.find(o=>o.id==='tape-'+obj.i)
   if(note){info.querySelector('p').textContent=note.title+'  ·  Copied to journal';info.querySelector('span').textContent=note.text}
  }
  function render(){
-  // Serial numbers distinguish two rifles of the same model. Show the
+  // Serial numbers distinguish two rifles or survey cartridges. Show the
   // total carried here, without changing single-instance trade prices.
   const counts=new Map()
   for(const id of [...Object.values(p.gear),...p.bag]){
-   if(guns[id])counts.set(base(id),(counts.get(base(id))||0)+1)
+   if(guns[id]||isCartridge(id))counts.set(base(id),(counts.get(base(id))||0)+1)
   }
-  body.innerHTML=list.map(([id,n,mod],i)=>'<button data-pick="'+i+'" style="--glow:'+tint(id)+'"><i>'+itemIcon(id,mod?.mounts)+'</i><b>'+items[id][0]+'</b><strong>×'+n+'</strong><small>'+(guns[id]?counts.get(base(id))||0:lots(p,id))+'</small></button>').join('')
+  body.innerHTML=list.map(([id,n,mod],i)=>'<button data-pick="'+i+'" style="--glow:'+tint(id)+'"><i>'+itemIcon(id,mod?.mounts)+'</i><b>'+items[id][0]+'</b><strong>×'+n+'</strong><small>'+(guns[id]||isCartridge(id)?counts.get(base(id))||0:lots(p,id))+'</small></button>').join('')
   select(at)
  }
  function collect(i){

@@ -1,0 +1,100 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {allowedHotkey,commandKey,gameplayKey,hotkeyGroups,keyName,normalizeHotkeys,setHotkey} from '../dist/hotkeys.js'
+
+const defaults=normalizeHotkeys()
+test('bindings stay unique after swaps, sparse saves, bad entries and a round trip',()=>{
+ const actions=hotkeyGroups.flatMap(g=>g.bindings.map(([k])=>k))
+ assert.equal(new Set(actions).size,actions.length)
+ for(const action of actions){
+  assert.ok(allowedHotkey(action)&&keyName(action))
+  assert.equal(gameplayKey(defaults,action),action)
+ }
+ const swap=setHotkey(defaults,'KeyW','KeyR')
+ assert.equal(swap.KeyR,'KeyW');assert.equal(swap.KeyW,'KeyR')
+ assert.equal(defaults.KeyW,'KeyW')
+ const layout=setHotkey(swap,'KeyW','KeyK')
+ assert.equal(gameplayKey(layout,'KeyR'),'')
+ assert.equal(gameplayKey(layout,'KeyK'),'KeyW')
+ assert.deepEqual(normalizeHotkeys(JSON.parse(JSON.stringify(layout))),layout)
+ const repaired=normalizeHotkeys({KeyW:'KeyS',KeyS:'KeyS',KeyP:'Escape',KeyM:null,unknown:'KeyK'})
+ assert.equal(repaired.KeyW,'KeyS');assert.equal(repaired.KeyS,'KeyW')
+ assert.equal(repaired.KeyP,'KeyP');assert.equal(repaired.KeyM,'KeyM')
+ assert.equal(new Set(Object.values(repaired)).size,actions.length)
+ for(const code of ['Escape','Enter','MetaLeft','AltLeft','F3','F4','F7','F8','F11','F12','__proto__','Unidentified'])
+  assert.equal(setHotkey(layout,'KeyP',code),null)
+})
+
+// Exercise the shipped listeners and the same frame probe as camera-input.
+const main=readFileSync(new URL('../dist/main.js',import.meta.url),'utf8')
+function slice(start,end){
+ const i=main.indexOf(start),j=main.indexOf(end,i)
+ assert.ok(i>=0&&j>i)
+ return main.slice(i,j)
+}
+function driver(raw){
+ const events={},log=[],input={},p={},keys=new Set(),cfg={hotkeys:normalizeHotkeys(raw)}
+ const action=name=>log.push(name)
+ const env={window:{addEventListener(name,fn){events[name]=fn}},cfg,input,p,keys,commandKey,gameplayKey,
+  session:true,authorMode:false,studioMode:false,study:false,benchmark:null,handleOptions:()=>false,
+  action,game:{reload:()=>action('reload'),select:action},back:()=>action('back'),checkpoint:()=>action('save'),
+  listSaves:()=>[{slot:'manual'}],deploy:()=>action('load'),interact:()=>action('interact'),
+  sound:{unlock(){}},lootKeys:action,joystick:{x:0,y:0}}
+ const init=new Function(...Object.keys(env),`
+  let mode='play',altFire=false
+  ${slice("window.addEventListener('keydown'","window.addEventListener('pagehide'")}
+  return {mode:v=>mode=v,probe(){
+   ${slice('const has=k=>keys.has(k)','if(coarse.matches)input.aim')}
+   return {...input,altFire}
+  }}
+ `)(...Object.values(env))
+ function press(code,extra={},type='keydown'){
+  const e={code,target:{},preventDefault(){this.defaultPrevented=true},...extra}
+  events[type](e)
+  return !!e.defaultPrevented
+ }
+ return {...init,log,p,press,release:(code,extra)=>press(code,extra,'keyup')}
+}
+test('remapped movement, lean, sprint and held fire release even across focus changes',()=>{
+ const d=driver({KeyW:'KeyK',KeyQ:'KeyX',ShiftLeft:'KeyL',KeyJ:'KeyG',ControlLeft:'KeyU'})
+ for(const code of ['KeyW','KeyQ','ShiftLeft','KeyJ','ControlLeft'])d.press(code)
+ assert.equal(d.probe().forward,0);assert.equal(d.probe().run,false)
+ assert.equal(d.probe().altFire,false);assert.equal(d.probe().lean,0)
+ const held=['KeyK','KeyX','KeyL','KeyG','KeyU']
+ for(const code of held)d.press(code)
+ assert.equal(d.probe().forward,1);assert.equal(d.probe().lean,-1)
+ assert.ok(d.probe().run&&d.probe().crouch&&d.probe().altFire)
+ d.mode('settings')
+ for(const code of held)d.release(code,{metaKey:true,target:{isContentEditable:true}})
+ assert.equal(d.probe().forward,0);assert.equal(d.probe().lean,0)
+ assert.ok(!d.probe().run&&!d.probe().crouch&&!d.probe().altFire)
+ d.mode('play');d.p.inMessel=true;d.press('KeyK')
+ assert.equal(d.probe().forward,1)
+})
+test('swapped reload and quick save respect repeats, native refresh, pause and quick load',()=>{
+ const d=driver({F5:'KeyR',KeyP:'KeyU',F9:'KeyL'})
+ assert.ok(d.press('F5'));assert.ok(d.press('F5',{repeat:true}))
+ d.press('KeyR');d.press('KeyR',{repeat:true});d.press('KeyU')
+ d.mode('pause');d.press('KeyR');d.press('KeyU')
+ d.mode('play');d.press('F9');d.press('KeyL')
+ assert.deepEqual(d.log,['reload','save','back','save','back','load'])
+ d.mode('settings');assert.ok(d.press('F5'));d.press('KeyR');d.press('KeyU')
+ assert.equal(d.log.length,6)
+ d.press('Escape');assert.equal(d.log.at(-1),'back')
+ const ctrl=driver({F5:'ControlRight'})
+ ctrl.press('ControlRight',{ctrlKey:true})
+ assert.equal(ctrl.press('F5',{ctrlKey:true}),false)
+ assert.deepEqual(ctrl.log,['save'])
+})
+test('gameplay shortcuts follow their overlays without leaking into text or key capture',()=>{
+ const d=driver({KeyF:'KeyG',KeyR:'KeyL',Tab:'KeyU',KeyM:'KeyN'})
+ for(const extra of [{isComposing:true},{defaultPrevented:true},{target:{isContentEditable:true}},
+  {target:{closest:()=>({})}},{metaKey:true},{altKey:true}])d.press('KeyG',extra)
+ assert.deepEqual(d.log,[])
+ d.press('KeyF');d.press('KeyG');d.press('KeyN')
+ d.mode('pda');d.press('KeyN')
+ d.mode('loot');d.press('KeyG');d.press('KeyL');d.press('KeyU');d.press('ArrowDown')
+ d.mode('gear');d.press('KeyU')
+ assert.deepEqual(d.log,['interact','pda','pda','KeyF','KeyR','Tab','ArrowDown','gear'])
+})

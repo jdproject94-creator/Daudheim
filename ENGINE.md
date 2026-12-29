@@ -12,10 +12,10 @@ python -m http.server 8080 --bind 127.0.0.1 --directory dist
 
 | Control | Purpose |
 | --- | --- |
-| Settings → Lighting → Standard | Half-resolution contact occlusion and light shafts, quarter-resolution ember glow and fixed ash-and-iron grading. |
+| Settings → General → Lighting → Standard | Half-resolution contact occlusion and light shafts, quarter-resolution ember glow and fixed ash-and-iron grading. |
 | Half-res N8AO | Replaces contact occlusion with N8AO with half-resolution sampling on the world depth buffer. |
 | Fine N8AO + shafts | Increases occlusion quality and denoising. Both enhanced modes share the field’s light shafts and skip ember glow. |
-| Settings → Shorelines | Scene depth samples solid objects as well as the riverbed. Terrain only skips the depth copy. |
+| Settings → General → Shorelines | Scene depth samples solid objects as well as the riverbed. Terrain only skips the depth copy. |
 | C | Crouch on land or dip below the surface in deep water. Press again to rise. |
 | `river.html` | Save-free comparison. Drag to look, tap water for ripples, or switch to The Tor at night. Play here opens the corresponding unsaved weather session. |
 | `?weather=clear&bank=1` | Start a playable field study at the riverbank. |
@@ -370,11 +370,18 @@ node tools/operative-model.mjs /absolute/path/Trossman.glb --trossman
 
 ## Field camera · v195
 
-- V and the View button share one gameplay action. Start in first person, keep the selection for the session and leave character saves alone. During scripting, ADS, lean, high ready, blocked fire, swimming, skinning, treatment and tools, let the normal eye or scene take over. Messel Pit has its own scene. Do not stow an item, cancel a reload, spend stamina or queue an attack on a view change.
+- The camera key (V by default) and the touch View button share one gameplay action. Start in first person, keep the selection for the session and leave character saves alone. During scripting, ADS, lean, high ready, blocked fire, swimming, skinning, treatment and tools, let the normal eye or scene take over. Messel Pit has its own scene. Do not stow an item, cancel a reload, spend stamina or queue an attack on a view change.
 - `player-body.js` poses a single rig for the shadow and the shoulder draw. `player-carry.js` supplies the knife, bow and empty hands alongside the field firearms. Submit patrol visibility and batch passes from the active draw transform. Use the world muzzle for the first tracer sample. Restore the camera and rig visibility in a finally block even on a failed submission.
 - Keep mouse input, interaction, sound, recording, the cover probe and live ballistics at the eye. `magazine.aimDepth` shares the posed projectile contacts and returns a distance on the unmodified sight line. The shoulder points there without steering shots. Keep the selected FOV. Reject extreme pitch, an occluded return ray or too little separation between the centre ray and the body.
 - `shoulder-camera.js` sweeps from the eye towards the camera-local offset (0.74, 0.18, 2.18) m. Recompute from the eye every frame. Retract immediately and damp only the return distance. `collision.cameraSweep` accepts a normalized world ray, length and lens radius. It returns the safe length, including zero on initial overlap. Enclose all four near-plane corners. The crowd query excludes the Operative and reads the current actor grid without moving anyone.
 - Register ordinary solids in `walls`. Use `walls.cameraPanels` for glass, lintels or a shelter fly that must stop the camera without changing walking, AI sight or shots. Both use terrain-relative base heights. Only set `room.cameraCeiling` with a continuous overhead collider and solid walls. Leave it off for tents and incomplete rooms. Test approaches from outside as well as inside. Branch cards, decorative trim and loose effects without physical bounds do not stop the camera.
+
+## Hotkeys and field HUD · v196
+
+- In `hotkeys.js`, the original `KeyboardEvent.code` strings identify actions. Map each action to one physical key in `cfg.hotkeys`. Normalize old or incomplete preferences on load. Keep the layout in `localStorage.rogueSettings` independently of character slots. If a key is taken, swap assignments.
+- `hotkey-page.js` handles key capture on the shared Settings overlay from the main menu and pause. Consume the captured key before it reaches gameplay. Escape cancels a pending assignment and otherwise leaves Settings. Keep Enter, Escape, menu navigation, mouse and touch behaviour available. Reset and undo affect only the hotkeys.
+- Resolve keyboard events through `hotkeys.js` and display the current labels through `key-hints.js`. Check both press and release after a change, including a held movement key. Keep the desktop tutorial buttons off the field HUD. Preserve contextual prompts, status text and access to touch actions. Check the same camera action with a remapped key and the touch control.
+- Run `node --test tests/hotkey-*.test.mjs tests/camera-input.test.mjs`. Verify the current layout after a reload, then check that a reset and its undo leave General settings intact.
 
 ## Mouse look and camera diagnostics
 
@@ -391,6 +398,18 @@ node tools/operative-model.mjs /absolute/path/Trossman.glb --trossman
 - Keep the original JS paths in sync. The loader falls back when WebAssembly is unavailable. Queries exceeding 256 squads or sites and field searches exhausting the 16,384-node store retry in JS. Local and field path outputs are copied immediately. Spatial matches are scratch views consumed before another scan. Never retain them in state.
 - JS owns the simulation clock, random sequence, personal memory, guard duties, affiliations, combat outcomes and inventory. Apply changes in roster order. Keep the two local cell probes in order, the midpoint retry rule, float32 heap ranks, the field search's lowest-slot tie break, and the exact JS distance and clearance callbacks. No fast math.
 - Run `node --test tests/life-native.test.mjs` for the compiled module and disabled-WASM fallback. Run `node tests/life-compare.mjs /absolute/path/to/reference/dist 15` to compare decisions, steering, detours and hourly world state with save/restore. It times main-thread CPU work when supported, otherwise elapsed time. Use `node tests/life-bench.mjs` on each distribution in alternating fresh processes for Tor, contact and sleep. These are simulation benchmarks and exclude display FPS.
+
+## Mimir expeditions and recovery · v196
+
+- Regenerate `dist/mimir-routes.js` with `node tools/mimir-routes.mjs` after changing approach terrain, obstacles, hazards or objectives. Check the ten approaches and the standing positions at each of the three labs. Keep the two Nadel site IDs distinct. Use the generated points in both directions and for the search.
+- `roadlife.js` and `mimir-duty.js` append one survey and one search squad per lab to an existing v2 A-Life roster. Preserve earlier squad IDs and resume existing duties on reload. Exclude these squads from the pool of reusable camp detachments. Replace losses at home after a day, out of sight. Keep surviving members and their equipment.
+- `s.mimir` holds the trip ID, route position, activity, work progress and deadline. Calculate the deadline from both legs at survey speed, three readings and one in-game hour of grace. Match a search to that departure ID, even on a repeat visit to the same site. Allow one dispatch per late trip.
+- Member slots 0 and 1 belong to Field Operatives. The remaining one or two slots on a survey belong to researchers. Preserve slot numbers after casualties. Resolve appearance and equipment through `roadTeam` and `roadIssue` in `field-issue.js` for both local and distant encounters. A four-person survey has no freight carriers.
+- `ecology.js` and `optics.js` read the same mission clock through `mimir-work.js`. A change of viewing distance, a pooled actor or a crouch animation must never produce a reading or advance a rescue. Leave ordinary scavenging and permanent camp assignments outside these missions.
+- In `survey-cartridge.js`, `study.id` identifies the recording across transfers. The pack serial identifies the current inventory item. Preserve `mods[id].study` through the standard bag and locker paths. On a drop, put `{study}` in the fourth slot of the item row. Keep research out of recorder, tape and job state.
+- Use `addRemains` in `scavenging.js` for local and distant casualties. Remains holding a cartridge have a two-day recovery window. Ordinary scavengers skip it. The normal body limit may evict the remains once the cartridge changes hands.
+- `survey-intake.js` accepts handoffs at the exchanges at `spire`, `rim-7` and `rim-10`, or through a live, friendly Mimir searcher on duty and out of combat. Recheck range, receiver, item and quote at confirmation. Credit 40 Orum per usable reading once. The paid flag travels with the cartridge, including after the last searcher falls. Only delivery to a lab updates `life.studies[site]`.
+- Run `node --test tests/mimir-*.test.mjs tests/survey-*.test.mjs`. Check an existing save, a second reload, a missed return during sleep and a handoff followed by loss of the search pair.
 
 ## Combat pacing checks
 

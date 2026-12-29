@@ -151,10 +151,7 @@ article .secondary{margin-top:auto!important;min-width:9em;width:auto!important;
 @keyframes note{0%{transform:translateX(-18px);opacity:0}10%,80%{transform:none;opacity:1}100%{opacity:0}}
 #prompt{position:absolute;left:50%;top:64%;transform:translateX(-50%);background:#060909c9;padding:.64em 1em;letter-spacing:.055em;font-size:.93em;display:flex;align-items:center;gap:10px;border-bottom:2px solid var(--ora)}
 #prompt:empty{display:none}
-#hotkeys{position:absolute;left:2.6%;bottom:4.9%;display:flex;align-items:center;gap:1.4em}
-#hotkeys button,#status{display:flex;gap:.5em;align-items:center;letter-spacing:.05em;text-transform:uppercase;font-size:.88em;text-shadow:0 1px 4px #000}
-#hotkeys svg{color:#ffa08e;font-size:1.45em}
-#status{color:#ffd697;font-size:.78em}
+#status{position:absolute;left:2.6%;bottom:4.9%;white-space:nowrap;letter-spacing:.05em;text-transform:uppercase;color:#ffd697;font-size:.78em}
 #ammo{position:absolute;right:2.7%;bottom:4.7%;display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:1.1em}
 #ammo svg{width:8.3em;height:2.34em;stroke:none;filter:brightness(1.6) drop-shadow(0 1px 3px #000)}
 #ammo strong{font:800 1.13em var(--head);text-transform:uppercase;letter-spacing:.075em;grid-row:2}
@@ -164,19 +161,27 @@ article .secondary{margin-top:auto!important;min-width:9em;width:auto!important;
 #ammo .low{color:#ff803c}
 #touch,#brief [data-do=pause]{display:none}
 @media(pointer:coarse),(max-width:740px){
- #touch{display:block}#touch button,#stick,#hotkeys,#brief [data-do=pause]{pointer-events:auto}
+ #touch{display:block;--tool-row:max(27% + 73px,170px)}#touch button,#stick,#brief [data-do=pause]{pointer-events:auto}
  #touch button,#stick,#brief [data-do=pause]{position:absolute;border-radius:50%;display:grid;place-items:center;background:#11141855;border:1px solid #ffffff5c;width:3.2em;height:3.2em}
  #stick{left:6%;bottom:16%;width:100px;height:100px}
  #stick i{width:44px;height:44px;border-radius:50%;background:#fffc;opacity:.46}
- #touch [data-do=attack]{bottom:25%;right:5%;font-size:20px}
+ #touch [data-do=attack]{bottom:max(25%,100px);right:5%;font-size:20px}
  #touch [data-do=attack] svg{font-size:32px}
- #touch [data-do=ads]{bottom:28%;right:calc(6% + 73px)}
- #touch [data-do=reload]{bottom:13%;right:calc(6% + 67px)}
- #touch [data-do=swap]{bottom:13%;right:4%}
- #touch [data-do=pda]{bottom:calc(27% + 73px);right:7%;color:var(--ora)}
+ #touch [data-do=ads]{bottom:max(28%,100px);right:calc(6% + 73px)}
+ #touch [data-do=reload]{bottom:max(13%,62px);right:calc(6% + 67px)}
+ #touch [data-do=reload],#touch [data-do=glass]{width:4em}
+ #touch [data-do=swap]{bottom:max(13%,62px);right:4%}
+ #touch [data-do=pda]{bottom:var(--tool-row);right:7%;color:var(--ora)}
  #brief [data-do=pause]{top:calc(100% + 10px);right:0;font-size:max(11px,1em)}
- #hud{font-size:10px}#hotkeys kbd{display:none}#notices{bottom:8%}
+ /* Centre the touch controls when possible, reserving 12em for weapon info. */
+ #touchTools{position:absolute;bottom:max(.6em,env(safe-area-inset-bottom));left:clamp(1em,100% - 38em,50% - 13em);width:min(26em,100% - 13em);display:grid;grid-template-columns:repeat(5,1fr);gap:.4em}
+ #touchTools button{position:static;display:flex;align-items:center;justify-content:center;gap:.2em;border-radius:2px;width:auto;height:3em;font:600 1.25em var(--head);background:#0a1013aa;color:#ffe3c9}
+ #touchTools svg{font-size:1.4em}
+ #touchTools [data-do=heal] svg{color:#ffa08e}
+ #hud{font-size:10px}#notices{bottom:max(8%,4.8em)}
+ @media(max-height:660px){#ammo{bottom:.5em}}
 }
+@media(pointer:fine) and (hover:hover){#touchTools{display:none}}
 @media(max-width:680px){.vitals{transform:scale(.84);transform-origin:top left;left:4%}#compass{top:14%;width:42%}#prompt{min-width:48%}#ammo svg{display:none}#ammo{display:block;text-align:right}}
 
 .guns{grid-template-columns:1.24fr 1fr 1.1fr;gap:.62em}
@@ -191,7 +196,6 @@ article .secondary{margin-top:auto!important;min-width:9em;width:auto!important;
 #ammo .bladeKey{font:500 .8em var(--mono);color:#f6dbc2;letter-spacing:.07em}
 #toggleCamera:focus-visible{outline:1px solid var(--ora)}
 @media(pointer:coarse),(max-width:740px){
- #toggleCamera{padding:.48em .68em;border:1px solid #ffd3a459;background:#0a1013aa;color:#ffe3c9}
  #touch [data-do=swap]{font-size:.96em;width:3.55em;height:3.55em}
 }
 
@@ -256,7 +260,7 @@ article .secondary{margin-top:auto!important;min-width:9em;width:auto!important;
 .dial{height:1.2em;position:relative;background:repeating-linear-gradient(90deg,#768778 0 1px,transparent 1px 1.5%);margin-bottom:1.45em}
 .dial:before{content:'';position:absolute;left:50%;background:var(--ora);width:.37em;top:-.35em;bottom:-.35em}
 @keyframes band{0%{transform:scaleY(.16)}40%{transform:scaleY(1)}67%{transform:scaleY(.39)}100%{transform:scaleY(.81)}}
-@media(pointer:coarse){#hotkeys [data-do=pda],#skip kbd{display:none}}
+@media(pointer:coarse){#skip kbd{display:none}}
 @media(max-width:400px){.terminal nav svg{display:none}}
 @media(max-width:650px){.terminal nav button{font-size:1.18em;gap:.31em}.mapName{top:3%;font-size:1.5em}.terminal footer{font-size:.81em}.ledger{width:90%}.entry{font-size:.99em}.entry i{display:none}#learn{white-space:nowrap}.terminal header{padding:.8em 1em}.terminal header button{font-size:2.2em}}
 @media(max-height:510px){.terminal header,.terminal footer{padding:.29em 1em}.terminal nav button{height:2em}.entry{margin-top:1em;padding:.91em 0}.ledger strong{font-size:4em}.tuner strong{font-size:2.65em}.scope{height:10vh}.entry small{margin-top:.22em}.mapName{font-size:1.45em}.terminal{height:89vh}}
@@ -357,4 +361,42 @@ orum-coin{display:inline-block;vertical-align:-.16em;width:1.13em;height:1.13em;
  .telemetry .bearings{margin:0;max-width:40vw}
  .telemetry .bearings[open]{max-height:25vh;overflow:auto;touch-action:pan-y}
  .telemetry .bearings[open] p{display:block}
+}
+
+/* Settings pages share the title and the close control. Keep the capture
+   prompt, reset and Done visible when scrolling a long keyboard layout. */
+#overlay .settings{display:flex;flex-direction:column;overflow:hidden;max-height:94dvh;width:min(96vw,590px)}
+.settings>header,.settings>.configTabs{flex:none}
+.configTabs{display:flex;padding:0 24px;gap:26px;background:#080c0e60;border-bottom:1px solid var(--line)}
+.configTabs button{padding:.58em .16em .5em;letter-spacing:.075em;font:800 18px var(--head);line-height:1;text-transform:uppercase;color:var(--text);border-bottom:3px solid transparent}
+.configTabs button:hover,.configTabs button[aria-pressed=true]{color:var(--ora)}
+.configTabs button[aria-pressed=true]{border-color:currentColor}
+#generalPage,.keyList{overflow-y:auto;overscroll-behavior:contain;scrollbar-color:#77796b #131818;scrollbar-width:thin}
+#bindingsPage{display:flex;flex-direction:column;min-height:0;padding:0}
+#bindingsPage>[role=status]{flex:none;margin:0;padding:12px 24px;background:#34392e5c;color:var(--paper);font:500 12px/1.5 var(--mono)}
+#bindingsPage:has(.listening)>[role=status]{color:#ffb375}
+.keyList{padding:0 24px 18px;min-height:0}
+.keyList h3{display:flex;align-items:center;gap:12px;margin:16px 0 6px;padding:0;border:0;font:800 17px/1.1 var(--head);letter-spacing:.075em;text-transform:uppercase;color:var(--ora)}
+.keyList h3:after{content:"";height:1px;flex:auto;background:var(--line)}
+.keyList section>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px}
+.keyList button{display:flex;align-items:center;justify-content:space-between;gap:.5em;min-height:38px;text-align:left;font-size:13px;padding:5px 4px;color:var(--paper);border-bottom:1px solid #939e841c}
+.keyList button:hover,.keyList button:focus-visible{background:#c9d7b510}
+.keyList button:focus-visible,.configTabs button:focus-visible{outline:1px solid var(--ora);outline-offset:-1px}
+.keyList kbd{text-align:center;min-width:3.2em;line-height:1.32;white-space:nowrap}
+.keyList .changed kbd{color:#ffb16d;border-color:#d3723e}
+.keyList .listening kbd,.keyList button:hover kbd{color:#171610;background:var(--ora);border-color:#e9722c}
+.keyList p{margin:.6em 0 0;line-height:1.5;color:var(--text)}
+#bindingsPage footer{flex:none;padding:12px 24px;gap:10px;border-top:1px solid var(--line)}
+#bindingsPage footer button{margin:0;justify-content:center;font-size:17px;white-space:nowrap;padding:0 .8em}
+@media(max-width:520px){
+ .keyList section>div{grid-template-columns:minmax(0,1fr)}
+ .keyList,.configTabs,#bindingsPage>[role=status],#bindingsPage footer{padding-inline:14px}
+ #bindingsPage footer button{font-size:15px;padding:0 .5em}
+ #bindingsPage [data-defaults]{width:140%}
+}
+@media(max-height:490px){
+ .settings>header{padding:6px 14px}
+ .settings>.configTabs button{font-size:16px;padding-block:6px}
+ #bindingsPage>[role=status],#bindingsPage footer{padding-block:6px}
+ #bindingsPage footer button{height:33px}
 }

@@ -1,3 +1,4 @@
+import {hint as keyHint} from './key-hints.js'
 import {monument} from './monument.js'
 import {sanctuary} from './tor-profile.js'
 import {inTor,LIMIT,GRID,broker,places,roadX,roadZ,ease} from './sector.js'
@@ -10,7 +11,7 @@ import {myths} from './myths.js'
 const {PI,hypot,round,min,max,floor}=Math
 export const threshold={name:'Messel Obelisk',x:0,z:sanctuary.z,openZ:sanctuary.z+monument.entry,detail:'Climb the north steps and walk into the Obelisk to reach Messel Pit. The return trip drops you somewhere outside The Tor.'}
 export const tor={name:'The Tor',x:0,z:0,detail:'The Tor is home to many of the Draugr. Metzger offers hunting jobs at the Feast Hall.'}
-export const ward={name:'The Ward',ink:'#8feadf',x:-5,z:38,openX:-3,openZ:38,detail:'The Ward keeps Wunders out of The Tor. Find it on the west shoulder of the south road and press F to read how it works.'}
+export const ward={name:'The Ward',ink:'#8feadf',x:-5,z:38,openX:-3,openZ:38,get detail(){return 'The Ward keeps Wunders out of The Tor. Find it on the west shoulder of the south road and press '+keyHint('KeyF')+' to read how it works.'}}
 const keyNames=[threshold,tor,broker,ward]
 const witnessed=p=>[...(p.known||[])].filter(o=>o.id?.startsWith('witness-'))
 export function destinations(p){

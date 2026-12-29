@@ -1,3 +1,4 @@
+import {hint as keyHint} from './key-hints.js'
 import {sideTalk} from './camp-talk.js'
 import {banners,insignia,rogueInk} from './allegiances.js'
 import {photoStyle} from './faces.js'
@@ -85,7 +86,7 @@ export function receipt(p,place,game,job){
   '<figure style="'+photoStyle(who)+'"><figcaption><small>'+publicFaction(faction)+'</small><b>'+(who?.name||place?.name||'Metzger')+'</b></figcaption></figure>'+
   '<div class="terms"><small>Job complete</small><h2 id="confirmName">'+job.title+'</h2><p>'+job.line+'</p>'+
   '<div class="docket"><small>Turn in</small><b>'+job.hand+'</b><small>Reward</small><em>'+(job.pay?orum(job.pay)+' ':'')+'<span>+ '+job.xp+' XP</span></em></div>'+
-  '<footer><button class="primary" data-do="confirmPay">Collect payment <kbd>F</kbd></button><button class="secondary" data-do="declinePay">Not yet</button></footer></div></section>'
+  '<footer><button class="primary" data-do="confirmPay">Collect payment <kbd>'+keyHint('KeyF')+'</kbd></button><button class="secondary" data-do="declinePay">Not yet</button></footer></div></section>'
 }
 
 // A named speaker has a contact print. Recorded audio from an unidentified

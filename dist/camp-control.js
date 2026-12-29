@@ -5,7 +5,7 @@ import {rivals,casualty} from './field-command.js'
 import {releaseRange} from './ranging.js'
 import {dist} from './sector.js'
 import {dry} from './provisions.js'
-import {issueFor,spendRounds} from './field-issue.js'
+import {issueFor,roadIssue,spendRounds} from './field-issue.js'
 const {min,max,abs}=Math
 const inside=(q,h)=>abs(q.x-h.x)<=campRadius&&abs(q.z-h.z)<=campRadius&&dist(q,h)<=campRadius
 const teams=Array.from({length:8},(_,team)=>({team}))
@@ -29,7 +29,7 @@ function exchange(p,h,b,s,guards,injure,roll){
  const guard=guards[0]
  s.combat=L.at+5
  if(i>=0){
-  spendRounds(s.members[i],issueFor(2*s.id+i,s.team),3)
+  spendRounds(s.members[i],roadIssue(s,i),3)
   const hit=roll(L)<.79?45+roll(L)*42:0
   guard.hp=max(0,guard.hp-hit);guard.last=L.at
   if(!guard.hp){
@@ -113,7 +113,7 @@ export function advanceCamps(p,dt,asleep,spawn,injure,roll){
    if(b.progress<1-1e-8)continue
    Object.assign(b,{owner:lead.team,player:here&&lead.team===3,taken:true,sent:false,
     hold:0,waiting:0,attacker:null,progress:0,changed:L.at})
-   const garrison=units?.find(s=>s.team===lead.team&&s.members.length===2&&s.ambush==null)
+   const garrison=units?.find(s=>!s.mimir&&s.team===lead.team&&s.members.length===2&&s.ambush==null)
    if(garrison)assign(garrison,h,L,true,136)
    continue
   }
