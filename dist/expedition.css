@@ -11,7 +11,7 @@
 #awareness{position:absolute;left:50%;top:14%;transform:translateX(-50%);background:#09101480;text-align:center}
 #awareness div{width:11em;background:#b7cad331;margin-top:.42em}
 #detection{display:block;height:3px;background:#ff8649;transform-origin:left}
-#touch [data-do=scan]{bottom:calc(27% + 73px);right:calc(7% + 50px);color:#94ffe0}
+#touch [data-do=scan]{bottom:var(--tool-row);right:calc(7% + 50px);color:#94ffe0}
 #notices{max-width:min(510px,49vw)}
 #notices div{line-height:1.65}
 #storyScene{position:fixed;inset:0;z-index:2;display:flex;align-items:end;isolation:isolate;background:linear-gradient(90deg,#07101791,transparent 78%),linear-gradient(transparent 42%,#010507df);box-shadow:inset 0 0 100px #0007;animation:iris .94s both}
@@ -125,8 +125,6 @@
  .night{padding:1em}
  #nutrition{transform:scale(.85);transform-origin:top left;left:calc(2.3% + 4em)}
  #awareness{top:21%}
- #hotkeys{gap:.73em}
- #hotkeys [data-do=scan]{display:none}
 }
 @media(max-width:500px){.exchange nav{display:grid;grid-template-columns:repeat(3,1fr)}.terminal header{gap:.37em}.terminal header time{font-size:.88em}.terminal nav button{font-size:.95em}}
 @media(max-height:520px){#nutrition{top:calc(3.6% + 5.89em)}.terminal header,.terminal footer{padding-block:.24em}}

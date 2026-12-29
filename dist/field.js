@@ -1,9 +1,10 @@
+import {hint as keyHint} from './key-hints.js'
 import {salvageSupplies} from './provisions.js'
 import {trackEye,claimEye,reconcileEye} from './guardian-reward.js'
 import {capture} from './recorder.js'
 import {issueFor,recoverRifle} from './field-issue.js'
 import {recoverTape} from './field-tapes.js'
-import {emptyPack} from './scavenging.js'
+import {addRemains,emptyPack} from './scavenging.js'
 import {recover} from './drop.js'
 import {rollGun} from './rig.js'
 import {ground,water} from './terrain.js'
@@ -135,12 +136,11 @@ export function field(scene,land,phys,sound,ui,unstable,factions,extras,cam){
   if(m.id&&mule?.carrierId===m.id&&mule.cargo?.length){
    list.push(...mule.cargo);delete mule.cargo
   }
-  p.drops.unshift({signal:m.ally&&m.s?.hp===0?'lost'+m.s.id:undefined,x:m.x,z:m.z,type:m.type,facing:m.facing||0,team:m.team,rifle,born:p.elapsed,list,until:p.elapsed+210,human:!!m.human,name:m.name||publicFaction(m.faction)||({dog:'Corpse Hound',hollow:'Hollow',boar:'boar'}[m.type])})
-  remains.fall(p.drops[0],m,p)
+  const body=addRemains(p,{signal:m.ally&&m.s?.hp===0?'lost'+m.s.id:undefined,x:m.x,z:m.z,type:m.type,facing:m.facing||0,team:m.team,rifle,born:p.elapsed,list,until:p.elapsed+210,human:!!m.human,name:m.name||publicFaction(m.faction)||({dog:'Corpse Hound',hollow:'Hollow',boar:'boar'}[m.type])})
+  remains.fall(body,m,p)
   if(m.root)m.root.visible=false
   if(m.shadow)m.shadow.visible=false
-  if(p.drops.length>75)p.drops.pop()
-  return p.drops[0]
+  return body
  }
  function focus(p){
   let best=Infinity,focus=null
@@ -261,7 +261,7 @@ export function field(scene,land,phys,sound,ui,unstable,factions,extras,cam){
  function news(p,name,desc){
   p.calls.unshift({name,desc,clock:p.climate.clock,date:p.climate.date})
   if(p.calls.length>12)p.calls.pop()
-  ui.notify(name+'   /   M  ·  Journal');sound.cue('transfer',.24,.79)
+  ui.notify(name+'   /   '+keyHint('KeyM')+'  ·  Journal');sound.cue('transfer',.24,.79)
  }
  function expire(p){
   if(p.event?.until<=p.elapsed){p.event=null;if(p.chosen==='event')p.chosen=''}
@@ -281,7 +281,7 @@ export function field(scene,land,phys,sound,ui,unstable,factions,extras,cam){
    const a=nearest(land.fields,p,f=>f.artifact)
    if(a){
     p.harvest[a.artifact.key]=0
-    p.event={id:'bloom',name:'Artifact detected',desc:'An artifact is near the marked Wunder. Press Y to locate it with Echo.',x:a.x,z:a.z,until:p.elapsed+118}
+    p.event={id:'bloom',name:'Artifact detected',desc:'An artifact is near the marked Wunder. Press '+keyHint('KeyY')+' to locate it with Echo.',x:a.x,z:a.z,until:p.elapsed+118}
    }
   }else if(kind===3){
    const a=nearest(places,p,b=>b.kind==='camp')

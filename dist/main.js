@@ -1,6 +1,10 @@
+import {wireHotkeys} from './hotkey-page.js'
+import {normalizeHotkeys,commandKey,gameplayKey} from './hotkeys.js'
+import {hint} from './key-hints.js'
 import {inertiaMode} from './inertia-presets.js'
 import {WORLD_FOV} from './viewmodel.js'
 import {handIn} from './road-news.js'
+import {handSurvey} from './survey-intake.js'
 import {artifacts} from './salvage-types.js'
 import {leads} from './dispatches.js'
 import {mouseCapture} from './mouse-capture.js'
@@ -57,15 +61,17 @@ const $=s=>document.getElementById(s),canvas=$('world'),overlay=$('overlay'),sou
  reflectAudio()
 },reflectAudio)
 const lightingModes=['compat','balanced','high']
-let playing='',cfg={inertia:inertiaMode(),lighting:'compat',water:'depth',volume:62,music:70,sense:42,fov:WORLD_FOV,lines:432,softWobble:true,coldPrint:false,fpsLimit:0,exposure:100},stored=62
+let playing='',cfg={hotkeys:normalizeHotkeys(),inertia:inertiaMode(),lighting:'compat',water:'depth',volume:62,music:70,sense:42,fov:WORLD_FOV,lines:432,softWobble:true,coldPrint:false,fpsLimit:0,exposure:100},stored=62
 try{for(const [key,value] of Object.entries(JSON.parse(localStorage.rogueSettings||'{}'))){
- if(key==='lighting'){if(lightingModes.includes(value))cfg.lighting=value}
+ if(key==='hotkeys')cfg.hotkeys=normalizeHotkeys(value)
+ else if(key==='lighting'){if(lightingModes.includes(value))cfg.lighting=value}
  else if(key==='inertia')cfg.inertia=inertiaMode(value)
  else if(key==='fpsLimit'){if(frameLimits.includes(value))cfg.fpsLimit=value}
  else if(key==='water'){if(value==='depth'||value==='terrain')cfg.water=value}
  else if(key==='softWobble'||key==='coldPrint'){if(typeof value==='boolean')cfg[key]=value}
  else if(Object.hasOwn(cfg,key)&&Number.isFinite(value))cfg[key]=value
 }}catch{}
+wireHotkeys(overlay,cfg,save)
 // Keep the river viewer's comparison mode out of persistent settings.
 const savedWater=cfg.water
 let temporaryWater=study&&new URLSearchParams(location.search).get('shore')==='terrain'
@@ -143,7 +149,7 @@ function save(){
  reflectAudio()
  const b=document.querySelector('[data-do=audio]')
  b.innerHTML=svg(cfg.volume?'audio':'mute');b.setAttribute('aria-label',cfg.volume?'Mute audio':'Enable audio')
- try{localStorage.rogueSettings=JSON.stringify(temporaryWater?{...cfg,water:savedWater}:cfg)}catch{}
+ try{localStorage.rogueSettings=JSON.stringify(temporaryWater?{...cfg,water:savedWater}:cfg)}catch{return false}
 }
 function reflectAudio(){
  const control=$('listen'),enabled=!!(cfg.volume&&cfg.music&&sound.running())
@@ -224,8 +230,8 @@ function handoff(){
   $('hud').hidden=false;sound.scene('play')
   if(!listSaves().some(s=>s.slot==='bed'))checkpoint('bed')
   checkpoint()
-  notify('F  Talk or interact    ·    M  Map and jobs    ·    Tab  Inventory')
-  setTimeout(()=>{if(mode==='play'&&!p.inMessel&&!p.opening&&!p.scene&&!p.crossings&&Math.hypot(p.x,p.z)<47)notify('Full tape · M for Messel Intake, Metzger’s hunts or Rook Down.')},3500)
+  notify(hint('KeyF')+'  Talk or interact    ·    '+hint('KeyM')+'  Map and jobs    ·    '+hint('Tab')+'  Inventory')
+  setTimeout(()=>{if(mode==='play'&&!p.inMessel&&!p.opening&&!p.scene&&!p.crossings&&Math.hypot(p.x,p.z)<47)notify('Full tape · '+hint('KeyM')+' for Messel Intake, Metzger’s hunts or Rook Down.')},3500)
  }
 }
 const impacts=[]
@@ -292,7 +298,7 @@ function equipmentHUD(p){
 function toolHint(p){
  if(p.tool==='binoculars')return ''
  const note=p.disturbed?.until>p.elapsed?p.disturbed.text:p.echoReadout||'Sweeping'
- return note+' &nbsp; / &nbsp; <kbd>LMB</kbd> Toss bolt &nbsp; <kbd>Y</kbd> Stow'
+ return note+' &nbsp; / &nbsp; <kbd>LMB</kbd> Toss bolt &nbsp; <kbd>'+hint('KeyY')+'</kbd> Stow'
 }
 let lastAimLeft
 function draw(p,lightning,left=50){
@@ -318,7 +324,7 @@ function draw(p,lightning,left=50){
   $('aim').style.opacity=.55
   $('chatMerc').hidden=!p.focus||!coarse.matches
   if(coarse.matches&&p.focus)talk('chatMerc',p.focus.text)
-  const label=p.focus&&!coarse.matches?'<kbd>F</kbd> '+p.focus.text:''
+  const label=p.focus&&!coarse.matches?'<kbd>'+hint('KeyF')+'</kbd> '+p.focus.text:''
   $('prompt').classList.remove('besideGlass')
   if(prevPrompt!==label){$('prompt').innerHTML=label;prevPrompt=label}
   return
@@ -336,7 +342,7 @@ function draw(p,lightning,left=50){
   $('boss').querySelector('i').style.transform='scaleX('+p.boss.hp/p.boss.maxHP+')'
  }
  $('hearth').hidden=!p.nearHeat&&!p.skin
- if(p.skin||p.nearHeat)talk('hearth',p.skin?'Harvesting   /   '+p.skin.f.obj.name:p.warm?'Warming up   ·   +2 HP/s':p.hp>=p.maxHP?'Full health':p.stance>.5?'Stay still to heal':'C   /   Crouch here to heal')
+ if(p.skin||p.nearHeat)talk('hearth',p.skin?'Harvesting   /   '+p.skin.f.obj.name:p.warm?'Warming up   ·   +2 HP/s':p.hp>=p.maxHP?'Full health':p.stance>.5?'Stay still to heal':hint('KeyC')+'   /   Crouch here to heal')
  for(const [key,value] of [['food',p.hunger],['drink',p.thirst],['sleep',p.sleep]]){
   const node=$(key),n=Math.ceil(value)
   if(node.dataset.value!==String(n)){node.dataset.value=n;node.style.setProperty('--amount',n+'%');node.parentElement.classList.toggle('critical',n<=20)}
@@ -348,8 +354,8 @@ function draw(p,lightning,left=50){
  const bulletin=urgent?mule:p.event?.until>p.elapsed?p.event:null
  $('noticeEvent').hidden=!bulletin&&!p.points
  if(bulletin||p.points){
-  const news=bulletin?'M  /  '+bulletin.name+'  ·  '+Math.ceil((bulletin.until-p.elapsed)/2)+' min':''
-  const points=p.points?'M  /  '+p.points+(p.points===1?' skill point':' skill points'):''
+  const news=bulletin?hint('KeyM')+'  /  '+bulletin.name+'  ·  '+Math.ceil((bulletin.until-p.elapsed)/2)+' min':''
+  const points=p.points?hint('KeyM')+'  /  '+p.points+(p.points===1?' skill point':' skill points'):''
   talk('noticeEvent',[news,points].filter(Boolean).join('\n'))
  }
  const yaw=(-p.yaw*180/Math.PI%360+360)%360
@@ -382,12 +388,12 @@ function draw(p,lightning,left=50){
  $('brief').classList.toggle('danger',!!p.hazard)
  $('chatMerc').hidden=!p.focus||!coarse.matches
  if(coarse.matches&&p.focus)talk('chatMerc',p.focus.text)
- const label=p.skin||p.consume||p.opticZoom>.7||p.ads>.72?'':p.focus&&!coarse.matches?'<kbd>F</kbd> '+p.focus.text:p.tool?toolHint(p):blade?'':!p.gun?'<kbd>TAB</kbd> Equip a weapon':mag===0&&!p.reload?(reserve?'<kbd>R</kbd> Reload':'Out of ammo'):''
+ const label=p.skin||p.consume||p.opticZoom>.7||p.ads>.72?'':p.focus&&!coarse.matches?'<kbd>'+hint('KeyF')+'</kbd> '+p.focus.text:p.tool?toolHint(p):blade?'':!p.gun?'<kbd>'+hint('Tab')+'</kbd> Equip a weapon':mag===0&&!p.reload?(reserve?'<kbd>'+hint('KeyR')+'</kbd> Reload':'Out of ammo'):''
  if(prevPrompt!==label){$('prompt').innerHTML=label;prevPrompt=label}
 }
 function clear(){
  if(p)p.bowDraw=0
- keys.clear();controls?.reset();input.highReady=false;input.lean=input.forward=input.right=0;input.heavy=input.tap=input.fire=input.aim=input.jump=touchAim=altFire=false
+ keys.clear();controls?.reset();input.run=input.crouch=input.highReady=false;input.lean=input.forward=input.right=0;input.heavy=input.tap=input.fire=input.aim=input.jump=touchAim=altFire=false
 }
 const canCapture=()=>!coarse.matches&&!document.hidden&&(mode==='play'||mode==='loading')&&!(studioMode&&p?.opening)&&!game?.lab.isEditing()
 const mouse=mouseCapture(canvas,canCapture),capture=mouse.capture
@@ -473,7 +479,6 @@ function show(next){
  }
  else if(mode==='settings'){
   overlay.innerHTML=settings(cfg,playing)
-  overlay.querySelector('.keys').insertAdjacentHTML('beforeend','<span>Quick save<kbd>F5</kbd></span><span>Quick load<kbd>F9</kbd></span>')
  }
  else if(mode==='mule'||mode==='ward'){overlay.innerHTML=fieldNotice(mode,p);overlay.scrollTop=0}
  else if(mode==='reader'){overlay.innerHTML=intakeScreen(p);overlay.scrollTop=0}
@@ -496,7 +501,7 @@ function show(next){
   const button=overlay.querySelector('.primary')
   const canLoad=listSaves().length>0
   if(mode==='dead'&&canLoad)button.innerHTML='Load latest save'
-  if(!p.opening)button.insertAdjacentHTML('afterend',(mode==='pause'?'<button class="secondary" data-do="save">Save game <kbd>F5</kbd></button>':'')+(canLoad?'<button class="secondary" data-do="saves">Load game</button>':''))
+  if(!p.opening)button.insertAdjacentHTML('afterend',(mode==='pause'?'<button class="secondary" data-do="save">Save game <kbd>'+hint('F5')+'</kbd></button>':'')+(canLoad?'<button class="secondary" data-do="saves">Load game</button>':''))
  }
  else overlay.innerHTML=''
  if(mode==='play'){last=performance.now();canvas.focus({preventScroll:true})}
@@ -954,6 +959,11 @@ document.addEventListener('click',e=>{
   if(p.side?.id==='artifact'&&p.side.issuer===place.id&&artifacts.includes(id)&&p[id]>0){
    p.side.specimen=id;game.mark(p.chosen);checkpoint();storeView()
   }
+ }else if(mode==='market'&&section==='talk'&&b.dataset.survey){
+  const offer=handSurvey(p,place,b.dataset.survey,+b.dataset.pay)
+  if(!offer)return
+  sound.pickup();checkpoint()
+  storeView(offer.party?'I’ll take the cartridge back to the lab.':'I’ve logged the cartridge. We’ll check the readings here.')
  }else if(mode==='market'&&b.dataset.trace){
   const offer=handIn(p,place,b.dataset.trace)
   if(!offer)return
@@ -1006,7 +1016,7 @@ document.addEventListener('click',e=>{
    const before=stackIds.includes(id)?p[id]:1
    if(discard(p,id,!!b.dataset.whole)){
     selected=id;refreshBag(true)
-    bagFeedback('Dropped '+(before-(stackIds.includes(id)?p[id]:0))+' × '+items[id][0]+'   ·   F to recover')
+    bagFeedback('Dropped '+(before-(stackIds.includes(id)?p[id]:0))+' × '+items[id][0]+'   ·   '+hint('KeyF')+' to recover')
    }else bagFeedback('No clear ground nearby')
    return
   }
@@ -1047,10 +1057,9 @@ overlay.addEventListener('input',e=>{
  cfg[k]=Number(e.target.value);if(k==='music'||k==='volume')wakeAudio();e.target.nextElementSibling.textContent=e.target.value+(k==='volume'||k==='music'||k==='exposure'?'%':k==='fov'?'°':'');save()
 })
 window.addEventListener('keydown',e=>{
- let k=e.code
- // F5 must be consumed even on repeats and while a menu owns input.
- if(k==='F5'&&session&&!e.metaKey&&!e.altKey&&!e.ctrlKey){
-  e.preventDefault()
+ const k=commandKey(e,cfg.hotkeys,mode,session,p.opening||p.swap||p.scene)
+ if(!k)return
+ if(k==='F5'&&session){
   if(!e.repeat&&['pause','play'].includes(mode)&&!p.fall&&!p.skin&&!p.swap&&!p.scene&&!p.opening&&!p.consume)checkpoint('manual')
   return
  }
@@ -1069,13 +1078,12 @@ window.addEventListener('keydown',e=>{
    return
   }
   if(studioMode&&p.opening&&(k==='Space'||k==='Enter'))return
-  if(e.target.closest?.('[data-instrument]')&&k!=='Escape')return
  }
  if(mode==='creator'){if(k==='Escape')back();return}
  if(mode==='models'){if(k==='Escape'){e.preventDefault();back()}return}
- if(mode==='loading'||e.metaKey||e.altKey)return
- if(study&&mode==='play'&&!p.inMessel&&(k==='BracketLeft'||k==='BracketRight')){
-  e.preventDefault();if(!e.repeat)selectFront(p,k==='BracketLeft'?-1:1);return
+ if(mode==='loading')return
+ if(study&&mode==='play'&&!p.inMessel&&(e.code==='BracketLeft'||e.code==='BracketRight')){
+  e.preventDefault();if(!e.repeat)selectFront(p,e.code==='BracketLeft'?-1:1);return
  }
  if(mode==='play'&&p.fall){if(k==='F5'||k==='Tab')e.preventDefault();return}
  if(handleOptions(e))return
@@ -1114,7 +1122,7 @@ window.addEventListener('keydown',e=>{
   if(k==='Enter'||k==='Space'){e.preventDefault();action('skip')}
   return
  }
- if(k==='KeyI'||k==='Tab'&&['gear','play'].includes(mode)){action('gear');return}
+ if(k==='KeyI'&&mode==='menu'||(k==='KeyI'||k==='Tab')&&['gear','play'].includes(mode)){action('gear');return}
  if(mode!=='play')return
  keys.add(k)
  if(k==='KeyB'&&!e.repeat&&!p.tool&&!p.blade&&!p.skin&&!p.consume&&!p.reload){
@@ -1139,7 +1147,12 @@ window.addEventListener('keydown',e=>{
  if(k==='Space')input.jump=true
  if(k==='KeyJ'){altFire=true;input.tap=true}
 })
-window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='KeyJ')altFire=false})
+window.addEventListener('keyup',e=>{
+ // Release even after focus moved to an overlay or a modifier was pressed.
+ const k=gameplayKey(cfg.hotkeys,e.code)
+ keys.delete(k)
+ if(k==='KeyJ')altFire=false
+})
 window.addEventListener('pagehide',()=>checkpoint())
 function suspend(){mouse.cancel();clear();pause()}
 window.addEventListener('blur',()=>{closeOptions();suspend()})

@@ -1,3 +1,4 @@
+import {hint as keyHint} from './key-hints.js'
 import {broadcast,tune} from './wire-view.js'
 import {publicReports,confidence} from './field-intel.js'
 import {crossings,owner,factionName} from './field-command.js'
@@ -59,7 +60,7 @@ export function terminal(overlay,id,p,game){
  overlay.innerHTML='<section class="terminal" aria-label="Field PDA"><header><img alt="" src="mark.svg"><b>'+status(p)+'</b><span>PDA</span><time>'+climate.date+' &nbsp; / &nbsp; '+climate.clock+'</time><button data-do="back" aria-label="Close PDA">×</button></header>'+
   '<nav>'+Object.entries(tabs).map(([k,name])=>'<button aria-pressed="'+(k===id)+'" data-tab="'+k+'">'+icon(k)+name+'</button>').join('')+'</nav>'+
   '<section class="screen '+id+'">'+view+'</section>'+
-  '<footer><span>'+(id==='map'?(room?.name||area)+' &nbsp; / &nbsp; '+String(round((-p.yaw*180/PI%360+360)%360)%360).padStart(3,'0')+'°':'Daudheim &nbsp; / &nbsp; '+area)+'</span><button data-do="back"><kbd>M</kbd> Close</button></footer></section>'
+  '<footer><span>'+(id==='map'?(room?.name||area)+' &nbsp; / &nbsp; '+String(round((-p.yaw*180/PI%360+360)%360)%360).padStart(3,'0')+'°':'Daudheim &nbsp; / &nbsp; '+area)+'</span><button data-do="back"><kbd>'+keyHint('KeyM')+'</kbd> Close</button></footer></section>'
  if(id==='radio')tune(overlay)
  if(id!=='map')return
  const canvas=overlay.querySelector('#survey')

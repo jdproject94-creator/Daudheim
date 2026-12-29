@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {commandKey,gameplayKey,normalizeHotkeys} from '../dist/hotkeys.js'
+import {hint} from '../dist/key-hints.js'
 import {PerspectiveCamera,Ray,Scene} from '../dist/lib/three.module.min.js'
 import {fresh,stats,xpNext,itemIcon,items} from '../dist/gear.js'
 import {initRun} from '../dist/orders.js'
@@ -80,7 +82,8 @@ function session({gun,eye}={},saved){
  const phys=collision([{x:3,z:4,w:6,h:3,y:0,d:.2}])
  const cover=coverTilt(cam,eye,gun,phys)
  const rounds=magazine(phys,[],new Ray(),noop,noop,noop,ray=>shots.push(ray.clone()))
- const env={p,window,input,keys:new Set(),notify:s=>notes.push(s),sound,session:true,study:false,studioMode:false,authorMode:false,
+ const env={p,window,input,keys:new Set(),cfg:{hotkeys:normalizeHotkeys()},commandKey,gameplayKey,hint,
+  notify:s=>notes.push(s),sound,session:true,study:false,studioMode:false,authorMode:false,
   handleOptions:()=>false,$,xpNext,icon,itemIcon,items,base,spec,inTor,coarse:{matches:false},talk:noop,drawTape:noop,
   crossingHint:noop,forecastDial:noop,showBodies:noop,observe:noop,equipmentHUD:noop,playerBody,aimLeft,frameAim,
   cam,scene,land,phys,ground,stands:null,eye,cuesFor,joystick:{x:0,y:0},document,ignoreClick:false,indoor:null,cover,lightning:0,dt:.016,

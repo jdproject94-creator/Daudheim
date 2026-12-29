@@ -1,11 +1,23 @@
 import {waitToSearch} from './individuals.js'
 // Only possessions belong to the persistent roster. A streamed actor may
 // be reassigned, so a search also has to match its original owner.
-import {dist} from './sector.js'
+import {dist,daySeconds} from './sector.js'
+import {cartridge,hasStudy} from './survey-cartridge.js'
 import {ground} from './terrain.js'
 const owner=m=>m.road?m.record:m.data
 const pending=new WeakMap()
-const eligible=([id])=>id!=='heart'&&id!=='locket'&&id!=='eye'
+const eligible=([id])=>id!=='heart'&&id!=='locket'&&id!=='eye'&&id!==cartridge
+// Keep a recording on its carrier long enough for a search to reach it.
+// The usual cap can evict that body again once the cartridge is gone.
+export function addRemains(p,body){
+ if(hasStudy(body.list))body.until=Math.max(body.until,body.born+2*daySeconds)
+ p.drops.unshift(body)
+ if(p.drops.length>75){
+  const oldest=p.drops.findLastIndex(d=>!hasStudy(d.list))
+  if(oldest>0)p.drops.splice(oldest,1)
+ }
+ return body
+}
 export function emptyPack(record,list){
  if(record?.salvage?.length)list.push(...record.salvage.splice(0))
 }

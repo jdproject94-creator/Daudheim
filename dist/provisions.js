@@ -1,7 +1,7 @@
 // Counts are individual items and cartridges, including on partial reloads.
 // Field stores are separate from player lockers, jobs, guards and traders' gear.
 import {guns} from './arsenal.js'
-import {issueFor} from './field-issue.js'
+import {roadIssue} from './field-issue.js'
 import {prices} from './gear.js'
 import {friendly} from './allegiances.js'
 const {min,max,floor,round}=Math
@@ -64,7 +64,7 @@ export function equip(L,s){
   s.hungry=s.thirsty=false
  }
  for(const [i,q] of s.members.entries()){
-  const g=guns[issueFor(2*s.id+i,s.team)]
+  const g=guns[roadIssue(s,i)]
   q.reserve??=g.cap
   q.wear??=100
  }
@@ -108,7 +108,7 @@ export function upkeep(L,s){
   if(s.hungry||s.thirsty)q.mind.fatigue=min(1,q.mind.fatigue+.012)
   if(!(s.combat>L.at)&&L.at-(q.mind.hurt??-Infinity)>12)treat(s,q)
   if(q.reserve===0){
-   const g=guns[issueFor(2*s.id+i,s.team)],n=min(g.cap,s.pack[g.ammo])
+   const g=guns[roadIssue(s,i)],n=min(g.cap,s.pack[g.ammo])
    s.pack[g.ammo]-=n;q.reserve=n
   }
  }
@@ -132,7 +132,7 @@ export function unload(L,s){
  }
  for(const k of ['water','ration','kit'])buy(s,d,k,target(s,k)-s.pack[k])
  for(const [i,q] of s.members.entries())if(q.hp){
-  const g=guns[issueFor(2*s.id+i,s.team)],k=g.ammo
+  const g=guns[roadIssue(s,i)],k=g.ammo
   buy(s,d,k,g.cap-q.reserve-s.pack[k])
   const n=min(g.cap-q.reserve,s.pack[k])
   q.reserve+=n;s.pack[k]-=n

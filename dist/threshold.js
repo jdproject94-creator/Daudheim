@@ -1,3 +1,4 @@
+import {hint as keyHint} from './key-hints.js'
 // The archive can be read on either side of the crossing. Opening it never moves the player.
 const fossils=['Fossils','Excavation log',
  '18 m · The shale preserved a small horse and the remains of its last meal. We could still see the veins in the leaves.',
@@ -49,7 +50,7 @@ export function crossing(el,p){
  clearTimeout(timer)
  el.querySelector('span').textContent=p.inMessel?'Altland':'Outside The Tor'
  el.querySelector('strong').textContent=p.inMessel?'Messel Pit':'Daudheim'
- el.querySelector('small').textContent=p.inMessel?'280 m below the rim':'M · Shelter, field recording and Obelisk bearings'
+ el.querySelector('small').textContent=p.inMessel?'280 m below the rim':keyHint('KeyM')+' · Shelter, field recording and Obelisk bearings'
  el.hidden=false
  timer=setTimeout(()=>el.hidden=true,2200)
 }
