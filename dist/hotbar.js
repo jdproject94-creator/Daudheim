@@ -8,7 +8,7 @@ export const weaponSlot=(p,id)=>weaponSlots.find(k=>p.gear[k]===id)
 export const inHand=p=>p.consume?.item||p.tool||p.gear[p.gun]||null
 export function available(p,id){
  if(!id||typeof id!=='string')return false
- if(Object.hasOwn(implementsById,id))return true
+ if(id==='water'||Object.hasOwn(implementsById,id))return true
  if(consumable(id))return p[id]>0
  return (id==='knife'||Object.hasOwn(guns,id))&&!!(weaponSlot(p,id)||p.bag.includes(id))
 }

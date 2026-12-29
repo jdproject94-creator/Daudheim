@@ -3,7 +3,7 @@ import {hint as keyHint,itemHelp} from './key-hints.js'
 import {tapeById} from './field-tapes.js'
 import {isCartridge,studyLine,surveyPay} from './survey-cartridge.js'
 import {base,fittingNames} from './rig.js'
-import {itemIcon,items,tiers,prices,equipmentBid,modText} from './gear.js'
+import {itemIcon,items,tiers,prices,equipmentBid,modText,looseName,canteenLevel} from './gear.js'
 import {lots,owns,scrapYield} from './orders.js'
 import {guns} from './arsenal.js'
 const tint=id=>tapeById[id]?['','#b4b7a5','#a8b88a','#a0b3bc','#b9a4bc'][tapeById[id].tier]:id==='cr'?'#c8ad76':['spark','heart','lens','relic','eye'].includes(id)?'#bba3b8':tiers[id]===4?'#bba3b8':guns[id]||tiers[id]===3?'#a0b3bc':tiers[id]===2?'#a8b88a':'#c1c3ae'
@@ -61,8 +61,8 @@ export function lootWindow(panel,view,p,take,close){
   if(scroll)body.children[at]?.scrollIntoView({block:'nearest'})
   info.style.setProperty('--glow',tint(id))
   const detail=isCartridge(id)?studyLine(meta?.study):w[3]
-  const value=isCartridge(id)?'Reward '+surveyPay(meta?.study):salvage?scrapYield(id)+' × Scrap':bid?'Resale '+(bid*n).toLocaleString('en-US'):''+(prices[id]*n).toLocaleString('en-US')
-  info.innerHTML='<div class="spec-head"><b>'+(salvage?'Duplicate · strip for parts':w[0])+'</b><em>'+value+'</em></div><div class="spec-body"><i>'+icon(id)+'</i><div><p>'+detail+'</p><span>'+(mod?.mounts?fittingNames(mod.mounts)+' · '+mod.loaded+' loaded':mod?modText({mods:{[id]:mod}},id):itemHelp(w[2]))+'</span>'+(meta?.condition!=null?'<span class="condition">Condition '+Math.round(meta.condition)+'%</span>':'')+'</div></div>'
+  const value=id==='water'?'Canteen '+canteenLevel(p):isCartridge(id)?'Reward '+surveyPay(meta?.study):salvage?scrapYield(id)+' × Scrap':bid?'Resale '+(bid*n).toLocaleString('en-US'):''+(prices[id]*n).toLocaleString('en-US')
+  info.innerHTML='<div class="spec-head"><b>'+(salvage?'Duplicate · strip for parts':looseName(id))+'</b><em>'+value+'</em></div><div class="spec-body"><i>'+icon(id)+'</i><div><p>'+detail+'</p><span>'+(mod?.mounts?fittingNames(mod.mounts)+' · '+mod.loaded+' loaded':mod?modText({mods:{[id]:mod}},id):itemHelp(w[2]))+'</span>'+(meta?.condition!=null?'<span class="condition">Condition '+Math.round(meta.condition)+'%</span>':'')+'</div></div>'
   const note=id==='tape'&&obj?.kind==='archive'&&p.lore?.find(o=>o.id==='tape-'+obj.i)
   if(note){info.querySelector('p').textContent=note.title+'  ·  Copied to journal';info.querySelector('span').textContent=note.text}
  }
@@ -73,7 +73,7 @@ export function lootWindow(panel,view,p,take,close){
   for(const id of [...Object.values(p.gear),...p.bag]){
    if(guns[id]||isCartridge(id))counts.set(base(id),(counts.get(base(id))||0)+1)
   }
-  body.innerHTML=list.map(([id,n,mod,meta],i)=>'<button data-pick="'+i+'" style="--glow:'+tint(id)+'"><i>'+itemIcon(id,mod?.mounts)+'</i><b>'+items[id][0]+(meta?.spoils?' · Stolen freight':'')+'</b><strong>×'+n+'</strong><small>'+(guns[id]||isCartridge(id)?counts.get(base(id))||0:lots(p,id))+'</small></button>').join('')
+  body.innerHTML=list.map(([id,n,mod,meta],i)=>'<button data-pick="'+i+'" style="--glow:'+tint(id)+'"><i>'+itemIcon(id,mod?.mounts)+'</i><b>'+looseName(id)+(meta?.spoils?' · Stolen freight':'')+'</b><strong>×'+n+'</strong><small>'+(guns[id]||isCartridge(id)?counts.get(base(id))||0:lots(p,id))+'</small></button>').join('')
   select(at)
  }
  function collect(i){

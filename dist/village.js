@@ -1205,7 +1205,8 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
   const zone=new T.Group();zone.name=r.name;outskirts.add(zone);wrecks.push({x,z,zone})
   flush(zone)
  }
- const kit={repeat,staticWorld,historic,isolate,footStairs,local,world,wall,box,beam,pipe,rect,surface,face,flat,plaque,label,pennant,flush,wood,metal,tin,shingles,shade,spill,fire,lit,lampTex,rooms,canvas,lights,brick,plaster,glass,wire}
+ walls.waterSources=[]
+ const kit={waterSources:walls.waterSources,repeat,staticWorld,historic,isolate,footStairs,local,world,wall,box,beam,pipe,rect,surface,face,flat,plaque,label,pennant,flush,wood,metal,tin,shingles,shade,spill,fire,lit,lampTex,rooms,canvas,lights,brick,plaster,glass,wire}
  yield 'Preparing landmarks'
  const monuments=parts?null:mythSites(scene,walls)
  const camps=frontier(scene,kit)

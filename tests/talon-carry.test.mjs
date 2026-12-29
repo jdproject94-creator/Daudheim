@@ -146,7 +146,7 @@ test('Dropping and recovering a Talon removes only the rifle from a shared field
  loot.reset(p)
  receive(p,'val',1,{loaded:13,mounts:{}})
  assert.match(itemIcon('val'),/SP-TALON/)
- assert.ok(stashUnits(p,'water',1))
+ assert.ok(stashUnits(p,'ration',1))
  assert.match(stashUnits(p,'val',1),/SP-Talon/)
  const find=()=>scene.getObjectByName('SP-Talon · field stash')
  assert.equal(find().geometry,gun.geometry)

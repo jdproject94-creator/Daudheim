@@ -350,6 +350,8 @@ export function tradeDetail(id,kit){
   box(rust,1.667,.711,.452,.289,.054,.054)
   pot(iron,1.667,.571,.452,.119,.032)
   wall(0,0,0,3.42,2.129,1.42)
+  // Reach the outlet from just outside the cart's collision box.
+  kit.waterSource?.(1.664,.568,.74)
  }
  // Folding radio dish, with a broken silhouette against the sky. The
  // receiver hangs out from the bowl on three stays.

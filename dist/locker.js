@@ -1,4 +1,4 @@
-import {stackIds,items,use,kitImage,register,modText,svg} from './gear.js'
+import {stackIds,items,use,kitImage,register,modText,svg,looseName} from './gear.js'
 import {base,fittingNames} from './rig.js'
 import {guns} from './arsenal.js'
 import {junk,reserved,borrowed,reservedCount} from './salvage-types.js'
@@ -12,7 +12,8 @@ function snapshot(p,id){
   mounts:p.mounts[id],loaded:p.mag[id]}
 }
 export function contents(p){
- return [...stackIds.filter(k=>p[k]>0),...p.bag,...Object.values(p.gear).filter(Boolean)].map(k=>snapshot(p,k))
+ // The canteen stays on the player. Previously stored portions can still be retrieved.
+ return [...stackIds.filter(k=>k!=='water'&&p[k]>0),...p.bag,...Object.values(p.gear).filter(Boolean)].map(k=>snapshot(p,k))
 }
 export function transfer(p,from,index,all,save=()=>true){
  if(!Number.isInteger(index)||index<0||!['pack','case'].includes(from))return
@@ -92,8 +93,8 @@ export function lockerWindow(overlay,p,save,sound,exit){
     html.push('<h4>'+category+'</h4>')
     for(const {row:a,i} of group){
      const {id,n}=a,detail=guns[id]?(a.loaded||0)+' loaded · '+Object.keys(a.mounts||{}).length+' fitted':a.condition!=null?a.condition+'% condition':a.mod?modText({mods:{[id]:a.mod}},id):items[id][3].split('  ·')[0]
-     html.push('<button type="button" data-pos="'+i+'" title="'+items[id][0]+'" aria-label="'+(src==='pack'?'Store ':'Take ')+items[id][0]+'">'+
-      '<i>'+kitImage(id,a.mounts,src+i+'-')+'</i><span>'+items[id][0]+'<small>'+detail+'</small></span>'+(numeric(id)?'<b>×'+n+'</b>':'')+'</button>')
+     html.push('<button type="button" data-pos="'+i+'" title="'+looseName(id)+'" aria-label="'+(src==='pack'?'Store ':'Take ')+looseName(id)+'">'+
+      '<i>'+kitImage(id,a.mounts,src+i+'-')+'</i><span>'+looseName(id)+'<small>'+detail+'</small></span>'+(numeric(id)?'<b>×'+n+'</b>':'')+'</button>')
     }
    }
    tray.innerHTML=html.join('')||(src==='case'?privateCase:'<div class="casePrint">Inventory empty</div>')
@@ -111,7 +112,7 @@ export function lockerWindow(overlay,p,save,sound,exit){
   pick=i;side=k
   info.classList.remove('failed')
   const name=k==='pack'?'Store':'Take',id=a.id
-  info.innerHTML='<div><strong>'+items[id][0]+'</strong><small>'+(guns[id]?fittingNames(a.mounts):items[id][3])+'</small></div>'+
+  info.innerHTML='<div><strong>'+looseName(id)+'</strong><small>'+(guns[id]?fittingNames(a.mounts):items[id][3])+'</small></div>'+
   (a.n>1?'<button data-move="one">'+name+' 1</button>':'')+'<button data-move="all">'+name+(a.n>1?' × '+a.n:'')+'</button>'
  }
  function move(k,i,all){
@@ -119,7 +120,7 @@ export function lockerWindow(overlay,p,save,sound,exit){
   if(!r)return
   if(r.error){render(r.error,true);return}
   sound.cue('cloth',.21,r.taking?1.14:.93)
-  render((r.taking?'Retrieved ':'Stored ')+r.n+' × '+items[r.id][0]+'   ·   Saved')
+  render((r.taking?'Retrieved ':'Stored ')+r.n+' × '+looseName(r.id)+'   ·   Saved')
  }
  function end(){
   if(drag){drag.icon?.remove();drag.src.classList.remove('moving')}

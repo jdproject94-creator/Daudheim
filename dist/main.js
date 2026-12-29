@@ -47,7 +47,7 @@ import {sleepView,market,sellJunk} from './exchange.js'
 import {finances,rep,eatBeforeRest,byId,trade,learn,service,receive,fit} from './orders.js'
 import {cycleStkMode} from './stk-cycle.js'
 import {mount,compatible,fittings,spec,base} from './rig.js'
-import {arrange,stackIds,restoreReserves} from './gear.js'
+import {arrange,stackIds,restoreReserves,canteenLevel} from './gear.js'
 import {guns} from './arsenal.js'
 import {assignSlot,cycleSlot,drawSlot,slotsFor,readBar,consumable,provisions,implementsById} from './hotbar.js'
 import {hotbarHUD} from './hotbar-view.js'
@@ -303,6 +303,10 @@ function equipmentHUD(p){
  }
 }
 function toolHint(p){
+ if(p.tool==='water'){
+  if(!p.water)return p.focus?.what==='refill'?'':'Empty canteen · Find water to refill'
+  return '<kbd>'+(coarse.matches?'Attack':'LMB')+'</kbd> Drink · '+canteenLevel(p)
+ }
  if(consumable(p.tool))return '<kbd>'+(coarse.matches?'Attack':'LMB')+'</kbd> '+provisions[p.tool]+' · '+items[p.tool][0]
  if(p.tool==='binoculars')return ''
  const note=p.disturbed?.until>p.elapsed?p.disturbed.text:p.echoReadout||'Sweeping'
@@ -560,6 +564,7 @@ function interact(){
  if(mode!=='play'||p.fall||p.opening||p.scene||p.swap||p.consume)return
  const focus=p.focus
  if(!focus||p.skin)return
+ if(focus.what==='refill'){game.refill();return}
  if(focus.what==='chat'){
   if(focus.speaker)p.contact=focus.speaker
   if(p.contact)show('chat')
@@ -1032,7 +1037,7 @@ document.addEventListener('click',e=>{
   if(msg){sound.pickup();checkpoint();game.mark(p.chosen);storeView(msg)}
  }else if(mode==='market'&&b.dataset.trade){
   const msg=trade(p,place,b.dataset.trade,section)
-  if(msg){sound.pickup();checkpoint();game.mark(p.chosen);storeView(msg)}
+  if(msg){sound.pickup(b.dataset.trade);checkpoint();game.mark(p.chosen);storeView(msg)}
  }else if(mode==='market'&&b.dataset.work){
   if(b.dataset.work==='parcel'){askForPayment('parcel');return}
   if(b.dataset.work==='turnin'){askForPayment('side');return}

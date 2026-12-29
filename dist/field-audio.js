@@ -13,9 +13,12 @@ export const reports={
 }
 // Match hand contact in the view model. Crossing a keyframe, even on a
 // long frame, plays its cue once. Interrupted animations leave no timers.
+const openCanteen=[[.055,'grip',.145],[.185,'loosen',.28]]
+const closeCanteen=[[.739,'lower',.15],[.843,'seal',.29]]
 export const eating={
  kit:[[.323,'pop',.15,1.28],[.558,'stim',.3],[.81,'cloth',.15,.84]],
- water:[[.23,'cap',.21],[.33,'pop',.16],[.56,'glug',.23],[.70,'glug',.19,.86],[.88,'cap',.16,1.18]],
+ water:[...openCanteen,[.394,'tilt',.116],[.56,'sip',.3],[.70,'gulp',.25],...closeCanteen],
+ refill:[...openCanteen,[.444,'dip',.30],...closeCanteen],
  coffee:[[.23,'tab',.235],[.54,'glug',.19,1.18],[.68,'glug',.16]],
  stew:[[.22,'pierce',.24],[.32,'slice',.18],[.42,'slice',.19,.88],[.49,'peel',.18],[.69,'gulp',.21],[.77,'gulp',.16,.85]],
  ration:[[.23,'tear',.195],[.4,'packet',.155],[.56,'bite',.21],[.76,'bite',.17,.83]]

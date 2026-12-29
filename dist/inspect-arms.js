@@ -233,8 +233,10 @@ const tablet = entry('gear-tablet', 'Field terminal', 'PDA tuned to Mimir’s br
 
 function equipment([id, name, detail, action, duration]) {
   const clips = {Profile:0, Held:0, [action]:duration ?? durations[id]}
+  if(id==='water')clips.Refill=durations.water
   return entry('gear-'+id, name, detail, clips, (rig, clip, t, phase) => {
-    const consume = id === 'kit' ? (clip === action ? {id, phase, held:true} : null)
+    const consume = clip==='Refill' ? {id,phase,held:true,refill:true,water:0}
+      : id === 'kit' || id === 'water' ? (clip === action ? {id, phase, held:true} : null)
       : durations[id] ? {id, phase:clip === action ? phase : .15} : null
     rig.tool({
       tool:id, time:t, consume, signal:.67, throwPhase:id === 'echo' ? phase : null,
@@ -273,7 +275,7 @@ export const arms = [
     ['binoculars','K-6 field glasses','6×42 binoculars','Focus',1.2],
     ['kit','Trauma kit','A7 field stimpack · SPEC-2047','Inject'],
     ['ale','Horn Helles','Brown glass · 5.2% ABV · The Tor','Drink'],
-    ['water','Filtered water','Field canteen with a screw cap','Drink'],
+    ['water','Field canteen','Dornwald · 0.75 L · Two drinks','Drink'],
     ['coffee','Tinned coffee','Pull-tab can','Drink'],
     ['ration','Field ration','Rye crackers in a foil pouch','Eat'],
     ['stew','Hunter’s stew','A tin of boar stew and a field knife','Eat']

@@ -31,15 +31,15 @@ test('all ten bindings accept any carried weapon, tool or usable provision witho
 })
 test('cycle skips empty, depleted and sold items in either direction and resumes on restock',()=>{
  const p=fresh()
- p.hotbar=readBar(p,['water',null,'knife','knife','missing','__proto__',null,{},'pm','stk47','kit'])
- assert.deepEqual(p.hotbar,['water',null,'knife',null,null,null,null,null,'pm','stk47'])
+ p.hotbar=readBar(p,['ration',null,'knife','knife','missing','__proto__',null,{},'pm','stk47','kit'])
+ assert.deepEqual(p.hotbar,['ration',null,'knife',null,null,null,null,null,'pm','stk47'])
  assert.equal(cycleSlot(p,1),0)
- p.water=0
+ p.ration=0
  assert.equal(cycleSlot(p,1),2)
  p.gear.pm=null
  assert.equal(cycleSlot(p,-1),2)
  assert.equal(drawSlot(p,8,{}),false)
- p.water=1
+ p.ration=1
  assert.equal(cycleSlot(p,1),0)
  assert.deepEqual(readBar(p,null).slice(0,4),['knife',null,'stk47',null])
 })
@@ -65,8 +65,8 @@ test('holding never spends an item, use debits once at contact and handles the f
    assert.equal(p[id],1-i)
    assert.equal(writes,i+1)
   }
-  assert.equal(p.tool,null)
-  assert.equal(drawSlot(p,7,game),false)
+  assert.equal(p.tool,id==='water'?'water':null)
+  assert.equal(drawSlot(p,7,game),id==='water')
  }
 })
 

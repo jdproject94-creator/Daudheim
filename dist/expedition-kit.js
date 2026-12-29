@@ -179,10 +179,11 @@ const both=[-1,1],unit=[0,0,1,1]
 function make(kind,theming){
  atlas()
  const [fabric,webbing,badge]=themes[theming]
- const walls=[],lamps=[],panels=[]
+ const walls=[],lamps=[],panels=[],waterSources=[]
  // Transform once per site. Installed surfaces use the site's existing batches.
  let X=0,Y=0,Z=0,A=1,B=0
  const W=(x,y,z)=>V(X+x*A+z*B,Y+y,Z-x*B+z*A)
+ const waterSource=(x,y,z)=>waterSources.push(W(x,y,z))
  function at(x,y,z,yaw,draw){
   const prev=[X,Y,Z,A,B],q=W(x,y,z)
   X=q.x;Y=q.y;Z=q.z;A=prev[3]*cos(yaw)-prev[4]*sin(yaw);B=prev[4]*cos(yaw)+prev[3]*sin(yaw)
@@ -751,8 +752,8 @@ function make(kind,theming){
  const draw={struck,embers,timber,cargo,desk,supplies,coffee,charger,generator,tent:()=>shelter(false),zipped:()=>shelter(true),bunker,stationSix:bunker}[kind]
  if(draw)draw()
  else if(kind.startsWith('patrol/'))shelter(false,true)
- else fieldAssembly(kind,{at,box,slab,quad,front,tag,wall,pot,run,hose})
- return {panels,walls,lamps}
+ else fieldAssembly(kind,{at,box,slab,quad,front,tag,wall,pot,run,hose,waterSource})
+ return {panels,walls,lamps,waterSources}
 }
 function plan(kind,faction){
  const key=kind+'-'+colors(faction)
@@ -761,7 +762,7 @@ function plan(kind,faction){
 }
 export function installProp(kit,kind,x=0,z=0,yaw=0,faction='Merc',y=0){
  const model=plan(kind,faction)
- const {panels,walls,lamps}=model.panels?model:make(kind,colors(faction))
+ const {panels,walls,lamps,waterSources}=model.panels?model:make(kind,colors(faction))
  kit.local(x,z,yaw,()=>{
   for(const {points,color,mark} of panels){
    const lit=mark==='@'
@@ -769,6 +770,7 @@ export function installProp(kit,kind,x=0,z=0,yaw=0,faction='Merc',y=0){
   }
   for(const w of walls)kit.wall(w.x,w.y+y,w.z,w.w,w.h,w.d)
   for(const l of lamps)kit.lights?.push({...kit.world(l.x,l.y+y,l.z),color:l.color})
+  for(const b of waterSources)kit.waterSources?.push(kit.world(b.x,b.y+y,b.z))
   if(kit.rooms&&(kind==='bunker'||kind==='tent')){
    // Interior bounds drive the map and weather. The zipped fly is sealed.
    const lab=kind==='bunker',p=kit.world(0,y,0),door=kit.world(0,y,lab?2.23:1.574)
@@ -784,6 +786,7 @@ export function expeditionProp(kind,faction='Merc'){
   const g=model.group=new T.Group()
   g.name='Messel / '+kind
   g.userData={walls:model.walls,lights:model.lamps}
+  if(model.waterSources.length)g.userData.waterSources=model.waterSources
   for(const glow of [false,true]){
    const pos=[],cs=[],tex=[],index=[],c=new T.Color()
    for(const {points,color,mark} of model.panels){

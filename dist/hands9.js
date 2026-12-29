@@ -6,6 +6,7 @@ import {equipmentHand} from './field-arms.js'
 import {group,kit,surface,stencil} from './weapon.js'
 import {seatWrist} from './sleeve-motion.js'
 import {consumable,implementsById,provisions} from './hotbar.js'
+import {makeFlask} from './field-bottle.js'
 import {makeInjector} from './stim-injector.js'
 import {playerRig} from './player-rig.js'
 
@@ -310,7 +311,6 @@ function glassRig(root,mats){
 // tin. Scuffs and crimp marks are baked once per food type.
 function wrapper(g,id,r,y,h){
  const [title,band,paper,sub,lot]={
-  water:['WASSER','#476973','#d2d4c2','DORNWALD   •   0,75 L','H₂O'],
   coffee:['KAFFEE','#743b25','#d0b98d','SCHWARZ   •   250 ML','Nº7'],
   porridge:['GERSTE','#4b5a44','#deceaa','GERSTENBREI   /   325 g','Nr. 6'],
   roast:['KEILER','#713c2c','#d6bc83','RAUCHFLEISCH   •   160 g','B17'],
@@ -481,51 +481,197 @@ function aleRig(root,mats){
   [5.66,-13.19,-31.73,-39.17,-.101,.137,-.099],
   [5.8,-13.51,-35.33,-39.51,-.116,.137,-.105]
  ]
+ const move=motionTrack(keys)
+ return ({consume:{phase}})=>{
+  const t=durations.ale*min(1,max(0,phase))
+  move(g,t)
+  const breathing=1-pulse(2,2.48,3.83,4.31,t)
+  g.position.x+=breathing*.089*sin(3.46*t)
+  g.position.y+=breathing*.16*sin(t*2.85)
+  g.rotation.y+=.005*sin(3.1*t)
+  g.rotation.z+=.008*sin(2.36*t)
+  return [grip,null]
+ }
+}
+function motionTrack(keys){
  const slopes=keys.map((k,i)=>k.map((v,j)=>{
   if(!i||i===keys.length-1||!j)return 0
   const a=keys[i-1],b=keys[i+1],u=(v-a[j])/(k[0]-a[0]),w=(b[j]-v)/(b[0]-k[0])
   return u*w>0?2*u*w/(u+w):0
  }))
- return ({consume:{phase}})=>{
-  const t=durations.ale*min(1,max(0,phase))
+ return (g,time)=>{
+  const t=min(keys.at(-1)[0],max(0,time))
   let i=0
   while(i<keys.length-2&&keys[i+1][0]<t)i++
   const a=keys[i],b=keys[i+1],dt=b[0]-a[0],u=(t-a[0])/dt
   function sample(j){
    return mix(a[j],b[j],u*u*(3-2*u))+u*(1-u)*dt*((1-u)*slopes[i][j]-u*slopes[i+1][j])
   }
-  const breathing=1-pulse(2,2.48,3.83,4.31,t)
-  place(g,sample(1)+breathing*.089*sin(3.46*t),sample(2)+breathing*.16*sin(t*2.85),sample(3),
-   sample(4),sample(5)+.005*sin(3.1*t),sample(6)+.008*sin(2.36*t))
-  return [grip,null]
+  place(g,sample(1),sample(2),sample(3),sample(4),sample(5),sample(6))
  }
 }
 
-function bottle(g,mats){
- const k=kit(g,mats),green=0x435e5c
- barrel(k,-21.71,.98,3.13,0x354f51,3.68)
- barrel(k,-20.73,13.94,3.68,green)
- for(const y of [-20.21,-19.47,-18.73,-17.99,-17.25,-16.51,-15.77,-15.03,-14.29,-13.55,-12.81,-7.26,-6.79]){
-  ring(k,0,y,0,3.67,.143,0x60746c)
+// A gloved right hand seats below the printed shoulder. The fingers follow
+// the rubber, leaving the thumb web free of the wrist binding at full tilt.
+function flaskGrip(bottle,mats){
+ const hand=group(bottle,'Wrapped glove')
+ hand.userData.gripRadius=4.03
+ hand.userData.thumbWebRows=1
+ hand.wrist=V(5.56,-1.63,7.84)
+ equipmentHand(hand,mats,[
+  [5.61,-1.83,9.08,2.78,2.86],[...hand.wrist.toArray(),3.34,2.89],
+  [5.71,-.86,5.33,3.9,2.52],[5.85,-.38,2.93,4.23,2.08],
+  [5.66,-.05,.88,4.14,1.69],[5.23,.05,-1.01,3.84,1.29]
+ ],[0,1,0],digit=>{
+  for(let i=0;i<4;i++){
+   const y=3.07-2*i,d=5.128-.048*i
+   const pad=(u,v=0)=>[d*cos(u),y+v,-d*sin(min(u,1.52))]
+   const bend=i===0?.06:(i-1)*.119
+   digit([pad(.17),pad(.59),pad(1.04),pad(1.48-bend*.45,-.08),
+    pad(1.87-bend,-.26),pad(2.05-bend,-.35),pad(2.15-bend,-.39)],1.056-.047*i)
+  }
+  digit.thumb([[4.93,.22,3.21],[4.04,1.28,4.39],[2.74,2.04,4.86],
+   [1.12,2.97,5.14],[-.24,3.34,5.06],[-1.62,3.39,4.78],[-2.41,3.31,4.27]],
+   1.23,[0,1,0],[1.21,1.41,1.15])
+ },false)
+ return place(hand,3.00,-13.18,0,0,.12,0)
+}
+
+// Oppose the thumb and forefinger across the cap. Curl the other three
+// toward the palm so they can pass the shoulder of the flask on the way up.
+function lidGrip(root,mats){
+ const hand=group(root,'Pinch grip')
+ hand.userData.thumbWebRows=2
+ hand.wrist=V(-9.43,-2.73,6.37)
+ hand.open=equipmentHand(hand,mats,[
+  [-9.91,-2.96,7.67,2.83,2.89],[...hand.wrist.toArray(),3.22,2.94],
+  [-8.23,-2.2,4.13,3.91,2.6],[-7.25,-1.51,2.08,4.06,2.18],
+  [-6.91,-1.54,.35,4.05,1.98],[-6.86,-1.78,-1.38,3.79,1.42]
+ ],[0,-1,0],(digit,o)=>{
+  digit([[-6.88,.97,-.61],[-5.96,1.16,-2.31],[-4.42,1.12,-3.61-.57*o],
+   [-2.42-.47*o,.69+.22*o,-3.84-1.34*o],[-.65-.55*o,.28-.23*o,-3.24-2.32*o],
+   [.36-.92*o,.1-.87*o,-2.91-2.42*o],[.81-1.18*o,.02-1.27*o,-2.83-2.28*o]],1.05)
+  for(let j=0;j<3;j++){
+   const y=-1.18-j*1.87,x=-4.24-.77*j,spread=o*(1.17-.127*j)
+   digit([[-6.97,y,-.46],[-6.38,y,-2.29],[-5.17,y,-3.33-.72*spread],
+    [x+.42+1.03*spread,y-.05,-2.56-1.8*spread],[x+.81+1.64*spread,y-.29,-.91-2.83*spread],
+    [x+.56+1.97*spread,y-.41,-.05-3.31*spread],[x+.27+2.13*spread,y-.54,.41-3.6*spread]],1.01-.063*j)
+  }
+  digit.thumb([[-6.91,-1.78,3.38],[-5.52,-.88,3.92],[-3.94,-.28+.25*o,3.88+.96*o],
+   [-2.26,.07+.44*o,3.52+1.82*o],[-.98,.15+.64*o,3.18+2.17*o],
+   [-.07,.07+.83*o,3.06+2.45*o],[.46,.02+.87*o,2.98+2.64*o]],1.24,[0,1,0],[1.19,1.41,1.22])
+ })
+ return hand
+}
+
+function waterRig(root,mats){
+ const {bottle,lid,setLevel,spray}=makeFlask(root,mats)
+ const left=lidGrip(root,mats),right=flaskGrip(bottle,mats)
+ // Track the lip, not the centre of the bottle. Once it meets the
+ // lower lip, the heel rises twice around that nearly stationary point.
+ const ready=[
+  [0,10.44,3.74,-31.69,.195,-.216,.21],
+  [.062,10.85,3.05,-32.83,.19,-.18,.226],
+  [.173,3.78,5.72,-35.62,.111,.07,.038],
+  [.208,3.61,5.55,-35.49,.096,.047,.014],
+  [.30,3.45,5.93,-35.78,.079,-.694,-.054],
+  [.345,4.26,5.09,-35.87,.18,-.56,-.082]
+ ]
+ const lower=[
+  [.84,4.32,4.48,-35.54,.16,-.58,-.076],
+  [.872,3.86,5.32,-35.22,.121,-.694,-.045],
+  [.91,3.42,5.18,-35.47,.115,-.694,-.011],
+  [.97,5.86,4.26,-34.67,.196,-.01,.13],
+  [1,10.44,3.74,-31.69,.195,-.216,.21]
+ ]
+ const drink=motionTrack([...ready,
+  [.391,4.77,4.86,-33.68,.295,-.261,-.039],
+  [.448,2.57,3.76,-24.98,.626,-.11,.084],
+  [.508,.84,-3.68,-10.14,1.185,-.081,.098],
+  [.54,.31,-7.1,-5.54,1.485,-.057,.06],
+  [.574,.24,-7.31,-5.46,1.72,-.048,.018],
+  [.62,.34,-7.53,-5.77,1.556,-.09,.074],
+  [.698,.22,-7.19,-5.55,1.766,-.119,.028],
+  [.724,.27,-7.48,-5.81,1.603,-.084,.059],
+  [.743,.56,-7.14,-6.08,1.48,-.082,.088],
+  [.785,2.86,-1.11,-18.08,.817,-.144,.081],
+  ...lower])
+ // Lower the mouth to the water, roll the body to let the air escape,
+ // and bring it up upright before tightening the cap.
+ const dip=motionTrack([...ready,
+  [.406,1.6,-1.38,-41.8,.22,.11,.27],
+  [.49,-6.16,-23.6,-47.9,.51,.29,.6],
+  [.555,-8.34,-32.22,-49.66,.66,.39,.79],
+  [.638,-7.64,-31.62,-49.6,.6,.35,.84],
+  [.687,-7.43,-28.84,-49,.52,.23,.7],
+  [.746,-4.31,-9.39,-45.17,.3,.12,.43],
+  [.799,2.54,1.34,-39.14,.07,-.39,.033],
+  ...lower])
+ const cap=motionTrack([
+  [0,0,-.57,0,0,0,0],[.184,0,-.57,0,0,0,0],[.3,0,-.03,0,0,1.65,0],
+  [.342,0,2.79,0,0,1.65,0],[.382,-4.68,2.58,-.17,.04,1.65,.09],
+  [.431,-8.06,-1.42,-.47,.05,1.58,.85],
+  [.49,-7.96,-4.32,-.35,.1,1.58,1.34],
+  [.775,-8.16,-4.45,-.8,.11,1.58,1.32],
+  [.832,-7.33,1.06,-.85,.036,1.59,.54],
+  [.857,-3.56,2.62,-.27,0,1.63,.13],
+  [.872,0,2.48,0,0,1.65,0],[.903,0,-.03,0,0,1.65,0],
+  [.966,0,-.57,0,0,0,0],[1,0,-.57,0,0,0,0]
+ ])
+ const rotation=new T.Quaternion(),axis=V(0,1,0)
+ return ({consume,time,bob,step,drop,water=2})=>{
+  const {phase:p,refill,water:initial=water}=consume
+  const sway=1-s(0,.166,p)+s(.969,1,p)
+  const reach=pulse(.028,.18,.951,1,p)
+  const clench=pulse(.137,.183,.373,.418,p)+pulse(.767,.809,.936,.955,p)
+  const gulp=refill?0:pulse(.54,.57,.587,.627,p)+pulse(.66,.699,.717,.755,p)
+  const path=refill?dip:drink
+  path(bottle,p)
+  spray(refill?p:0)
+  bottle.position.x+=sway*(.43*bob+.15*sin(time*1.72))
+  bottle.position.y+=sway*(.36*step+.21*sin(time*2.11))-drop+.109*gulp
+  // Keep the cap below eye level and bring it to the waiting hand.
+  bottle.position.y-=2.86*pulse(.078,.19,.34,.45,p)+4.67*pulse(.774,.849,.919,.987,p)
+  bottle.rotation.z+=sway*(.014*bob+.015*sin(time*1.57))
+
+  // The keeper swings briefly when released. Use the canteen as the
+  // reference frame so the hand can retrieve the same cap on the return.
+  cap(lid,p)
+  lid.rotation.order='ZXY'
+  const swing=pulse(.402,.486,.744,.827,p)
+  lid.position.z+=swing*((refill?-1:2.8)+1.05*sin(43*p))
+  lid.position.x-=swing*(.38+.47*sin(51*p))
+  lid.rotation.z+=.2*swing*cos(46*p)
+  lid.position.applyQuaternion(bottle.quaternion).add(bottle.position)
+  lid.quaternion.premultiply(bottle.quaternion)
+  const used=.45*s(.549,.602,p)+.55*s(.68,.742,p)
+  const full=min(1,initial*.5)
+  const level=refill?mix(full,1,s(.472,.743,p)):max(0,full-used*.5)
+  setLevel(1-level,.22*sin(2*time)*sway+sin(55*p)*pulse(.32,.402,.87,.96,p),refill?0:used)
+
+  // Release the stopper with two fingers, pull the hand aside while
+  // drinking, and return to the swivel before the thread engages.
+  const away=pulse(.374,.488,.733,.812,p)
+  place(left,-19,-28,-25,.49,-.14,.14)
+  rotation.setFromAxisAngle(axis,-.839).premultiply(lid.quaternion)
+  left.position.lerp(lid.position,reach)
+  const arc=sin(PI*reach)
+  left.position.x-=6.84*arc
+  left.position.y+=(p<.5?8:1.85)*arc
+  left.position.z-=4.43*arc
+  // Rest at the left hip independently of the hanging cap. Following
+  // the rotating neck here would flip the loose forearm over the wrist.
+  left.position.x=mix(left.position.x,-19.75,away)
+  left.position.y=mix(left.position.y,-26.4,away)
+  left.position.z=mix(left.position.z,-25.4,away)
+  left.quaternion.slerp(rotation,reach*(1-away))
+  left.rotateZ(-.45*reach*(1-away))
+  left.rotateX((p<.5?-.32:.21)*arc)
+  left.open(1-clench)
+  return [left,right]
  }
- barrel(k,-6.79,2.7,3.68,green,3.1)
- barrel(k,-4.09,1.46,3.1,0x55736e,1.78)
- barrel(k,-2.63,2.7,1.58,0x748678)
- ring(k,0,-1.64,0,1.67,.16,0x405559)
- for(const y of [-1.13,-.66,-.23])ring(k,0,y,0,1.56,.12,0x81978d)
- barrel(k,.06,.05,1.31,0x101d1f)
- k.finish()
- wrapper(g,'water',3.72,-9.91,4.82)
 }
-function bottleCap(g,mats){
- const cap=group(g,'Threaded lid'),k=kit(cap,mats)
- barrel(k,-.93,1.86,1.91,0x243944)
- for(let j=0;j<31;j++)k.pin([1.86*sin(j*tau/31),-.78,1.86*cos(j*tau/31)],[1.86*sin(j*tau/31),.81,1.86*cos(j*tau/31)],.126,0x4d666e,1,6)
- ring(k,0,.91,0,1.47,.086,0x79909a)
- barrel(k,.93,.07,1.16,0x273845)
- k.finish()
- return cap
-}
+
 function coffeeTin(g,mats){
  const k=kit(g,mats)
  barrel(k,-12.13,.56,2.52,rim,3.11)
@@ -630,11 +776,10 @@ function cracker(parent,mats,roast){
 }
 function foodRig(root,mats,id,knifeModel){
  const g=group(root,'Provision • '+id)
- const water=id==='water',coffee=id==='coffee',stew=id==='stew'||id==='porridge',ration=id==='ration'||id==='roast'
- const grip=place(wrap(g,mats,water?3.73:coffee?3.14:stew?4.53:3.9),ration?-1.45:0,water?-14.64:coffee?-8.07:stew?-6.62:-9.22,ration?-.79:0)
- const hand=stew?knifeModel.clone():pinch(root,mats,water?1.91:coffee?.53:.35)
- let cap,lid,tab,hole,seal,biscuit,crumbs
- if(water){bottle(g,mats);cap=bottleCap(hand,mats)}
+ const coffee=id==='coffee',stew=id==='stew'||id==='porridge',ration=id==='ration'||id==='roast'
+ const grip=place(wrap(g,mats,coffee?3.14:stew?4.53:3.9),ration?-1.45:0,coffee?-8.07:stew?-6.62:-9.22,ration?-.79:0)
+ const hand=stew?knifeModel.clone():pinch(root,mats,coffee?.53:.35)
+ let lid,tab,hole,seal,biscuit,crumbs
  if(coffee)({tab,hole}=coffeeTin(g,mats))
  if(stew){
   lid=stewTin(g,mats,id)
@@ -711,43 +856,32 @@ function foodRig(root,mats,id,knifeModel){
   place(biscuit.root,-1.58,-5.86*(1-s(.368,.431,p)),0,0,0,.09)
  }
  function drink(p){
-  const twist=s(.197,.281,p),up=s(.268,.335,p),reseat=s(.84,.888,p),close=s(.875,.938,p)
-  if(water){
-   const engaged=p>=.18&&p<=.935,parent=engaged?hand:g
-   if(cap.parent!==parent)parent.add(cap)
-   place(cap,0,engaged?0:-.43,0,engaged?0:.035,engaged?0:.51,0)
-   contact(0,-.43+.59*(twist-close)+2.73*(up-reseat),0,.035,.51-1.09*twist+1.09*close,0)
-   place(hand,17.51,-25.31,-25.34,.04,.25,-.26)
-   reach(pulse(.055,.18,.334,.448,p)+pulse(.745,.846,.935,1,p))
-   hand.open(.65*(1-s(.097,.184,p)+s(.935,.997,p)))
-  }else{
-   const pull=pulse(.178,.257,.27,.323,p)
-   tab.rotation.x=.07+1.11*pull+.17*s(.229,.264,p)
-   hole.visible=p>.231
-   contact(0,1.42+pull,-1.12+.68*pull,.15,-.23,-.04)
-   place(hand,21,-26,-21,-.17,.28,0)
-   reach(pulse(.043,.167,.277,.397,p))
-   hand.open(.57*(1-s(.102,.176,p)+s(.254,.353,p)))
-  }
+  const pull=pulse(.178,.257,.27,.323,p)
+  tab.rotation.x=.07+1.11*pull+.17*s(.229,.264,p)
+  hole.visible=p>.231
+  contact(0,1.42+pull,-1.12+.68*pull,.15,-.23,-.04)
+  place(hand,21,-26,-21,-.17,.28,0)
+  reach(pulse(.043,.167,.277,.397,p))
+  hand.open(.57*(1-s(.102,.176,p)+s(.254,.353,p)))
  }
  return ({consume:{phase:p},bob,step,time,carry=0,drop=0})=>{
-  const down=1-s(0,.139,p)+s(water?.91:.875,1,p)
-  const sip=stew?pulse(.535,.661,.791,.927,p):water?pulse(.36,.543,.725,.858,p):coffee?pulse(.321,.501,.695,.884,p):0
+  const down=1-s(0,.139,p)+s(.875,1,p)
+  const sip=stew?pulse(.535,.661,.791,.927,p):coffee?pulse(.321,.501,.695,.884,p):0
   const gulp=stew?pulse(.653,.69,.705,.73,p)+pulse(.724,.77,.785,.812,p):
-   water?pulse(.517,.56,.575,.621,p)+pulse(.641,.70,.715,.746,p):pulse(.498,.54,.554,.6,p)+pulse(.629,.68,.699,.74,p)
+   pulse(.498,.54,.554,.6,p)+pulse(.629,.68,.699,.74,p)
   const cut=stew?pulse(.195,.238,.45,.524,p):0
   const tug=ration?pulse(.196,.25,.279,.365,p):0
   const jig=.29*cut*sin(p*103)
   const lower=ration?11.1*s(.401,.526,p):0
   const x=-5.21+.46*bob+.69*sin(8*p)-tug*2.57+jig
-  const a=water?.26:coffee?.59:stew?.633:.218
-  place(g,mix(x,-.94+.41*gulp,sip),mix((water?-.33:-3.57)+.43*step+.27*sin(2*time)-lower+jig,-5.96+.32*gulp,sip)-down*33,
-   mix((stew?-43.15:-36.96)+.32*step+(ration?-2.69:0),water?-6.1:stew?-9.61:-7.71,sip),
-   mix(a-.37*down+.01*jig,1.598+.134*gulp+(water?.069:.027),sip),.073+.027*cos(11*p),-.134-.105*tug+.021*sin(14*p)+.052*cut)
+  const a=coffee?.59:stew?.633:.218
+  place(g,mix(x,-.94+.41*gulp,sip),mix(-3.57+.43*step+.27*sin(2*time)-lower+jig,-5.96+.32*gulp,sip)-down*33,
+   mix((stew?-43.15:-36.96)+.32*step+(ration?-2.69:0),stew?-9.61:-7.71,sip),
+   mix(a-.37*down+.01*jig,1.598+.134*gulp+.027,sip),.073+.027*cos(11*p),-.134-.105*tug+.021*sin(14*p)+.052*cut)
   // Settle the container below the reticle. Animate the object before
   // solving both wrists, keeping the glove planted on the grip.
   g.position.x-=carry*(5.25-.37*bob)
-  g.position.y-=drop+carry*((water?6.6:4.9)-.32*step)
+  g.position.y-=drop+carry*(4.9-.32*step)
   g.rotation.z+=carry*(.18+.018*bob+.02*sin(1.45*time))
   g.rotation.y+=carry*.16
   if(stew)openTin(p)
@@ -944,13 +1078,14 @@ export function makeTools(eye){
   seatWrist(arm,hand)
   const glass=hand.focus!=null
   dir.set(glass?elbow*1.17:elbow,glass?-36:-29.1,1)
+  if(active==='water')dir.y=min(dir.y,arm.position.y-18)
   limb.solve(dir)
   limb.bind(hand,true)
  }
  function build(id){
   if(!cache.has(id)){
    const root=group(unit,id);root.visible=false
-   const pose=id==='ale'?aleRig(root,mats):id==='kit'?stimRig(root,mats):id==='echo'?echoRig(root,mats):id==='binoculars'?glassRig(root,mats):foodRig(root,mats,id,knife)
+   const pose=id==='ale'?aleRig(root,mats):id==='kit'?stimRig(root,mats):id==='water'?waterRig(root,mats):id==='echo'?echoRig(root,mats):id==='binoculars'?glassRig(root,mats):foodRig(root,mats,id,knife)
    cache.set(id,{pose,root})
   }
  }
@@ -968,7 +1103,7 @@ export function makeTools(eye){
    active=id;cache.get(id).root.visible=true;draw=0
   }
   if(!active)return
-  if(held&&using)draw=0
+  if(held&&using&&id!=='water')draw=0
   using=!!consume
   unit.visible=id!=='binoculars'||zoom<.794
   draw=min(1,draw+dt*(id==='binoculars'?3.35:4.29))
@@ -976,7 +1111,7 @@ export function makeTools(eye){
   const bob=walk*sin(stride),step=walk*cos(2*stride)
   const lower=1-s(0,1,draw)
   const pose={...data,time,bob,step,lower:27*lower,aspect:eye.aspect}
-  if(id==='kit'){
+  if(id==='kit'||id==='water'){
    pose.consume=consume||{phase:0}
    pose.drop=34*(held||consume?.held?lower:1-s(0,.19,consume.phase))
   }else if(held||consume?.held){

@@ -66,6 +66,17 @@ const food={
  kit:['Use kit',{hp:45}],water:['Drink',{thirst:48}],coffee:['Drink',{thirst:16,sleep:18}],
  porridge:['Eat',{hunger:36,thirst:12}],roast:['Eat',{hunger:61,hp:5}],ration:['Eat',{hunger:41}],stew:['Eat',{hunger:54,thirst:18,hp:8}]
 }
+// Save files and loot count portions. Only refills stop at the neck.
+// Any extra carried portions feed the canteen as the player drinks.
+export const canteenCapacity=2
+export const canteenGauge=p=>Math.min(p.water,canteenCapacity)+'/'+canteenCapacity
+export const canteenLevel=p=>canteenGauge(p)+(p.water>canteenCapacity?' +'+(p.water-canteenCapacity):'')
+export function refillCanteen(p,portions=canteenCapacity){
+ if(!Number.isSafeInteger(portions)||portions<=0||p.water>=canteenCapacity)return 0
+ const added=Math.min(portions,canteenCapacity-p.water)
+ p.water+=added
+ return added
+}
 export const prices={gameMeat:55,damagedMeat:55,frog:12,arrows:6,porridge:32,roast:66,knife:1500,kit:87,ammo:4,rounds:2,nato:5,warsaw:4,m43:4,shells:8,long:9,water:24,ration:35,coffee:39,stew:61,dogHide:42,tusk:69,gland:124,spark:240,heart:320,lens:425,relic:880,scrap:19,wire:19,watch:98,tape:31,sample:132,locket:165,battery:64,tobacco:57,bolts:14,antler:147,fins:84,pelt:96,coil:175,mist:195,eye:735,deerHide:56,deerAntlers:86}
 export const stackIds=Object.keys(prices).filter(id=>id!=='knife')
 export const tiers={}
@@ -92,7 +103,7 @@ export const items={
  eye:['Eye of the deep','eye','A ring of light is still visible around the Behemoth’s pupil.','Unique trophy  ·  Trade'],
  knife:['FM-500','knife','Left-click for a light attack. Hold to chain varied cuts and thrusts. Right-click to stab down.','60 light  ·  110 stab  ·  23 stamina'],
  kit:['Trauma kit','kit','Hold the injector and press attack to restore up to 45 health.','Health +45'],
- water:['Filtered water','water','Clean water from a sealed canteen.','Hydration +48 · Heat −12%'],
+ water:['Field canteen','water','Refill at taps, rain barrels or the water’s edge. Traders sell single drinks. Extra water stays in reserve.','Hydration +48 · Heat −12% per drink'],
  coffee:['Tinned coffee','coffee','Bitter, cold and strong. A short reprieve on the night watch.','Hydration +16  ·  Rest +18'],
  ration:['Field ration','ration','Pressed meat, rye crackers and a square of chocolate.','Food +41 · Cold −12%'],
  stew:['Hunter’s stew','stew','A pot of potatoes and smoked boar kept hot over the campfire.','Food +54 · Hydration +18 · Health +8 · Cold −12%'],
@@ -147,6 +158,7 @@ export function register(id){
  for(const book of [items,prices,guns])Object.defineProperty(book,id,{value:book[base(id)]})
  return true
 }
+export const looseName=id=>id==='water'?'Filtered water':items[id]?.[0]||id
 export function itemIcon(id,mounts){
  const entry=items[id]
  if(!entry)return ''
@@ -189,7 +201,7 @@ export function fresh(){
  const skills0=Object.fromEntries(Object.keys(skills).map(id=>[id,0]))
  return {...Object.fromEntries(stackIds.map(k=>[k,0])),
   identity:identity(),gear:{...initialGear},
-  locker:[],lensSettings:{},mounts:{},positions:{},serial:0,boltLog:{},boltFinds:{},condition:{},mods:{},bag:[],gun:'val',mag,m43:100,rounds:32,kit:3,water:2,ration:2,
+  locker:[],lensSettings:{},mounts:{},positions:{},serial:0,boltLog:{},boltFinds:{},condition:{},mods:{},bag:[],gun:'val',mag,m43:100,rounds:32,kit:3,water:canteenCapacity,ration:2,
   level:1,xp:0,kills:0,hp:100,thermal:newThermal(),st:115,credits:0,reload:0,skills:skills0,points:0,hunger:92,thirst:90,sleep:100}
 }
 // Old snapshots pooled the StK reserve with the 5.45 rifles. Migrate only
@@ -286,7 +298,7 @@ function comparison(p,id){
 }
 // One transparent 4 × 4 contact sheet for the common kit. Alternate and rare
 // gear retains its own silhouette instead of recycling the starter portraits.
-const kitSheet={kit:0,water:1,ration:2,coffee:3,ammo:4,rounds:5,stew:14,shells:15}
+const kitSheet={kit:0,ration:2,coffee:3,ammo:4,rounds:5,stew:14,shells:15}
 export function kitImage(id,mounts,scope=''){
  if(!id)return ''
  const i=kitSheet[id]
@@ -299,7 +311,7 @@ export function kitImage(id,mounts,scope=''){
 const cols=10
 const shape=id=>guns[id]?.slot==='val'?[4,2]:guns[id]?[2,1]:['pack','vest'].includes(items[id][1])?[2,2]:items[id][1]==='knife'||['tube','K8','stock','ration'].includes(id)?[2,1]:[1,1]
 export function arrange(p,moving,to){
- const ids=[...p.bag,...stackIds.filter(id=>p[id]>0)].filter(id=>items[id]&&!junk(p,id))
+ const ids=[...p.bag,...stackIds.filter(id=>id==='water'||p[id]>0)].filter(id=>items[id]&&!junk(p,id))
  const taken=[],layout={},prev=p.positions||{},limit=Math.max(500,ids.length*24+100,...ids.map(k=>Number.isInteger(prev[k])&&prev[k]<50000?prev[k]+40:0))
  function put(id,n){
   if(!Number.isInteger(n)||n<0||n>=limit)return false
@@ -336,7 +348,7 @@ export function inventory(p,selected,active){
  const shortcut=id=>id&&slotsFor(p).includes(id)?hint('Digit'+(p.hotbar.indexOf(id)+1)%10):''
  function chip(id){
   const tagged=base(id)==='stk47'
-  const label=id?items[id][0]+(tagged?' · '+guns[id].caliber+' · '+guns[id].weightKg+' kg · Tier '+grade(id):''):'Empty slot'
+  const label=id?items[id][0]+(id==='water'?' · '+canteenLevel(p):tagged?' · '+guns[id].caliber+' · '+guns[id].weightKg+' kg · Tier '+grade(id):''):'Empty slot'
   return ' class="piece g'+grade(id)+(id&&sel===id?' chosen':'')+(id?'':' vacant')+(tagged?' issue9':'')+'" data-id="'+(id||'')+'" data-drag="'+!!(id&&!junk(p,id)&&!(opening&&id===p.gear.val))+'" aria-label="'+label+'" title="'+label+(id?' · '+items[id][3]:'')+'"'
  }
  function dock(key){
@@ -350,7 +362,7 @@ export function inventory(p,selected,active){
  const cargo=ids.map(id=>{
   const [w,h]=shape(id),n=p.positions[id]
   return '<button'+chip(id)+' style="grid-area:'+(1+Math.floor(n/cols))+' / '+(n%cols+1)+' / span '+h+' / span '+w+'">'+kitImage(id,p.mounts[id])+
-   (guns[id]?weaponLabel(p,id):stackIds.includes(id)&&p[id]>1?'<b>'+p[id]+'</b>':'')+'</button>'
+   (guns[id]?weaponLabel(p,id):id==='water'?'<b>'+canteenGauge(p)+'</b>':stackIds.includes(id)&&p[id]>1?'<b>'+p[id]+'</b>':'')+'</button>'
  }).join('')
  const tradeRow=loose.length?'<section class="trash10" aria-label="Vendor trash"><div><strong>Vendor trash</strong><small>Sell at traders</small></div>'+loose.map(id=>'<button'+chip(id)+'>'+kitImage(id)+'<b>'+p[id]+'</b></button>').join('')+'</section>':''
  const mounts=p.mounts[sel]||{}
@@ -361,7 +373,7 @@ export function inventory(p,selected,active){
   return '<button data-rail="'+s+'" data-gun="'+sel+'" '+(id?'data-drag="true" data-remove="'+id+'"':fit?'data-add="'+fit+'"':'disabled')+' title="'+(id?'Remove '+items[id][0]+' · '+items[id][3]:fit?'Fit '+items[fit][0]:base(sel)==='stk47'?'Factory tangent iron sights · Buy and fit an H-1 holographic sight':'Drag a compatible attachment here')+'">'+(id?itemIcon(id):'<b>+</b>')+'<span>'+(!id&&fit?'Fit ': '')+(base(sel)==='stk47'?(id?'H-1':fit?'H-1':'Irons'):title)+'</span></button>'
  }).join(''):''
  const target=part?all.filter(id=>compatible(id,sel)&&p.mounts[id]?.[part[0]]!==sel).map(id=>'<button data-gun="'+id+'" data-add="'+sel+'">Fit '+(shortcut(id)||'')+' · '+items[id][0]+'</button>').join(''):''
- const act=opening&&sel===p.gear.val?'Opening weapon':slots[k]?isOn?'Unequip':'Equip':food[sel]?!active?'Field use only':canConsume(p,sel)?food[sel][0]:'Full':''
+ const act=opening&&sel===p.gear.val?'Opening weapon':slots[k]?isOn?'Unequip':'Equip':food[sel]?!active?'Field use only':canConsume(p,sel)?food[sel][0]:sel==='water'?!p.water?'Empty':'Hydrated':'Full':''
  const enabled=slots[k]?!(opening&&sel===p.gear.val):active&&canConsume(p,sel)
  const value=id=>Math.ceil(p[id])
  const stat=(key,v)=>'<span>'+key+' <b>'+v+'</b></span>'
@@ -369,6 +381,8 @@ export function inventory(p,selected,active){
  const bid=equipmentBid(p,sel)
  const survey=isCartridge(sel)
  const price=survey?'Reward '+surveyPay(p.mods[sel]?.study):borrowed(p,sel)?'On loan · Metzger':bid?'Resale '+bid.toLocaleString('en-US'):''+(tapeById[sel]?payout(p,prices[sel]):prices[sel]||0).toLocaleString('en-US')
+ const statusLine=sel==='water'?canteenGauge(p)+' drinks'+(p.water>canteenCapacity?' · '+(p.water-canteenCapacity)+' in reserve':''):
+  (isOn?'Equipped':reserved(p,sel)?'Job item':junk(p,sel)?'Vendor trash × '+p[sel]:stackIds.includes(sel)?p[sel]+' packed':'Packed')+' &nbsp; / &nbsp; '+price
  const details=survey?modText(p,sel):g?g.label+'  ·  '+(p.mag[sel]||0)+' / '+g.cap+' loaded  ·  '+p[g.ammo]+' spare  ·  '+g.dmg+(g.pellets>1?'×'+g.pellets:'')+' damage  ·  Pen '+g.pen:bonus
  return '<section class="panel gear">'+head(active?'Inventory':'Loadout',(identity(p.identity).name==='Operative'?status(p):identity(p.identity).name+'   ·   '+status(p))+'   /   LVL '+p.level+(p.staged&&!active?'   ·   Applies on Continue':''))+
  '<div class="kit9"><div class="worn9"><div class="body9"><div class="figure9"><canvas tabindex="0" aria-label="Rotate your equipped character" title="Drag to rotate"></canvas><div class="poseControls"><button data-do="showface" title="Toggle headgear in preview">Show face</button>'+(active?'<button data-do="editHero">Edit character</button>':'')+'</div></div><div>'+['hood','vest','pack'].map(dock).join('')+'</div></div>'+
@@ -376,10 +390,10 @@ export function inventory(p,selected,active){
  '<div class="pack9"><h3>'+svg('pack')+(items[p.gear.pack]?.[0]||'Field pouch')+' <small>'+ids.length+' stacks</small><strong>'+p.credits.toLocaleString('en-US')+'</strong></h3>'+
  '<div class="grid bay9">'+cells+cargo+'</div>'+tradeRow+
  '<div class="quick9"><button data-ref="binoculars" data-drag="true">'+partIcon(12)+' '+hint('KeyZ')+' · Binoculars</button><button data-ref="echo" data-drag="true">'+partIcon(13)+' '+hint('KeyY')+' · Echo '+(p.detector||1)+'</button>'+partIcon(14)+' LMB · Bolt <button data-sort="true">Sort pack</button></div>'+
- '<article class="info9 g'+grade(sel)+'"><div><h4>'+name+'</h4><small>'+(isOn?'Equipped':reserved(p,sel)?'Job item':junk(p,sel)?'Vendor trash × '+p[sel]:stackIds.includes(sel)?p[sel]+' packed':'Packed')+' &nbsp; / &nbsp; '+price+'</small></div><em>'+details+'</em>'+
+ '<article class="info9 g'+grade(sel)+'"><div><h4>'+name+'</h4><small>'+statusLine+'</small></div><em>'+details+'</em>'+
  (receptacles?'<section class="rails9">'+receptacles+'</section>':'<p>'+(survey?desc:modText(p,sel)||((sel==='knife'&&shortcut(sel)?'Press '+shortcut(sel)+' to draw the blade. ':'')+itemHelp(desc)+(sel==='kit'?' Press '+hint('KeyG')+' for immediate first aid.':'')))+(wear[sel]&&p.condition?.[sel]!=null?' · Condition '+p.condition[sel]+'%':'')+'</p>')+
  '<aside>'+comparison(p,sel)+(part?target||'<small>No compatible weapon</small>':'')+
- (active&&stackIds.includes(sel)&&!reserved(p,sel)?'<button data-stash="'+sel+'" title="Leave a stash here in the field">Field stash</button>':'')+
+ (active&&sel!=='water'&&stackIds.includes(sel)&&!reserved(p,sel)?'<button data-stash="'+sel+'" title="Leave a stash here in the field">Field stash</button>':'')+
  (sel?'<button data-options="'+sel+'" aria-label="More actions" title="More actions">•••</button>':'')+
  (act?'<button data-use="'+sel+'" '+(enabled?'':'disabled')+'>'+act+'</button>':'')+'</aside></article></div></div>'+
  editBar(p,sel)+'<footer><span>'+p.xp+' / '+xpNext(p)+' XP</span><span>Drag to arrange or equip · Right-click for actions</span><button data-do="back">Back <kbd>Esc</kbd></button></footer></section>'

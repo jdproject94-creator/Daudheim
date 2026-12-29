@@ -10,6 +10,7 @@ const stores=new WeakMap()
 export function bindDrops(p,store){stores.set(p.cacheState,store)}
 
 function available(p,id){
+ if(id==='water')return 0
  if(!p||p.opening||p.hp<=0||typeof id!=='string'||!Object.hasOwn(items,id)||equipped(p,id)||borrowed(p,id))return 0
  const job=p.side
  if(!stackIds.includes(id))return p.bag.includes(id)&&!reservedCount(p,id)?1:0

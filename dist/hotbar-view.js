@@ -1,4 +1,4 @@
-import {items,kitImage} from './gear.js'
+import {items,kitImage,canteenGauge,canteenLevel} from './gear.js'
 import {partIcon} from './rig.js'
 import {hint} from './key-hints.js'
 import {available,consumable,implementsById,inHand,slotsFor} from './hotbar.js'
@@ -7,8 +7,8 @@ const label=id=>implementsById[id]||items[id]?.[0]||'Empty'
 const art=(p,id,scope)=>id==='echo'?partIcon(13):id==='binoculars'?partIcon(12):kitImage(id,p.mounts[id],scope)
 function cell(p,id,i,edit){
  const key=hint('Digit'+(i+1)%10)
- const count=consumable(id)?p[id]||0:null
- const filled=id&&available(p,id),title=key+' · '+label(id)+(count===null?'':' × '+count)
+ const count=id==='water'?canteenGauge(p):consumable(id)?p[id]||0:null
+ const filled=id&&available(p,id),title=key+' · '+label(id)+(id==='water'?' · '+canteenLevel(p):count===null?'':' × '+count)
  const attr=edit?'data-bind="'+i+'" data-drag="'+!!filled+'" data-ref="'+(id||'')+'"':'data-hot="'+i+'"'
  return '<button type="button" '+attr+' class="beltCell'+(id&&!filled?' spent':'')+'" aria-label="'+title+'" title="'+title+'">'+
   '<b>'+key+'</b>'+art(p,id,edit?'bag-':'hud-')+(count!==null?'<small>'+count+'</small>':'')+'</button>'

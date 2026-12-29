@@ -22,7 +22,7 @@ Daudheim is a single-player, first-person survival sandbox. The player chooses a
 ## Test a proposed feature
 Ask what the player can perceive, which decision changes, what it costs, who remembers it and how the outcome survives a reload. For example, a Trossman losing a pack should affect a delivery. A second hunger gauge with no distinct decision adds another obligation. Keep alternate engines, multiplayer and speculative modes outside the current baseline.
 
-> Edition 42 covers the field clock, live location and local air temperature in v208. Edition 41 covers the field tablet, outlaw contracts and convoy robberies in v207. Edition 40 covers the A7 field injector in v206. Edition 39 covers the compact PDA feed in v205. Edition 38 covers survival and the field HUD in v204. Edition 37 covers the Muspelheim score in v203. Edition 36 covers first-person play and controls in v202. Edition 35 covers the Niflheim Vale score in v201. Edition 34 covers field prompts, hand visibility and outfit loading in v200. Edition 33 covers the ten-slot hotbar, conflict warnings and northern weather in v199. Edition 32 covers Mimir fieldwork, recovery and keyboard settings in v198. Edition 31 records the former field camera in v197. Edition 30 updates the Niflmist headwind penalty in v196. Edition 29 covers the v195 field camera controls. Edition 28 documents the v194 patrol shelters. Edition 27 documents the v193 field sites. Edition 26 records the v192 ruins at the Orchard Weir and Unterbrand. Edition 25 documents the v191 map and settlement register. Edition 24 remains the reference for v190. “Open” marks an unsettled question. Historical source records retain their original date and status.
+> Edition 43 covers the refillable field canteen in v209. Edition 42 covers the field clock, live location and local air temperature in v208. Edition 41 covers the field tablet, outlaw contracts and convoy robberies in v207. Edition 40 covers the A7 field injector in v206. Edition 39 covers the compact PDA feed in v205. Edition 38 covers survival and the field HUD in v204. Edition 37 covers the Muspelheim score in v203. Edition 36 covers first-person play and controls in v202. Edition 35 covers the Niflheim Vale score in v201. Edition 34 covers field prompts, hand visibility and outfit loading in v200. Edition 33 covers the ten-slot hotbar, conflict warnings and northern weather in v199. Edition 32 covers Mimir fieldwork, recovery and keyboard settings in v198. Edition 31 records the former field camera in v197. Edition 30 updates the Niflmist headwind penalty in v196. Edition 29 covers the v195 field camera controls. Edition 28 documents the v194 patrol shelters. Edition 27 documents the v193 field sites. Edition 26 records the v192 ruins at the Orchard Weir and Unterbrand. Edition 25 documents the v191 map and settlement register. Edition 24 remains the reference for v190. “Open” marks an unsettled question. Historical source records retain their original date and status.
 
 # Messel and the realm
 **Approved setting · 2047.** Altland administers entry through the Messel Obelisk. The government funds investigation, controlled settlement and resource work. Private and company-sponsored applicants can purchase Entry Permits. The permit price, screening process and precise residency rights remain open.
@@ -90,6 +90,15 @@ Food, water, ammunition and parts are resources with consequences. Quote quantit
 The ten hotbar slots are shortcuts to carried items. Any position can hold a gun, knife, field tool, injector, food or drink. Drawing a packed weapon equips its actual instance. Reassigning an item already on the bar swaps positions. A depleted stack keeps its position and becomes usable again on restock. Drawing a provision shows it in the first-person hands. Only using it spends a unit.
 
 **A7 field injector.** Select the trauma kit on the hotbar to hold it ready. Left-click or press J to use it. Quick first aid (G by default) starts treatment directly from the pack. Both routes take 1.48 seconds. About 0.95 seconds into the action, the player spends one kit and recovers health. Using a held kit readies the next one if supplies remain.
+
+## Field canteen · v209
+The 0.75 L Dornwald holds two drinks. It starts full in hotbar slot **6**. The empty canteen stays in the pack, keeps its shortcut and can still be drawn. If the player drinks the last portion while holding it, it returns to the ready position.
+
+**Drink.** Use the held canteen or choose Drink in inventory. The two swallows together spend one portion, restore up to 48 hydration and remove up to 12 points of heat. A hot player can drink at full hydration. Drinking and refilling in the field each take 3.15 seconds. The amount changes once at 78% of the action, about 2.46 seconds in.
+
+**Refill.** Face a reachable outlet or stand at the water’s edge and use **Interact** (F by default) when the prompt appears. The canteen can stay packed. With an empty canteen in hand, the usual drink control also starts a refill. Stay within reach until the transfer. Moving away, jumping or losing the clear path to the original point before then interrupts the fill. A half-full canteen takes one portion and an empty one takes two. Filling at a source is free and leaves hydration unchanged.
+
+**Buy or recover water.** A trader offering **Canteen refill** charges for one drink at a time. The base price is 24 Orum before local pricing and barter. A full canteen takes no more from a trader or a source. Filtered water recovered from loot, relief supplies and older saves can exceed capacity. These extra portions replenish the canteen as the player drinks. Previously stored water can be collected. The player cannot sell, drop, stash or deposit the canteen or its water.
 
 **Authority** · thermal.js, field-shade.js, movement.js, gear.js, hotbar.js, hotkeys.js, fieldkit.js, orders.js, game.js, vault.js, rig.js and field-issue.js.
 
@@ -260,6 +269,8 @@ At Mimir Thermal Station the well feeds a pair of pressure vessels through an ov
 At Hirschpfad, a hunter can see where a hide is stretched and where the Trossmen weigh goods. At Steinlager, split cores lie in rows beneath an inspection lamp. Keep a clear path from the road to the trader and from either side of the fire to the locker, desk and shelter. The work should be visible on that walk.
 
 The v193 pass covers 18 regional trader camps and two on the woodland approaches, Eisenwall and Moosgrund. The two staffed Mimir stations count among the 18. At the polar station look for the survey cord on the sledge, the graduated stakes and the roof dish. At the thermal station keep the drinking water apart from the well equipment.
+
+**Water stops · v209.** At Farnberg, Aschenpass and Mimir Thermal Station, follow the hose on the water cart to its tap. At marsh posts with a rain collector, approach the open barrel beneath the gutter. Elsewhere, try a low bank or the shallows of a river or pool. A bridge deck, ice, a dry bed and water too deep to stand in provide no refill. Other nearby interactions take priority. Field refills are unavailable in Messel.
 
 | Yard | Follow the work | Preserve access to |
 |---|---|---|
@@ -467,6 +478,8 @@ For new base-mesh work, use the quad authoring reference, with three compact def
 
 **A7 · v206.** The right hand holds the etched barrel with the needle retracted. There is no safety pin to pull. The left forearm rises as the needle extends. Keep the pressure sleeve against the jacket while the right thumb depresses the plunger. The fluid level falls behind fixed graduations. The needle retracts before the fingers open and the spent injector spins clear. Check the thumb joint and cuff seam on both builds.
 
+**Dornwald canteen · v209.** The right hand grips the lower body. The left hand comes up to twist the cap, lifts it clear and lets it hang from its keeper. Keep the elbows below the wrists. For a drink, settle the rim at the lower lip and tip the base twice. For a refill, lower the mouth, roll the canteen to let air escape and raise it upright. The left hand retrieves the same cap and seats it before tightening. Check both motions in the Model Viewer, including the water level, the keeper and the return to the ready grip.
+
 **NPCs and equipment previews.** Use tapered PS1 mitts with a separate index and thumb. Join the other three fingers into a curved mass, with painted separations. Preserve thumb opposition and weapon contacts. Do not replace the first-person rig with the distant hand.
 
 **Motion.** Use fixed link lengths and reachable targets, with elbow poles, distributed forearm twist and wrist limits. Correct an unreachable grip by moving the prop or shoulder. A stretched wrist, detached cuff, flaring seam or extra hand fails the pose. At release, preserve velocity and ease into the next contact. Keep the magazine rigid in the gripping palm.
@@ -569,6 +582,8 @@ Read health on the fixed Field Operative at bottom left. The figure shoulders th
 
 Read the fork, water drop and crescent as food, water and rest. The temperature gauge above them carries the exposure warning and the wet, headwind and shade marks. The tape tally remains at upper left. Keep the first-person weapon clear while aiming.
 
+**Canteen · v209.** The hotbar shows the drinks in the canteen, from **0/2** to **2/2**. With five portions in the pack the held readout shows **2/2 +3**. The extra three are in reserve. Keep the icon visible at zero and show where to refill. Match the oval pressed shoulder, olive canvas, offset leather strap and brass slider to the object in hand. The broken white droplet stencil and red stripe should remain visible at the smallest hotbar size.
+
 At rest, prioritize the world, health, stamina, urgent needs, compass and weapon state. Use a small reticle at the ballistic centre. Preserve that point through changes in aspect, stance and optics. Context prompts should tell the player the available action. Retain controller or touch alternatives where they exist.
 
 Use dark steel, worn canvas, ivory type and small amber accents. Keep secondary detail legible without filling every surface with borders. In inventory, render items in a consistent horizontal profile with readable calibre, condition, tier and weight where applicable. The StK and its fitted version must be distinguishable. Use one representation of money across the ledger, shops, HUD and intake.
@@ -643,6 +658,12 @@ Check quiet and crowded scenes on headphones and speakers. Listen for clipped pe
 
 **Settings → General → Now playing** lists eight tracks. Six take part in the general shuffle. *Beneath the Drift* and *Skardaz* play automatically only in their respective regions. Neither region applies in Messel. Choose any track manually for one performance. Automatic playback then resumes according to the player’s current location.
 
+## Canteen sounds · v209
+
+**Production record.** The creator approved Sound in place of Astra for the canteen effects. The standing Astra standard continues for other work. Each field gesture has two takes. The vendor has a separate pour.
+
+**Listening record.** Offline checks covered both drink clips, both refill clips and the vendor pour. Check the two swallows against the tilt of the canteen. On a refill, listen for the dip and escaping air. Neither swallow should play. Listening on physical speakers and headphones remains pending. Repeat the actions beside running water and under weather and music, checking that the cap closes cleanly and nearby warnings remain audible.
+
 ## Player injury reactions
 
 Use the selected player voice for every injury. Each voice has six gunshot reactions and nine general injury takes. Keep the original pitch. Choose a short, involuntary response that leaves the next footstep or weapon report audible. The approved gunshot takes last 0.31 to 0.46 seconds and end without a second breath.
@@ -705,6 +726,7 @@ Dialogue should be economical, specific to the speaker and intelligible without 
 | Patrol shelters · v194 | Fit the existing tents at all capturable posts to the district, original faction and duty. | Preserve the camp footprint, access and live ownership signals. Leave the Sun Choir shrines, traders, ruins and terrain unchanged. |
 | Local climate | Regional lighting, particles and ambient balance follow the landscape. The northern weather event is Niflmist. | Greenrain and revised hazard frequencies remain open. |
 | Field readouts · v208 | Keep the clock and current place under the tape tally. Show air temperature with the weather. | Separate current place from tracked destination and air temperature from accumulated exposure. Preserve the player’s preferred time and temperature formats. |
+| Field canteen · v209 | Keep one permanent two-drink canteen. Allow free refills at reachable water and paid refills by the drink. | Preserve saved and recovered portions. Prevent resale or storage of free refills. The approved Sound substitution applies to the canteen effects. |
 | Field tablet · v207 | Open cases from actual outlaw killings and completed convoy robberies. Track the last report and pay once for a player kill. | Preserve separate trader jobs, freight balances and individual identities across saves. |
 | Field log · v205 | Group alerts and pickups under the upper-left tape tally. Use a narrow, translucent background and omit personal thoughts. | Preserve survival and hazard warnings, dialogue, targeting and the recording economy. |
 | Field conditions · v204 | Read one health pool on a universal soldier and stamina on the surrounding arc. Heat, cold, wet clothing, wind and shade affect route planning. | Preserve actual damage on warming and preserve the ten inventory shortcuts. |
@@ -785,6 +807,8 @@ For the regional scores in v201 and v203, run music, field-mix and field-sound. 
 Run field-vitals, belt-visibility, field-shade and thermal with the hotbar, save and weather tests. Check the arc at full, half and zero stamina. Reverse a crouch and recover from cold after taking damage. Verify that the same equipment and bindings survive a reload.
 
 Run stim-injector with hotbar and thermal. Try both treatment paths at full health, near the cold limit and with one kit left. Interrupt before and after the healing point and check the saved kit count and HP.
+
+Run field-bottle, canteen-refill, canteen-stock and canteen-audio with hotbar, field-logistics, pricebook and thermal. Drink the last portion and refill from a low bank. Try a blocked tap, a bridge and a rain barrel. Walk away just before and after the transfer. Compare the charge and merchant stock for one drink and for a refused purchase. Reload at zero and with surplus water.
 
 {{tests}}
 
@@ -874,3 +898,5 @@ The private project sources for this manual live in docs/manual. Edit the main c
 **Revision 41 · 29 December 2026.** Chapters 1, 4, 6, 12 and 15 document the v207 field tablet, outlaw contracts, incident tracking, convoy holdups and transfer of stolen freight. The release keeps the exposure rules, field log and A7 injector from v204–206.
 
 **Revision 42 · 29 December 2026.** Chapters 1, 8, 12 and 14–15 document the persistent field log, current location, local air reading, seven-second notifications and display preferences in v208. The engine reference covers timing and location updates. Existing saves retain their original timestamps.
+
+**Revision 43 · 29 December 2026.** Chapters 1, 3, 7 and 11–15 cover the v209 field canteen, water stops, single-drink purchases, retained reserves, grip and cap motion, readouts and sound checks. The engine reference records refill eligibility, the transfer point and save compatibility.

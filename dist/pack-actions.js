@@ -18,7 +18,7 @@ export function optionsFor(p,id,field,source){
  const loose=stackIds.includes(id),opening=!field&&!p.staged
  if(useLabel[id]){
   const usable=field&&canConsume(p,id)
-  add('Use',{use:id},!field?'In game':!usable?'Full':useLabel[id],!usable)
+  add('Use',{use:id},!field?'In game':usable?useLabel[id]:id==='water'?!p.water?'Empty':'Hydrated':'Full',!usable)
  }
  if(field&&base(id)==='stk47')add('Cycle fire mode',{selector:id},stkMode(p,id),!!p.reload)
  if(worn){
@@ -82,7 +82,7 @@ export function openOptions(e,p,mode,field,section,overlay){
   entries=[{name:'Take',hint:target.querySelector('strong').textContent,proxy:target},{name:'Take all',proxy:overlay.querySelector('[data-scoop=all]')}]
  }else if(mode==='market'&&data.trade){
   title=target.querySelector('b').textContent
-  entries=[{name:section==='sell'?'Sell':'Buy',hint:target.querySelector('.bid em')?.textContent||target.querySelector('span')?.textContent?.split(' · ').at(-1),proxy:target}]
+  entries=[{name:section==='sell'?'Sell':data.trade==='water'?'Refill':'Buy',hint:target.querySelector('.bid em')?.textContent||target.querySelector('span')?.textContent?.split(' · ').at(-1),proxy:target}]
  }else return false
  e.preventDefault()
  anchor=target

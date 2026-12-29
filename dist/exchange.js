@@ -12,7 +12,7 @@ import {personalTape,damagedPercent} from './field-tapes.js'
 import {artifacts,junk,reserved,reservedCount,borrowed} from './salvage-types.js'
 import {vendorPhoto,seller,conversation,response} from './contacts.js'
 import {fittingNames,fittings,compatible} from './rig.js'
-import {items,canConsume,itemIcon,tiers,modText,skills,xpNext} from './gear.js'
+import {items,canConsume,itemIcon,tiers,modText,skills,xpNext,canteenCapacity,canteenLevel} from './gear.js'
 import {guns} from './arsenal.js'
 import {publicFaction,conditions,places,rover} from './sector.js'
 import {orum,restPlan,restMeals,finances,food,units,repairBill,stock,recipes,quote,lots,owns,offers,ready,payee,needed,byId,label} from './orders.js'
@@ -65,15 +65,16 @@ function jobs(p,a,game){
 }
 function vendorItem(p,a,id,tab){
  const sell=tab==='sell',spec=guns[id],tier=tiers[id],owned=owns(p,id),q=quote(p,a,id,sell)
- const scan=id==='detector',count=lots(p,id),title=scan?'Echo '+(p.detector+1):label(id)
+ const scan=id==='detector',water=id==='water',count=lots(p,id),title=scan?'Echo '+(p.detector+1):water?'Canteen refill':label(id)
  const available=sell?null:vendorStock(p,a,id)?.[id],poor=sell&&merchant(p,a)?.orum<q.cost
  const held=sell?reservedCount(p,id):0,lock=sell?poor||held>0&&count-q.amount<held:!q.amount||owned||q.cost>p.credits
  const effect=held?held+' reserved for '+(p.side.name||'active job'):scan?(p.detector===1?'62 m range · Live identification':'88 m range · Core warnings'):items[id][3]
- const desc=scan?'Extends your detector coverage. Press '+keyHint('KeyY')+' to scan.':itemHelp(items[id][2])
+ const desc=water?'One drink of filtered water · '+canteenLevel(p)+' held':scan?'Extends your detector coverage. Press '+keyHint('KeyY')+' to scan.':itemHelp(items[id][2])
+ const bid=water&&count>=canteenCapacity?'Full':poor?'Low funds':!q.amount?'Sold out':held&&lock?'Held':owned&&!sell?'Owned':orum(q.cost)
  const emblem=scan?'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="5"/><path d="M12 12L19 4"/><circle cx="5" cy="10" r="1"/></svg>':itemIcon(id,sell?p.mounts[id]:null)
  return '<button class="product tier'+(tier||0)+'" '+(held&&lock?'data-held':'data-trade')+'="'+id+'" '+(lock?'disabled':'')+' title="'+desc+'"><i>'+emblem+'</i><div><b>'+title+(q.amount>1?' × '+q.amount:'')+'</b>'+
  tag((spec?spec.bloc+' • ':tier?'T'+tier+' • ':'')+effect)+
- '<span>'+(spec&&sell?fittingNames(p.mounts[id])+' · Parts & ammo returned':fittings[id]?(['val','second','pm'].filter(k=>compatible(p.gear[k],id)).map(k=>label(p.gear[k])).join('  /  ')||'No compatible gun equipped'):spec?spec.desc.split(' · ')[1]||'':!tier?desc:sell?modText(p,id):'')+'</span></div><div class="bid"><em>'+(poor?'Low funds':!q.amount?'Sold out':held&&lock?'Held':owned&&!sell?'Owned':orum(q.cost))+'</em><small>'+(available!=null?available+' in stock':poor?'Patrol':sell?(lock?'Job item':count>q.amount?'Sell · '+count+' in pack':'Sell'):owned?'':count?'Have '+count:'Buy')+'</small></div></button>'
+ '<span>'+(spec&&sell?fittingNames(p.mounts[id])+' · Parts & ammo returned':fittings[id]?(['val','second','pm'].filter(k=>compatible(p.gear[k],id)).map(k=>label(p.gear[k])).join('  /  ')||'No compatible gun equipped'):spec?spec.desc.split(' · ')[1]||'':!tier?desc:sell?modText(p,id):'')+'</span></div><div class="bid"><em>'+bid+'</em><small>'+(available!=null?available+' in stock':water?'Per drink':poor?'Patrol':sell?(lock?'Job item':count>q.amount?'Sell · '+count+' in pack':'Sell'):owned?'':count?'Have '+count:'Buy')+'</small></div></button>'
 }
 // Quote per item, matching the exact barter rounding of a single sale.
 // Only the item IDs qualify. Neither the price nor a stack size comes from

@@ -120,6 +120,7 @@ export function watchWorks(kind,k){
    for(const y of [.14,.81,.97])pot(iron,x,y,.50,.071,.423)
    pot(0x293c3a,x,1.044,.5,.009,.367)
    wall(x,0,.5,.8,1.05,.81)
+   k.waterSource?.(x,1.08,.5)
   }
   if(ash){
    front(0,high*.52,.029,l*1.78,high*.72,0x4b4743,'web')

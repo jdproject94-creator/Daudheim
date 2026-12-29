@@ -96,9 +96,11 @@ test('stock, money, scarcity pricing, partial purchases and sellback agree at th
  assert.ok(trade(p,a,'m43','sell'));assert.equal(stock.m43,20)
  assert.equal(inventory(p,{id:'depot-ammo'},'m43'),inventory(p,byId('depot'),'m43'))
  const crew=p.life.squads[0],patrol={x:p.x,z:p.z,id:'patrol0',kind:'patrol',squad:0,faction:'Merc'}
- crew.orum=0
+ crew.orum=0;p.water=1
+ assert.ok(!trade(p,patrol,'ration','sell'))
  assert.ok(!trade(p,patrol,'water','sell'))
  assert.ok(trade(p,patrol,'water','supply'))
+ assert.equal(p.water,2)
  assert.ok(crew.orum>0)
 })
 test('a shipment is drawn from its origin and its destination receives actual freight',()=>{

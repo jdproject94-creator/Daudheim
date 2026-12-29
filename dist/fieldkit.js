@@ -4,8 +4,29 @@ import {surface,clearance} from './anomaly-fields.js'
 import {disturb} from './detector.js'
 import {durations} from './hands9.js'
 import {consumable} from './hotbar.js'
-import {canConsume,use} from './gear.js'
-const {min,max,hypot}=Math
+import {canConsume,use,canteenCapacity,canteenGauge,refillCanteen} from './gear.js'
+import {ground,water,waterline} from './terrain.js'
+import {ease} from './sector.js'
+const {min,max,hypot,sin,cos,abs}=Math
+// Affect the eye only. Never write the player's aim or capsule position.
+export function canteenView(cam,action){
+ const u=action.phase
+ if(action.refill){
+  const k=ease(.32,.53,u)*(1-ease(.67,.855,u))
+  const {source}=action
+  const height=max(0,cam.position.y-source.y)
+  const down=Math.atan2(height,max(.48,hypot(cam.position.x-source.x,cam.position.z-source.z)))
+  cam.position.y-=k*max(0,min(.43,height-.4))
+  cam.rotation.x-=k*max(0,min(.57,cam.rotation.x+down-.28))
+  cam.rotation.z-=.031*k
+ }else{
+  const k=ease(.407,.548,u)*(1-ease(.731,.837,u))
+  const swallow=k*(sin(Math.PI*ease(.545,.61,u))+sin(Math.PI*ease(.665,.734,u)))
+  cam.rotation.x+=min(max(0,1.52-cam.rotation.x),.086*k+.014*swallow)
+  cam.rotation.z+=.017*k
+ }
+}
+
 export function kitActions(scene,land,phys,cam,sound,ui){
  const bolt=new T.Group(),metal=new T.MeshStandardMaterial({color:0xb6a493,metalness:.48,roughness:.56})
  for(const [r,h,y] of [[.018,.14,0],[.038,.025,.07],[.033,.032,-.045]]){
@@ -22,6 +43,7 @@ export function kitActions(scene,land,phys,cam,sound,ui){
  }
  scene.add(flare)
  const ray=new T.Ray(),vel=new T.Vector3()
+ const sources=land.walls?.waterSources||[],bank=new T.Vector3()
  let age=0,bloom=0
  function stow(p){
   p.tool=null;p.scanning=false;p.find=null;p.throwPhase=null;p.opticZoom=0;p.delay=.24;p.ads=0
@@ -32,17 +54,69 @@ export function kitActions(scene,land,phys,cam,sound,ui){
  }
  function tool(p,name){
   if(p.opening||p.scene||p.skin||p.consume||p.blade)return
-  if(consumable(name)&&!(p[name]>0))return
+  if(consumable(name)&&name!=='water'&&!(p[name]>0))return
   const prior=p.tool
   stow(p);p.reload=0;p.tool=prior===name?null:name;p.scanning=p.tool==='echo'
   sound.cue('cloth',.32)
  }
+ function begin(p,id,prop){
+  const held=p.tool===id
+  stow(p);p.reload=0;p.blade=p.queuedCut=null;p.consume={id:prop,item:id,phase:0,held}
+  if(id==='water')p.consume.water=p.water
+  return true
+ }
  function consume(p,id){
   const prop=id==='porridge'?'stew':id==='roast'?'ration':id
   if(p.fall||p.hp<=0||!Object.hasOwn(durations,prop)||!canConsume(p,id)||p.opening||p.scene||p.skin||p.consume)return false
-  const held=p.tool===id
-  stow(p);p.reload=0;p.blade=p.queuedCut=null;p.consume={id:prop,item:id,phase:0,held}
+  return begin(p,id,prop)
+ }
+ // Cast from the body to the actual dip point. A level sight test would
+ // let a crouched player fill through a jetty rail or a low wall.
+ function reachable(p,source,feet){
+  if(abs(feet-source.y)>1.28||hypot(source.x-p.x,source.z-p.z)>1.42)return false
+  ray.origin.set(p.x,max(feet+1.26-.34*(p.stance||0),waterline+.15),p.z)
+  ray.direction.subVectors(source,ray.origin)
+  const length=ray.direction.length()
+  ray.direction.normalize()
+  return phys.trace(ray,length)>=length-.01
+ }
+ function sourceAt(p){
+  if(p.inMessel||p.fall||p.hp<=0||p.swap||p.opening||p.scene||p.skin||p.consume||p.vy||
+     p.blade||p.reload||p.throwPhase!=null||p.water>=canteenCapacity||p.tool&&p.tool!=='water')return
+  const feet=ground(p.x,p.z)+(p.y||0)
+  if(waterline-feet>1.28)return
+  const dx=-sin(p.yaw),dz=-cos(p.yaw)
+  for(const tap of sources){
+   const x=tap.x-p.x,z=tap.z-p.z
+   if(abs(x)>1.42||abs(z)>1.42||x*dx+z*dz<.44*hypot(x,z))continue
+   if(reachable(p,tap,feet))return tap
+  }
+  // Sample the same terrain as wading. Bridge decks, ice and dry beds
+  // are land here even if a water plane continues beneath the surface.
+  if(feet>waterline+.68)return
+  for(let i=0;i<=3;i++){
+   const d=.45*i,x=p.x+d*dx,z=p.z+d*dz
+   if(water(x,z)>.05&&reachable(p,bank.set(x,waterline,z),feet))return bank
+  }
+ }
+ function focus(p){
+  if(!p.focus&&sourceAt(p))p.focus={what:'refill',text:'Refill canteen · '+canteenGauge(p)}
+ }
+ function refill(p){
+  if(p.focus&&p.focus.what!=='refill')return false
+  const source=sourceAt(p)
+  if(!source)return false
+  begin(p,'water','water')
+  // Preserve the original point while the hands are busy, even if the
+  // player turns or walks along another stretch of the same bank.
+  p.consume.refill=true
+  p.consume.source={x:source.x,y:source.y,z:source.z}
+  p.focus=null
   return true
+ }
+ function finish(p,c){
+  p.consume=null;p.delay=.23
+  if(c.held&&(c.item==='water'||p[c.item]>0))p.tool=c.item
  }
  function release(){
   bolt.visible=true;age=0
@@ -63,25 +137,31 @@ export function kitActions(scene,land,phys,cam,sound,ui){
  }
  function update(p,input,dt){
   if(consumable(p.tool)){
-   if(!(p[p.tool]>0))stow(p)
-   else if(input.tap&&!consume(p,p.tool))ui.notify('Already full')
+   if(p.tool==='water'&&!p.water){
+    if(input.tap&&!refill(p))ui.notify('Empty canteen · Find water to refill')
+   }else if(!(p[p.tool]>0))stow(p)
+   else if(input.tap&&!consume(p,p.tool))ui.notify(p.tool==='water'?'Already hydrated':'Already full')
   }
   const c=p.consume
   if(c){
-   const was=c.phase;c.phase=min(1,was+dt/durations[c.id])
-   sound.consume?.(c.id,c.phase,was)
-   const point=c.id==='kit'?.64:.78
+   const was=c.phase,point=c.id==='kit'?.64:.78
+   if(c.refill&&was<point&&(p.inMessel||p.fall||p.hp<=0||p.scene||p.vy||
+      !reachable(p,c.source,ground(p.x,p.z)+(p.y||0)))){
+    finish(p,c)
+    ui.notify('Refill interrupted')
+    return
+   }
+   c.phase=min(1,was+dt/durations[c.id])
+   sound.consume?.(c.refill?'refill':c.id,c.phase,was)
    if(was<point&&c.phase>=point){
     const hp=p.hp
-    if(use(p,c.item||c.id)){
-     if(c.id==='kit')ui.notify('Trauma kit   /   +'+Math.round(p.hp-hp)+' HP')
+    if(c.refill?refillCanteen(p):use(p,c.item||c.id)){
+     if(c.refill)ui.notify('Canteen refilled · Filtered water '+canteenGauge(p))
+     else if(c.id==='kit')ui.notify('Trauma kit   /   +'+Math.round(p.hp-hp)+' HP')
      ui.checkpoint?.()
     }
    }
-   if(c.phase>=1){
-    p.consume=null;p.delay=.23
-    if(c.held&&p[c.item]>0)p.tool=c.item
-   }
+   if(c.phase>=1)finish(p,c)
   }
   const zoom=+(p.tool==='binoculars'&&!!input.aim&&!p.scene)
   p.opticZoom+=max(-dt*3.16,min(dt*2.42,zoom-p.opticZoom))
@@ -115,5 +195,5 @@ export function kitActions(scene,land,phys,cam,sound,ui){
    }
   }
  }
- return {clear,tool,stow,consume,update}
+ return {clear,tool,stow,consume,focus,refill,update}
 }

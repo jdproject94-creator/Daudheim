@@ -37,6 +37,7 @@ test('initial pay buys food, ammunition and first aid, but no immediate upgrades
   }
  }
  assert.equal(trade(p,tor,'val','guns'),undefined)
+ p.water=1 // One drink short of a full canteen.
  for(const id of ['water','ration','kit','m43'])assert.ok(trade(p,tor,id,'supply'))
  assert.equal(p.credits,900-24-35-87-80)
  assert.equal(p.m43,120)

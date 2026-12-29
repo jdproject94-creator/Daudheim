@@ -37,7 +37,7 @@ import {frameAim,aimLeft,worldSocket} from './weapon-hud.js'
 import {zero,turnDial,optics,lookScale,recoil,settle} from './handling.js'
 import {populatePacks,resetHunt,hunt} from './packhunt.js'
 import {vitality} from './toughness.js'
-import {kitActions} from './fieldkit.js'
+import {kitActions,canteenView} from './fieldkit.js'
 import {stkMode} from './stk-cycle.js'
 import {base,spec} from './rig.js'
 import {makeTools,barHand} from './hands9.js'
@@ -1128,6 +1128,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
    cam.rotation.x=p.pitch+k*(-atan2(height,max(.27,dist(cam.position,obj)))-p.pitch-.044*cut+.018*sin(4*PI*u))
    cam.rotation.z+=k*(.061-.056*cut+.026*sin(5*PI*u))
   }
+  if(p.consume?.id==='water')canteenView(cam,p.consume)
   if(p.consume?.id==='kit'){
    const u=p.consume.phase,k=ease(.28,.6,u)*(1-ease(.74,.97,u)),press=sin(PI*ease(.58,.71,u))
    cam.rotation.x=clamp(cam.rotation.x-.19*k-.041*press,-1.53,1.53)
@@ -1192,7 +1193,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   syncView()
   inertia.applyView(view)
   weapon.setHidden(!stowing&&!!(p.tool||p.consume||(p.opening&&t<drawRifle)))
-  if(!stowing)tools.update({time:t,dt,gear:p.gear,identity:p.identity,tool:p.tool,zoom:p.opticZoom,throwPhase:p.throwPhase,consume:p.consume,signal:p.echoSignal||0,walk:carryGait,stride:p.stride})
+  if(!stowing)tools.update({time:t,dt,gear:p.gear,identity:p.identity,tool:p.tool,zoom:p.opticZoom,throwPhase:p.throwPhase,consume:p.consume,water:p.water,signal:p.echoSignal||0,walk:carryGait,stride:p.stride})
   land.shallows.bind(p)
   land.update(t,lightning,p.lit,false,p.climate,lab.state)
   kitAsh(t,p.climate,indoor||p.opening||(p.climate.blod>0&&land.shelterMap.covered(cam.position)))
@@ -1281,6 +1282,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
    p.focus={what:'stone',text:'Read the Obelisk archive'}
   }
   entries?.focus(p)
+  actions.focus(p)
   return strength
  }
  function cross(){
@@ -1429,5 +1431,5 @@ export async function createGame(canvas,cfg,sound,ui,progress){
  function mark(id){p.chosen=id;guide()}
  function save(){return snapshot(p,land,t)}
  ui.benchmark?.attach(scene,canvas)
- return {lab,ready,refuge,swapCaption,cashTapes,registry,reset,update,select,equipPacked,casualties:land.casualties,dial:(aim,delta)=>turnDial(p,aim,delta),tool:name=>actions.tool(p,name),consume:id=>actions.consume(p,id),heal,skip,reload,look,mouseLook,pointerEvidence,clearLook:turns.reset,contract,save,rest,work,deliver,loot,inspect,takeLoot,deposit:id=>extras.deposit(p,id),mark,tablet,holdupNotice,landmarks:land.landmarks,ruins:land.ruins,fields:land.fields,rooms:land.rooms,walls:land.walls}
+ return {lab,ready,refuge,swapCaption,cashTapes,registry,reset,update,select,equipPacked,casualties:land.casualties,dial:(aim,delta)=>turnDial(p,aim,delta),tool:name=>actions.tool(p,name),consume:id=>actions.consume(p,id),refill:()=>actions.refill(p),heal,skip,reload,look,mouseLook,pointerEvidence,clearLook:turns.reset,contract,save,rest,work,deliver,loot,inspect,takeLoot,deposit:id=>extras.deposit(p,id),mark,tablet,holdupNotice,landmarks:land.landmarks,ruins:land.ruins,fields:land.fields,rooms:land.rooms,walls:land.walls}
 }

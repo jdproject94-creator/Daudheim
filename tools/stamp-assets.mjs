@@ -18,6 +18,7 @@ function asset(f){
    digest.update(name).update(readFileSync('dist/survey/'+name))
  // The audio module passes its own query string to the sample bank.
  // Replacing the samples alone must refresh that URL for existing players.
+ if(f==='canteen-audio.js')digest.update(readFileSync('dist/field/canteen.wav'))
  if(f==='player-hurt.js')digest.update(readFileSync('dist/player-hurt.wav'))
  if(f==='wunder-audio.js')digest.update(readFileSync('dist/wunders.wav'))
  if(f==='barrow-hide.js')digest.update(readFileSync('dist/barrow70.webp'))

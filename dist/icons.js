@@ -129,13 +129,19 @@ const box=
  rep(2,i=>group('translate('+(6+i*66)+' 30)',rect(0,0,12,60,coal,2)+rect(2,3,6,53,steel)+
  rect(2,21,8,24,rubber)+buckle(6,25)+rivet(6,6)+rivet(6,54)))+
  path('M30 86V78H58V86H53V83H35V86Z',ink)+line('M23 38H68M15 28H58','f9bf6e',1.7)+dot(64,72,2,gold)
-const water=rect(38,3,24,17,'356489',2)+
- rep(5,i=>rect(40+4*i,4,2,11,'82b5d1'))+
- path('M37 16L30 22L24 30V84L30 92H70L76 84V30L70 22L63 16Z','537486','9bd2f0',2)+
- path('M61 21L71 29V84L65 89H56V28Z','28415a')+
- line('M41 21L32 29V79','a3dcee',5)+rep(3,i=>line('M26 '+(36+i*20)+'h48','35596c',3))+
- rect(23,40,54,30,'98a89e',2)+rect(24,44,52,22,'cdd8cf')+
- path('M50 44Q30 63 50 64Q68 63 50 44Z','42748c')+line('M46 58L49 52','b2eefd',2)
+// Dornwald canteen. Keep the split stencil and offset leather strap legible at belt scale.
+const water=rect(40,9,20,10,steel,2)+rect(38,4,24,9,rubber,2)+
+ rep(6,i=>rect(40+3.5*i,5,1.6,6,'606259'))+line('M40 4H60M40 15H60',silver,1.8)+
+ path('M39 17Q16 22 16 40V78Q16 95 31 95H69Q84 95 84 78V40Q84 22 61 17Z','49544a',ink,2)+
+ path('M18 36Q19 23 39 18H60Q36 22 32 36Z','818575')+
+ line('M21 30Q26 23 40 19M44 18H59M20 87Q24 93 36 93H68','b7b6a4',2)+
+ rect(15,34,70,51,'302f26',5)+rect(16,36,67,46,olive,4)+rect(20,37,51,44,'68684e',3)+
+ line('M19 36H78M19 80H79M24 40V75','918969',1.6)+line('M73 39V78','383c2e',3)+
+ path('M42 44Q27 64 42 64Q57 64 42 44Z','e1d6b3')+line('M34 60L49 52',olive,2.1)+
+ line('M28 53Q30 42 40 41M44 41Q55 43 56 53M56 57Q54 67 44 68M40 68Q30 67 28 57','b7ae8d',1.5)+
+ rect(29,71,26,3.6,'bf542f')+rect(58,34,10,49,'382b20',1)+rect(59,35,7,46,'62442d',1)+
+ rect(56,39,14,13,'b09a6d',1)+rect(58,41,10,9,'38291d')+line('M57 45H69M63 44V50','b39057',2)+
+ rep(4,i=>dot(63,56+i*5,1.3,ink))+dot(63,77,2.4,'b99f72')
 const ration=group('rotate(-9 50 45)',
  path('M16 10H82L78 19L82 76L85 91H16L20 80L15 22Z','877458','473e26',2)+
  path('M23 14H79L75 30L79 72L76 87L23 85L26 70L21 23Z','aa9665')+

@@ -58,6 +58,10 @@ export function* expeditionSteps(scene,land,sound,ui){
    wall(g,x+b.x*c+b.z*s,z+b.z*c-b.x*s,c?b.w:b.d,h,c?b.d:b.w,b.y)
   }
   for(const b of o.userData.lights)land.lights.push({x:g.x+x+b.x*c+b.z*s,z:g.z+z+b.z*c-b.x*s,y:g.y+b.y,color:b.color})
+  if(o.userData.waterSources)for(const b of o.userData.waterSources){
+   const sources=land.walls.waterSources??=[]
+   sources.push({x:g.x+x+b.x*c+b.z*s,z:g.z+z+b.z*c-b.x*s,y:g.y+b.y})
+  }
   if(fieldNote[k])note(g,k,x,z)
   const lab=k==='bunker'||k==='stationSix'
   const patrol=k.startsWith('patrol/')

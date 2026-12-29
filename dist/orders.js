@@ -11,7 +11,7 @@ import {routeInfo} from './roadlife.js'
 import {registerTime,deadlineWarning} from './registry.js'
 import {broker,places,conditions,culls,rover,hourSeconds} from './sector.js'
 import {fittings,spec,mount,fittingNames} from './rig.js'
-import {register,use,equipmentBid,stats,skills,modText,prices,tiers,items,stackIds,xpNext} from './gear.js'
+import {register,use,equipmentBid,stats,skills,modText,prices,tiers,items,stackIds,xpNext,looseName,canteenCapacity,canteenLevel,refillCanteen} from './gear.js'
 import {guns} from './arsenal.js'
 const {hypot,max,min,floor,round,random}=Math
 const range=(a,b)=>hypot(a.x-b.x,a.z-b.z)
@@ -24,7 +24,7 @@ export const byId=id=>id==='rover'?rover:places.find(a=>a.id===id)
 export const equipped=(p,id)=>Object.values(p.gear).includes(id)
 export const owns=(p,id)=>equipped(p,id)||p.bag.includes(id)
 export const lots=(p,id)=>stackIds.includes(id)?p[id]||0:+owns(p,id)
-export const label=id=>id==='detector'?'Echo detector':items[id]?.[0]||id
+export const label=id=>id==='detector'?'Echo detector':looseName(id)
 export function initRun(p){
  p.legalNotice=null;p.bowDraw=0;p.recorder=p.camCue=p.swap=null
  Object.assign(p,{inMessel:false,crossings:0,lastLanding:null,life:null,bivouac:null,crouch:false,cacheState:{},wildlife:{},fieldCases:{},lore:[],skin:null,warm:false,harvest:{},searched:{},drops:[],detector:1,scanning:false,find:null,hazard:null,focus:null,chosen:'',pin:null,firstTape:0,side:null,event:null,eventNo:0,nextEvent:82,work:{},reputation:{Merc:0,Seeker:0,Scientist:0,Remnant:0},calls:[],learned:[],discovered:[],alert:0,attrition:0,travel:0,scene:null,factions:undefined})
@@ -93,7 +93,7 @@ export function stock(p,a,tab){
   return tab==='supply'?['porridge','stew','roast','water','coffee']:[]
  }
  const arms=gunStores[a.faction],camp=a.kind==='camp'
- if(tab==='sell')return [...stackIds.filter(id=>p[id]&&!tapeById[id]),...p.bag.filter(id=>!isCartridge(id)&&!borrowed(p,id)&&!reserved(p,id))]
+ if(tab==='sell')return [...stackIds.filter(id=>id!=='water'&&p[id]&&!tapeById[id]),...p.bag.filter(id=>!isCartridge(id)&&!borrowed(p,id)&&!reserved(p,id))]
  if(a.kind==='patrol')return tab==='supply'?['water','ration','kit','ammo','rounds','m43']:[]
  if(a.id==='depot'&&tab==='supply')return [...food,'kit']
  if(a.id==='depot-ammo'&&tab==='supply')return Object.keys(units)
@@ -104,13 +104,14 @@ export function stock(p,a,tab){
  return [...(p.detector<3&&!camp?['detector']:[]),...supplies]
 }
 export function quote(p,a,id,sell=false){
- if(tapeById[id]||isCartridge(id))return {amount:0,cost:0}
+ if(tapeById[id]||isCartridge(id)||id==='water'&&(sell||p.water>=canteenCapacity))return {amount:0,cost:0}
  if(sell&&['gameMeat','damagedMeat','frog'].includes(id)){
   const rate=a.id==='broker'?1:.52
   return {amount:min(1,lots(p,id)),cost:round(prices[id]*rate*(id==='damagedMeat'?.36:1))}
  }
  const science=a.faction==='Scientist',seeker=a.faction==='Seeker'
  const amount=min(units[id]||1,sell?lots(p,id):inventory(p,a,id)?.[id]??Infinity)
+ if(id==='water'&&!amount)return {amount:0,cost:0}
  if(sell){
   const bid=equipmentBid(p,id)
   if(bid)return {amount,cost:bid}
@@ -141,10 +142,16 @@ export function trade(p,a,id,tab){
    delete p.positions[id];delete p.condition[id];p.bag.splice(p.bag.indexOf(id),1);delete p.mag[id];delete p.mods[id]}
  }else{
   if(p.credits<cost||owns(p,id))return
-  if(id==='detector')p.detector++
+  if(id==='water'){
+   if(!refillCanteen(p,amount))return
+  }else if(id==='detector')p.detector++
   else receive(p,id,amount)
  }
  settle(p,a,id,sell,amount,cost)
+ if(id==='water'){
+  finances(p,'Canteen refill',-cost)
+  return 'Canteen refilled · '+canteenLevel(p)+'   /   −'+orum(cost)
+ }
  finances(p,(sell?'Sold · ':'Bought · ')+label(id),sell?cost:-cost)
  return (sell?'Sold ':'Bought ')+amount+' × '+label(id)+'   /   '+(sell?'+':'−')+orum(cost)
 }
