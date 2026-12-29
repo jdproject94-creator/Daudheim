@@ -9,7 +9,7 @@ import {foley} from './foley.js'
 import {kbpAudio} from './kbp-audio.js'
 import {playTalonReload,talonDuration} from './talon-cycle.js'
 import {inTor} from './sector.js'
-import {inNiflheim} from './biomes.js'
+import {inNiflheim,inMuspelheim} from './biomes.js'
 import {nearFire} from './records.js'
 import {makePlaylist} from './music.js'
 import {reports,eating,fieldClip} from './field-audio.js'
@@ -479,8 +479,8 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
   const tension=t<stressUntil
   const near=p.inMessel||altar<24||!!p.hazard
   const danger=near||p.emission||c.cinder>.45||tension||c.storm>.27||c.rain>.65
-  const vale=!p.inMessel&&inNiflheim(x,z)
-  playlist?.follow(vale?'drift':danger?'messel':tor?'tor':c.light<.36?'messel':'birch')
+  const region=p.inMessel?null:inNiflheim(x,z)?'drift':inMuspelheim(x,z)?'skardaz':null
+  playlist?.follow(region??(danger?'messel':tor?'tor':c.light<.36?'messel':'birch'))
   const trim=p.scene?.44:tension?.61:near?.72:1
   if(duck!==trim){duck=trim;setScore(trim===1?1.7:.22)}
  }

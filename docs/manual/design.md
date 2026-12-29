@@ -22,7 +22,7 @@ Daudheim is a single-player, first-person survival sandbox. The player chooses a
 ## Test a proposed feature
 Ask what the player can perceive, which decision changes, what it costs, who remembers it and how the outcome survives a reload. For example, a Trossman losing a pack should affect a delivery. A second hunger gauge with no distinct decision adds another obligation. Keep alternate engines, multiplayer and speculative modes outside the current baseline.
 
-> Edition 36 covers first-person play and controls in v202. Edition 35 covers the Niflheim Vale score in v201. Edition 34 covers field prompts, hand visibility and outfit loading in v200. Edition 33 covers the ten-slot hotbar, conflict warnings and northern weather in v199. Edition 32 covers Mimir fieldwork, recovery and keyboard settings in v198. Edition 31 records the former field camera in v197. Edition 30 updates the Niflmist headwind penalty in v196. Edition 29 covers the v195 field camera controls. Edition 28 documents the v194 patrol shelters. Edition 27 documents the v193 field sites. Edition 26 records the v192 ruins at the Orchard Weir and Unterbrand. Edition 25 documents the v191 map and settlement register. Edition 24 remains the reference for v190. “Open” marks an unsettled question. Historical source records retain their original date and status.
+> Edition 37 covers the Muspelheim score in v203. Edition 36 covers first-person play and controls in v202. Edition 35 covers the Niflheim Vale score in v201. Edition 34 covers field prompts, hand visibility and outfit loading in v200. Edition 33 covers the ten-slot hotbar, conflict warnings and northern weather in v199. Edition 32 covers Mimir fieldwork, recovery and keyboard settings in v198. Edition 31 records the former field camera in v197. Edition 30 updates the Niflmist headwind penalty in v196. Edition 29 covers the v195 field camera controls. Edition 28 documents the v194 patrol shelters. Edition 27 documents the v193 field sites. Edition 26 records the v192 ruins at the Orchard Weir and Unterbrand. Edition 25 documents the v191 map and settlement register. Edition 24 remains the reference for v190. “Open” marks an unsettled question. Historical source records retain their original date and status.
 
 # Messel and the realm
 **Approved setting · 2047.** Altland administers entry through the Messel Obelisk. The government funds investigation, controlled settlement and resource work. Private and company-sponsored applicants can purchase Entry Permits. The permit price, screening process and precise residency rights remain open.
@@ -284,6 +284,8 @@ Niflmist blends smoothly with weather intensity and travel direction. A stationa
 Niflmist is the prevailing weather in the northern biome. It builds gradually across the boundary. Rainfall, Blodrain and thunderstorms still pass through on the world forecast, then Niflmist returns. Travellers elsewhere can see windswept heath in the east, drifting cinders in the south and low mist or pollen over the western basin during the same forecast. Keep the emission warning audible near the vents. A shelter marker must lead to dry, unobstructed footing even if the protected perimeter overlaps a reservoir.
 
 Niflmist extends well beyond Niflheim Vale. The Vale’s score follows the local boundary even when a storm displaces the mist. Check the crossing from Glacial Moraine in both directions.
+
+In the south, Ashfall can blow north beyond the reach of the Muspelheim score. The music covers the Volcanic Foothills and the full rift, including its northern edge in the Sulfur Fields. Test both approaches in clear weather and during Ashfall.
 
 ## Gjallarhorn and shelter
 The warning window opens 55 seconds before the event. The last 16 seconds use a pulse interval of 3.9 seconds. Indoors, safe areas and qualifying campfires shelter the player. A roof that blocks Niflmist is not automatically a valid emission refuge. Check access to a suggested location against collision. Save the next pulse and recompute protection after restoration.
@@ -558,11 +560,21 @@ Check quiet and crowded scenes on headphones and speakers. Listen for clipped pe
 
 **Niflheim Vale · v201.** Cross north from Glacial Moraine into Niflheim Vale. After half a second in the Vale, the score begins a seven-second crossfade into *Beneath the Drift*. This dark ambient piece lasts 2 minutes 38 seconds and repeats through nightfall and changes in weather. A landmark name appearing on the HUD leaves the piece playing. Cross back into Glacial Moraine and the usual adaptive score returns with the same delay and fade.
 
-The Vale piece stays out of the general shuffle. Choose it anywhere under **Settings → General → Now playing**. A manual choice takes priority for one piece, then automatic playback resumes according to the player’s current location.
-
 **Production record.** The creator approved this original track generated with Sound. The underlying model was unspecified. The standing Astra production standard remains in place for new work.
 
 **Listening record.** Offline checks covered the crossfades and a mix with wind, powder footsteps and Nadel. Listening on physical headphones and speakers remains pending. In the Sound archive, combine the score with **Wind** and the powder footsteps labelled **Ashfall**. Check Nadel in the field, listening for the swell before the discharge.
+
+## Skardaz
+
+**Muspelheim · v203.** Approach the rift from the north. *Skardaz* can begin while the map still reads Sulfur Fields. Once inside the rift, crossing into the Volcanic Foothills keeps the same passage playing. The piece lasts 2 minutes 36 seconds at 80 BPM and repeats throughout the region. Entry and exit follow the same half-second delay and seven-second crossfade as Niflheim Vale.
+
+**Production record.** The creator chose the second preview of *Skardaz*, an original track generated with Sound.
+
+**Listening record.** Offline listening covered transitions and the mix with wind, gravel footsteps, a vent and Kiln. Sample levels were checked. Listening on physical headphones and speakers remains pending. In the Sound archive, try **Wind** and **Gravel** together. In the field, listen for Kiln’s intake of air over the vent noise.
+
+## Choosing the score
+
+**Settings → General → Now playing** lists eight tracks. Six take part in the general shuffle. *Beneath the Drift* and *Skardaz* play automatically only in their respective regions. Neither region applies in Messel. Choose any track manually for one performance. Automatic playback then resumes according to the player’s current location.
 
 ## Player injury reactions
 
@@ -625,6 +637,7 @@ Dialogue should be economical, specific to the speaker and intelligible without 
 | Patrol shelters · v194 | Fit the existing tents at all capturable posts to the district, original faction and duty. | Preserve the camp footprint, access and live ownership signals. Leave the Sun Choir shrines, traders, ruins and terrain unchanged. |
 | Local climate | Regional lighting, particles and ambient balance follow the landscape. The northern weather event is Niflmist. | Greenrain, additional survival costs and revised hazard frequencies remain open. |
 | Score · v201 | Reserve *Beneath the Drift* for Niflheim Vale during automatic playback. Allow manual selection anywhere. | Keep footsteps and hazard warnings audible over the score. |
+| Score · v203 | Use *Skardaz* throughout the Volcanic Foothills and the Muspelheim rift. | Preserve the same playback position where the two areas overlap. Ashfall alone cannot trigger the music. |
 | Equipment | EFP on two-handed guns. B.8 in first person. M01 shared human base. | The pistol and knife retain independent poses. Keep the player’s bow. |
 | Camera · v202 | Play in first person. Leave V unassigned by default. | Preserve aiming, muzzle clearance, shadow casting and the inventory figure. |
 | Controls · v198 | Change keyboard controls in Settings → Hotkeys. Remove the lower-left tutorial buttons. | Preserve contextual prompts and access to touch actions. |
@@ -690,7 +703,7 @@ Run hotkey-input and hotkey-page with camera-input. Check both paths into Settin
 
 Run weapon-framing, cover-tilt, sleeve-motion and equipment-transfer. Check knife sprint and raised rifles at 9∶16 as well as landscape. Check the first approach to a patrol and use uniforms to confirm that the shared fabric cache preserves the colours of earlier outfits.
 
-For v201, run music, field-mix and field-sound. Select the new track while playing and check the return to automatic playback. Lower Music volume to zero and check that the field sounds remain audible.
+For the regional scores in v201 and v203, run music, field-mix and field-sound. Cross the northern edge of the Muspelheim rift, continue into the foothills and leave the region. Select a track manually and cross a boundary before it ends. Check the return to automatic playback. Lower Music volume to zero and check that field sounds remain audible.
 
 {{tests}}
 
@@ -768,3 +781,5 @@ The private project sources for this manual live in docs/manual. Edit the main c
 **Revision 35 · 29 December 2026.** Chapters 1, 8 and 13–15 cover *Beneath the Drift* in Niflheim Vale, the soundtrack controls and outstanding listening checks for v201. The engine reference records the playback and transition rules.
 
 **Revision 36 · 29 December 2026.** Chapters 1, 10–12, 14 and 15 document the return to first-person play in v202. This supersedes the alternate camera controls in revisions 29 and 31. The FM-500 still requires equipping. Save data is unchanged.
+
+**Revision 37 · 29 December 2026.** Chapters 1, 8 and 13–15 cover *Skardaz* in the Volcanic Foothills and the Muspelheim rift, the eight-track selector and the v203 listening checks. The engine reference records the shared transition rules for both regional scores.

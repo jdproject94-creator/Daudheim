@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {makePlaylist,tracks} from '../dist/music.js'
-import {inNiflheim} from '../dist/biomes.js'
+import {inNiflheim,inMuspelheim} from '../dist/biomes.js'
 
 // The audio clock is the only clock. Fetch, decode and all transitions
 // complete deterministically without Web Audio, media files or real timers.
@@ -63,7 +63,19 @@ test('the Niflheim score covers the Vale beyond the moraine, including its rift 
   assert.equal(inNiflheim(x,z),false)
 })
 
-test('the selector includes the Vale cue and the title preloads only the Tor',async()=>{
+test('Skardaz covers the Volcanic Foothills and the whole rift, including the tip in Sulfur Fields',()=>{
+ assert.equal(inMuspelheim(0,1330),false)
+ assert.equal(inMuspelheim(0,1331),true)
+ assert.equal(inMuspelheim(550,1240),true)
+ assert.equal(inMuspelheim(135,1392),true)
+ assert.equal(inMuspelheim(135,1297),true)
+ assert.equal(inMuspelheim(135,1296),false)
+ assert.equal(inMuspelheim(184,1310),true)
+ for(const [x,z] of [[204,1310],[0,1000],[1180,850],[-1335,12],[0,-1435],[0,0]])
+  assert.equal(inMuspelheim(x,z),false)
+})
+
+test('the selector includes both regional cues and the title preloads only the Tor',async()=>{
  assert.deepEqual(tracks,[
   {id:'tor',title:'Tor at Twilight'},
   {id:'birch',title:'Birch Smoke'},
@@ -71,7 +83,8 @@ test('the selector includes the Vale cue and the title preloads only the Tor',as
   {id:'iron',title:'Reed Iron'},
   {id:'ferry',title:'Ferry Road'},
   {id:'afterlight',title:'Afterlight'},
-  {id:'drift',title:'Beneath the Drift'}
+  {id:'drift',title:'Beneath the Drift'},
+  {id:'skardaz',title:'Skardaz'}
  ])
  const html=await readFile(new URL('../dist/index.html',import.meta.url),'utf8')
  assert.deepEqual(html.match(/music\/\w+\.mp3/g),['music/tor.mp3'])
@@ -116,7 +129,7 @@ test('the late preload rotates without repeats and makes an equal-power blend',a
  assert.ok(Math.abs(p.starts[3].at-p.starts[2].end-1.6)<1e-6)
  for(const second of [602,618,754,770])await p.at(second)
  assert.deepEqual(p.ids(),rotation)
- // Exhaust the whole bag. A seventh cue at its end must not be preloaded.
+ // Neither regional cue can slip into the shuffle at the end of a bag.
  await p.at(906)
  assert.deepEqual(p.runs(),[...rotation,'tor'])
 })
@@ -127,20 +140,20 @@ async function followAt(p,time,id){
  await p.flush()
 }
 
-test('entering and leaving Niflheim require half a second each and use seven-second fades',async t=>{
+for(const region of ['drift','skardaz'])test(region+' requires half a second on entry and exit and uses seven-second fades',async t=>{
  const p=await rig(t)
- await followAt(p,1,'drift')
- await followAt(p,1.49,'drift')
+ await followAt(p,1,region)
+ await followAt(p,1.49,region)
  assert.deepEqual(p.runs(),['tor'])
- await followAt(p,1.5,'drift')
- assert.deepEqual(p.ids(),['tor','drift'])
+ await followAt(p,1.5,region)
+ assert.deepEqual(p.ids(),['tor',region])
  assert.equal(p.starts[0].end,8.5)
  assert.deepEqual(p.starts[1].channel.events.at(-1),[1,8.5])
  await followAt(p,9,'birch')
  await followAt(p,9.49,'birch')
- assert.deepEqual(p.ids(),['tor','drift'])
+ assert.deepEqual(p.ids(),['tor',region])
  await followAt(p,9.5,'birch')
- assert.deepEqual(p.ids(),['tor','drift','birch'])
+ assert.deepEqual(p.ids(),['tor',region,'birch'])
  assert.equal(p.starts[1].end,16.5)
  assert.deepEqual(p.starts[2].channel.events.at(-1),[1,16.5])
  // Ordinary travel still respects the current piece's minimum play time.
@@ -149,9 +162,43 @@ test('entering and leaving Niflheim require half a second each and use seven-sec
  assert.equal(p.ids().at(-1),'birch')
  await followAt(p,25.5,'tor')
  assert.equal(p.ids().at(-1),'tor')
- await followAt(p,26,'drift')
- await followAt(p,26.5,'drift')
- assert.deepEqual(p.ids(),['tor','drift','birch','tor','drift'])
+ await followAt(p,26,region)
+ await followAt(p,26.5,region)
+ assert.deepEqual(p.ids(),['tor',region,'birch','tor',region])
+ assert.equal(p.starts.at(-1).loop,true)
+})
+
+test('crossing between the two regions replaces the loop and cancels a stale Skardaz decode',async t=>{
+ const hold=['skardaz'],p=await rig(t,{hold})
+ await followAt(p,1,'skardaz');await followAt(p,1.5,'skardaz')
+ assert.equal(p.requests[0]?.id,'skardaz')
+ await followAt(p,2,'drift');await followAt(p,2.5,'drift')
+ assert.ok(p.fetches[1].signal.aborted)
+ hold.length=0
+ p.requests[0].release();await p.flush()
+ assert.deepEqual(p.ids(),['tor','drift'])
+ assert.equal(p.starts[1].loop,true)
+ await followAt(p,10,'skardaz');await followAt(p,10.5,'skardaz')
+ assert.deepEqual(p.ids(),['tor','drift','skardaz'])
+ assert.equal(p.starts[1].end,17.5)
+ assert.equal(p.starts[2].loop,true)
+ await followAt(p,150,'skardaz');await followAt(p,163,'skardaz')
+ assert.deepEqual(p.runs(),['tor','skardaz','drift','skardaz'])
+ await followAt(p,164,'drift');await followAt(p,164.5,'drift')
+ assert.equal(p.starts.at(-1).loop,true)
+ assert.deepEqual(p.announcements,['tor','drift','skardaz','drift'])
+})
+
+test('manually choosing the Vale cue in Muspelheim plays it once before Skardaz resumes',async t=>{
+ const p=await rig(t)
+ await followAt(p,1,'skardaz');await followAt(p,1.5,'skardaz')
+ await p.at(10);p.choose('drift');await p.flush()
+ assert.deepEqual(p.ids(),['tor','skardaz','drift'])
+ assert.equal(p.starts[2].loop,false)
+ await followAt(p,30,'skardaz');await followAt(p,146,'skardaz')
+ assert.equal(p.ids().at(-1),'drift')
+ await followAt(p,162,'skardaz')
+ assert.deepEqual(p.ids(),['tor','skardaz','drift','skardaz'])
  assert.equal(p.starts.at(-1).loop,true)
 })
 

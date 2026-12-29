@@ -29,6 +29,13 @@ export function localityAt(x,z){
 }
 // Use the district, even when a smaller landmark replaces its map label.
 export const inNiflheim=(x,z)=>z<0&&localityAt(x,z)===districts.n.at(-1)
+// The north lip of the rift reaches beyond the foothills into Sulfur Fields.
+export const muspelheimRift={x:135,z:1392,r:96,name:'Muspelheim',ink:'#ff7440'}
+export function inMuspelheim(x,z){
+ if(z<=0)return false
+ const rift=muspelheimRift
+ return (x-rift.x)**2+(z-rift.z)**2<rift.r**2||localityAt(x,z)===districts.s.at(-1)
+}
 export function hostMargin(x,z){
  const u=(x+86)/182,v=(z+1320)/111
  return (1-sqrt(u*u+v*v)+.054*sin(x*.039+z*.018)+.03*cos(z*.066-x*.04))*111

@@ -198,7 +198,7 @@ test('every Wunder has distinct continuous, surge and contact recordings, with q
  }
 })
 
-test('field listener keeps the Vale score through danger, but returns to the regular score on exit',async t=>{
+test('field listener keeps each regional score through danger and returns to the regular score on exit',async t=>{
  const old={AudioContext:globalThis.AudioContext,fetch:globalThis.fetch,setInterval:globalThis.setInterval}
  t.after(()=>Object.assign(globalThis,old))
  const heard=[],flush=()=>new Promise(resolve=>setImmediate(resolve))
@@ -214,7 +214,7 @@ test('field listener keeps the Vale score through danger, but returns to the reg
   createBuffer(n,len,r){return {...clip(len,r,n),duration:len/r}}
   createBufferSource(){return {...node(),start(){},stop(){}}}
   createOscillator(){return this.createBufferSource()}
-  async decodeAudioData(){return {duration:158}}
+  async decodeAudioData(path){return {duration:path.endsWith('/skardaz.mp3')?156:158}}
  }
  const s=soundscape(id=>heard.push(id))
  s.unlock()
@@ -239,6 +239,19 @@ test('field listener keeps the Vale score through danger, but returns to the reg
  p.inMessel=true
  await move(50,-1400);await move(50.6,-1400)
  assert.deepEqual(heard.slice(-2),['drift','messel'])
+ p.inMessel=false
+ p.x=cam.position.x=135
+ // Approach from Sulfur Fields and enter the part of the rift north of the district.
+ await move(55,1290);await move(56,1290)
+ assert.equal(heard.at(-1),'messel')
+ await move(57,1300);await move(57.6,1301)
+ assert.equal(heard.at(-1),'skardaz')
+ p.climate={light:1,ashfall:1,cinder:.8}
+ await move(58,1392);await move(66,1490)
+ assert.deepEqual(heard.slice(-2),['messel','skardaz'])
+ p.climate={light:1}
+ await move(67,1295);await move(67.6,1295)
+ assert.deepEqual(heard.slice(-2),['skardaz','birch'])
 })
 
 test('distant Wunders track the nearest two cores, swap in decoded audio and gate pulsed surges',async t=>{

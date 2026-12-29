@@ -6,10 +6,12 @@ export const tracks=[
  {id:'iron',title:'Reed Iron'},
  {id:'ferry',title:'Ferry Road'},
  {id:'afterlight',title:'Afterlight'},
- {id:'drift',title:'Beneath the Drift'}
+ {id:'drift',title:'Beneath the Drift'},
+ {id:'skardaz',title:'Skardaz'}
 ]
-const vale='drift'
-const cues=new Set(tracks.map(t=>t.id)),places=new Set(['tor','birch','messel',vale])
+// Both regional tracks can be selected manually. Only their own region loops them.
+const regional=new Set(['drift','skardaz'])
+const cues=new Set(tracks.map(t=>t.id)),places=new Set(['tor','birch','messel',...regional])
 const overlap=8,preload=24,halfPi=Math.PI*.5
 // A reversed fade already has some of its power in the incoming channel.
 const rising=(initial,angle)=>Math.hypot(Math.sin(angle),initial*Math.cos(angle))
@@ -27,8 +29,8 @@ export function makePlaylist(ctx,output,bed,announce,menu=false,random=Math.rand
  let rotation=[],changes=0
  function successor(){
   const playing=current?.id||last
-  if((manual||mood===vale)&&mood!==playing&&!failed.has(mood))return mood
-  const eligible=id=>id!==vale&&id!==playing&&!failed.has(id)
+  if((manual||regional.has(mood))&&mood!==playing&&!failed.has(mood))return mood
+  const eligible=id=>!regional.has(id)&&id!==playing&&!failed.has(id)
   if(!rotation.some(eligible)){
    rotation=[...cues].filter(eligible)
    for(let i=rotation.length-1;i>0;i--){
@@ -61,7 +63,7 @@ export function makePlaylist(ctx,output,bed,announce,menu=false,random=Math.rand
   seconds=Math.max(.01,Math.min(seconds,buffer.duration/2))
   const src=ctx.createBufferSource(),channel=ctx.createGain()
   src.buffer=buffer
-  src.loop=id===vale&&mood===vale
+  src.loop=id===mood&&regional.has(id)
   src.connect(channel).connect(output)
   rotation=rotation.filter(cue=>cue!==id)
   const start=pause&&previous?now+seconds+1.6:now
@@ -125,7 +127,7 @@ export function makePlaylist(ctx,output,bed,announce,menu=false,random=Math.rand
    if(request.immediate)manual=false
    // Restore the selector if the chosen file failed to decode.
    if(request.immediate&&current)announce(current.id)
-   if(current?.src.loop&&mood!==vale){
+   if(current?.src.loop&&mood!==current.id){
     const alternative=successor()
     if(alternative){choose(alternative,7,false);return}
     current.src.loop=false
@@ -159,22 +161,22 @@ export function makePlaylist(ctx,output,bed,announce,menu=false,random=Math.rand
   if(menu||!places.has(next))return
   const now=ctx.currentTime
   if(candidate!==next){candidate=next;since=now}
-  const crossing=next===vale||mood===vale
+  const crossing=regional.has(next)||regional.has(mood)
   if(mood===candidate||now-since<(crossing?.5:next==='messel'?3:6))return
   if(!crossing&&!manual&&current&&now-current.start<16&&next!=='messel')return
   mood=candidate
   if(crossing)failed.delete(mood)
   if(manual){
-   if(current?.id===vale&&mood===vale){
+   if(current?.id===mood&&regional.has(mood)){
     current.src.loop=true
     current.end=Infinity
    }
-   if(!pending?.immediate&&current?.src.loop&&mood!==vale){choose(mood,7,false);return}
+   if(!pending?.immediate&&current?.src.loop&&mood!==current.id){choose(mood,7,false);return}
    if(!pending?.immediate&&(ready||pending)?.id!==successor())discard()
    return
   }
   // Settlement transitions still take precedence over the shuffled bag.
-  if(current?.id===mood&&last&&last!==vale&&last!==mood&&!failed.has(last)){
+  if(current?.id===mood&&last&&!regional.has(last)&&last!==mood&&!failed.has(last)){
    rotation=[last,...rotation.filter(c=>c!==last)]
   }
   choose(mood,7,false)
@@ -185,7 +187,7 @@ export function makePlaylist(ctx,output,bed,announce,menu=false,random=Math.rand
   const left=current?current.end-ctx.currentTime:0
   if(ready&&left<=overlap){
    manual=false
-   transition(current&&left>0?left:overlap,ready.id!==vale&&++changes%3===0)
+   transition(current&&left>0?left:overlap,!regional.has(ready.id)&&++changes%3===0)
   }else if(!ready&&left<=preload){
    const id=successor()
    if(id)load(id)

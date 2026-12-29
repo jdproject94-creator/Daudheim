@@ -1,5 +1,5 @@
 import {trace,reaches,pools,dryRuns,bridges,bridgeAt,crown} from './hydrology.js'
-import {biome,hostMargin} from './biomes.js'
+import {biome,hostMargin,muspelheimRift} from './biomes.js'
 // Dornwald heightfield. Physics, the survey chart, and both terrain meshes
 // sample the same two-metre triangles. +Z points south.
 import {LIMIT,places,regions,ease,rng} from './sector.js'
@@ -20,7 +20,7 @@ export const seams=[
  {x:63,z:-1440,r:46,name:'Niflheim Vale',ink:'#a0dae3'},
  {x:872,z:-345,r:70,name:'Bifrost Reach',ink:'#d1abff'},
  {x:-1188,z:866,r:98,name:'Yggdrasil Grove',ink:'#96d976'},
- {x:135,z:1392,r:96,name:'Muspelheim',ink:'#ff7440'},
+ muspelheimRift,
  {x:-1180,z:-1216,r:148,name:'Hvergelmir',ink:'#78baff'},
  {x:1290,z:1172,r:165,name:'Vigrid Ring',ink:'#f7ba70'}
 ]
