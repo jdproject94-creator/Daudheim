@@ -53,8 +53,15 @@ export function observe(p,tag){
  // Keep the established portrait strip at the Watch Marks. In the
  // overhead view, a tiny identity pip links it to the selected actor.
  const point=c.screen&&!c.nearby?c.screen:null
- if(point){tag.dataset.overheadContact='';tag.style?.setProperty('--npc-x',point.x+'%');tag.style?.setProperty('--npc-y',point.y+'%')}
- else if('overheadContact' in tag.dataset)delete tag.dataset.overheadContact
+ if(point){
+  tag.dataset.overheadContact=''
+  if(c.aimHover)tag.dataset.aimContact=''
+  else if('aimContact' in tag.dataset)delete tag.dataset.aimContact
+  tag.style?.setProperty('--npc-x',point.x+'%');tag.style?.setProperty('--npc-y',point.y+'%')
+ }else{
+  if('overheadContact' in tag.dataset)delete tag.dataset.overheadContact
+  if('aimContact' in tag.dataset)delete tag.dataset.aimContact
+ }
  const key=c.hostile?'enemy':c.name==='Metzger'?'Draugr':c.faction
  if(tag.hidden){tag.hidden=false;view.subject=null}
  const head=c.actor?.model?.head||c.actor?.head

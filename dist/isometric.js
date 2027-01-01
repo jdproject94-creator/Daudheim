@@ -11,6 +11,23 @@ const overviewPitch=.17
 const edge=x=>sign(x)*smoothstep(abs(x),.53,.98)
 export const idleHeading=(bearing,forward,right)=>bearing+atan2(-right,forward)
 export const cameraSpan={start:10.5,min:4.6,overhead:24,max:32}
+// Resist outward zoom before the horizon opens. A mechanical wheel notch
+// retains its normal response nearby; repeated notches deliberately push
+// through the scenic band. Inward return remains faster for field play.
+export function scrollZoom(span,delta){
+ let remaining=clamp(Number.isFinite(delta)?delta:0,-1000,1000)
+ while(abs(remaining)>.00001){
+  const step=clamp(remaining,-.25,.25),slow=smoothstep(span,19,cameraSpan.overhead)
+  const speed=1-(step>0?.82:.45)*slow
+  span=clamp(span*Math.pow(1.11,step*speed),cameraSpan.min,cameraSpan.max)
+  remaining-=step
+  if(span===cameraSpan.max&&remaining>0||span===cameraSpan.min&&remaining<0)break
+ }
+ return span
+}
+export function zoomSmoothing(span,goal){
+ return 9-6*smoothstep(max(span,goal),19,cameraSpan.max)
+}
 export function overviewFraming(span){
  const horizon=smoothstep(span,cameraSpan.overhead,cameraSpan.max)
  return {horizon,pitch:elevation+(overviewPitch-elevation)*horizon,boom:34+38*horizon,far:66+62*horizon,lift:span*.24*horizon}
@@ -47,6 +64,7 @@ export function isometric(scene,bar,entries,body,phys,cam,canvas,land,stories,ta
  const aimOpening=camera.userData.aimOpening=new T.Vector4()
  const foliageAim=camera.userData.foliageAim=new T.Vector4()
  camera.userData.horizonWeight=0
+ camera.userData.horizonPitch=elevation
  const panOffset=camera.userData.panOffset=new T.Vector2()
  const aimXY=new T.Vector3(),markPoint=new T.Vector3()
  camera.userData.fieldOverhead=true
@@ -68,7 +86,7 @@ export function isometric(scene,bar,entries,body,phys,cam,canvas,land,stories,ta
    mx=clamp(2*(e.clientX-rect.left)/rect.width-1,-1,1)
    my=clamp(1-2*(e.clientY-rect.top)/rect.height,-1,1)
   },
-  zoom(delta){zoom=clamp(zoom*Math.pow(1.11,delta),cameraSpan.min,cameraSpan.max)},
+  zoom(delta){zoom=scrollZoom(zoom,delta)},
   step(p,dt,input){
    api.active=api.enabled&&!p.scene&&!p.opening&&!p.inMessel&&!p.fall&&p.hp>0
    document.body.classList.toggle('overhead',api.active)
@@ -87,9 +105,12 @@ export function isometric(scene,bar,entries,body,phys,cam,canvas,land,stories,ta
    const settle=1-exp(-dt*15)
    api.bearing+=desired*dt+(turn-desired)*settle/15
    turn+=(desired-turn)*settle
-   span+=(zoom-span)*(1-exp(-dt*9))
+   span+=(zoom-span)*(1-exp(-dt*zoomSmoothing(span,zoom)))
    const frame=overviewFraming(span)
    camera.userData.horizonWeight=frame.horizon
+   // Geometry may raise its pitch for local terrain clearance. The distant
+   // angular vault follows intentional zoom, never those corrections.
+   camera.userData.horizonPitch=frame.pitch
    camera.far=frame.far
    camera.top=span/2;camera.bottom=-camera.top
    camera.aspect=cam.aspect;camera.right=camera.top*cam.aspect;camera.left=-camera.right
@@ -169,7 +190,7 @@ export function isometric(scene,bar,entries,body,phys,cam,canvas,land,stories,ta
    mask?.step(p,dt)
    body.actor.root.visible=true
    locator.position.set(p.x,ground(p.x,p.z)+(p.y||0)+.065,p.z)
-   locator.visible=!p.vy; sight.draw(p)
+   locator.visible=!p.vy; sight.draw(p,camera)
   },
   end(){mask?.end();sight.hide();locator.visible=false;if(body.actor.root)body.actor.root.visible=false}
  }

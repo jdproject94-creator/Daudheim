@@ -74,3 +74,13 @@ test('all nine weather profiles affect the horizon through the real climate driv
  assert.match(iceGLSL,/fogBank=.*clamp\(air.x/)
  for(const shader of [jotunGLSL,vanaGLSL])assert.match(shader,/veil=.*air.x/)
 })
+
+test('scenic sky uses one angular lens and an operative-stable parallax observer',async()=>{
+ const {readFile}=await import('node:fs/promises')
+ const source=await readFile(new URL('../dist/land.js',import.meta.url),'utf8')
+ assert.doesNotMatch(source,/mix\(original,scenic/)
+ assert.match(source,/forward\*\(c\+up\*s\)\+east/)
+ assert.match(source,/horizonPitch\?\?/)
+ assert.match(source,/realmObserver.value.copy\(overhead&&camera.userData.operatingPoint\|\|camera.position\)/)
+ for(const shader of [eruptionGLSL,iceGLSL,jotunGLSL,vanaGLSL,horizonGLSL])assert.doesNotMatch(shader,/cameraPosition/)
+})

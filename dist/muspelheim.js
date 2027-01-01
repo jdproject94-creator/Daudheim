@@ -90,7 +90,7 @@ float lavaFountain(vec2 p,float power){
 // Project independently of the nearer range. Rock stays stationary.
 // Ash, falling fragments, light and the vertical jet have separate clocks.
 vec3 muspelheim(vec3 sky,vec3 ray,float mist){
- vec3 dir=normalize(ray+cameraPosition/ventDistance);
+ vec3 dir=normalize(ray+realmObserver/ventDistance);
  float depth=dot(dir.xz,ventBearing);
  if(eruption<0. || depth<.55||dir.y<.04)return sky;
  vec2 plane=ventPlane(dir,depth);

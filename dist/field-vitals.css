@@ -52,6 +52,9 @@
  border:1px solid var(--team);transform:translate(-50%,-100%) rotate(45deg);
  box-shadow:0 0 0 1px #151912b3;pointer-events:none;z-index:1
 }
+.overhead #recognition[data-overhead-contact][data-aim-contact]:not([hidden])::after{
+ width:7px;height:7px;border-color:#f7dfb1
+}
 #recognition div{position:relative;grid-row:1/3;color:var(--team);line-height:0}
 #recognition .sightPhoto{display:block;width:36px;height:36px;box-shadow:inset 2px 0 var(--team)}
 #recognition .contactCrest{width:24px;height:24px;display:grid;place-items:center;color:var(--team)}

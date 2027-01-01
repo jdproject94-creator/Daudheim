@@ -2,6 +2,7 @@ import {intercept} from './sword-guard.js'
 import {migration} from './roaming.js'
 import {bogCast} from './bog-cast.js'
 import {reconcileEye} from './guardian-reward.js'
+import {monsterAwareness} from './iso-encounter.js'
 import {barrowStride,barrowGroan,advanceBarrow} from './barrows.js'
 import {vitality} from './toughness.js'
 import * as T from './lib/three.module.min.js'
@@ -487,15 +488,19 @@ export function wildlife(scene,land,phys,sound,ui){
     }
    }
    if(type==='shambler'&&!m.chase&&m.cry<=0&&d<15&&!m.attack)roar(m,p,.81)
+   let confirmed
    if(calm){
     m.chase=false;m.attack=m.rush=m.wind=m.leap=m.listen=m.heave=0
     m.node=null
    }else if(m.think<=0&&!m.chase){
     m.think=.19
-    if(d<m.range*(fish||bossFight?1:noise)&&(fish||d<3||phys.clear(m,p))){
-     m.chase=true
+    if(d<m.range*(fish||bossFight?1:noise)){
+     if(fish||d<3||(confirmed=phys.clear(m,p)))m.chase=true
     }
    }
+   // Underwater predators' sensor is not a visual sighting. All other
+   // pursuers require a confirmed sight line for this presentation cue.
+   if(m.chase&&!fish)monsterAwareness(p,m,phys.clear,confirmed)
    let pace=0
    if(m.chase){
     if(m.cry<=0&&d<(type==='shambler'?34:18)&&!m.wind&&!m.attack)

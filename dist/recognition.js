@@ -79,10 +79,10 @@ export function recognition(scene,phys,cam,actors,fields=[]){
  })
  let subject=null
  const overhead=overheadRecognition(staff,actors,fields,phys,screened)
- function identifyOverhead(p,view,pointer,canSee){
+ function identifyOverhead(p,view,pointer,canSee,aiming=false){
   if(p.opening||p.skin||p.scene||p.consume){subject=p.contact=null;overhead.reset();return}
   const limit=idRange(0,scene.fog?.density||p.climate?.fog||.011)
-  const {subject:who,label}=overhead.pick(p,view,pointer,cam.position,limit,canSee)
+  const {subject:who,label}=overhead.pick(p,view,pointer,cam.position,limit,canSee,aiming)
   subject=who
   if(label?.actor?.record)label.role=bountyRole(label.role,label.actor.record)
   p.contact=label

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from '../dist/lib/three.module.min.js'
-import {forest,extendCanopyAim} from '../dist/forest.js'
+import {forest,extendCanopyAim,canopyAimReach,canopyOpeningRadius} from '../dist/forest.js'
 import {timber} from '../dist/timber.js'
 import {BARK_WIDTH,BARK_HEIGHT} from '../dist/cambium.js'
 import {CUTS,SPRAY,GUTTER} from '../dist/woodcut.js'
@@ -261,14 +261,14 @@ for(const soft of [false,true])test('continuous leaf coverage approaching, rever
  overhead.lookAt(anchor);overhead.updateMatrixWorld()
  trees.update(anchor.x,anchor.z,1,overhead,.015,1,0)
  assert.ok(Math.abs(focus.x)<1e-6&&Math.abs(focus.y)<1e-6)
- assert.ok(focus.z<-20&&focus.w>=3.8&&focus.w<=5.2)
+ assert.ok(focus.z<-20&&focus.w>=4.45&&focus.w<=6.2)
  const target=overhead.userData.aimOpening=new T.Vector4(anchor.x+8,anchor.y,anchor.z+4,1)
  const visualTarget=overhead.userData.foliageAim=target.clone()
  trees.update(anchor.x,anchor.z,1,overhead,.015,1.01,0)
  const opening=shaders[0].uniforms.crownAim.value
  const original=opening.clone()
  assert.ok(Math.hypot(opening.x,opening.y)>overhead.top*2.4&&opening.w===1)
- assert.ok(Math.hypot(opening.x,opening.y)<=Math.max(16,overhead.top*3.1)+1e-6)
+ assert.ok(Math.hypot(opening.x,opening.y)<=Math.max(18,overhead.top*3.4)+1e-6)
  const packed=nearby.concat(fringe,distant).map(m=>m.instanceMatrix.version)
  // The aim picker may jump between a near obstacle and a far actor. The
  // cursor plane did not move; don't twitch the foliage or repack trees.
@@ -297,27 +297,35 @@ for(const soft of [false,true])test('continuous leaf coverage approaching, rever
  assert.equal(focus.w,radius)
  visualTarget.w=0;trees.update(anchor.x,anchor.z,1,overhead,.015,2.26,0)
  assert.equal(opening.w,0)
- assert.match(shaders[0].fragmentShader,/vec2 cell=mod\(floor\(gl_FragCoord.xy\),4.\)/)
- assert.match(shaders[0].fragmentShader,/#ifndef FULL_TREE_SHADOW\s+#ifdef CROWN_SCREEN/)
+ assert.match(shaders[0].fragmentShader,/vec2 cell=mod\(floor\(gl_FragCoord.xy\),8.\)/)
+ assert.match(shaders[0].fragmentShader,/#ifndef FULL_TREE_SHADOW\s+#if defined\(CROWN_SCREEN\) \|\| defined\(WOOD_SCREEN\)/)
  assert.ok(nearby.every(m=>m.material.defines?.CROWN_SCREEN))
  const trunks=trees.root.children.filter(m=>m.name==='Dornwald • near trunks')
- assert.ok(trunks.length&&trunks.every(m=>!m.material.defines?.CROWN_SCREEN))
+ assert.ok(trunks.length&&trunks.every(m=>!m.material.defines?.CROWN_SCREEN&&m.material.defines?.WOOD_SCREEN))
+ const stemShader={...T.ShaderLib.basic,uniforms:{}}
+ trunks[0].material.onBeforeCompile(stemShader)
+ assert.match(stemShader.fragmentShader,/opening\*=\.70\*smoothstep\(2\.35,5\.2,stemHeight\)/)
+ assert.match(stemShader.vertexShader,/stemHeight=position.y\*length\(instanceMatrix\[1\].xyz\)/)
+ assert.match(stemShader.vertexShader,/#if \(defined\(CROWN_SCREEN\) \|\| defined\(WOOD_SCREEN\)\) && !defined\(FULL_TREE_SHADOW\)/)
  trees.update(anchor.x,anchor.z,1,cam,.015,2,0)
  assert.equal(focus.w,0)
 
 })
 
-test('isometric aim corridor extends beyond the pointer but never more than 32 projected metres',()=>{
+test('isometric aim corridor extends beyond the pointer but never more than 38 projected metres',()=>{
+ assert.ok(canopyOpeningRadius(2.3)>=4.45)
+ assert.ok(canopyOpeningRadius(5.25)>canopyOpeningRadius(2.3))
+ assert.equal(canopyOpeningRadius(32),6.2)
  for(const half of [2.3,4,5.25,12,24]){
   const zero=extendCanopyAim(new T.Vector3(0,0,0),half)
   assert.equal(zero.lengthSq(),0)
   const near=extendCanopyAim(new T.Vector3(4,3,-2.5),half)
   assert.ok(Math.hypot(near.x,near.y)>half*2.4||half>=12)
-  assert.ok(Math.hypot(near.x,near.y)<=32)
+  assert.ok(Math.hypot(near.x,near.y)<=canopyAimReach)
   assert.ok(Math.abs(near.x/near.y-4/3)<1e-6)
   assert.ok(Math.abs(near.z/near.x+2.5/4)<1e-6)
   const far=extendCanopyAim(new T.Vector3(150,120,-30),half)
-  assert.ok(Math.hypot(far.x,far.y)<=32+1e-6)
+  assert.ok(Math.hypot(far.x,far.y)<=canopyAimReach+1e-6)
  }
 })
 

@@ -8,6 +8,7 @@ import {ground} from './terrain.js'
 import {stepSurface} from './step-surface.js'
 import {clamp,dist,meleeHeight} from './movement.js'
 import {safe} from './sector.js'
+import {monsterAwareness} from './iso-encounter.js'
 const {sin,cos,min,max,hypot,random,PI,atan2}=Math
 
 export function createMonsters({
@@ -25,13 +26,17 @@ export function createMonsters({
     m.retaliate=null;m.chase=false;m.attack=0
    }
    if(m.chase&&(d>31||sheltered)){m.chase=false;m.attack=0}
-   if(!sheltered&&!m.chase&&d<alert&&(phys.clear(m,p)||d<4))m.chase=true
+   let confirmed
+   if(!sheltered&&!m.chase&&d<alert){confirmed=phys.clear(m,p);if(confirmed||d<4)m.chase=true}
+   if(!sheltered&&m.chase)monsterAwareness(p,m,phys.clear,confirmed)
   }
   coordinate(strays,p,dt)
   for(const m of enemies){
    if(!m.active)continue
    if(m.hp>0&&m.incursion){
     defense.rush(p,m)
+    // The invasion system selects the player only after its own clear test.
+    if(!m.retaliate)monsterAwareness(p,m,phys.clear,true)
     if(m.retaliate&&m.type==='hollow'&&m.cloak>0)resetHunt(m)
    }
    if(!m.active)continue

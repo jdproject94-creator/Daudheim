@@ -6,6 +6,7 @@ import {fieldAwareness} from '../dist/field-awareness.js'
 import {collision} from '../dist/movement.js'
 import {ground} from '../dist/terrain.js'
 import {observe} from '../dist/contacts.js'
+import {contactMarkerScale} from '../dist/iso-aim.js'
 
 function fixture(){
  const scene=new T.Scene(),p={x:0,z:30,y:0,yaw:0,stance:0,elapsed:0,hp:100}
@@ -38,7 +39,7 @@ function fixture(){
  function sight(walls=[]){
   const phys=collision(walls),contact=recognition(scene,phys,eye,actors)
   const aware=fieldAwareness(scene,{actors,phys,contact})
-  const pick=at=>{contact.identifyOverhead(p,view,at,aware.canSee);return p.contact}
+  const pick=(at,aiming=false)=>{contact.identifyOverhead(p,view,at,aware.canSee,aiming);return p.contact}
   return {pick,aware,contact}
  }
  return {p,scene,eye,view,add,staff,camera,pointer,sight}
@@ -144,4 +145,57 @@ test('approach and actual Interact use the same selected conversation; other nea
  resonance();assert.equal(f.p.focus,loot)
  pick(f.pointer(visit))
  resonance();assert.equal(f.p.focus.what,'chat')
+})
+
+
+test('aimed inspection does not identify an unrelated nearby friendly and resumes the proximity aid on release',()=>{
+ const f=fixture(),near=f.add(.6,28.2,'Nearby'),far=f.add(2,25,'Selected')
+ f.camera(0,12)
+ const {pick}=f.sight()
+ const empty={x:.7,y:.85}
+ assert.equal(pick(empty)?.actor,near)
+ assert.equal(pick(empty,true),null)
+ assert.equal(pick(f.pointer(far.root),true)?.actor,far)
+ assert.equal(f.p.contact.aimHover,true)
+ assert.equal(pick(empty,true),null)
+ assert.equal(pick(empty)?.actor,near)
+})
+test('adjacent aimed labels stay stable across ambiguous mouse movement and switch immediately on a deliberate move',()=>{
+ const f=fixture(),a=f.add(-.18,26,'Vale'),b=f.add(.18,26,'Moth')
+ f.camera(0,12)
+ const {pick}=f.sight()
+ assert.equal(pick(f.pointer(a.root),true)?.actor,a)
+ for(let i=0;i<40;i++){
+  f.camera(i%2?.01:-.01,12)
+  const aAt=f.pointer(a.root),bAt=f.pointer(b.root)
+  const between={x:(aAt.x+bAt.x)/2+(i%2?.003:-.003),y:(aAt.y+bAt.y)/2}
+  assert.equal(pick(between,true)?.actor,a)
+ }
+ assert.equal(pick(f.pointer(b.root),true)?.actor,b)
+ // Never hold a now-hidden or inactive member of the old group.
+ b.root.visible=false
+ assert.equal(pick(f.pointer(a.root),true)?.actor,a)
+})
+test('a held hovered contact is cleared immediately if opaque cover intervenes',()=>{
+ const f=fixture(),a=f.add(0,26,'Vale')
+ const wall=new T.Mesh(new T.BoxGeometry(4,3,.25).translate(0,1.5,28),new T.MeshLambertMaterial())
+ wall.geometry.computeBoundingBox();wall.name='Village • masonry and utility lines'
+ f.scene.add(wall);wall.visible=false
+ f.camera(0,12)
+ const {pick}=f.sight()
+ const at=f.pointer(a.root)
+ assert.equal(pick(at,true)?.actor,a)
+ wall.visible=true
+ assert.equal(pick(at,true),null)
+})
+test('the existing visual endpoint dot remains a small dot as the scenic camera zooms out',()=>{
+ for(const span of [4.6,10.5,24,32]){
+  const camera=new T.OrthographicCamera(-12,12,span/2,-span/2,.1,150)
+  const scale=contactMarkerScale(camera)
+  // Approximate rendered diameter in the 360p retro buffer. At wide
+  // zoom the dot must be visible but not resemble a large hit marker.
+  const pixels=2*.033*scale*360/span
+  assert.ok(pixels>=2.9&&pixels<5.3)
+ }
+ assert.equal(contactMarkerScale(new T.PerspectiveCamera()),1)
 })

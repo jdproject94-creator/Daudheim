@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {OrthographicCamera,PerspectiveCamera,Vector3} from '../dist/lib/three.module.min.js'
 import {ground} from '../dist/terrain.js'
-import {encounterView,encounterReadable,encounterInView,retainEncounter,offscreenEncounter,encounterHud} from '../dist/iso-encounter.js'
+import {encounterView,encounterReadable,encounterInView,retainEncounter,offscreenEncounter,encounterHud,awarenessCue,confirmAwareness,monsterAwareness} from '../dist/iso-encounter.js'
 
 const p={x:-145,z:-170,elapsed:0}
 function camera(x=p.x,z=p.z,span=12,bearing=0){
@@ -49,9 +49,12 @@ test('an acquired contact survives rotation, zoom and view switching; forgets no
  assert.equal(offscreenEncounter(p,m),null)
  encounterView(p,camera(p.x,p.z,2))
  assert.equal(encounterReadable(p,m),true)
+ // Changing modes does not invent a new observation. Actual refreshed sight does.
+ assert.equal(awarenessCue(p,m),null);confirmAwareness(p,m)
  m.chase=false;m.suspect=.1
  assert.equal(encounterReadable(p,m),false)
- assert.equal(offscreenEncounter(p,m),null)
+ // The last visual cue can fade for a moment after awareness is lost.
+ p.elapsed+=4;assert.equal(offscreenEncounter(p,m),null)
 })
 test('new offscreen actors and allies are not revealed; pooled models never inherit contact',()=>{
  const m=npc(23,0)
@@ -68,7 +71,8 @@ test('new offscreen actors and allies are not revealed; pooled models never inhe
  assert.equal(offscreenEncounter(p,m),null)
  m.target=p  // legitimate existing engagement (e.g. switching views)
  assert.equal(encounterReadable(p,m),true)
- assert.ok(offscreenEncounter(p,m))
+ assert.equal(offscreenEncounter(p,m),null)
+ confirmAwareness(p,m);assert.ok(offscreenEncounter(p,m))
  m.target=null;m.hp=0
  assert.equal(offscreenEncounter(p,m),null)
 })
@@ -122,7 +126,45 @@ test('edge cue HUD reveals only established human contacts and clears outside th
   draw(q,cam,[m,unseen]);assert.equal(hud.children.length,0)
   m.chase=true;m.suspect=1;retainEncounter(q,m)
   q.elapsed+=.12;draw(q,cam,[m,unseen]);assert.equal(hud.children.length,1)
-  assert.equal(hud.children[0].hidden,false);assert.equal(hud.children[0].children[1].textContent,'CONTACT')
+  assert.equal(hud.children[0].hidden,false);assert.equal(hud.children[0].children[1].textContent,'SPOTTED');assert.equal(hud.children[0].children[1].hidden,false)
+  q.elapsed+=1;confirmAwareness(q,m);draw(q,cam,[m,unseen]);assert.equal(hud.children[0].children[1].hidden,true)
   draw(q,null,[m,unseen]);assert.equal(hud.children[0].hidden,true)
  }finally{globalThis.document=old}
+})
+
+
+test('confirmed awareness pulses for a visible NPC, quantizes bearing across camera rotation, then fades without following hidden motion',()=>{
+ const q={...p,elapsed:100},m=npc(6,0)
+ encounterView(q,camera(q.x,q.z,12))
+ m.chase=true;m.suspect=1
+ assert.equal(awarenessCue(q,m),null)
+ assert.equal(confirmAwareness(q,m),true)
+ const one=awarenessCue(q,m);assert.equal(one.fresh,true);assert.equal(one.sector,0)
+ m.z+=27 // moving after losing sight must not change the cue
+ q.elapsed+=.42
+ assert.equal(awarenessCue(q,m).sector,0)
+ encounterView(q,camera(q.x,q.z,12,Math.PI/2))
+ assert.equal(awarenessCue(q,m).sector,2)
+ q.elapsed+=.65
+ const faded=awarenessCue(q,m);assert.equal(faded.fresh,false);assert.ok(faded.opacity<one.opacity)
+ q.elapsed+=4;assert.equal(awarenessCue(q,m),null)
+ confirmAwareness(q,m);assert.equal(awarenessCue(q,m).fresh,true)
+ m.ally=true;assert.equal(awarenessCue(q,m),null)
+})
+
+test('monster pursuit gives no sense unless sight is confirmed; repeated checks are bounded and inactive modes never check',()=>{
+ const q={...p,elapsed:130},m={...npc(4,5),human:false,chase:true};let checks=0,clear=false
+ const trace=()=>{checks++;return clear}
+ encounterView(q,camera(q.x,q.z,12))
+ assert.equal(monsterAwareness(q,m,trace,false),false);assert.equal(checks,0)
+ assert.equal(awarenessCue(q,m),null)
+ q.elapsed+=.2;assert.equal(monsterAwareness(q,m,trace),false);assert.equal(checks,0)
+ q.elapsed+=.21;clear=true
+ assert.equal(monsterAwareness(q,m,trace),true);assert.equal(checks,1)
+ assert.equal(awarenessCue(q,m).fresh,true)
+ assert.equal(monsterAwareness(q,m,trace),false);assert.equal(checks,1)
+ q.elapsed+=.4;m.retaliate={attacker:{}}
+ assert.equal(monsterAwareness(q,m,trace),false);assert.equal(checks,1)
+ encounterView(q,null);assert.equal(monsterAwareness(q,m,trace,true),false)
+ assert.equal(awarenessCue(q,m),null)
 })

@@ -26,7 +26,7 @@ float cascade(vec2 p,vec2 lip,float drop,float width,float drift){
    ((1.-smoothstep(.24,.60+.19*h,abs(x)))*(.34+.115*streak+.048*sin(14.*x+phase))+.09*spray);
 }
 vec3 vanaheim(vec3 sky,vec3 ray,float mist){
- vec3 line=ray+cameraPosition/33700.;
+ vec3 line=ray+realmObserver/33700.;
  if(line.x>-.46||line.y<.074)return sky;
  // Screen-aligned at the natural viewing pitch of the Tor steps.
  vec2 west=vec2(-line.x,line.y);

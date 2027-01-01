@@ -19,11 +19,15 @@ export function overheadRecognition(staff,actors,fields,phys,screened){
  const dynamic=new Map(actors.filter(m=>m.root).map(m=>[m.root,m]))
  const hits=[],near=[]
  function reset(){held=null;heldKey=undefined}
- function pick(p,view,pointer,eye,limit,canSee){
+ function pick(p,view,pointer,eye,limit,canSee,aiming=false){
   // Measure in vertical view units, with a minimum readable cursor tolerance
   // at wide zoom. Horizontal units are scaled to the same screen pixels.
   const span=max(.1,view.top-view.bottom),aspect=(view.right-view.left)/span
-  const radius=clamp(1.12/span,.044,.24)
+  // While aiming, acquire closer to the projected body than ordinary
+  // inspection. The wider release edge keeps small camera/pointer shifts
+  // from rapidly toggling a single visible contact.
+  const radius=aiming?clamp(.82/span,.034,.18):clamp(1.12/span,.044,.24)
+  const releaseRadius=1.42,switchMargin=.29
   const px=pointer.x*aspect,py=pointer.y
   hits.length=near.length=0
   function score(at,bottom,top,r){
@@ -41,15 +45,15 @@ export function overheadRecognition(staff,actors,fields,phys,screened){
    if(distance>limit)return
    const drop=m?.human?postureDrop(m.duck,m.walk)+.43*(m.rest||0)+searchHeight(m.searchProgress):0
    const bottom=c.drone?0:.14,top=c.drone?0:c.seated?.93:max(.42,1.68-drop)
-   const keyboard=distance<3.05&&!c.hostile&&!c.drone&&!c.undr
+   const keyboard=!aiming&&distance<3.05&&!c.hostile&&!c.drone&&!c.undr
    const {miss,depth,onscreen}=score(at,bottom,top,c.drone?radius*1.22:radius)
    if(depth< -1.01||depth>1.01)return
    const key=recordKey(m)??c.name,sticky=root===held&&key===heldKey
-   if(miss>1+(sticky?.27:0)&&!(keyboard&&onscreen))return
+   if(miss>(sticky?releaseRadius:1)&&!(keyboard&&onscreen))return
    const choice={root,who,key,c,m,x:at.x,y:at.y,z:at.z,distance,
-    score:miss+.025*(depth+1)-(sticky?.13:0),depth,drop}
+    score:miss+.025*(depth+1),depth,drop,miss,sticky}
    if(onscreen&&keyboard)near.push(choice)
-   if(miss<=1+(sticky?.27:0))hits.push(choice)
+   if(miss<=(sticky?releaseRadius:1))hits.push(choice)
   }
   for(const obj of staff){
    const c=obj.userData.contact
@@ -86,7 +90,15 @@ export function overheadRecognition(staff,actors,fields,phys,screened){
   // Try only the few best candidates under the cursor. Never trace every
   // actor each frame. If a wall occludes one, an exposed neighbour can win.
   hits.sort((a,b)=>a.score-b.score||a.depth-b.depth)
-  let choice=hits.slice(0,3).find(clear),nearby=false
+  const locked=hits.find(q=>q.sticky)
+  const open=hits.filter(q=>!q.sticky&&q.miss<=1)
+  // A decisive move wins immediately. Around overlapping bodies switch
+  // only when the new candidate is meaningfully closer; an invalid or
+  // physically covered held contact never persists. Keep the same
+  // maximum of three visibility probes.
+  const prefer=locked&&(!open.length||open[0].score+switchMargin>=locked.score)
+  const ordered=locked?(prefer?[locked,...open.slice(0,2)]:[...open.slice(0,2),locked]):open.slice(0,3)
+  let choice=ordered.find(clear),nearby=false
   if(!choice){
    // Preserve the ability to inspect Wunders independently of humans.
    let anomaly,range=Infinity
@@ -118,7 +130,7 @@ export function overheadRecognition(staff,actors,fields,phys,screened){
   held=nearby?null:root;heldKey=key
   high.set(x,y+(c.drone?.6:c.seated?1.12:max(.7,1.84-drop)),z).project(view)
   const screen=abs(high.x)<.96&&abs(high.y)<.94?{x:50+50*high.x,y:50-50*high.y}:null
-  return {subject:who,label:{...c,range:Math.round(distance),distance,actor:m??undefined,nearby,screen,
+  return {subject:who,label:{...c,range:Math.round(distance),distance,actor:m??undefined,nearby,screen,aimHover:aiming,
    point:{x,y:y-ground(x,z),z}}}
  }
  return {pick,reset}

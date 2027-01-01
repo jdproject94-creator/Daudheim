@@ -4,6 +4,13 @@ import {targetSweep} from './ballistics.js'
 
 const {atan2,sin,cos,hypot,abs}=Math
 
+// Keep the already-existing red endpoint at about 3 rendered pixels
+// when the overhead view pulls out. It is not a hit confirmation mark.
+export function contactMarkerScale(view){
+ const span=view?.isOrthographicCamera?view.top-view.bottom:0
+ return T.MathUtils.clamp(span*.0042/.033,1,4.1)
+}
+
 // Pick the real surface under the pointer, then turn the player's existing
 // shot camera toward it. Ballistics retains its own obstruction, recoil,
 // dispersion, gravity, ammunition, and hit rules. No camera-origin shots.
@@ -71,7 +78,7 @@ export function isoAim(scene,body,phys,cam,targets=[],canSee){
  function track(p){
   if(tracking&&instant)face(p,0)
  }
- function draw(p){
+ function draw(p,displayCamera=null){
   hide()
   if(!aim||!body.actor.rifle||p.reload||p.consume||p.skin||p.tool||p.blade)return
   // Read the real post-pose barrel, not the first-person viewmodel.
@@ -103,6 +110,10 @@ export function isoAim(scene,body,phys,cam,targets=[],canSee){
   laser.visible=true
   if(reach<62){
    mark.position.copy(stop).addScaledVector(ray.direction,-.016)
+   // Cosmetic only: a tiny endpoint mark becomes subpixel as the scenic
+   // camera pulls back. Scale its displayed sphere, not the ray,
+   // collision, contact location, or any simulation value.
+   mark.scale.setScalar(contactMarkerScale(displayCamera))
    mark.visible=true
   }
  }

@@ -21,12 +21,14 @@ import * as T from './lib/three.module.min.js'
 // The visual-only corridor follows the cursor plane rather than whichever
 // object the gameplay picker happens to hit. Distances are in projected
 // metres: extend past a nearby pointer but bound the clearing to the view.
+export const canopyAimReach=38
+export const canopyOpeningRadius=halfSpan=>Math.min(6.2,Math.max(4.45,3.1+.36*halfSpan))
 export function extendCanopyAim(offset,halfSpan){
  const span=Math.hypot(offset.x,offset.y)
  if(span<.001)return offset.set(0,0,0)
- const reach=Math.min(32,Math.max(16,halfSpan*3.1))
- const extension=T.MathUtils.smoothstep(span,.75,3.25)
- const length=Math.min(reach,Math.max(span,Math.min(reach,halfSpan*2.1+6)*extension))
+ const reach=Math.min(canopyAimReach,Math.max(18,halfSpan*3.4))
+ const extension=T.MathUtils.smoothstep(span,.60,3.15)
+ const length=Math.min(reach,Math.max(span,Math.min(reach,halfSpan*2.35+7)*extension))
  return offset.multiplyScalar(length/span)
 }
 
@@ -204,11 +206,13 @@ export function forest(scene,walls,rooms,soft,catalog=false){
  // rebuilds. Depth and colour use the same eye even for the sun camera.
  const canopyView={value:new T.Vector4()}
  // The colour-only opening follows a point on the operative in view
- // space. It neither erases trunks nor modifies the sun's depth program.
+ // space. Preserve lower trunks (physical cover) and every shadow depth
+ // sample. Their high branches can feather to retain a readable silhouette.
  const crownFocus={value:new T.Vector4()},crownAim={value:new T.Vector4()},aimPoint=new T.Vector3()
  const aimOffset=new T.Vector3(),aimTrack=new T.Vector3()
  let lastOpeningTime=NaN,trackingOpening=false
  for(const material of [spray,profiles])material.defines={...material.defines,CROWN_SCREEN:1}
+ wood.defines={...wood.defines,WOOD_SCREEN:1}
  for(const material of [wood,spray,profiles]){
   material.onBeforeCompile=shader=>{
    plantClimate(shader,material===wood?'wood':'crown')
@@ -218,10 +222,13 @@ export function forest(scene,walls,rooms,soft,catalog=false){
    shader.uniforms.crownFocus=crownFocus
    shader.uniforms.crownAim=crownAim
    const vary=`varying vec2 groveFade;
-    #if defined(CROWN_SCREEN) && !defined(FULL_TREE_SHADOW)
+    #if (defined(CROWN_SCREEN) || defined(WOOD_SCREEN)) && !defined(FULL_TREE_SHADOW)
      uniform vec4 crownFocus;
      uniform vec4 crownAim;
      varying vec3 crownOffset;
+     #ifdef WOOD_SCREEN
+      varying float stemHeight;
+     #endif
     #endif
    `
    shader.vertexShader=vary+'attribute float canopyTier; uniform vec4 canopyView;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
@@ -237,28 +244,34 @@ export function forest(scene,walls,rooms,soft,catalog=false){
    shader.fragmentShader=vary+'uniform vec2 treeFade;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
     #include <clipping_planes_fragment>
     #ifndef FULL_TREE_SHADOW
-    #ifdef CROWN_SCREEN
+    #if defined(CROWN_SCREEN) || defined(WOOD_SCREEN)
     if(isOrthographic && crownFocus.w>0.){
-     // Stable player circle plus a tapered capsule toward the aim point.
-     // Depth follows the inspected point, not the camera's own height.
-     float opening=(1.-smoothstep(.62*crownFocus.w,crownFocus.w,length(crownOffset.xy)))
-         *smoothstep(.02,.45,crownOffset.z);
+     // A clear center and broad feather preserve navigation underneath
+     // the crown without flashing an entire tree out on the boundary.
+     // Foreground depth remains relative to the operative/inspected point.
+     float radius=crownFocus.w*(1.+.12*crownAim.w);
+     float opening=(1.-smoothstep(.60*radius,radius*1.26,length(crownOffset.xy)))
+         *smoothstep(.03,1.12,crownOffset.z);
      if(crownAim.w>.001){
       vec2 axis=crownAim.xy;
       float along=clamp(dot(crownOffset.xy,axis)/max(.001,dot(axis,axis)),0.,1.);
-      // Leave a broad clear route rather than narrowing immediately
-      // to a point; farther objects remain readable under dense crowns.
-      float width=mix(crownFocus.w*1.10,crownFocus.w*.78,along);
-      float corridor=(1.-smoothstep(width*.62,width,length(crownOffset.xy-axis*along)))
-          *smoothstep(.10,1.15,crownOffset.z-crownAim.z*along)*crownAim.w;
+      float width=mix(radius*1.18,radius*.90,along);
+      float corridor=(1.-smoothstep(width*.58,width*1.14,length(crownOffset.xy-axis*along)))
+          *smoothstep(.05,1.55,crownOffset.z-crownAim.z*along)*crownAim.w;
       opening=max(opening,corridor);
      }
-     // A fixed 4x4 Bayer pattern, independent of the LOD mask below.
-     // No animated noise or flickering single-pixel coverage at the edge.
-     vec2 cell=mod(floor(gl_FragCoord.xy),4.);
-     vec2 lo=mod(cell,2.),hi=floor(cell*.5);
-     float rank=(4.*mod(2.*lo.x+3.*lo.y,4.)
-                 +mod(2.*hi.x+3.*hi.y,4.)+.5)/16.;
+     #ifdef WOOD_SCREEN
+      // Fade only high foreground branches and stems. The grounded
+      // lower trunk stays unmistakable as a solid physical obstruction.
+      opening*=.70*smoothstep(2.35,5.2,stemHeight);
+     #endif
+     // A fixed 8x8 Bayer pattern offers 64 coverage levels, independent
+     // of the LOD mask below. The feather stays screen-pixel crisp but
+     // opacity changes in smaller steps; there is no animated noise.
+     vec2 cell=mod(floor(gl_FragCoord.xy),8.);
+     vec2 lo=mod(cell,2.),mi=mod(floor(cell*.5),2.),hi=floor(cell*.25);
+     float rank=(16.*mod(2.*lo.x+3.*lo.y,4.)+4.*mod(2.*mi.x+3.*mi.y,4.)
+                 +mod(2.*hi.x+3.*hi.y,4.)+.5)/64.;
      if(rank<opening)discard;
     }
     #endif
@@ -321,8 +334,16 @@ export function forest(scene,walls,rooms,soft,catalog=false){
       (.64*smoothstep(.11,16.,position.y)+.068*smoothstep(-.01,.59,position.y));
     mvPosition = modelViewMatrix`)
    shader.vertexShader=(soft?'#define SOFT_BREEZE\n':'')+'uniform vec3 vesnaWind;\n'+shader.vertexShader.replace('#include <project_vertex>',move+`
-    #if defined(CROWN_SCREEN) && !defined(FULL_TREE_SHADOW)
+    #if (defined(CROWN_SCREEN) || defined(WOOD_SCREEN)) && !defined(FULL_TREE_SHADOW)
      crownOffset=mvPosition.xyz-crownFocus.xyz;
+     #ifdef WOOD_SCREEN
+      stemHeight=0.;
+      #ifdef USE_INSTANCING
+       // Use the original root-relative height: weather bending and
+       // terrain slopes cannot accidentally erase the collision-bearing base.
+       stemHeight=position.y*length(instanceMatrix[1].xyz);
+      #endif
+     #endif
     #endif
    `)
   }
@@ -557,7 +578,7 @@ export function forest(scene,walls,rooms,soft,catalog=false){
    // not the displaced top coordinate, controls the cutaway size.
    const halfSpan=(cam.top-cam.bottom)*.5
    crownFocus.value.set(anchor.x,anchor.y,anchor.z,1).applyMatrix4(cam.matrixWorldInverse)
-   crownFocus.value.w=min(5.2,max(3.8,2.7+.31*halfSpan))
+   crownFocus.value.w=canopyOpeningRadius(halfSpan)
    const target=cam.userData.foliageAim??cam.userData.aimOpening
    if(target?.w>.001){
     // Smooth the relative world target, not camera-space pixels: camera
@@ -573,12 +594,12 @@ export function forest(scene,walls,rooms,soft,catalog=false){
     // corridor when the cursor crosses the player in opposite directions.
     const dt=t-lastOpeningTime
     if(!trackingOpening||!(dt>=0&&dt<.25))aimTrack.copy(aimOffset)
-    else aimTrack.lerp(aimOffset,1-Math.exp(-dt*18))
+    else aimTrack.lerp(aimOffset,1-Math.exp(-dt*14))
     lastOpeningTime=t;trackingOpening=true
     aimPoint.copy(anchor).add(aimTrack).applyMatrix4(cam.matrixWorldInverse)
     aimPoint.x-=crownFocus.value.x;aimPoint.y-=crownFocus.value.y;aimPoint.z-=crownFocus.value.z
     const projectedSpan=hypot(aimPoint.x,aimPoint.y)
-    if(projectedSpan>32)aimPoint.multiplyScalar(32/projectedSpan)
+    if(projectedSpan>canopyAimReach)aimPoint.multiplyScalar(canopyAimReach/projectedSpan)
     crownAim.value.set(aimPoint.x,aimPoint.y,aimPoint.z,target.w)
    }else{crownAim.value.w=0;trackingOpening=false}
   }else{crownFocus.value.w=crownAim.value.w=0;trackingOpening=false}

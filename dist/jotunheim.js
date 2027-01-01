@@ -11,7 +11,7 @@ uniform sampler2D giants;
 vec3 jotunheim(vec3 sky,vec3 ray,float mist){
  // +X is east, +Z south. Place the notch at the early eclipse bearing.
  // The formation is behind the local spurs and moves less on traversal.
- vec3 line=ray+cameraPosition/34300.;
+ vec3 line=ray+realmObserver/34300.;
  if(line.x<.48||line.y<.06)return sky;
  vec2 slope=rangePlane(line.zy/line.x,zoneRange.y,ridgeFoot);
  vec2 uv=(slope-vec2(0.,.012))/vec2(1.90,.715)+vec2(.537,0.);

@@ -167,7 +167,7 @@ export function highlands(soft){
  return texture
 }
 
-export const horizonGLSL=eruptionGLSL+eclipseGLSL+`
+export const horizonGLSL='uniform vec3 realmObserver;\n'+eruptionGLSL+eclipseGLSL+`
 uniform sampler2D highlands;
 uniform float totality;
 ${iceGLSL}
@@ -176,7 +176,7 @@ ${vanaGLSL}
 vec3 summits(vec3 sky,vec3 ray,float mist,float night){
  // Small parallax on long traversals. In the immediate surroundings of
  // the player the peaks stay fixed, even during head bob or recoil.
- vec3 dir=normalize(ray+cameraPosition/22500.);
+ vec3 dir=normalize(ray+realmObserver/22500.);
  float elevation=dir.y/max(.001,length(dir.xz));
  sky=muspelheim(sky,ray,mist);
  sky=niflheim(sky,ray,mist);

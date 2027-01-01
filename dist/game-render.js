@@ -107,7 +107,7 @@ export function createRender({
   if(!p.opening){
    extras.update(p,runtime.t,hostiles)
    const iso=runtime.iso?.active?runtime.iso:null
-   if(iso)contact.identifyOverhead(p,iso.camera,{x:iso.left*.02-1,y:1-iso.top*.02},displayPatrols.canSee)
+   if(iso)contact.identifyOverhead(p,iso.camera,{x:iso.left*.02-1,y:1-iso.top*.02},displayPatrols.canSee,!!iso.aim)
    else contact.identify(p,runtime.free?.ray(cam))
    world.focus(p,iso?.cursor)
    const road=life.focus(p)

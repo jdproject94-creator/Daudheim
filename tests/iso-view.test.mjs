@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Scene,PerspectiveCamera,OrthographicCamera,Vector2,Vector3} from '../dist/lib/three.module.min.js'
-import {bearing,isometric,cameraSpan,overviewFraming,scenicFloorPitch} from '../dist/isometric.js'
+import {bearing,isometric,cameraSpan,overviewFraming,scenicFloorPitch,scrollZoom,zoomSmoothing} from '../dist/isometric.js'
 import {fieldWalk} from '../dist/game-movement.js'
 import {travelStep} from '../dist/movement.js'
 import {ground} from '../dist/terrain.js'
@@ -37,7 +37,7 @@ test('mouse edges, velocity easing and camera-relative travel at every angle',t=
  assert.ok(Math.abs(v.bearing-bearing)<1e-6)
  for(const zoom of [999,-999]){
   v.zoom(zoom)
-  for(let i=0;i<130;i++)tick(0,false)
+  for(let i=0;i<320;i++)tick(0,false)
   assert.ok(Math.abs(v.camera.top-(zoom>0?cameraSpan.max/2:cameraSpan.min/2))<.001)
   const framing=overviewFraming(zoom>0?cameraSpan.max:cameraSpan.min)
   const home=v.camera.userData.operatingPoint.clone().project(v.camera)
@@ -115,4 +115,20 @@ test('scenic frustum keeps its terrain, continuous zoom, and directional alignme
   assert.ok(forward.distanceTo(new Vector3(-Math.sin(heading),0,-Math.cos(heading)))<1e-6)
   assert.ok(Math.abs(focus.clone().project(camera).y+.48)<1e-6)
  }
+})
+
+test('wide scenic zoom needs deliberate additional scroll, approaches smoothly and returns faster',()=>{
+ const close=scrollZoom(10.5,1)-10.5
+ assert.ok(Math.abs(close-1.155)<1e-8)
+ assert.ok((scrollZoom(24,1)-24)/24<.025)
+ assert.ok(scrollZoom(24,-1)<23)
+ let value=24,detents=0,lastPitch=overviewFraming(value).pitch
+ while(value<cameraSpan.max&&detents<100){
+  value=scrollZoom(value,1);detents++
+  const pitch=overviewFraming(value).pitch
+  assert.ok(lastPitch-pitch<.07);lastPitch=pitch
+ }
+ assert.ok(detents>=13&&detents<=20)
+ assert.ok(zoomSmoothing(24,32)<=3.01)
+ assert.equal(zoomSmoothing(10,12),9)
 })

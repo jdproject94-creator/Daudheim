@@ -21,7 +21,7 @@ float snowSlip(vec2 uv,float lip,float seed){
  return drift*trail*fade;
 }
 vec3 niflheim(vec3 sky,vec3 ray,float mist){
- vec3 iceRay=ray+cameraPosition/31800.;
+ vec3 iceRay=ray+realmObserver/31800.;
  if(iceRay.z>-.53||iceRay.y<.025)return sky;
  vec2 plane=rangePlane(iceRay.xy/-iceRay.z,zoneRange.x,ridgeFoot);
  vec2 uv=(plane-vec2(0.,.047))/vec2(1.64,.563)+vec2(.50,0.);

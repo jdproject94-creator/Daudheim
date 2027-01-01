@@ -573,13 +573,13 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   for(const m of wild.list)seekHuman(m,p)
   if(!p.hp){fall();return}
   defense.invasion(p)
+  const encounterCamera=runtime.iso?.active?runtime.iso.camera:null
+  encounterView(p,encounterCamera)
   updateMonsters(dt)
   if(!p.hp)return
   exposure(dt,p.x-oldX,p.z-oldZ)
   if(p.hp>0)survive(p,dt,ui,sound)
   metrics?.phase?.('monsters and survival')
-  const encounterCamera=runtime.iso?.active?runtime.iso.camera:null
-  encounterView(p,encounterCamera)
   if(p.hp>0)hostiles.update(p,dt,runtime.t,enemies,world.drop)
   if(p.hp>0){wild.update(p,dt,runtime.t,enemies,hostiles);deer.update(p,dt,runtime.t);smallGame.update(p,dt,runtime.t)}
   metrics?.phase?.('combat AI')
