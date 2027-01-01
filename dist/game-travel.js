@@ -58,9 +58,9 @@ export function createTravel({
     if(obj)p.focus={what:'myth',obj,text:'Examine  /  '+obj.name}
    }
   }
-  if(!p.inMessel&&!p.opening&&!p.scene&&!p.skin&&!p.consume&&p.z>18.25&&p.z<20.33&&abs(p.x-12.45)<1.65&&(runtime.iso?.active?(!p.contact||p.contact.name==='Emil'):cos(p.yaw)>.28))
+  if(!p.inMessel&&!p.opening&&!p.scene&&!p.skin&&!p.consume&&p.z>18.25&&p.z<20.33&&abs(p.x-12.45)<1.65&&(runtime.iso?.active?(!runtime.iso.aim&&!p.interactionContact&&(!p.focus||p.focus.what==='chat')):cos(p.yaw)>.28))
    p.focus={what:'chat',point:{x:12.45,z:17.45},text:'Talk to Emil',speaker:emil.root.userData.contact}
-  const c=p.contact
+  const c=runtime.iso?.active?p.interactionContact:p.contact
   if(!p.inMessel&&c&&!c.hostile&&!c.undr&&!c.drone&&c.distance<3.75&&!p.opening&&!p.skin&&!p.consume&&!p.scene){
    const action=p.focus?.what
    const trading=action==='market'&&(c.place===p.focus.obj?.id&&registry[c.place]?.name===c.name||p.focus.obj?.kind==='patrol'&&c.actor?.s?.id===p.focus.obj.squad)
@@ -94,7 +94,7 @@ export function createTravel({
   if(!dest){ui.notify('No safe landing point. Try again.');return false}
   const s=p.scene=passage(p,p.inMessel?0:stone.z)
   s.dest=dest;s.wake=s.shroud=0
-  p.focus=p.contact=null
+  p.focus=p.contact=p.interactionContact=null
   runtime.free?.reset();turns.reset()
   ui.gateHUD?.(true)
   render(0)
@@ -122,7 +122,7 @@ export function createTravel({
   // is ready. Saves and failed loads can never strand a body inside the stone.
   const dest=s.dest,returning=!p.inMessel
   p.scene=null
-  p.focus=p.contact=null
+  p.focus=p.contact=p.interactionContact=null
   metrics?.start(returning?'To Messel':'To Daudheim')
   if(!returning)ui.checkpoint?.('crossing')
   if(returning&&!runtime.pit){
@@ -148,7 +148,7 @@ export function createTravel({
    y:0,vy:0,pitch:returning?.23:-.04,yaw:returning?0:atan2(dest.x,dest.z-stone.z),
    lit:false,near:false,crouch:false,stance:0,lean:0,walk:0,gait:0,ads:0,sprint:0,
    blade:null,queuedCut:null,reload:0,shake:0,kick:0,hurt:0,hit:0,
-   focus:null,contact:null,alert:0,boss:null,hazard:null,nearHeat:false,emission:null})
+   focus:null,contact:null,interactionContact:null,alert:0,boss:null,hazard:null,nearHeat:false,emission:null})
   runtime.thunder=runtime.lightning=runtime.pitClock=0
   runtime.indoor=null
   if(!returning){

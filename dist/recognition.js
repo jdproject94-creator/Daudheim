@@ -80,16 +80,19 @@ export function recognition(scene,phys,cam,actors,fields=[]){
  let subject=null
  const overhead=overheadRecognition(staff,actors,fields,phys,screened)
  function identifyOverhead(p,view,pointer,canSee,aiming=false){
-  if(p.opening||p.skin||p.scene||p.consume){subject=p.contact=null;overhead.reset();return}
+  if(p.opening||p.skin||p.scene||p.consume){subject=p.contact=p.interactionContact=null;overhead.reset();return}
   const limit=idRange(0,scene.fog?.density||p.climate?.fog||.011)
-  const {subject:who,label}=overhead.pick(p,view,pointer,cam.position,limit,canSee,aiming)
+  const {subject:who,label,interaction}=overhead.pick(p,view,pointer,cam.position,limit,canSee,aiming)
   subject=who
   if(label?.actor?.record)label.role=bountyRole(label.role,label.actor.record)
+  if(interaction?.actor?.record)interaction.role=bountyRole(interaction.role,interaction.actor.record)
   p.contact=label
+  p.interactionContact=interaction
  }
  const v=new T.Vector3(),ray=new T.Ray()
  function identify(p,aim){
   overhead.reset()
+  p.interactionContact=null
   subject=null
   const zoom=clamp(p.viewZoom??p.opticZoom??0,0,1)
   if(p.opening||p.skin||p.scene){p.contact=null;return}

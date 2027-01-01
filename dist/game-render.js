@@ -51,7 +51,7 @@ export function createRender({
    cam.rotation.set(p.pitch+(pitch-p.pitch)*a,p.yaw+atan2(sin(yaw-p.yaw),cos(yaw-p.yaw))*a+.012*sin(u*5)*a,.015*sin(PI*2*u),'YXZ')
    cam.position.y-=a*(rest?.4:.10);cam.fov=cfg.fov*(1-a*(.24+.16*u));cam.updateProjectionMatrix()
   }
-  sound.listen?.(p,cam,!!runtime.indoor,water(p.x,p.z),phys,land,stepSurface)
+  sound.listen?.(p,cam,!!runtime.indoor,water(p.x,p.z),phys,land,stepSurface,runtime.iso?.active?runtime.iso.camera:null)
   const id=p.gear[p.gun]
   // Keep footfall phase tied to the ground. The arms absorb most of
   // the motion at a walk and let a little more through while running.
@@ -110,8 +110,12 @@ export function createRender({
    if(iso)contact.identifyOverhead(p,iso.camera,{x:iso.left*.02-1,y:1-iso.top*.02},displayPatrols.canSee,!!iso.aim)
    else contact.identify(p,runtime.free?.ray(cam))
    world.focus(p,iso?.cursor)
-   const road=life.focus(p)
-   if(road&&(!iso||!p.contact?.nearby||!p.focus))p.focus=road
+   const c=iso?p.interactionContact:p.contact,road=life.focus(p,c)
+   if(road&&(!iso||!c?.nearby||!p.focus)){
+    // Preserve the exact reachable patrol member for the action (including
+    // missing-person resolution), independently of the inspected card.
+    p.focus=iso?{...road,contact:c}:road
+   }
    else if(!p.focus)p.focus=land.shallows.focus(p)
   }
   resonance()

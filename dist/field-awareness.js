@@ -75,12 +75,13 @@ export function fieldAwareness(scene,{phys,contact,actors,broker,emil}){
   const f=p.focus
   if(!f)return
   if(f.what==='chat'){
-   if(f.speaker?!canSee(p,emil,from):!p.contact)p.focus=null
+   const recipient=f.contact?.subject??f.contact?.actor
+   if(f.speaker?!canSee(p,emil,from):recipient?!canSee(p,recipient,from):!p.contact)p.focus=null
   }else if(f.what==='contract'){
    if(!canSee(p,broker,from))p.focus=null
   }else if(f.what==='market'){
    const sellers=vendors.get(f.obj?.id)
-   if(f.obj?.kind==='patrol'?!p.contact?.actor:sellers&&!sellers.some(n=>canSee(p,n,from)))p.focus=null
+   if(f.obj?.kind==='patrol'?(f.contact?.actor?!canSee(p,f.contact.actor,from):!p.contact?.actor):sellers&&!sellers.some(n=>canSee(p,n,from)))p.focus=null
   }
  }
  // Natural scene geometry, fog and draw frusta control actor visibility.

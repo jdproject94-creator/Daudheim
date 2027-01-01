@@ -2,6 +2,7 @@ import * as T from './lib/three.module.min.js'
 import {ground} from './terrain.js'
 import {cutaway,reveal} from './interior-cutaway.js'
 import {isoAim} from './iso-aim.js'
+import {isoDepth} from './iso-depth.js'
 export {cutaway,reveal}
 const {PI,exp,sin,cos,hypot,min,max,abs,sign,atan2,asin}=Math
 const {clamp,smoothstep}=T.MathUtils
@@ -10,6 +11,19 @@ const elevation=.856
 const overviewPitch=.17
 const edge=x=>sign(x)*smoothstep(abs(x),.53,.98)
 export const idleHeading=(bearing,forward,right)=>bearing+atan2(-right,forward)
+// A velocity-limited turn eases into a pivot and brakes near alignment.
+// Cursor aiming still owns the existing immediate, exact look direction.
+export function travelTurn(state,current,heading,dt){
+ const angle=atan2(sin(heading-current),cos(heading-current))
+ const target=clamp(angle*16,-10,10),last=state.velocity
+ const h=max(0,dt)*22,remain=exp(-h),mean=h>1e-6?-Math.expm1(-h)/h:1
+ const speed=target+(last-target)*mean
+ let delta=speed*dt
+ state.velocity=target+(last-target)*remain
+ if(delta*angle<=0)delta=0
+ if(abs(delta)>=abs(angle)){delta=angle;state.velocity=0}
+ return current+delta
+}
 export const cameraSpan={start:10.5,min:4.6,overhead:24,max:32}
 // Resist outward zoom before the horizon opens. A mechanical wheel notch
 // retains its normal response nearby; repeated notches deliberately push
@@ -70,15 +84,10 @@ export function isometric(scene,bar,entries,body,phys,cam,canvas,land,stories,ta
  camera.userData.fieldOverhead=true
  const focus=new T.Vector3(),back=new T.Vector3(),liftAxis=new T.Vector3(),pan=new T.Vector2(),cursor=new T.Ray()
  const sight=isoAim(scene,body,phys,cam,targets,canSee)
- // A muted ground locator remains readable through darkness, while normal
- // depth ensures it cannot mark the player through a solid floor or wall.
- const locator=new T.Mesh(new T.RingGeometry(.40,.433,28),new T.MeshBasicMaterial({
-  color:0xc7b78d,transparent:true,opacity:.52,depthWrite:false,side:T.DoubleSide,toneMapped:false
- }))
- locator.name='Isometric operative locator';locator.rotation.x=-PI/2
- locator.visible=false;locator.renderOrder=5;scene.add(locator)
+ const depth=isoDepth(scene,land)
+ const travelPivot={velocity:0}
  let mask,turn=0,zoom=cameraSpan.start,span=zoom,mx=0,my=0,pointing=false,pointerDirty=false,tracked,previousPitch=0,aimWeight=0,clearanceExtra=0
- const api={camera,bearing,cursor,sight,get left(){return (mx+1)*50},get top(){return (1-my)*50},enabled:true,active:false,slow:false,
+ const api={camera,bearing,cursor,sight,get left(){return (mx+1)*50},get top(){return (1-my)*50},enabled:true,active:false,slow:false,motionVersion:0,
   pointer(e){
    const rect=canvas.getBoundingClientRect()
    if(!rect.width||!rect.height)return
@@ -91,13 +100,15 @@ export function isometric(scene,bar,entries,body,phys,cam,canvas,land,stories,ta
    api.active=api.enabled&&!p.scene&&!p.opening&&!p.inMessel&&!p.fall&&p.hp>0
    document.body.classList.toggle('overhead',api.active)
    if(!api.active){
+    if(tracked)api.motionVersion++
+    travelPivot.velocity=0
     if(tracked===p)p.pitch=previousPitch
-    mask?.reset();sight.hide();locator.visible=false;tracked=null;pointing=pointerDirty=false;api.slow=false;pan.set(0,0);panOffset.set(0,0);turn=aimWeight=aimOpening.w=foliageAim.w=camera.userData.horizonWeight=clearanceExtra=0;api.clearFocus();return
+    mask?.reset();sight.hide();depth.end();tracked=null;pointing=pointerDirty=false;api.slow=false;pan.set(0,0);panOffset.set(0,0);turn=aimWeight=aimOpening.w=foliageAim.w=camera.userData.horizonWeight=clearanceExtra=0;api.clearFocus();return
    }
    anchor.set(p.x,ground(p.x,p.z)+p.y+.83-.31*(p.stance||0),p.z)
    if(tracked!==p||focus.distanceToSquared(anchor)>16){
     if(tracked!==p)previousPitch=p.pitch
-    tracked=p;focus.copy(anchor);pan.set(0,0)
+    tracked=p;api.motionVersion++;travelPivot.velocity=0;focus.copy(anchor);pan.set(0,0)
    }
    focus.lerp(anchor,1-exp(-dt*10))
    // Q/E share the remappable lean bindings only while the field view is live.
@@ -142,11 +153,13 @@ export function isometric(scene,bar,entries,body,phys,cam,canvas,land,stories,ta
    const walking=hypot(forward,right)>.06&&!input.aim&&!input.fire&&!input.tap&&!p.bowDraw
    if(walking){
     const heading=idleHeading(api.bearing,forward,right)
-    const angle=atan2(sin(heading-p.yaw),cos(heading-p.yaw))
-    p.yaw+=clamp(angle,-dt*10,dt*10)
+    p.yaw=travelTurn(travelPivot,p.yaw,heading,dt)
     p.pitch+=(0-p.pitch)*(1-exp(-dt*12))
     sight.step(p,cursor,false,input,dt,mask?.clipped,false)
-   }else sight.step(p,cursor,pointing,input,dt,mask?.clipped,pointerDirty)
+   }else {
+    travelPivot.velocity=0
+    sight.step(p,cursor,pointing,input,dt,mask?.clipped,pointerDirty)
+   }
    // The foliage veil trails toward the aimed screen point, not the
    // whole forest. Its front-depth limit interpolates along that segment.
    aimWeight+=(Number(!!aiming)-aimWeight)*(1-exp(-dt*9))
@@ -175,7 +188,7 @@ export function isometric(scene,bar,entries,body,phys,cam,canvas,land,stories,ta
   markFocus(p){
    const el=globalThis.document?.getElementById?.('prompt')
    if(!el?.classList)return
-   const f=p.focus,q=f?.point??f?.obj?.vendor??f?.obj??p.contact?.actor
+   const f=p.focus,q=f?.point??f?.contact?.point??f?.obj?.vendor??f?.obj??f?.contact?.actor
    if(!f||!q||!Number.isFinite(q.x)||!Number.isFinite(q.z)||api.aim||p.consume||p.skin){api.clearFocus();return}
    const range=hypot(q.x-p.x,q.z-p.z)
    if(range>4.6){api.clearFocus();return}
@@ -189,10 +202,9 @@ export function isometric(scene,bar,entries,body,phys,cam,canvas,land,stories,ta
    api.prepare()
    mask?.step(p,dt)
    body.actor.root.visible=true
-   locator.position.set(p.x,ground(p.x,p.z)+(p.y||0)+.065,p.z)
-   locator.visible=!p.vy; sight.draw(p,camera)
+   depth.begin(p,camera,body.actor);sight.draw(p,camera)
   },
-  end(){mask?.end();sight.hide();locator.visible=false;if(body.actor.root)body.actor.root.visible=false}
+  end(){mask?.end();sight.hide();depth.end();if(body.actor.root)body.actor.root.visible=false}
  }
  return api
 }

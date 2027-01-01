@@ -12,12 +12,31 @@ export function fieldWalk(relative,forward,right,slow=false){
  return (slow?1.32:3.68*.71)/(1+.45*lateral)
 }
 
+// Input remains camera-relative, but the overhead actor eases momentum
+// before resolving each ordinary collision step. Integrating the velocity
+// over the timestep keeps starts, corners and releases consistent with
+// simulation subdivisions. A release brakes hard: no prolonged skid.
+export function overheadTravel(state,forward,right,pace,dt){
+ const f=forward*pace,r=right*pace
+ const requested=hypot(f,r),old=hypot(state.forward,state.right)
+ const reversing=old>0&&requested>0&&(f*state.forward+r*state.right)<-.05*old*requested
+ const rate=requested<.001?48:reversing?32:20
+ const h=max(0,dt)*rate,remain=Math.exp(-h),mean=h>1e-6?-Math.expm1(-h)/h:1
+ const x=r+(state.right-r)*mean,z=f+(state.forward-f)*mean
+ state.right=r+(state.right-r)*remain
+ state.forward=f+(state.forward-f)*remain
+ if(!requested&&hypot(state.right,state.forward)<.015)state.right=state.forward=0
+ const speed=max(.000001,pace,hypot(x,z))
+ return {forward:z/speed,right:x/speed,pace:speed}
+}
+
 export function createMovement({
   runtime,sound,ui,lab,inertia,land,stands,phys,world,populate
 }){
  const current={x:0,z:0}
  const strideStep={x:0,z:0,speed:0}
- let isoSpeed=0,isoPlayer
+ const isoMotion={forward:0,right:0}
+ let isoPlayer,isoVersion,isoX=0,isoZ=0
  function move(dt,input){
   const p=runtime.p
   let {forward,right,aim,crouch,run,fire:attack}=input
@@ -55,16 +74,25 @@ export function createMovement({
   const walking=overhead&&!swimming&&!sprint&&!ads&&!crouch
   const pace=walking?fieldWalk(p.yaw-runtime.iso.bearing,forward,right,runtime.iso.slow):3.68
   const targetPace=crouch?1.94:ads?(overhead&&runtime.iso.slow?1.32:2.28):sprint?6.24*p.speed:pace
-  // Only smooth the pace, not the input direction. Releasing the keys
-  // still stops immediately; the physical foot contacts own the animation.
-  if(!overhead||isoPlayer!==p||mag<.001){isoSpeed=mag<.001?0:targetPace;isoPlayer=p}
-  else isoSpeed+=(targetPace-isoSpeed)*(1-Math.exp(-dt*14))
-  const distance=lab.state.pace*(overhead?isoSpeed:targetPace)*dt
+  // Keep this state transient, independent of saves and of first-person
+  // travel. A teleport, scripted state, or view switch cannot carry it over.
+  if(!overhead||isoPlayer!==p||isoVersion!==runtime.iso?.motionVersion||p.skin||hypot(p.x-isoX,p.z-isoZ)>2){
+   isoMotion.forward=isoMotion.right=0
+  }
+  isoPlayer=overhead?p:null
+  isoVersion=runtime.iso?.motionVersion
+  let movePace=targetPace
+  if(overhead){
+   const eased=overheadTravel(isoMotion,forward,right,targetPace,dt)
+   forward=eased.forward;right=eased.right;movePace=eased.pace
+  }
+  const distance=lab.state.pace*movePace*dt
   const {x:dx,z:dz,speed}=travelStep(p,land,forward,right,distance,sprint,strideStep,runtime.iso?.active?runtime.iso.bearing:p.yaw)
   const beforeX=p.x,beforeZ=p.z
   if((!p.inMessel||!p.rim)&&entersStone(p,dx,dz)){runtime.steppedIn=true;return}
   const drift=swimming&&!platform&&p.y===0?swimDrift(p,depth,dt,current):null
   motion.move(p,dx,dz,.315,p.y,1.77-.56*p.stance,drift)
+  isoX=p.x;isoZ=p.z
   // Follow the supporting surface on descent, preserving jumps and ledge falls.
   if(!p.inMessel&&p.y===platform&&p.vy===0){
    const next=stands.floor(p)

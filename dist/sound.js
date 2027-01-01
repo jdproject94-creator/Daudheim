@@ -474,10 +474,23 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
   return wardReady??=loadWard(ctx,bank,archive)
  }
  const ramp=(param,v,dt)=>param.setTargetAtTime(v,ctx.currentTime,dt)
- // Panners use camera space. This keeps Web Audio's listener at the origin
- // even when the world or camera is reset, and includes lean, roll and pitch.
+ // Panners use camera space with Web Audio's listener at the origin.
+ // In first person all physical-eye lean, pitch and roll still apply.
+ // Overhead play instead hears from the operative, facing screen-up:
+ // aiming, scenic pitch, zoom and camera pan cannot move the listener
+ // or unexpectedly swap the audible left and right sides of the screen.
  const voices=new Set(),reflections=[]
- let listener,visibility,room=false,roof,wet=0,depth=0,lastUpdate=-1
+ let listener,physicalCamera,overheadView,visibility,room=false,roof,wet=0,depth=0,lastUpdate=-1
+ // Stable, read-only coordinates use current player travel and the actual
+ // eye height, even when a contact fires between two render submissions.
+ const overheadEar={
+  position:{
+   get x(){return currentPlayer.x},
+   get y(){return physicalCamera.position.y},
+   get z(){return currentPlayer.z}
+  },
+  rotation:{x:0,z:0,get y(){return overheadView.rotation.y}}
+ }
  let shoe=0,duck=1,stressUntil=0
  let wundersReady=false
  let currentPlayer,worldLand,classify,ambience,fieldRequest,weatherFloor
@@ -525,11 +538,20 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
   if(v.loop)ramp(level.gain,target,.069)
   else set(level.gain,target)
  }
- function listen(player,camera,indoors=false,waterDepth=0,phys,land,surfaceAt){
+ function listen(player,camera,indoors=false,waterDepth=0,phys,land,surfaceAt,overheadCamera=null){
   if(!ctx||!camera?.position||!camera.rotation)return
-  listener=camera;visibility=phys;currentPlayer=player;worldLand=land;classify=surfaceAt
+  const previous=listener
+  physicalCamera=camera
+  overheadView=overheadCamera?.isOrthographicCamera&&overheadCamera.userData?.fieldOverhead&&overheadCamera.rotation&&Number.isFinite(player?.x)&&Number.isFinite(player?.z)?overheadCamera:null
+  listener=overheadView?overheadEar:camera
+  visibility=phys;currentPlayer=player;worldLand=land;classify=surfaceAt
   const t=ctx.currentTime
-  if(t-lastUpdate<.031)return
+  // Immediately reorient existing tails on view changes, without
+  // running the ambient clocks any more often than in first person.
+  if(t-lastUpdate<.031){
+   if(previous!==listener)for(const v of voices)position(v)
+   return
+  }
   lastUpdate=t
   if(room!==indoors){
    room=indoors
@@ -1160,7 +1182,7 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
    if(m!=='play'){reactions.reset();clearFields()}
    if(m!=='play'&&m!=='pause')quietStone()
    if(ctx&&mode==='menu'){
-    listener=currentPlayer=worldLand=classify=null;habitatMix={};depth=0;stressUntil=0;duck=1
+    listener=physicalCamera=overheadView=currentPlayer=worldLand=classify=null;habitatMix={};depth=0;stressUntil=0;duck=1
     if(room){
      room=false;ramp(roof.frequency,9200,.22)
      for(const {echo,level} of reflections)ramp(level.gain,echo?0:.07,.12)

@@ -199,3 +199,102 @@ test('the existing visual endpoint dot remains a small dot as the scenic camera 
  }
  assert.equal(contactMarkerScale(new T.PerspectiveCamera()),1)
 })
+
+
+test('distant hover retains its tooltip while independently naming and opening the nearby speaker',async()=>{
+ const {createTravel}=await import('../dist/game-travel.js')
+ const {createInteraction}=await import('../dist/main-interaction.js')
+ const f=fixture()
+ f.p.x=50;f.p.z=50;f.p.climate={light:1}
+ const near=f.staff(51,48,'Nearby'),far=f.staff(54,45,'Faraway'),other=f.staff(48,48,'Other')
+ const wall=new T.Mesh(new T.BoxGeometry(.24,2.2,.12).translate(50.5,ground(50.5,49)+1.1,49),new T.MeshLambertMaterial())
+ wall.geometry.computeBoundingBox();wall.name='Village • masonry and utility lines';f.scene.add(wall);wall.visible=false
+ f.camera(0)
+ const {pick,contact,aware}=f.sight()
+ const noop=()=>{},runtime={p:f.p,iso:{active:true,aim:false},t:0}
+ const {resonance}=createTravel({runtime,sound:{obelisk:noop},land:{},crossers:noop,gates:{focus:noop},obel:{update:noop},
+   stories:{focus:noop},emil:{root:{userData:{contact:{name:'Emil'}}}},actions:{focus:noop},registry:{}})
+ function frame(at,aiming=false,focus=null){
+  runtime.iso.aim=aiming;f.p.focus=focus;pick(at,aiming)
+  resonance();aware.filterHud(f.p,f.eye.position)
+ }
+ frame(f.pointer(far))
+ assert.equal(f.p.contact.name,'Faraway')
+ assert.equal(contact.subject,far)
+ assert.equal(f.p.interactionContact.name,'Nearby')
+ assert.equal(f.p.focus.text,'Talk to Nearby')
+ assert.equal(f.p.focus.contact.subject,near)
+ assert.equal(f.p.focus.point.x,near.position.x)
+ const parts={strong:{},small:{},'.contactCrest':{},'.contactRange':{},'.contactAction':{}},styles=new Map()
+ const tag={hidden:true,dataset:{},style:{setProperty:(k,v)=>styles.set(k,v)},firstChild:{},querySelector:k=>parts[k]}
+ observe(f.p,tag)
+ assert.equal(parts.strong.textContent,'Faraway')
+ assert.match(styles.get('--npc-x'),/%$/)
+ let shown,greeted
+ f.p.focus.contact.greet=()=>{greeted='Nearby'}
+ const app={mode:'play',p:f.p}
+ createInteraction({app,cfg:{},show:id=>{shown=id}}).interact()
+ assert.equal(shown,'chat')
+ assert.equal(greeted,'Nearby')
+ assert.equal(f.p.contact.name,'Nearby')
+ // Explicit nearby pointing overrides the proximity fallback.
+ frame(f.pointer(other))
+ assert.equal(f.p.contact.name,'Other')
+ assert.equal(f.p.focus.text,'Talk to Other')
+ const loot={what:'drop',text:'Search cache'}
+ frame(f.pointer(far),false,loot)
+ assert.equal(f.p.focus,loot)
+ // Looking at a far contact while aiming cannot silently pick a near one.
+ frame(f.pointer(far),true)
+ assert.equal(f.p.contact.name,'Faraway')
+ assert.equal(f.p.interactionContact,null)
+ assert.equal(f.p.focus,null)
+ // If aim is pressed before the next render, a stale fallback cannot open.
+ frame(f.pointer(far))
+ shown=null;app.game={iso:{active:true,aim:true}}
+ createInteraction({app,cfg:{},show:id=>{shown=id}}).interact()
+ assert.equal(shown,null)
+ assert.equal(f.p.contact.name,'Faraway')
+ // The actual focus is independently revalidated after contact collection.
+ wall.visible=true
+ aware.filterHud(f.p,f.eye.position)
+ assert.equal(f.p.focus,null)
+ assert.equal(f.p.contact.name,'Faraway')
+ // With a wall already present, choose the other visible nearby friendly.
+ frame(f.pointer(far))
+ assert.equal(f.p.contact.name,'Faraway')
+ assert.equal(f.p.focus.text,'Talk to Other')
+ // Return into first person clears the transient overhead action candidate.
+ wall.visible=false
+ frame(f.pointer(far))
+ const aim=far.position.clone();aim.y+=1.1;f.eye.lookAt(aim)
+ contact.identify(f.p)
+ assert.equal(f.p.interactionContact,null)
+})
+
+test('transient overhead recipient with scene refs never enters the save snapshot',async()=>{
+ const {snapshot}=await import('../dist/vault.js')
+ const {fresh}=await import('../dist/gear.js')
+ const f=fixture(),near=f.staff(1,28,'Nearby'),far=f.staff(4,25,'Faraway')
+ f.camera(0);const {pick}=f.sight();pick(f.pointer(far))
+ assert.equal(f.p.interactionContact.subject,near)
+ const p=Object.assign(fresh(),f.p,{known:new Set(),seen:new Set()})
+ const raw=snapshot(p,{dens:[],indoors:()=>null},0)
+ assert.equal(Object.hasOwn(raw.data,'interactionContact'),false)
+ assert.equal(Object.hasOwn(raw.data,'contact'),false)
+ assert.doesNotThrow(()=>JSON.stringify(raw))
+})
+
+
+test('patrol trade dispatch uses the named action recipient, not the inspected actor',async()=>{
+ const {createInteraction}=await import('../dist/main-interaction.js')
+ const near={name:'Nearby',faction:'Merc'},far={name:'Faraway',faction:'Merc'}
+ const squad={brake:0},obj={kind:'patrol',squad:0,id:'patrol0',name:'Nearby · Patrol'}
+ const p={life:{squads:[squad]},focus:{what:'market',obj,contact:near},contact:far}
+ const app={mode:'play',p,cfg:{}};let mode
+ createInteraction({app,cfg:{},show:v=>mode=v}).interact()
+ assert.equal(mode,'market')
+ assert.equal(p.contact,near)
+ assert.equal(app.place,obj)
+ assert.equal(squad.met,true)
+})

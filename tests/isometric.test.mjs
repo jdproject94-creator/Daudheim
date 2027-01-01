@@ -123,6 +123,15 @@ test('Ninth Horn round trip and every active field doorway, rotated cutaways, is
  const camera=new T.OrthographicCamera()
  camera.rotation.set(-.856,-Math.PI/4,0,'YXZ');camera.updateMatrixWorld()
  const mask=cutaway(scene,bar,entries,town,stories,camera),surfaces=[],original=new Map()
+ // The instancing path is the only outdoor foreground fade. Verify it
+ // cannot affect an actual door, wall or roof in the complete registry.
+ const loose=[]
+ scene.traverse(o=>{
+  if(o.isInstancedMesh&&o.material?.customProgramCacheKey().endsWith('-interior-section-loose'))loose.push(o)
+ })
+ assert.ok(loose.length)
+ assert.ok(loose.every(o=>o.userData.staticProps||o.name==='Village • rocks'),JSON.stringify(loose.filter(o=>!o.userData.staticProps&&o.name!=='Village • rocks').map(o=>[o.name,o.parent.name,Object.keys(o.userData),o.count])))
+ t.diagnostic(loose.length+' repeated prop/rock batches eligible for outdoor foreground feather')
  scene.traverse(o=>{
   if(!o.isMesh||!o.material.depthWrite||!['Village • masonry and utility lines','The Ninth Horn • fittings'].includes(o.name))return
   surfaces.push(o);original.set(o,o.geometry)
@@ -235,6 +244,22 @@ test('Ninth Horn round trip and every active field doorway, rotated cutaways, is
    assert.equal(mask.clipped(r.x,height+3.25,r.z),false,r.name)
   }
  }
+ // The actual old board mesh is still the first uncut solid in the
+ // service aisle at daylight's overhead framing, not just a synthetic
+ // point below the sill. The broad decorative wash is a separate pass.
+ const feast=entries.doors.find(d=>d.room.name==='Feast Hall').room
+ mask.reset();camera.rotation.set(-.856,Math.PI/4,0,'YXZ');camera.updateMatrixWorld()
+ mask.step({x:feast.x+2.4,z:feast.z,y:0},.5)
+ let plankHits=0
+ for(const dx of [-1.1,-.55,0,.55,1.1]){
+  ray.ray.origin.set(feast.x+2.4+dx,14,feast.z)
+  ray.ray.direction.set(0,-1,0)
+  const hit=ray.intersectObjects(surfaces,false).find(({point:q})=>!mask.clipped(q.x,q.y,q.z))
+  if(hit&&Math.abs(hit.point.y-.055)<.003)plankHits++
+ }
+ assert.ok(plankHits>0,'No original Feast Hall floor boards remain in exposed aisle')
+ t.diagnostic(plankHits+' original Feast Hall plank hits in exposed aisle')
+ mask.reset()
  for(const [mesh,geometry]of original)assert.equal(mesh.geometry,geometry)
 })
 

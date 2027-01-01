@@ -652,3 +652,109 @@ test('wind retains its position across a doorway and the canopy fades independen
  field.set({},false)
  assert.ok(wind.end>5)
 })
+
+for(const spatial of [true,false])test('isometric '+(spatial?'3D':'stereo')+' audio follows screen bearings at the physical operative, not the view boom',async t=>{
+ const old={AudioContext:globalThis.AudioContext,fetch:globalThis.fetch}
+ t.after(()=>Object.assign(globalThis,old))
+ let clock
+ const started=[],traces=[]
+ class Context{
+  state='running';currentTime=10
+  constructor(){clock=this}
+  resume(){}
+  createGain=node;createDelay=node;createBiquadFilter=node;createStereoPanner=node;createDynamicsCompressor=node
+  createBuffer(n,len,rate){return clip(len,rate,n)}
+  async decodeAudioData(name){
+   if(name==='steps.wav')return clip(30000,1000)
+   return clip(12000,1000)
+  }
+  createBufferSource(){return {...node(),start(){started.push(this)},stop(){}}}
+ }
+ if(spatial)Context.prototype.createPanner=()=>({...node(),positionX:node().pan,positionY:node().pan,positionZ:node().pan})
+ globalThis.AudioContext=Context
+ globalThis.fetch=async url=>({ok:true,arrayBuffer:async()=>new URL(url).pathname.split('/').at(-1)})
+ const s=soundscape(undefined,undefined,true)
+ s.unlock()
+ await s.primeCrow()
+ await s.primeDeer()
+ s.scene('play')
+ const p={x:1000,z:1000,climate:{}}
+ const eye={position:{x:1000.42,y:4.5,z:1000.18},rotation:{x:-.3,y:Math.PI,z:.12}}
+ const overhead={isOrthographicCamera:true,userData:{fieldOverhead:true},position:{x:1060,y:77,z:1080},rotation:{x:-.85,y:0,z:0}}
+ let clear=true
+ const phys={clear(a,b){traces.push([a.x,a.y,a.z]);return clear}}
+ const listen=(camera)=>s.listen(p,eye,false,0,phys,{},()=> 'grass',camera)
+ const position=source=>source.target.target.target
+ const x=source=>spatial?position(source).positionX.value:position(source).pan.value
+ const z=source=>position(source).positionZ?.value
+ const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,a+' != '+b)
+ listen(overhead)
+ // A step at screen-right is still right when the actor looks left; its
+ // acoustic position and cover trace use the operative, not the high camera.
+ const npc={x:1006,z:1000,stride:2,base:3}
+ s.npcStep(npc,1)
+ assert.equal(started.length,1)
+ const step=started[0],volume=step.target.gain.value
+ close(x(step),spatial?6:1)
+ if(spatial){
+  close(position(step).positionY.value,3.085-4.5)
+  assert.equal(position(step).distanceModel,'inverse')
+  assert.equal(position(step).refDistance,6)
+ }
+ assert.deepEqual(traces.at(-1),[1000,4.5,1000])
+ // Axes and gain are stable through camera panning, scenic pitch and
+ // player aim/turn changes. The source is neither respawned nor re-timed.
+ overhead.position={x:970,y:32,z:950}
+ overhead.rotation.x=-.17
+ eye.rotation={x:1.2,y:-Math.PI*.5,z:-.2}
+ clock.currentTime+=.2;listen(overhead)
+ close(x(step),spatial?6:1)
+ close(step.target.gain.value,volume)
+ assert.equal(started.length,1)
+ // Q/E camera rotation takes the world-fixed source across the screen.
+ overhead.rotation.y=Math.PI*.5
+ clock.currentTime+=.2;listen(overhead)
+ close(x(step),0)
+ if(spatial)close(z(step),6)
+ overhead.rotation.y=Math.PI
+ clock.currentTime+=.2;listen(overhead)
+ close(x(step),spatial?-6:-1)
+ // A moved player's new contact can be heard before the next render;
+ // the physical 14-m NPC range does not change with scene zoom.
+ p.x=1001
+ clock.currentTime+=.2
+ s.npcStep({...npc,x:1016},1)
+ assert.equal(started.length,1)
+ s.npcStep({...npc,x:1014},1)
+ assert.equal(started.length,2)
+ close(x(started.at(-1)),spatial?-13:-1)
+ // Existing creature bank and woodland perch use exactly the same axes.
+ s.deer('call',{x:1041,z:1001,base:3,height:1.1})
+ const call=started.at(-1)
+ assert.equal(started.length,3)
+ assert.ok(x(call)<-.99)
+ s.deer('call',{x:1101,z:1001,base:3})
+ assert.equal(started.length,3)
+ s.crow({x:1001,z:1024,y:9},.17)
+ const crow=started.at(-1)
+ assert.equal(started.length,4)
+ close(x(crow),0)
+ if(spatial)close(z(crow),-24)
+ // Visual cutaways and boom do not remove sound occlusion. The old
+ // distance filter and gain loss still apply for blocked physical cover.
+ clear=false;clock.currentTime+=.2;listen(overhead)
+ close(step.target.gain.value,volume*.43)
+ assert.equal(step.target.target.frequency.value,1370)
+ // First person restores real eye orientation, including lean and pitch,
+ // even on the same audio clock tick when the view toggle occurs.
+ clear=true;eye.rotation={x:0,y:0,z:0};listen(null)
+ const expected=6-.42
+ if(spatial){
+  close(x(step),expected)
+  close(z(step),-.18)
+ }else close(x(step),expected/Math.hypot(expected,.18))
+ assert.equal(started.length,4)
+ s.scene('pause')
+ clock.currentTime+=.2;s.npcStep({...npc,x:1003},1)
+ assert.equal(started.length,4)
+})

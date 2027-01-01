@@ -250,7 +250,11 @@ export async function createGame(canvas,cfg,sound,ui,progress){
  function setViewMode(mode){
   runtime.iso.enabled=mode==='isometric'
   if(!runtime.iso.enabled&&runtime.iso.active)runtime.iso.step(runtime.p,0,{})
-  if(!runtime.iso.enabled&&runtime.p){encounterView(runtime.p,null);drawEncounterHud(runtime.p,null,[])}
+  if(!runtime.iso.enabled&&runtime.p){
+   runtime.p.interactionContact=null
+   if(runtime.p.focus?.contact?.subject)runtime.p.focus=null
+   encounterView(runtime.p,null);drawEncounterHud(runtime.p,null,[])
+  }
  }
  setViewMode(cfg.viewMode)
  const walkers=[targets,contact.staff,patrol.walkers,crossers.travellers,[emil]]

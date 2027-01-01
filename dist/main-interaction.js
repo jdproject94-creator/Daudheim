@@ -73,7 +73,7 @@ export function createInteraction({
  function interact(){
   if(app.mode!=='play'||app.p.fall||app.p.opening||app.p.scene||app.p.swap||app.p.consume)return
   const focus=app.p.focus
-  if(!focus||app.p.skin)return
+  if(!focus||app.p.skin||app.game?.iso?.active&&app.game.iso.aim&&focus.contact?.nearby)return
   if(focus.what==='refill'){app.game.refill();return}
   if(focus.what==='chat'){
    if(focus.contact||focus.speaker)app.p.contact=focus.contact||focus.speaker
@@ -124,6 +124,7 @@ export function createInteraction({
    return
   }
   if(focus.what==='market'){
+   if(focus.contact)app.p.contact=focus.contact
    const squad=focus.obj.kind==='patrol'&&app.p.life?.squads?.[focus.obj.squad]
    if(squad){squad.met=true;squad.brake=Math.max(.44,squad.brake||0)}
    app.place=focus.obj;app.section='talk'

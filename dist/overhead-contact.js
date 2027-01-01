@@ -12,6 +12,7 @@ const visible=root=>{
  return true
 }
 const recordKey=m=>m?.record?.mind?.key??m?.serial??m?.info?.name
+const friendly=c=>!c.hostile&&!c.drone&&!c.undr
 
 export function overheadRecognition(staff,actors,fields,phys,screened){
  const foot=new Vector3(),low=new Vector3(),high=new Vector3(),ray=new Ray()
@@ -45,7 +46,7 @@ export function overheadRecognition(staff,actors,fields,phys,screened){
    if(distance>limit)return
    const drop=m?.human?postureDrop(m.duck,m.walk)+.43*(m.rest||0)+searchHeight(m.searchProgress):0
    const bottom=c.drone?0:.14,top=c.drone?0:c.seated?.93:max(.42,1.68-drop)
-   const keyboard=!aiming&&distance<3.05&&!c.hostile&&!c.drone&&!c.undr
+   const keyboard=!aiming&&distance<3.05&&friendly(c)
    const {miss,depth,onscreen}=score(at,bottom,top,c.drone?radius*1.22:radius)
    if(depth< -1.01||depth>1.01)return
    const key=recordKey(m)??c.name,sticky=root===held&&key===heldKey
@@ -80,6 +81,12 @@ export function overheadRecognition(staff,actors,fields,phys,screened){
   for(const m of actors)find(m)
   if(p.viewZoom&&p.scouts)for(const m of p.scouts)find(m)
   function clear(q){
+   // The hover and the reachable action may share a candidate. Cache
+   // its physical sight result only for this pick, never across frames.
+   if(q.clear!==undefined)return q.clear
+   return q.clear=!!trace(q)
+  }
+  function trace(q){
    if(canSee)return canSee(p,q.who,eye)
    ray.origin.copy(eye);ray.direction.set(q.x,q.y+(q.c.drone?0:q.c.seated?.83:1.48-q.drop),q.z).sub(eye)
    const len=ray.direction.length(),margin=q.c.seated?.52:q.c.name==='Emil'?.41:q.c.place?.32:.025
@@ -95,10 +102,27 @@ export function overheadRecognition(staff,actors,fields,phys,screened){
   // A decisive move wins immediately. Around overlapping bodies switch
   // only when the new candidate is meaningfully closer; an invalid or
   // physically covered held contact never persists. Keep the same
-  // maximum of three visibility probes.
+  // maximum of three hover visibility probes.
   const prefer=locked&&(!open.length||open[0].score+switchMargin>=locked.score)
   const ordered=locked?(prefer?[locked,...open.slice(0,2)]:[...open.slice(0,2),locked]):open.slice(0,3)
   let choice=ordered.find(clear),nearby=false
+  // Inspection and interaction are independent. Explicitly pointing at a
+  // reachable friendly still takes precedence, but a distant tooltip does
+  // not steal the action prompt from a visible nearby friendly.
+  function nearest(){
+   near.sort((a,b)=>a.distance-b.distance||a.score-b.score)
+   return near.slice(0,3).find(clear)
+  }
+  function labelFor(q,nearby){
+   const {c,m,x,y,z,distance,drop}=q
+   high.set(x,y+(c.drone?.6:c.seated?1.12:max(.7,1.84-drop)),z).project(view)
+   const screen=abs(high.x)<.96&&abs(high.y)<.94?{x:50+50*high.x,y:50-50*high.y}:null
+   return {...c,range:Math.round(distance),distance,actor:m??undefined,nearby,screen,aimHover:aiming,
+    point:{x,y:y-ground(x,z),z}}
+  }
+  function interactionFor(q,nearby){
+   return q?{...labelFor(q,nearby),subject:q.who}:null
+  }
   if(!choice){
    // Preserve the ability to inspect Wunders independently of humans.
    let anomaly,range=Infinity
@@ -117,21 +141,20 @@ export function overheadRecognition(staff,actors,fields,phys,screened){
    }
    if(anomaly){
     reset()
-    return {subject:null,label:{name:anomaly.name,faction:'Wunder',undr:true,role:anomaly.hint,range:Math.round(range),reach:anomaly.peak.toFixed(1),moving:!!anomaly.drift}}
+    return {subject:null,label:{name:anomaly.name,faction:'Wunder',undr:true,role:anomaly.hint,range:Math.round(range),reach:anomaly.peak.toFixed(1),moving:!!anomaly.drift},interaction:interactionFor(nearest(),true)}
    }
    // A short approach gives a conversation target without pixel hunting.
    // Never select a hostile, hidden or off-screen person for this fallback.
-   near.sort((a,b)=>a.distance-b.distance||a.score-b.score)
-   choice=near.slice(0,3).find(clear);nearby=!!choice
+   choice=nearest();nearby=!!choice
   }
-  if(!choice){reset();return {subject:null,label:null}}
-  const {root,key,c,m,x,y,z,distance,who,drop}=choice
+  if(!choice){reset();return {subject:null,label:null,interaction:null}}
+  const {root,key,c,distance,who}=choice
   // Proximity is not a sticky cursor lock, so deliberate pointing wins.
   held=nearby?null:root;heldKey=key
-  high.set(x,y+(c.drone?.6:c.seated?1.12:max(.7,1.84-drop)),z).project(view)
-  const screen=abs(high.x)<.96&&abs(high.y)<.94?{x:50+50*high.x,y:50-50*high.y}:null
-  return {subject:who,label:{...c,range:Math.round(distance),distance,actor:m??undefined,nearby,screen,aimHover:aiming,
-   point:{x,y:y-ground(x,z),z}}}
+  const label=labelFor(choice,nearby)
+  const eligible=friendly(c)&&distance<3.75
+  const interaction=eligible?{...label,subject:who}:interactionFor(nearest(),true)
+  return {subject:who,label,interaction}
  }
  return {pick,reset}
 }
