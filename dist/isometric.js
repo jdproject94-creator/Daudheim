@@ -101,6 +101,7 @@ export function isometric(scene,bar,entries,body,phys,cam,canvas,land,stories,ta
  const anchor=camera.userData.operatingPoint=new T.Vector3()
  const aimOpening=camera.userData.aimOpening=new T.Vector4()
  const foliageAim=camera.userData.foliageAim=new T.Vector4()
+ const foliageLook=camera.userData.foliageLook=new T.Vector4()
  camera.userData.horizonWeight=0
  camera.userData.horizonPitch=elevation
  const panOffset=camera.userData.panOffset=new T.Vector2()
@@ -132,7 +133,7 @@ export function isometric(scene,bar,entries,body,phys,cam,canvas,land,stories,ta
     if(tracked)api.motionVersion++
     travelPivot.velocity=0;api.cancelOrbit()
     if(tracked===p)p.pitch=previousPitch
-    mask?.reset();sight.hide();depth.end();tracked=null;pointing=pointerDirty=false;api.slow=false;pan.set(0,0);panOffset.set(0,0);turn=aimWeight=aimOpening.w=foliageAim.w=camera.userData.horizonWeight=clearanceExtra=0;api.clearFocus();return
+    mask?.reset();sight.hide();depth.end();tracked=null;pointing=pointerDirty=false;api.slow=false;pan.set(0,0);panOffset.set(0,0);turn=aimWeight=aimOpening.w=foliageAim.w=foliageLook.w=camera.userData.horizonWeight=clearanceExtra=0;api.clearFocus();return
    }
    anchor.set(p.x,ground(p.x,p.z)+p.y+.83-.31*(p.stance||0),p.z)
    if(tracked!==p||focus.distanceToSquared(anchor)>16){
@@ -204,6 +205,10 @@ export function isometric(scene,bar,entries,body,phys,cam,canvas,land,stories,ta
     aimOpening.x=aimXY.x;aimOpening.y=aimXY.y;aimOpening.z=aimXY.z
    }
    aimOpening.w=aimWeight
+   // Non-aiming visibility follows actual operative facing: movement owns
+   // it during travel and the cursor owns it while standing. It is separate
+   // from aiming and unaffected by camera translation or rotation alone.
+   foliageLook.set(anchor.x-30*sin(p.yaw),anchor.y,anchor.z-30*cos(p.yaw),1)
    // Canopy relief tracks a stable ground-plane projection, independent
    // of world geometry and which moving actor happens to occupy a pixel.
    if(aiming&&cursor.direction.y<-.001){

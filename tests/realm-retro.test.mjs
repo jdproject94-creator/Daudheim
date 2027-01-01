@@ -79,10 +79,29 @@ test('scenic sky uses one angular lens and an operative-stable parallax observer
  const {readFile}=await import('node:fs/promises')
  const source=await readFile(new URL('../dist/land.js',import.meta.url),'utf8')
  assert.doesNotMatch(source,/mix\(original,scenic/)
- assert.match(source,/forward\*\(c\+up\*s\)\+east/)
+ assert.match(source,/theta=skylineScreen.x\*min\(1\.48,horizonAspect\*\.85\)/)
+ assert.match(source,/forward\*cos\(theta\)\+east\*sin\(theta\)/)
  assert.match(source,/horizonPitch.value=overhead\?-camera.rotation.x:0/)
  assert.match(source,/const observer=overhead&&camera.userData.operatingPoint\|\|camera.position/)
  assert.match(source,/if\(overhead\)U.realmObserver.value.y=0/)
  assert.match(source,/landmarkRanges\(U.zoneRange.value,overhead\?observer:cam.position\)/)
  for(const shader of [eruptionGLSL,iceGLSL,jotunGLSL,vanaGLSL,horizonGLSL])assert.doesNotMatch(shader,/cameraPosition/)
+})
+
+
+test('fixed cylindrical skyline has constant horizontal rotation rate and preserves all cardinal meridians',()=>{
+ const pi=Math.PI,theta=(x,aspect)=>x*Math.min(1.48,aspect*.85)
+ for(const aspect of [1,1.6,16/9,2.39]){
+  const pixel=(bearing,worldDirection)=>Math.atan2(Math.sin(worldDirection-bearing),Math.cos(worldDirection-bearing))/theta(1,aspect)
+  for(const cardinal of [0,pi/2,pi,-pi/2]){
+   assert.ok(Math.abs(pixel(cardinal,cardinal))<1e-10)
+   const turn=pi/180*4
+   const before=[-.9,-.5,0,.5,.9].map(x=>pixel(cardinal,cardinal+theta(x,aspect)))
+   const after=[-.9,-.5,0,.5,.9].map(x=>pixel(cardinal+turn,cardinal+theta(x,aspect)))
+   before.forEach((x,i)=>assert.ok(Math.abs(x-after[i]-turn/theta(1,aspect))<1e-10))
+  }
+  // At typical display aspects, even the centre of the earlier
+  // perspective lens rotated as quickly; the edges moved much faster.
+  if(aspect<=16/9)assert.ok(theta(1,aspect)>.81*aspect)
+ }
 })

@@ -287,6 +287,11 @@ test('walking owns idle facing, the pointer owns deliberate aim and the opening 
   for(let i=0;i<30;i++)rig.step(p,1/60,{forward:1,right:0})
   assert.ok(Math.abs(p.yaw-idleHeading(rig.bearing,1,0))<.01)
   assert.equal(rig.camera.userData.aimOpening.w,0)
+  const u=rig.camera.userData, look=u.foliageLook,anchor=u.operatingPoint
+  assert.equal(look.w,1)
+  assert.ok(Math.abs(look.x-anchor.x+30*Math.sin(p.yaw))<1e-6)
+  assert.ok(Math.abs(look.z-anchor.z+30*Math.cos(p.yaw))<1e-6)
+
   for(let i=0;i<20;i++)rig.step(p,1/60,{forward:1,aim:true})
   assert.ok(Math.abs(rig.camera.userData.aimOpening.w)>.9)
   assert.ok(rig.camera.userData.panOffset.length()>1)
@@ -294,5 +299,13 @@ test('walking owns idle facing, the pointer owns deliberate aim and the opening 
   for(let i=0;i<40;i++)rig.step(p,1/60,{forward:1})
   assert.ok(rig.camera.userData.aimOpening.w<.01)
   assert.ok(rig.camera.userData.panOffset.length()<.1)
+  assert.equal(look.w,1,'release resumes the look corridor')
+  const oldYaw=p.yaw
+  for(let i=0;i<25;i++)rig.step(p,1/60,{lean:1})
+  assert.ok(Math.abs(p.yaw-oldYaw)<1e-6,'rotating camera alone leaves world gaze unchanged')
+  assert.ok(Math.abs(look.x-anchor.x+30*Math.sin(p.yaw))<1e-6)
+  rig.enabled=false;rig.step(p,1/60,{})
+  assert.equal(look.w,0)
+
  }finally{delete globalThis.document}
 })

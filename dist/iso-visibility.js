@@ -1,4 +1,4 @@
-// A landscape-only atmospheric window along the pointer's ground bearing.
+// A landscape-only atmospheric window along facing or the cursor's ground bearing.
 // No visibility queries, actor state, collision or gathering rules depend on it.
 import {Vector4} from './lib/three.module.min.js'
 const states=new WeakMap(),clear=new Vector4(0,0,0,1)
@@ -26,19 +26,23 @@ export function landscapeReveal(camera,weather,t,enclosed=false){
  // In the densest weather preserve the atmospheric floor, even at aim.
  const base=1-.16*clarity
  let dx=0,dz=0
- if(target?.w>.001){
-  const x=target.x-anchor.x,z=target.z-anchor.z,d=Math.hypot(x,z)
+ const aim=sat(target?.w??0),look=camera.userData.foliageLook
+ function direction(point,strength){
+  if(!point||strength<.001)return
+  const x=point.x-anchor.x,z=point.z-anchor.z,d=Math.hypot(x,z)
   if(d>.001){
-   const w=smooth(.5,3,d)*sat(target.w)
-   dx=x/d*w;dz=z/d*w
+   const w=smooth(.5,3,d)*strength
+   dx+=x/d*w;dz+=z/d*w
   }
  }
+ direction(look,.17*(1-aim)*sat(look?.w??0))
+ direction(target,.26*aim)
  const dt=t-s.last
  const step=dt>=0&&dt<.25?1-Math.exp(-dt*12):1
  s.x+=(dx-s.x)*step;s.z+=(dz-s.z)*step;s.last=t
  const n=Math.hypot(s.x,s.z)
  return s.value.set(n>.001?s.x/n:0,n>.001?s.z/n:0,
-  n>.001?sat(n)*.26*clarity:0,base)
+  n>.001?Math.min(.26,n)*clarity:0,base)
 }
 
 // Same fade in terrain, water and marked static Lambert materials. The
@@ -49,7 +53,9 @@ uniform vec3 fieldFogEdge;
 float fieldFogScale(vec2 delta,float depth){
  float range=length(delta);
  float heading=dot(delta/max(.001,range),fieldReveal.xy);
- float cone=smoothstep(.60,.93,heading)*smoothstep(5.,26.,range);
+ float clarity=max(.001,(1.-fieldReveal.w)/.16);
+ float focus=smoothstep(.17,.26,fieldReveal.z/clarity);
+ float cone=smoothstep(mix(.36,.60,focus),mix(.83,.93,focus),heading)*smoothstep(5.,26.,range);
  // As the shallow scenic view reaches its true far plane, absorb any
  // remaining hard clipping edge into the ordinary atmospheric haze.
  float edge=smoothstep(fieldFogEdge.x,fieldFogEdge.y,depth)*fieldFogEdge.z;
@@ -58,7 +64,8 @@ float fieldFogScale(vec2 delta,float depth){
 `
 export function fieldFogScale(dx,dz,reveal,depth=0,edge=null){
  const d=Math.hypot(dx,dz)
- return reveal.w*(1-reveal.z*smooth(.60,.93,(dx*reveal.x+dz*reveal.y)/Math.max(.001,d))*smooth(5,26,d))/Math.max(.08,1-(edge?smooth(edge.x,edge.y,depth)*edge.z:0))
+ const focus=smooth(.17,.26,reveal.z/Math.max(.001,(1-reveal.w)/.16))
+ return reveal.w*(1-reveal.z*smooth(.36+.24*focus,.83+.10*focus,(dx*reveal.x+dz*reveal.y)/Math.max(.001,d))*smooth(5,26,d))/Math.max(.08,1-(edge?smooth(edge.x,edge.y,depth)*edge.z:0))
 }
 
 // Called once when the static landscape is assembled, before living actor

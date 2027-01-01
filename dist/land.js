@@ -89,13 +89,16 @@ varying vec2 skylineScreen;
 
 vec3 vistaDirection(vec3 original){
  if(horizonView<.5)return original;
- // The distant vault is a fixed angular lens, not a blended second
- // projection. Pitch reveals the sky naturally; zoom does not squeeze
- // or slide the landmark art, and only camera bearing turns the world.
+ // The distant vault is a fixed cylindrical angular lens. The old
+ // tangent (perspective) projection accelerated landmarks at the edges
+ // and changed their apparent elevation while orbiting. Each degree of
+ // rotation now moves an equal number of pixels across the entire screen.
+ // The central meridian remains true to the camera's world bearing.
  vec2 east=normalize(vec2(viewMatrix[0].x,viewMatrix[2].x));
  vec2 forward=normalize(-vec2(viewMatrix[0].z,viewMatrix[2].z));
  float s=sin(horizonPitch),c=cos(horizonPitch),up=skylineScreen.y*.95;
- vec2 az=forward*(c+up*s)+east*skylineScreen.x*horizonAspect*.81;
+ float theta=skylineScreen.x*min(1.48,horizonAspect*.85);
+ vec2 az=(forward*cos(theta)+east*sin(theta))*(c+up*s);
  return normalize(vec3(az.x,up*c-s,az.y));
 }
 

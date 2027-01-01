@@ -23,10 +23,10 @@ import * as T from './lib/three.module.min.js'
 // metres: extend past a nearby pointer but bound the clearing to the view.
 export const canopyAimReach=38
 export const canopyOpeningRadius=halfSpan=>Math.min(6.2,Math.max(4.45,3.1+.36*halfSpan))
-export function extendCanopyAim(offset,halfSpan){
+export function extendCanopyAim(offset,halfSpan,looking=false){
  const span=Math.hypot(offset.x,offset.y)
  if(span<.001)return offset.set(0,0,0)
- const reach=Math.min(canopyAimReach,Math.max(18,halfSpan*3.4))
+ const reach=looking?Math.min(28,Math.max(14,halfSpan*2.8)):Math.min(canopyAimReach,Math.max(18,halfSpan*3.4))
  const extension=T.MathUtils.smoothstep(span,.60,3.15)
  const length=Math.min(reach,Math.max(span,Math.min(reach,halfSpan*2.35+7)*extension))
  return offset.multiplyScalar(length/span)
@@ -209,7 +209,7 @@ export function forest(scene,walls,rooms,soft,catalog=false){
  // space. Preserve lower trunks (physical cover) and every shadow depth
  // sample. Their high branches can feather to retain a readable silhouette.
  const crownFocus={value:new T.Vector4()},crownAim={value:new T.Vector4()},aimPoint=new T.Vector3()
- const aimOffset=new T.Vector3(),aimTrack=new T.Vector3()
+ const aimOffset=new T.Vector3(),aimTrack=new T.Vector3(),lookOffset=new T.Vector3()
  let lastOpeningTime=NaN,trackingOpening=false
  for(const material of [spray,profiles])material.defines={...material.defines,CROWN_SCREEN:1}
  wood.defines={...wood.defines,WOOD_SCREEN:1}
@@ -255,7 +255,7 @@ export function forest(scene,walls,rooms,soft,catalog=false){
      if(crownAim.w>.001){
       vec2 axis=crownAim.xy;
       float along=clamp(dot(crownOffset.xy,axis)/max(.001,dot(axis,axis)),0.,1.);
-      float width=mix(radius*1.18,radius*.90,along);
+      float width=mix(radius*1.18,radius*.90,along)*mix(1.3,1.,smoothstep(.91,1.,crownAim.w));
       float corridor=(1.-smoothstep(width*.58,width*1.14,length(crownOffset.xy-axis*along)))
           *smoothstep(.05,1.55,crownOffset.z-crownAim.z*along)*crownAim.w;
       opening=max(opening,corridor);
@@ -580,18 +580,29 @@ export function forest(scene,walls,rooms,soft,catalog=false){
    crownFocus.value.set(anchor.x,anchor.y,anchor.z,1).applyMatrix4(cam.matrixWorldInverse)
    crownFocus.value.w=canopyOpeningRadius(halfSpan)
    const target=cam.userData.foliageAim??cam.userData.aimOpening
-   if(target?.w>.001){
-    // Smooth the relative world target, not camera-space pixels: camera
-    // movement alone must never leave behind a second moving cutaway.
-    aimOffset.set(target.x-anchor.x,target.y-anchor.y,target.z-anchor.z)
-    aimPoint.copy(anchor).add(aimOffset).applyMatrix4(cam.matrixWorldInverse)
-    aimPoint.x-=crownFocus.value.x;aimPoint.y-=crownFocus.value.y;aimPoint.z-=crownFocus.value.z
-    const pointerSpan=hypot(aimPoint.x,aimPoint.y)
-    extendCanopyAim(aimPoint,halfSpan)
-    aimOffset.multiplyScalar(pointerSpan>.001?hypot(aimPoint.x,aimPoint.y)/pointerSpan:0)
-    // Ease the *extended* endpoint, before projection. Easing the short
-    // pointer then normalizing it would abruptly flip a full-length
-    // corridor when the cursor crosses the player in opposite directions.
+   const look=cam.userData.foliageLook
+   const aimAmount=T.MathUtils.clamp(target?.w??0,0,1)
+   const lookAmount=look?.w>.001?1:0
+   if(aimAmount>.001||lookAmount){
+    // Resolve each relative endpoint in world space. Blend the relaxed
+    // gaze corridor and focused cursor corridor before easing their length.
+    // A camera rotation cannot create a second trailing opening.
+    function relativeOffset(target,out,looking=false){
+     out.set(target.x-anchor.x,target.y-anchor.y,target.z-anchor.z)
+     aimPoint.copy(anchor).add(out).applyMatrix4(cam.matrixWorldInverse)
+     aimPoint.x-=crownFocus.value.x;aimPoint.y-=crownFocus.value.y;aimPoint.z-=crownFocus.value.z
+     const pointerSpan=hypot(aimPoint.x,aimPoint.y)
+     extendCanopyAim(aimPoint,halfSpan,looking)
+     out.multiplyScalar(pointerSpan>.001?hypot(aimPoint.x,aimPoint.y)/pointerSpan:0)
+    }
+    if(aimAmount>.001)relativeOffset(target,aimOffset)
+    else aimOffset.set(0,0,0)
+    if(lookAmount){
+     relativeOffset(look,lookOffset,true)
+     aimOffset.lerp(lookOffset,1-aimAmount)
+    }
+    // Easing the extended endpoint through zero avoids an abrupt flip
+    // when the operative turns around or releases aim while walking.
     const dt=t-lastOpeningTime
     if(!trackingOpening||!(dt>=0&&dt<.25))aimTrack.copy(aimOffset)
     else aimTrack.lerp(aimOffset,1-Math.exp(-dt*14))
@@ -600,7 +611,7 @@ export function forest(scene,walls,rooms,soft,catalog=false){
     aimPoint.x-=crownFocus.value.x;aimPoint.y-=crownFocus.value.y;aimPoint.z-=crownFocus.value.z
     const projectedSpan=hypot(aimPoint.x,aimPoint.y)
     if(projectedSpan>canopyAimReach)aimPoint.multiplyScalar(canopyAimReach/projectedSpan)
-    crownAim.value.set(aimPoint.x,aimPoint.y,aimPoint.z,target.w)
+    crownAim.value.set(aimPoint.x,aimPoint.y,aimPoint.z,aimAmount+(1-aimAmount)*lookAmount*.91)
    }else{crownAim.value.w=0;trackingOpening=false}
   }else{crownFocus.value.w=crownAim.value.w=0;trackingOpening=false}
   const zoom=min(1,max(0,cam.position.opticZoom||0))

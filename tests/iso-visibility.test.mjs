@@ -50,6 +50,32 @@ test('pivot, pan and travel preserve world direction; reversals fade through zer
  assert.deepEqual(landscapeReveal(new T.PerspectiveCamera(),.011,5).toArray(),[0,0,0,1])
 })
 
+test('ordinary gaze is wider and weaker, and blends smoothly back from focused aim without changing weather or back-facing haze',()=>{
+ const c=camera()
+ const {operatingPoint:p,foliageAim:aim}=c.userData
+ c.userData.foliageLook=new T.Vector4(p.x+30,p.y,p.z,1)
+ aim.w=0
+ const look=settle(c)
+ assert.ok(Math.abs(look.z-.17)<1e-5)
+ assert.ok(Math.abs(fieldFogScale(50,0,look)-.6972)<1e-4)
+ assert.equal(fieldFogScale(-50,0,look),.84)
+ assert.equal(fieldFogScale(3,0,look),.84)
+ aim.w=1
+ const focused=settle(c,.011,1)
+ assert.ok(fieldFogScale(50,0,focused)<fieldFogScale(50,0,look))
+ assert.ok(fieldFogScale(30,46,look)<fieldFogScale(30,46,focused),'ordinary look reaches a wider shoulder')
+ aim.w=0
+ assert.ok(landscapeReveal(c,.011,2).z>.24,'release should not abruptly close the opening')
+ assert.ok(settle(c,.011,2+1/60).sub(look).length()<1e-4)
+ c.userData.foliageLook.set(p.x-30,p.y,p.z,1)
+ const frames=Array.from({length:50},(_,i)=>landscapeReveal(c,.011,3+i/60).clone())
+ assert.ok(frames.some(v=>v.z<.025))
+ assert.ok(frames.at(-1).x<-.99)
+ const dense=settle(c,.035,4)
+ assert.equal(dense.z,0);assert.equal(dense.w,1)
+ assert.deepEqual(landscapeReveal(c,.011,5,true).toArray(),[0,0,0,1])
+})
+
 test('wide scenic camera fades its actual far clip edge, ordinary view and first person do not',()=>{
  const c=camera(),edge=new T.Vector3(),reveal=settle(c)
  setLandscapeEdge(edge,c)
