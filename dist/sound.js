@@ -102,6 +102,28 @@ export const combatClips=[
  'pound','smash','val','pm','horn','tinAlarm','luchs','meshPacket','flyover','gateRoll'
 ]
 function clip(ctx,key){
+ // Two short filtered RF-static tails follow the cover and reveal. They
+ // are electronic UI feedback, not spatial world sounds or a music cue.
+ if(key==='viewSignalIn'||key==='viewSignalOut'){
+  const reveal=key==='viewSignalOut'
+  return printClip(ctx,reveal?.198:.145,(tone,noise)=>{
+   // Narrow-band electrical noise, a short dropout, then receiver lock.
+   if(!reveal){
+    noise(0,.085,330,4900,.78,.005)
+    noise(.012,.037,1600,8500,.71,.001)
+    noise(.048,.058,180,1540,.53,.004)
+    tone(.043,.045,890,392,.098,.13,.002)
+    noise(.091,.048,750,5700,.48,.004)
+   }else{
+    noise(0,.063,380,5200,.65,.004)
+    noise(.014,.036,1900,7400,.62,.001)
+    tone(.058,.044,510,1320,.11,.08,.003)
+    noise(.074,.028,850,5700,.43,.002)
+    noise(.103,.086,310,2700,.26,.008)
+   }
+  })
+ }
+
  if(key==='loose')return printClip(ctx,.52,(tone,noise)=>{
   noise(0,.042,340,6900,.63);noise(.014,.155,111,1500,1.34)
   tone(.004,.233,202,96,.21,.39);tone(.01,.113,539,254,.11)
@@ -750,7 +772,7 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
  // A single long synthesized sound can outlast an idle deadline. Build
  // these during deployment instead. Already played or decoded cues win.
  const doorSamples=new URLSearchParams(globalThis.location?.search).get('cells')==='0'?[]:['hallSlide','hallReturn','hallBump','hallStop']
- const clipKeys=[...combatClips,...doorSamples,'coverShift','groan','obelisk','obelisk-air','cloth','hearth','ember:1',
+ const clipKeys=[...combatClips,...doorSamples,'viewSignalIn','viewSignalOut','coverShift','groan','obelisk','obelisk-air','cloth','hearth','ember:1',
   'dog','boar','canopy','wade1','wade0','shallows0','shallows1','stroke0','stroke1','thunder','creature',
   'bolt','disrupt',...wunderNames.flatMap((_,i)=>['drone:'+i,'surge:'+i])]
  async function prepareClips(progress=()=>{}){
@@ -1313,6 +1335,11 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
    if(bank.has('stormCrack'))play('stormCrack',distant?.4:.86,rand(.84,1.05),pan,false,3.2,az,true)
    play('thunder',distant?.55:.64,rand(.59,.76),pan*.6,false,3.2,az,true,false,.25)
    play('thunder',.32,rand(.49,.58),-pan,false,0,null,true,false,1.25)
+  },
+  viewSignal(phase){
+   if(mode!=='play'||globalThis.document?.hidden||!gain)return
+   if(phase==='in'){unlock();play('viewSignalIn',.135,1,0,true)}
+   if(phase==='out')play('viewSignalOut',.115,1,0,true)
   },
   click(){play('click',.094,rand(.93,1.14),0,true,.04)},
   win(){play('win',.37,1,0,true)},

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {mouseCapture} from '../dist/mouse-capture.js'
 import {playPointer} from '../dist/play-pointer.js'
 import {frameLook} from '../dist/look-input.js'
+import {viewSwitch,transitionTravel} from '../dist/view-switch.js'
 
 // Use a normal document event sequence, including the period when the DOM
 // already reflects a new lock owner but pointerlockchange hasn't fired.
@@ -12,7 +13,7 @@ function fixture(request,orbit={}){
   if(!handlers.has(type))handlers.set(type,[])
   handlers.get(type).push(fn)
  }}
- const canvas={setPointerCapture:id=>captures.push(id)}
+ const canvas={setPointerCapture:id=>captures.push(id),getBoundingClientRect:()=>({left:10,top:20,width:1280,height:720})}
  if(request)canvas.requestPointerLock=options=>{requests.push(options);return request(options)}
  const joystick={x:0,y:0},stick={firstChild:{style:{}},contains:el=>el===stick,
   getBoundingClientRect:()=>({x:0,y:0,width:80,height:80})}
@@ -337,4 +338,47 @@ test('middle or keyboard orbit turns only isometric and blocks unrelated mouse a
  assert.ok(Math.abs(delta-.9)<1e-8)
  keyboard=false;controls.endOrbit();assert.ok(!dragging)
  iso.active=false;send('pointerdown',{button:1,buttons:4});assert.ok(!dragging)
+})
+
+test('captured isometric mouse remains a bounded virtual cursor, not a second camera turn',()=>{
+ const points=[]
+ let orbit=0
+ const iso={active:false,pointer(e){points.push([e.clientX,e.clientY])},setOrbiting(v){this.orbiting=v},orbit(d){orbit+=d},cancelOrbit(){}}
+ const {send,lock,controls,p,frame,requests}=fixture(()=>Promise.resolve(),{iso})
+ lock(true);iso.active=true;controls.syncCursor(true)
+ assert.deepEqual(points.at(-1),[650,380])
+ send('pointermove',{movementX:300,movementY:120})
+ send('mousemove',{movementX:300,movementY:120})
+ assert.deepEqual(points.at(-1),[950,500])
+ assert.equal(points.length,2,'one virtual report per physical move')
+ frame();assert.equal(p.yaw,0,'no first-person look drift')
+ send('mousemove',{movementX:4000,movementY:-4000})
+ assert.deepEqual(points.at(-1),[1290,20])
+ send('mousemove',{movementX:-10,movementY:10})
+ assert.deepEqual(points.at(-1),[1280,30],'leaving the edge responds immediately')
+ send('pointerdown',{button:1,buttons:4});send('pointermove',{movementX:100,buttons:4});send('mousemove',{movementX:100,buttons:4})
+ assert.equal(orbit,.6);assert.deepEqual(points.at(-1),[1280,30])
+ send('mouseup',{button:1});iso.active=false;controls.reset(true)
+ send('mousemove',{movementX:100});frame();assert.equal(p.yaw,-.1)
+ assert.equal(requests.length,0)
+})
+test('held aim persists through the camera exchange and release during cover is honored',()=>{
+ let mode='first',playing=true
+ const iso={active:false,pointer(){},setOrbiting(){},cancelOrbit(){}}
+ const {send,lock,controls,input,doc,canvas,mouse,requests}=fixture(()=>Promise.resolve(),{iso,options:{playing:()=>playing}})
+ let exits=0;doc.exitPointerLock=()=>exits++
+ mouse.capture();lock(true)
+ const t=viewSwitch({read:()=>mode,allowed:()=>true,prepare(){playing=false;controls.reset(true)},
+ apply(next){mode=next;iso.active=next==='isometric';if(iso.active)controls.syncCursor(true)},paint(){},finish(){playing=true;controls.reset(true)}})
+ send('pointerdown',{button:2,buttons:2})
+ assert.equal(input.aim,true);assert.equal(controls.aiming(),true)
+ assert.ok(t.request(0));assert.equal(transitionTravel(input).aim,true)
+ t.before(108);assert.equal(mode,'isometric');assert.equal(transitionTravel(input).aim,true)
+ t.after(108);t.before(306)
+ assert.equal(input.aim,true);assert.equal(controls.aiming(),true)
+ assert.ok(t.request(400));send('mouseup',{button:2,buttons:0})
+ assert.equal(transitionTravel(input).aim,false);t.before(508);t.after(508);t.before(706)
+ assert.equal(mode,'first');assert.equal(input.aim,false);assert.equal(controls.aiming(),false)
+ assert.equal(doc.pointerLockElement,canvas);assert.equal(exits,0);assert.equal(requests.length,1)
+ lock(false);assert.equal(doc.pointerLockElement,null)
 })

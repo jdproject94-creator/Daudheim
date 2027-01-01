@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {viewSwitch,canSwitchView,retainTravelKeys,transitionTravel} from '../dist/view-switch.js'
+import {viewSwitch,viewFeedSignal,canSwitchView,retainTravelKeys,transitionTravel} from '../dist/view-switch.js'
 test('view exchange dims once, waits for first frame and settles without a second command',()=>{
  let mode='first',allowed=true,opacity=0,visible=false,log=[]
  const t=viewSwitch({read:()=>mode,allowed:()=>allowed,prepare:m=>log.push('prepare '+m),apply:m=>{assert.ok(opacity>.9);mode=m;log.push('apply '+m)},paint:(o,v)=>{opacity=o;visible=v},finish:(m,c)=>log.push('finish '+m+' '+c)})
@@ -43,11 +43,33 @@ test('drag orbit eases to the requested bearing, and mode exit discards trailing
  camera.enabled=true;tick();assert.equal(camera.orbiting,false);assert.equal(camera.bearing,stop)
 })
 
-test('transition retains only held movement and strips every action edge',()=>{
+test('transition retains held movement and aim stance but strips every action edge',()=>{
  const keys=new Set(['KeyW','KeyD','ShiftLeft','ControlLeft','KeyJ','KeyE','Space','KeyV'])
  retainTravelKeys(keys)
  assert.deepEqual([...keys],['KeyW','KeyD','ShiftLeft','ControlLeft'])
  const input={forward:1,right:1,run:true,crouch:false,slow:true,aim:true,fire:true,tap:true,heavy:true,jump:true,lean:1,highReady:true}
- assert.deepEqual(transitionTravel(input),{forward:1,right:1,run:true,crouch:false,slow:true,viewTransition:true,aim:false,fire:false,tap:false,heavy:false,jump:false,lean:0,highReady:false})
+ assert.deepEqual(transitionTravel(input),{forward:1,right:1,run:true,crouch:false,slow:true,viewTransition:true,aim:true,fire:false,tap:false,heavy:false,jump:false,lean:0,highReady:false})
+ input.aim=false;assert.equal(transitionTravel(input).aim,false)
  keys.delete('KeyW');assert.ok(!keys.has('KeyW'))
+})
+
+test('the static entry and reveal each play once, even after a delayed frame or rejected request',()=>{
+ let mode='first',allowed=true
+ const cues=[],t=viewSwitch({read:()=>mode,allowed:()=>allowed,prepare(){},apply:m=>mode=m,paint(){},finish(){},signal:s=>cues.push(s)})
+ assert.ok(t.request(0));assert.equal(t.request(10),false)
+ t.before(108);t.before(1500)
+ assert.deepEqual(cues,['in'])
+ t.after(1500);t.after(1501);t.before(1698)
+ assert.deepEqual(cues,['in','out'])
+ assert.ok(t.request(1800));t.cancel();t.after(1900)
+ assert.deepEqual(cues,['in','out','in'])
+ allowed=false;assert.equal(t.request(2000),false)
+ assert.deepEqual(cues,['in','out','in'])
+})
+
+test('the outgoing feed drops and only the actual new view reports acquisition in both directions',()=>{
+ assert.deepEqual(viewFeedSignal('in','isometric'),{link:'drop',feed:'BODY CAM / 01',status:'SIGNAL INTERRUPTED'})
+ assert.deepEqual(viewFeedSignal('out','isometric'),{link:'lock',feed:'AERIAL FEED / 02',status:'LINK ESTABLISHED'})
+ assert.deepEqual(viewFeedSignal('in','first'),{link:'drop',feed:'AERIAL FEED / 02',status:'SIGNAL INTERRUPTED'})
+ assert.deepEqual(viewFeedSignal('out','first'),{link:'lock',feed:'BODY CAM / 01',status:'LINK ESTABLISHED'})
 })

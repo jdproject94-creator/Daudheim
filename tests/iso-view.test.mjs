@@ -50,9 +50,9 @@ test('mouse edges, velocity easing and camera-relative travel at every angle',t=
    for(let i=0;i<65;i++){
     tick(0,true)
     const a=projected()
-    assert.ok(Math.abs(a.x)<.45&&Math.abs(a.y)<(zoom>0?.65:.4))
+    assert.ok(Math.abs(a.x)<(zoom>0?.45:.51)&&Math.abs(a.y)<(zoom>0?.65:.55))
    }
-   assert.ok(projected().distanceTo(home)>(zoom>0?.12:.15))
+   assert.ok(projected().distanceTo(home)>(zoom>0?.12:.10))
    v.pointer({clientX:640,clientY:360})
    for(let i=0;i<(zoom>0?64:110);i++)tick(0,false)
    assert.ok(projected().distanceTo(home)<.002)

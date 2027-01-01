@@ -5,7 +5,7 @@
 const dimMs=108,revealMs=198,covered=.94
 const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
 
-// Only continuous locomotion survives a projection change. Commands or
+// Continuous locomotion and a held aim stance survive a projection change. Commands or
 // action edges are never reconstructed from held keys.
 export const travelKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','ControlLeft'])
 export function retainTravelKeys(keys){
@@ -13,7 +13,7 @@ export function retainTravelKeys(keys){
 }
 export function transitionTravel(input){
  return {forward:input.forward,right:input.right,run:input.run,crouch:input.crouch,slow:input.slow,
-  viewTransition:true,aim:false,fire:false,tap:false,heavy:false,jump:false,lean:0,highReady:false}
+  viewTransition:true,aim:!!input.aim,fire:false,tap:false,heavy:false,jump:false,lean:0,highReady:false}
 }
 export function canSwitchView(app){
  const p=app.p
@@ -21,7 +21,12 @@ export function canSwitchView(app){
   !p.opening&&!p.inMessel&&!p.fall&&!p.scene&&!p.swap&&!p.consume&&!p.skin&&
   !p.bowDraw&&!p.tool&&!app.game.lab?.isEditing()
 }
-export function viewSwitch({allowed,read,prepare,apply,paint,finish}){
+// The visible labels describe only the presentation, not a simulated drone.
+export function viewFeedSignal(phase,to){
+ const lock=phase==='out',aerial=lock?to==='isometric':to==='first'
+ return {link:lock?'lock':'drop',feed:aerial?'AERIAL FEED / 02':'BODY CAM / 01',status:lock?'LINK ESTABLISHED':'SIGNAL INTERRUPTED'}
+}
+export function viewSwitch({allowed,read,prepare,apply,paint,finish,signal=()=>{}}){
  let transaction
  function end(){
   if(!transaction)return
@@ -35,9 +40,10 @@ export function viewSwitch({allowed,read,prepare,apply,paint,finish}){
   const to=read()==='isometric'?'first':'isometric'
   transaction={to,start:now,committed:false,reveal:null}
   paint(0,true)
-  // This runs synchronously in the original key event, so pointer capture
-  // on return to first person may use that browser gesture.
+  // Prepare synchronously in the original key event. View changes never
+  // request, release or reconfigure the existing pointer capture.
   prepare(to)
+  signal('in',to)
   return true
  }
  function before(now){
@@ -59,7 +65,7 @@ export function viewSwitch({allowed,read,prepare,apply,paint,finish}){
   }
  }
  function after(now){
-  if(transaction?.committed&&transaction.reveal===null)transaction.reveal=now
+  if(transaction?.committed&&transaction.reveal===null){transaction.reveal=now;signal('out',transaction.to)}
  }
  return {request,before,after,cancel:end,get target(){return transaction?.to??null},get busy(){return !!transaction}}
 }

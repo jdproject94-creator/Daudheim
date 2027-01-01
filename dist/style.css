@@ -380,16 +380,22 @@ orum-coin{display:inline-block;vertical-align:-.16em;width:1.13em;height:1.13em;
 .iso-encounter small{font-size:inherit;line-height:1.2;text-shadow:1px 1px #000;padding:2px 4px;background:rgba(15,12,9,.45)}
 
 /* Fantasy equipment keeps a small, steady cursor at raised/drawn poses. */
-.overhead #aim:is(.iso-fantasy,.iso-shoulder){display:block!important;width:4px;height:4px;background:transparent;border:1px solid #e5c697;border-radius:1px;color:#e5c697}
-.overhead #aim:is(.iso-fantasy,.iso-shoulder):before,.overhead #aim:is(.iso-fantasy,.iso-shoulder):after{width:16px;height:1px}
-body.overhead:has(#aim:is(.iso-fantasy,.iso-shoulder)) #world{cursor:none!important}
+.overhead #aim:is(.iso-fantasy,.iso-shoulder,.iso-captured){display:block!important;width:4px;height:4px;background:transparent;border:1px solid #e5c697;border-radius:1px;color:#e5c697}
+.overhead #aim:is(.iso-fantasy,.iso-shoulder,.iso-captured):before,.overhead #aim:is(.iso-fantasy,.iso-shoulder,.iso-captured):after{width:16px;height:1px}
+body.overhead:has(#aim:is(.iso-fantasy,.iso-shoulder,.iso-captured)) #world{cursor:none!important}
 
-/* A brief grain veil bridges the two distinct camera projections without
-   a second render, screenshot readback or a black interstitial. */
-#viewVeil{position:absolute;inset:0;z-index:2;background-color:#151b19;background-image:url('grit.png');background-blend-mode:soft-light;opacity:0;pointer-events:none;overflow:hidden}
-#viewVeil:not([hidden])::before,#viewVeil:not([hidden])::after{content:'';position:absolute;inset:-18px;pointer-events:none}
-#viewVeil:not([hidden])::before{background:repeating-linear-gradient(0deg,#d2d7cd18 0 2px,#0a120e12 2px 5px),url('grit.png');background-size:auto,384px 384px;image-rendering:pixelated;mix-blend-mode:screen;opacity:.56;animation:field-view-signal 320ms steps(5,end) both}
-#viewVeil:not([hidden])::after{background:linear-gradient(180deg,transparent 16%,#aab9a716 43%,#b9c8b32a 46%,#111b1540 49%,transparent 55%);opacity:.68;animation:field-view-sweep 320ms cubic-bezier(.3,.1,.45,1) both}
-@keyframes field-view-signal{0%{transform:translate(0,0)}33%{transform:translate(-8px,5px)}66%{transform:translate(6px,-7px)}100%{transform:translate(0,0)}}
-@keyframes field-view-sweep{0%{transform:translateY(-65%)}100%{transform:translateY(65%)}}
-@media(prefers-reduced-motion:reduce){#viewVeil:not([hidden])::before,#viewVeil:not([hidden])::after{animation:none}#viewVeil:not([hidden])::after{display:none}}
+/* Field-camera link exchange: a short rolling RF break, then acquisition.
+   The world is drawn once; no readback and no bright full-screen flash. */
+#viewVeil{position:absolute;inset:0;z-index:2;background-color:#18201c;opacity:0;pointer-events:none;overflow:hidden}
+#viewVeil:not([hidden])::before,#viewVeil:not([hidden])::after{content:'';position:absolute;inset:0;pointer-events:none}
+#viewVeil:not([hidden])::before{background-image:url('view-handoff.png');background-size:100% 1200%;background-position:0 0;background-repeat:no-repeat;image-rendering:pixelated;opacity:.91;animation:field-view-signal 440ms steps(12,jump-none) infinite}
+#viewVeil:not([hidden])::after{background:repeating-linear-gradient(0deg,#111a1670 0 1px,transparent 1px 4px),radial-gradient(ellipse at center,transparent 48%,#111915a0 100%);opacity:.7;z-index:1}
+#viewVeil .viewSignalTear{position:absolute;inset:-25% -8%;background:linear-gradient(180deg,transparent 41%,#b2c5ae25 46%,#c4d4bb44 47%,#1016129c 48%,#ccd6c340 49%,#12221a70 50%,transparent 54%);animation:field-view-sweep 350ms linear infinite;z-index:2}
+#viewVeil small{position:absolute;z-index:3;font:500 clamp(9px,1.05vw,13px) var(--mono);letter-spacing:.14em;color:#c4d0b9;text-shadow:2px 2px #111813}
+#viewSignalFeed{top:4.4%;left:3%;border-left:2px solid #b1c49e;padding-left:8px}
+#viewSignalStatus{bottom:4.4%;right:3%;color:#d6c39e!important}
+#viewVeil[data-link=lock] #viewSignalStatus{color:#c6d8ad!important}
+#viewVeil[data-link=lock] .viewSignalTear{opacity:.48}
+@keyframes field-view-signal{from{background-position:0 0}to{background-position:0 100%}}
+@keyframes field-view-sweep{0%{transform:translate(-3%,-58%)}100%{transform:translate(3%,58%)}}
+@media(prefers-reduced-motion:reduce){#viewVeil:not([hidden])::before,#viewVeil .viewSignalTear{animation:none}#viewVeil .viewSignalTear{display:none}}

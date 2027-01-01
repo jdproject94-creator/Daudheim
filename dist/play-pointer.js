@@ -13,17 +13,42 @@ export function playPointer({canvas,stick,joystick,game,input,player,playing,loc
   orbitId=null;orbitX=null;game.iso?.setOrbiting?.(false)
  }
  let owns=doc.pointerLockElement===canvas,mouseAim=false
- function reset(){
+ // One browser lock can serve both field projections. In the overhead
+ // view relative reports move a bounded, viewport-space cursor instead of
+ // rotating the eye. Native cursor/absolute input remains the fallback.
+ let ux=.5,uy=.5,virtualReady=false
+ const clamp01=x=>Math.max(0,Math.min(1,x))
+ function rect(){return canvas.getBoundingClientRect?.()}
+ function absolute(e){
+  const r=rect()
+  if(r?.width>0&&r?.height>0){ux=clamp01((e.clientX-r.left)/r.width);uy=clamp01((e.clientY-r.top)/r.height)}
+  game.iso?.pointer(e)
+ }
+ function virtual(dx=0,dy=0){
+  const r=rect()
+  if(!r?.width||!r?.height)return
+  ux=clamp01(ux+(Number.isFinite(dx)?dx:0)/r.width)
+  uy=clamp01(uy+(Number.isFinite(dy)?dy:0)/r.height)
+  game.iso?.pointer({target:canvas,clientX:r.left+ux*r.width,clientY:r.top+uy*r.height})
+  virtualReady=true
+ }
+ function syncCursor(force=false){
+  if(doc.pointerLockElement!==canvas){virtualReady=false;return}
+  if((force||game.iso?.active)&&(!virtualReady||force))virtual()
+  if(!force&&!game.iso?.active)virtualReady=false
+ }
+ function reset(preserveAim=false){
   pointer.clear();game.clearLook();endOrbit();game.iso?.cancelOrbit?.()
-  mouseAim=false
+  if(!preserveAim)mouseAim=false
+  virtualReady=false
   joystick.x=joystick.y=0;stick.firstChild.style.transform=''
  }
  // The DOM owner can change before the event is dispatched. Accept the first
  // locked report immediately, and never flush it again on notification.
  function lockChanged(){
   const now=doc.pointerLockElement===canvas
-  if(owns===now)return owns
-  owns=now
+  if(owns===now){if(playing())syncCursor();return owns}
+  owns=now;virtualReady=false
   game.clearLook();endOrbit();game.iso?.cancelOrbit?.()
   for(const [id,m] of pointer)if(dragging(m))pointer.delete(id)
   input.aim=input.fire=input.tap=input.heavy=mouseAim=false
@@ -79,7 +104,7 @@ export function playPointer({canvas,stick,joystick,game,input,player,playing,loc
   if(e.button!==0&&e.button!==2)return
   if(inTransition())return
   if(e.button===2)aim()
-  if(game.iso?.active)game.iso.pointer(e)
+  if(game.iso?.active){if(owns)syncCursor();else absolute(e)}
   if(locked()||game.iso?.active){
    if(e.button===0)fire()
    return
@@ -120,10 +145,21 @@ export function playPointer({canvas,stick,joystick,game,input,player,playing,loc
  })
  function active(){return playing()&&lockChanged()}
  doc.addEventListener('mousemove',e=>{
-  if(!e.sourceCapabilities?.firesTouchEvents&&active())game.mouseLook(e)
+  if(e.sourceCapabilities?.firesTouchEvents||!active())return
+  if(!game.iso?.active){game.mouseLook(e);return}
+  if(orbitId!==null&&!(e.buttons&4))endOrbit()
+  if(orbitId!==null||orbitKey()){
+   beginOrbit()
+   game.iso.orbit?.((Number.isFinite(e.movementX)?e.movementX:0)*.006)
+   return
+  }
+  if(game.iso.orbiting)endOrbit()
+  virtual(e.movementX,e.movementY)
  })
  doc.addEventListener('pointermove',e=>{
   if(game.iso?.active&&playing()&&e.pointerType==='mouse'){
+   // Locked relative movement is handled by mousemove, never twice.
+   if(doc.pointerLockElement===canvas)return
    if(orbitId!==null&&!(e.buttons&4))endOrbit()
    if(orbitId!==null||orbitKey()){
     beginOrbit()
@@ -131,7 +167,7 @@ export function playPointer({canvas,stick,joystick,game,input,player,playing,loc
     orbitX=e.clientX;return
    }
    if(game.iso.orbiting)endOrbit()
-   game.iso.pointer(e);return
+   absolute(e);return
   }
   if(e.pointerType==='mouse'&&active()){
    game.pointerEvidence(e)
@@ -169,10 +205,10 @@ export function playPointer({canvas,stick,joystick,game,input,player,playing,loc
   if(dragging(m)||m?.type==='look'||e.pointerType==='mouse')game.clearLook()
   endPointer(e)
  }
- canvas.addEventListener?.('pointerleave',()=>game.iso?.cursorLeave?.())
+ canvas.addEventListener?.('pointerleave',()=>{if(doc.pointerLockElement!==canvas)game.iso?.cursorLeave?.()})
  doc.addEventListener('pointerup',endPointer)
  doc.addEventListener('pointercancel',cancel)
  doc.addEventListener('lostpointercapture',cancel)
  doc.addEventListener('auxclick',e=>{if(e.button===1&&playing()&&game.iso?.active&&orbitMouse())e.preventDefault?.()})
- return {reset,lockChanged,beginOrbit,endOrbit,aiming:()=>mouseAim}
+ return {reset,lockChanged,beginOrbit,endOrbit,syncCursor,aiming:()=>mouseAim}
 }

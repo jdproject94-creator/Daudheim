@@ -119,6 +119,19 @@ test('field audio graph routes real contact events, gains, calls, stops and loca
  s.listen({climate:{}},camera,false,0,null,{},()=> 'metal')
  s.scene('play')
  fired.length=0
+ s.viewSignal('in');s.viewSignal('out')
+ assert.equal(fired.length,2)
+ assert.ok(fired[0].buffer.length>3000&&fired[1].buffer.length>fired[0].buffer.length)
+ assert.equal(fired[0].target.gain.value,.135)
+ assert.equal(fired[1].target.gain.value,.115)
+ assert.equal(fired[0].target.target,fired[1].target.target)
+ for(const sound of fired){
+  const pcm=sound.buffer.getChannelData(0)
+  assert.ok(pcm.some(v=>v>.1)&&pcm.some(v=>v<-.1))
+  assert.ok(Math.abs(pcm[0])<.01&&Math.abs(pcm.at(-1))<.01)
+ }
+ s.volume(0);s.viewSignal('in');assert.equal(fired.length,2)
+ s.volume(.82);fired.length=0
  s.impact({x:0,y:1.6,z:-34.3},'stone')
  assert.equal(fired.length,1)
  assert.ok(Math.abs(fired[0].at-clock.currentTime-.1)<1e-6)
@@ -200,7 +213,7 @@ test('deployment batches synthesis, reuses existing cues and never starts an idl
  // Of the combat clips, only gateRoll is decoded during the first yield.
  // The four door clips also arrive decoded. Each Wunder adds two synth buffers.
  const synthesized=combatClips.filter(key=>key!=='gateRoll').length
- assert.equal(warmed-title,synthesized+20+2*wunderNames.length)
+ assert.equal(warmed-title,synthesized+22+2*wunderNames.length)
  for(const key of combatClips)s.cue(key)
  for(const rifle of ['stk47','pm','val','eiger','grom','wraith'])s.shot(rifle)
  s.hurt();s.stab();s.slash();s.slash(true);s.empty();s.death()

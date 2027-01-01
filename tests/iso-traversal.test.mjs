@@ -215,3 +215,17 @@ test('actual movement carries continuous displacement through both view switches
  const after=p.z;step(0,0,{slow:true,viewTransition:true})
  assert.ok(after-p.z<.06,'release brakes without a phantom step')
 })
+
+test('the existing ADS blend stays raised through the view handoff and lowers on release',()=>{
+ const {p,runtime,step}=fixture(15,false)
+ for(let i=0;i<24;i++)step(0,0,{aim:true})
+ assert.ok(p.ads>.999)
+ runtime.iso.active=true
+ for(let i=0;i<24;i++){step(0,0,{aim:true,viewTransition:true});assert.ok(p.ads>.99)}
+ runtime.iso.active=false
+ for(let i=0;i<12;i++){step(0,0,{aim:true,viewTransition:true});assert.ok(p.ads>.99)}
+ step(0,0,{aim:false,viewTransition:true})
+ assert.ok(p.ads<.71)
+ for(let i=0;i<20;i++)step(0,0,{aim:false,viewTransition:true})
+ assert.ok(p.ads<.001)
+})

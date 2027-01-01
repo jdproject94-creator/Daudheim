@@ -9,6 +9,7 @@ const {clamp,smoothstep}=T.MathUtils
 export const bearing=-PI/4
 const elevation=.856
 const overviewPitch=.14
+const closePitch=.18,closeLift=.205,closeSide=.37
 const edge=x=>sign(x)*smoothstep(abs(x),.53,.98)
 // At shoulder zoom, a slight exploration lead makes the close frame read
 // like an over-the-shoulder camera without steering character heading.
@@ -32,7 +33,7 @@ export function travelTurn(state,current,heading,dt){
  if(abs(delta)>=abs(angle)){delta=angle;state.velocity=0}
  return current+delta
 }
-export const cameraSpan={start:10.5,min:2.7,walkMin:4.6,overhead:24,max:32}
+export const cameraSpan={start:10.5,min:2.4,walkMin:4.6,overhead:24,max:32}
 // Extra inward detents enter a close, right-shoulder orthographic composition.
 // Smooth endpoint weights keep the regular overhead band exactly as before.
 export const shoulderWeight=span=>1-smoothstep(span,cameraSpan.min,cameraSpan.walkMin)
@@ -64,12 +65,12 @@ export function scenicViewSpan(span,horizon=smoothstep(span,cameraSpan.overhead,
 export function overviewFraming(span){
  const horizon=smoothstep(span,cameraSpan.overhead,cameraSpan.max)
  const shoulder=shoulderWeight(span)
- return {horizon,shoulder,pitch:elevation+(overviewPitch-elevation)*horizon-(elevation-.30)*shoulder,
+ return {horizon,shoulder,pitch:elevation+(overviewPitch-elevation)*horizon-(elevation-closePitch)*shoulder,
   // Move the camera along its optical axis to trim remote foreground at
   // shoulder zoom, moving the far plane with it. The projected image and
   // forward reach are unchanged, while streaming caches see the actual lens.
   boom:34+126*horizon-30.6*shoulder,far:66+282*horizon-30.6*shoulder,
-  lift:scenicViewSpan(span,horizon)*(.25*horizon+.105*shoulder),near:.18}
+  lift:scenicViewSpan(span,horizon)*(.25*horizon+closeLift*shoulder),near:.18}
 }
 
 // The old scenic clearance tilted the local world as an aim pan crossed
@@ -148,14 +149,58 @@ export function shoulderFrameClearance(camera,amount,terrain=ground){
   }
   return clear
  }
- let best=0,value=margin(0)
+ let best=0,value=margin(0),previous=0
  if(value>=.20)return 0
  for(const distance of [.5,1,2,4,8,12,20]){
   const shift=-distance*min(1,amount*3),clear=margin(shift)
   if(clear>value){best=shift;value=clear}
-  if(clear>=.20)return shift
+  if(clear>=.20){
+   // Only deep hillside profiles need the additional range. Refine the
+   // first successful interval so the lens does not retreat unnecessarily.
+   let lo=previous,hi=shift
+   for(let i=0;i<6;i++){
+    const mid=(lo+hi)*.5
+    if(margin(mid)>=.20)hi=mid;else lo=mid
+   }
+   return hi
+  }
+  previous=shift
  }
  return best
+}
+
+// The close lens is low on level ground. If a hillside crosses the
+// lower near-plane, lift the pitch only as much as its measured surface
+// requires. A deep rear translation makes the player foggy, so prefer a
+// modest angular adjustment to preserve the intimate composition.
+export function shoulderPitchGuard(frame,span,aspect,bearing,focus,lateral,verticalPan,limit,terrain=ground){
+ if(!frame.shoulder)return frame.pitch
+ const c=cos(bearing),s=sin(bearing),rear=frame.boom-frame.near,lower=frame.lift-span*.5,half=span*.5*aspect
+ function margin(p){
+  const sp=sin(p),cp=cos(p),back=rear*cp-lower*sp,y=focus.y+rear*sp+lower*cp
+  const ahead=clamp(verticalPan/sp,-limit,limit)
+  const x=focus.x+s*(back-ahead)+c*lateral,z=focus.z+c*(back-ahead)-s*lateral
+  let m=Infinity
+  for(let i=0;i<=6;i++){
+   const u=(2*i/6-1)*half
+   m=min(m,y-terrain(x+c*u,z-s*u))
+  }
+  return m
+ }
+ if(margin(frame.pitch)>=.24)return frame.pitch
+ let low=frame.pitch
+ for(let i=1;i<=10;i++){
+  let high=frame.pitch+(elevation-frame.pitch)*i/10
+  if(margin(high)>=.24){
+   for(let j=0;j<7;j++){
+    const mid=(low+high)*.5
+    if(margin(mid)>=.24)high=mid;else low=mid
+   }
+   return high
+  }
+  low=high
+ }
+ return elevation
 }
 
 // A single orientation drives the frustum, the ground axes and cursor ray.
@@ -176,7 +221,7 @@ export function isometric(scene,bar,entries,body,phys,cam,canvas,land,stories,ta
  const depth=isoDepth(scene,land)
  const travelPivot={velocity:0}
  let shoulderSide=1,shoulderGoal=1
- let mask,orbitPending=0,turn=0,zoom=cameraSpan.start,span=zoom,mx=0,my=0,pointing=false,pointerDirty=false,cursorInside=false,tracked,previousPitch=0,aimWeight=0,clearanceExtra=0
+ let mask,orbitPending=0,turn=0,zoom=cameraSpan.start,span=zoom,mx=0,my=0,pointing=false,pointerDirty=false,cursorInside=false,tracked,previousPitch=0,aimWeight=0,clearanceExtra=0,shoulderPitchExtra=0
  const api={camera,bearing,cursor,sight,get left(){return (mx+1)*50},get top(){return (1-my)*50},enabled:true,active:false,slow:false,motionVersion:0,
   swapShoulder(){
    if(!api.active||camera.userData.shoulderWeight<.1)return false
@@ -206,7 +251,7 @@ export function isometric(scene,bar,entries,body,phys,cam,canvas,land,stories,ta
     if(tracked)api.motionVersion++
     travelPivot.velocity=0;api.cancelOrbit()
     if(tracked===p)p.pitch=previousPitch
-    mask?.reset();sight.hide();depth.end();tracked=null;pointing=pointerDirty=cursorInside=false;api.slow=false;pan.set(0,0);panOffset.set(0,0);turn=aimWeight=aimOpening.w=foliageAim.w=foliageLook.w=camera.userData.horizonWeight=camera.userData.shoulderWeight=clearanceExtra=0;api.clearFocus();return
+    mask?.reset();sight.hide();depth.end();tracked=null;pointing=pointerDirty=cursorInside=false;api.slow=false;pan.set(0,0);panOffset.set(0,0);turn=aimWeight=aimOpening.w=foliageAim.w=foliageLook.w=camera.userData.horizonWeight=camera.userData.shoulderWeight=clearanceExtra=shoulderPitchExtra=0;api.clearFocus();return
    }
    anchor.set(p.x,ground(p.x,p.z)+p.y+.83-.31*(p.stance||0),p.z)
    if(tracked!==p||focus.distanceToSquared(anchor)>16){
@@ -227,7 +272,6 @@ export function isometric(scene,bar,entries,body,phys,cam,canvas,land,stories,ta
    camera.userData.shoulderWeight=frame.shoulder
    // The world and sky share the intentional zoom pitch. Clearance
    // moves only along the view ray, never altering the image bearing.
-   camera.userData.horizonPitch=frame.pitch
    camera.far=frame.far
    // The frustum's far plane includes the camera boom. Reserve enough
    // radial coverage for its ground projection, side span and bounded pan,
@@ -241,7 +285,21 @@ export function isometric(scene,bar,entries,body,phys,cam,canvas,land,stories,ta
    const reach=1/Math.max(1,hypot(px,py)),weight=1-exp(-dt*(aiming?6:8-3.6*frame.shoulder))
    pan.x+=(px*reach-pan.x)*weight;pan.y+=(py*reach-pan.y)*weight
    const panLimit=8+22*frame.horizon
-   const across=pan.x*min(panLimit,camera.right*(.44-.24*frame.shoulder)),ahead=pan.y*min(panLimit,camera.top*(.39-.243*frame.horizon-.21*frame.shoulder)/sin(frame.pitch))
+   // The tight composition leaves less room for side drift. Preserve a
+   // readable torso on both sides; on narrow screens reserve body width.
+   const lateralRoom=T.MathUtils.lerp(camera.right*2,max(0,camera.right-.62),frame.shoulder)
+   const across=pan.x*min(panLimit,camera.right*(.44-.315*frame.shoulder),lateralRoom*.3)
+   shoulderSide+=(shoulderGoal-shoulderSide)*(1-exp(-dt*5))
+   const shoulderAcross=min(camera.right*closeSide,lateralRoom*.7)*frame.shoulder*shoulderSide
+   const basePitch=frame.pitch,verticalPan=pan.y*camera.top*(.39-.243*frame.horizon-.27*frame.shoulder)
+   const required=shoulderPitchGuard(frame,viewSpan,cam.aspect,api.bearing,focus,across+shoulderAcross,verticalPan,abs(pan.y)*panLimit)-basePitch
+   if(frame.shoulder){
+    // Rise only to the measured safe pitch and ease down as a crest clears.
+    shoulderPitchExtra=max(required,shoulderPitchExtra*exp(-dt*7))
+    frame.pitch=min(elevation,basePitch+shoulderPitchExtra)
+   }else shoulderPitchExtra=0
+   camera.userData.horizonPitch=frame.pitch
+   const ahead=pan.y*min(panLimit,camera.top*(.39-.243*frame.horizon-.27*frame.shoulder)/sin(frame.pitch))
    const c=cos(api.bearing),s=sin(api.bearing)
    panOffset.set(c*across-s*ahead,-s*across-c*ahead)
    if(frame.horizon){
@@ -262,8 +320,6 @@ export function isometric(scene,bar,entries,body,phys,cam,canvas,land,stories,ta
    // to one side of the view while retaining a broad central scene.
    // Change shoulders with a continuous lateral slide, not an orbit. The
    // world cursor is still unprojected using this exact camera below.
-   shoulderSide+=(shoulderGoal-shoulderSide)*(1-exp(-dt*7))
-   const shoulderAcross=camera.right*.23*frame.shoulder*shoulderSide
    camera.position.x+=c*shoulderAcross
    camera.position.z-=s*shoulderAcross
    camera.position.x+=panOffset.x

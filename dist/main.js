@@ -13,7 +13,7 @@ import {inertiaMode} from './inertia-presets.js'
 import {wobbleHeight} from './field-style.js'
 import {WORLD_FOV} from './viewmodel.js'
 import {mouseCapture} from './mouse-capture.js'
-import {viewSwitch,canSwitchView,retainTravelKeys,transitionTravel} from './view-switch.js'
+import {viewSwitch,viewFeedSignal,canSwitchView,retainTravelKeys,transitionTravel} from './view-switch.js'
 import {swapLight} from './swap-timing.js'
 import {studioMode} from './field-cinema.js'
 import {simulationDelta,framePacer,frameLimits,autoDue} from './frame-budget.js'
@@ -266,15 +266,22 @@ const {drawVitals,draw}=createHud({
 })
 function clear(travel=false){
  if(app.p)app.p.bowDraw=0
- if(travel===true)retainTravelKeys(keys);else keys.clear();app.orbitHeld=false;app.controls?.reset();input.run=input.crouch=input.highReady=false;input.lean=input.forward=input.right=0;input.heavy=input.tap=input.fire=input.aim=input.jump=app.touchAim=app.altFire=false
+ if(travel===true)retainTravelKeys(keys);else keys.clear();app.orbitHeld=false;app.controls?.reset(travel===true);input.run=input.crouch=input.highReady=false;input.lean=input.forward=input.right=0;input.heavy=input.tap=input.fire=input.jump=app.altFire=false
+ if(travel!==true)input.aim=app.touchAim=false
 }
-const canCapture=()=>!(cfg.viewMode==='isometric'&&!app.p?.inMessel&&cameraSwitch.target!=='first')&&(!coarse.matches||fine.matches)&&!document.hidden&&(app.mode==='play'||app.mode==='loading'||app.mode==='pda'&&app.game.tablet.closing)&&!(studioMode&&app.p?.opening)&&!app.game?.lab.isEditing()
+const canCapture=()=>(!coarse.matches||fine.matches)&&!document.hidden&&(app.mode==='play'||app.mode==='loading'||app.mode==='pda'&&app.game.tablet.closing)&&!(studioMode&&app.p?.opening)&&!app.game?.lab.isEditing()
 const mouse=mouseCapture(canvas,canCapture),capture=mouse.capture,unlock=mouse.release
 const cameraSwitch=viewSwitch({
  allowed:()=>!document.hidden&&canSwitchView(app),read:()=>cfg.viewMode,
- prepare:to=>{
+ signal:(phase,to)=>{
+  const state=viewFeedSignal(phase,to)
+  $('viewVeil').dataset.link=state.link
+  $('viewSignalFeed').textContent=state.feed
+  $('viewSignalStatus').textContent=state.status
+  sound.viewSignal(phase)
+ },
+ prepare:()=>{
   app.viewChanging=true;clear(true)
-  if(to==='first')capture()
  },
  apply:mode=>{
   // Match the outgoing travel basis when holding a movement key, so
@@ -284,18 +291,15 @@ const cameraSwitch=viewSwitch({
    else app.p.yaw=app.game.iso.bearing
   }
   cfg.viewMode=mode;app.game.setViewMode(mode)
-  if(mode==='isometric')unlock()
+  if(mode==='isometric')app.controls?.syncCursor(true)
   save()
  },
  paint:(opacity,active)=>{
   const veil=$('viewVeil')
   veil.style.opacity=opacity.toFixed(3);veil.hidden=!active
  },
- finish:(to,committed)=>{
+ finish:()=>{
   app.viewChanging=false;clear(true)
-  // The early pointer request only belongs to a successful switch.
-  // Release it if a pause, scripted scene or actor change preempted us.
-  if(to==='first'&&!committed)unlock()
  }
 })
 app.toggleView=()=>cameraSwitch.request(performance.now())
