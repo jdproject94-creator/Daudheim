@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Scene,PerspectiveCamera,OrthographicCamera,Vector2,Vector3} from '../dist/lib/three.module.min.js'
-import {bearing,isometric,cameraSpan,overviewFraming,scenicFloorPitch,scrollZoom,zoomSmoothing} from '../dist/isometric.js'
+import {bearing,isometric,cameraSpan,overviewFraming,scenicRearClearance,scenicViewSpan,scrollZoom,zoomSmoothing} from '../dist/isometric.js'
 import {fieldWalk} from '../dist/game-movement.js'
 import {travelStep} from '../dist/movement.js'
 import {ground} from '../dist/terrain.js'
@@ -38,7 +38,7 @@ test('mouse edges, velocity easing and camera-relative travel at every angle',t=
  for(const zoom of [999,-999]){
   v.zoom(zoom)
   for(let i=0;i<320;i++)tick(0,false)
-  assert.ok(Math.abs(v.camera.top-(zoom>0?cameraSpan.max/2:cameraSpan.min/2))<.001)
+  assert.ok(Math.abs(v.camera.top-scenicViewSpan(zoom>0?cameraSpan.max:cameraSpan.min)/2)<.001)
   const framing=overviewFraming(zoom>0?cameraSpan.max:cameraSpan.min)
   const home=v.camera.userData.operatingPoint.clone().project(v.camera)
   assert.ok(Math.abs(v.camera.userData.horizonWeight-framing.horizon)<1e-5)
@@ -99,12 +99,13 @@ test('scenic frustum keeps its terrain, continuous zoom, and directional alignme
  assert.deepEqual(overviewFraming(10.5),normal)
  let last=normal
  for(let i=1;i<=80;i++){const f=overviewFraming(24+i*.1);assert.ok(f.pitch<=last.pitch&&f.horizon>=last.horizon&&f.far>=last.far);last=f}
- const aspect=1.6,span=32,focus=new Vector3(-172,ground(-172,154)+.83,154)
- const camera=new OrthographicCamera(-25.6,25.6,16,-16,.18,wide.far)
+ const aspect=1.6,span=scenicViewSpan(32),focus=new Vector3(-172,ground(-172,154)+.83,154)
+ const camera=new OrthographicCamera(-span*.5*aspect,span*.5*aspect,span*.5,-span*.5,.18,wide.far)
  for(const heading of [0,Math.PI/2,Math.PI,-Math.PI/2]){
-  const pitch=scenicFloorPitch(wide,span,aspect,heading,focus,new Vector2())
-  camera.rotation.set(-pitch,heading,0,'YXZ')
-  camera.position.copy(focus).addScaledVector(camera.getWorldDirection(new Vector3()),-wide.boom)
+  const clearance=scenicRearClearance(wide,span,aspect,heading,focus,new Vector2())
+  camera.rotation.set(-wide.pitch,heading,0,'YXZ')
+  camera.far=wide.far+clearance;camera.updateProjectionMatrix()
+  camera.position.copy(focus).addScaledVector(camera.getWorldDirection(new Vector3()),-wide.boom-clearance)
     .add(new Vector3(0,wide.lift,0).applyQuaternion(camera.quaternion))
   camera.updateMatrixWorld()
   for(const x of [-1,-.5,0,.5,1]){
@@ -113,7 +114,44 @@ test('scenic frustum keeps its terrain, continuous zoom, and directional alignme
   }
   const forward=camera.getWorldDirection(new Vector3()).setY(0).normalize()
   assert.ok(forward.distanceTo(new Vector3(-Math.sin(heading),0,-Math.cos(heading)))<1e-6)
-  assert.ok(Math.abs(focus.clone().project(camera).y+.48)<1e-6)
+  assert.ok(Math.abs(focus.clone().project(camera).y+2*wide.lift/span)<1e-6)
+ }
+})
+
+test('scenic clearance retains one pitch, world projection and forward ray across steep land and aim pan',()=>{
+ const frame=overviewFraming(32),aspect=16/9,span=scenicViewSpan(32),half=span*.5
+ const focus=new Vector3(0,1,0)
+ const cliff=(x,z)=>z>frame.boom*.65?48:0
+ const aimPan=new Vector2(0,12)
+ const clearance=scenicRearClearance(frame,span,aspect,0,focus,aimPan,cliff)
+ assert.ok(clearance>1)
+ const project=(extra,pan=new Vector2())=>{
+  const cam=new OrthographicCamera(-half*aspect,half*aspect,half,-half,.18,frame.far+extra)
+  cam.rotation.set(-frame.pitch,0,0,'YXZ')
+  cam.position.copy(focus).addScaledVector(cam.getWorldDirection(new Vector3()),-frame.boom-extra)
+    .add(new Vector3(0,frame.lift,0).applyQuaternion(cam.quaternion)).add(new Vector3(pan.x,0,pan.y))
+  cam.updateMatrixWorld()
+  return cam
+ }
+ const unshifted=project(0,aimPan),shifted=project(clearance,aimPan)
+ const probe=new Vector3(4,5,-20),a=probe.clone().project(unshifted),b=probe.clone().project(shifted)
+ assert.ok(Math.abs(a.x-b.x)<1e-7&&Math.abs(a.y-b.y)<1e-7,'rearward translation cannot tilt or slide the skyline')
+ assert.ok(new Vector3(0,0,-1).unproject(shifted).distanceTo(new Vector3(0,0,-1).unproject(unshifted))>1)
+ assert.ok(new Vector3(0,0,1).unproject(shifted).distanceTo(new Vector3(0,0,1).unproject(unshifted))<1e-7,'same forward reach')
+ for(const [x,z] of [[-172,154],[1300,-1300],[1390,790],[-1390,-1310],[-1370,1300]]){
+  focus.set(x,ground(x,z)+.83,z)
+  for(const heading of [0,Math.PI/2,Math.PI,-Math.PI/2])for(const pan of [new Vector2(),new Vector2(12,-12)]){
+   const extra=scenicRearClearance(frame,span,aspect,heading,focus,pan)
+   const cam=new OrthographicCamera(-half*aspect,half*aspect,half,-half,.18,frame.far+extra)
+   cam.rotation.set(-frame.pitch,heading,0,'YXZ')
+   cam.position.copy(focus).addScaledVector(cam.getWorldDirection(new Vector3()),-frame.boom-extra)
+    .add(new Vector3(0,frame.lift,0).applyQuaternion(cam.quaternion)).add(new Vector3(pan.x,0,pan.y))
+   cam.updateMatrixWorld()
+   for(let i=0;i<=Math.ceil(span*aspect/8);i++){
+    const q=new Vector3(i*2/Math.ceil(span*aspect/8)-1,-1,-1).unproject(cam)
+    assert.ok(q.y-ground(q.x,q.z)>.85,JSON.stringify({x,z,heading,pan,extra,q}))
+   }
+  }
  }
 })
 

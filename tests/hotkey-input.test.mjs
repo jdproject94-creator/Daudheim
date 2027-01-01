@@ -42,7 +42,7 @@ function driver(raw){
   listSaves:()=>[{slot:'manual'}],deploy:()=>action('load'),interact:()=>action('interact'),
   sound:{unlock(){}},lootKeys:action,joystick:{x:0,y:0}}
  const init=new Function(...Object.keys(env),`
-  const app={mode:'play',altFire:false,p,session,game,lootKeys}
+  const app={mode:'play',altFire:false,p,session,game,lootKeys,toggleView:()=>action('view')}
   ${slice("window.addEventListener('keydown'","window.addEventListener('pagehide'")}
   return {mode:v=>app.mode=v,probe(){
    ${slice('const has=k=>keys.has(k)','if(coarse.matches)input.aim')}
@@ -100,20 +100,36 @@ test('gameplay shortcuts follow their overlays without leaking into text or key 
  assert.deepEqual(d.log,['heal','interact','pda','pda','KeyF','KeyR','Tab','ArrowDown','gear'])
 })
 
-test('V is unassigned by default and remains available for player bindings',()=>{
+test('V switches view and preserves custom binds in older layouts',()=>{
  const d=driver()
- assert.equal(d.press('KeyV'),false)
- assert.deepEqual(d.log,[])
+ assert.equal(d.press('KeyV'),true)
+ d.press('KeyV',{repeat:true})
+ d.press('KeyV',{ctrlKey:true})
+ assert.deepEqual(d.log,['view'])
  assert.ok(!d.probe().tap&&!d.probe().altFire)
- assert.deepEqual(normalizeHotkeys({KeyV:'KeyG'}),defaults)
+ const old=normalizeHotkeys({KeyG:'KeyV'})
+ assert.equal(old.KeyG,'KeyV');assert.equal(old.KeyV,'KeyG')
  const layout=setHotkey(defaults,'KeyR','KeyV')
- assert.equal(gameplayKey(layout,'KeyV'),'KeyR')
- const rebound=driver({...layout,KeyV:'KeyR'})
- rebound.press('KeyV')
- rebound.press('KeyR')
- assert.deepEqual(rebound.log,['reload'])
+ const rebound=driver(layout)
+ rebound.press('KeyV');rebound.press('KeyR')
+ assert.deepEqual(rebound.log,['reload','view'])
+ rebound.mode('gear');rebound.press('KeyR')
+ assert.deepEqual(rebound.log,['reload','view'])
 })
-
+test('orbit defaults to middle mouse and can move to a free keyboard key without mouse conflicts',()=>{
+ assert.equal(defaults.MouseMiddle,'MouseMiddle')
+ assert.equal(setHotkey(defaults,'KeyV','MouseMiddle'),null)
+ assert.equal(setHotkey(defaults,'MouseMiddle','KeyW'),null)
+ const layout=setHotkey(defaults,'MouseMiddle','KeyX')
+ assert.equal(gameplayKey(layout,'MouseMiddle'),'')
+ assert.equal(gameplayKey(layout,'KeyX'),'MouseMiddle')
+ assert.deepEqual(normalizeHotkeys(layout),layout)
+ const laterSwap=setHotkey(layout,'MouseMiddle','F5')
+ assert.equal(laterSwap.MouseMiddle,'F5');assert.equal(laterSwap.F5,'KeyX')
+ assert.deepEqual(normalizeHotkeys(laterSwap),laterSwap)
+ assert.deepEqual(setHotkey(layout,'MouseMiddle','MouseMiddle'),defaults)
+ assert.equal(normalizeHotkeys({KeyR:'MouseMiddle'}).KeyR,'KeyR')
+})
 test('Alt combinations leave movement, fire and system shortcuts alone',()=>{
  const d=driver({KeyW:'KeyK'})
  for(const code of ['AltLeft','AltRight','KeyK','ArrowLeft','KeyJ','Tab','F4']){

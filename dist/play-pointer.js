@@ -1,11 +1,20 @@
 // Install once on first deployment. Locked movement uses relative reports.
 // A drag instead uses absolute coordinates for the lifetime of its buttons.
-export function playPointer({canvas,stick,joystick,game,input,player,playing,locked,capture,pending,sound,doc=document}){
+export function playPointer({canvas,stick,joystick,game,input,player,playing,locked,capture,pending,sound,orbitKey=()=>false,orbitMouse=()=>true,doc=document}){
  const pointer=new Map()
  const dragging=m=>m?.type==='drag'||m?.type==='dragAim'
+ let orbitId=null,orbitX=null
+ function beginOrbit(){
+  if(!playing()||!game.iso?.active)return
+  input.fire=input.tap=input.aim=input.heavy=mouseAim=false
+  game.iso.setOrbiting?.(true)
+ }
+ function endOrbit(){
+  orbitId=null;orbitX=null;game.iso?.setOrbiting?.(false)
+ }
  let owns=doc.pointerLockElement===canvas,mouseAim=false
  function reset(){
-  pointer.clear();game.clearLook()
+  pointer.clear();game.clearLook();endOrbit();game.iso?.cancelOrbit?.()
   mouseAim=false
   joystick.x=joystick.y=0;stick.firstChild.style.transform=''
  }
@@ -15,7 +24,7 @@ export function playPointer({canvas,stick,joystick,game,input,player,playing,loc
   const now=doc.pointerLockElement===canvas
   if(owns===now)return owns
   owns=now
-  game.clearLook()
+  game.clearLook();endOrbit();game.iso?.cancelOrbit?.()
   for(const [id,m] of pointer)if(dragging(m))pointer.delete(id)
   input.aim=input.fire=input.tap=input.heavy=mouseAim=false
   return owns
@@ -50,6 +59,12 @@ export function playPointer({canvas,stick,joystick,game,input,player,playing,loc
    return
   }
   if(b&&b.dataset.do!=='attack')return
+  if(game.iso?.active&&e.button===1&&orbitMouse()){
+   e.preventDefault?.();orbitId=id;orbitX=e.clientX;beginOrbit()
+   try{canvas.setPointerCapture(id)}catch{}
+   return
+  }
+  if(game.iso?.active&&(orbitId!==null||orbitKey()))return
   sound.unlock()
   if(e.pointerType==='touch'||b||stick.contains(e.target)){
    // A touch drag must not synthesize a second mouse attack on hybrids.
@@ -85,6 +100,12 @@ export function playPointer({canvas,stick,joystick,game,input,player,playing,loc
  // Pointer events only report the first button. Keep chorded ADS + fire.
  doc.addEventListener('mousedown',e=>{
   if(!available(e)||e.sourceCapabilities?.firesTouchEvents||e.target.closest?.('button')||inTransition())return
+  if(game.iso?.active&&e.button===1&&orbitMouse()){
+   e.preventDefault?.()
+   if(orbitId===null){orbitId=-1;orbitX=e.clientX;beginOrbit()}
+   return
+  }
+  if(game.iso?.active&&(orbitId!==null||orbitKey())){e.preventDefault?.();return}
   if(e.button===2)aim()
   if(e.button===0&&(locked()||input.aim)){
    fire()
@@ -93,6 +114,7 @@ export function playPointer({canvas,stick,joystick,game,input,player,playing,loc
  })
  doc.addEventListener('mouseup',e=>{
   if(e.sourceCapabilities?.firesTouchEvents)return
+  if(e.button===1&&orbitId!==null)endOrbit()
   if(e.button===0)input.fire=false
   if(e.button===2)input.aim=mouseAim=false
  })
@@ -101,7 +123,16 @@ export function playPointer({canvas,stick,joystick,game,input,player,playing,loc
   if(!e.sourceCapabilities?.firesTouchEvents&&active())game.mouseLook(e)
  })
  doc.addEventListener('pointermove',e=>{
-  if(game.iso?.active&&playing()&&e.pointerType==='mouse'){game.iso.pointer(e);return}
+  if(game.iso?.active&&playing()&&e.pointerType==='mouse'){
+   if(orbitId!==null&&!(e.buttons&4))endOrbit()
+   if(orbitId!==null||orbitKey()){
+    beginOrbit()
+    if(orbitX!==null)game.iso.orbit?.((e.clientX-orbitX)*.006)
+    orbitX=e.clientX;return
+   }
+   if(game.iso.orbiting)endOrbit()
+   game.iso.pointer(e);return
+  }
   if(e.pointerType==='mouse'&&active()){
    game.pointerEvidence(e)
    return
@@ -120,6 +151,7 @@ export function playPointer({canvas,stick,joystick,game,input,player,playing,loc
   game.look(dx*f,dy*f);m.x=e.clientX;m.y=e.clientY
  })
  function endPointer(e){
+  if(orbitId===e.pointerId||orbitId===-1&&e.pointerType==='mouse')endOrbit()
   const m=pointer.get(e.pointerId)
   if(m?.type==='stick'){joystick.x=joystick.y=0;stick.firstChild.style.transform=''}
   if(m?.type==='drag'&&e.type==='pointerup'&&canFireDrag(m))input.tap=true
@@ -131,7 +163,7 @@ export function playPointer({canvas,stick,joystick,game,input,player,playing,loc
  }
  function cancel(e){
   const m=pointer.get(e.pointerId)
-  if(!m&&e.type==='lostpointercapture')return
+  if(!m&&e.type==='lostpointercapture'&&orbitId!==e.pointerId)return
   if(dragging(m)||e.pointerType==='mouse')input.fire=input.tap=input.aim=input.heavy=mouseAim=false
   if(m?.type==='fire')input.tap=false
   if(dragging(m)||m?.type==='look'||e.pointerType==='mouse')game.clearLook()
@@ -140,5 +172,6 @@ export function playPointer({canvas,stick,joystick,game,input,player,playing,loc
  doc.addEventListener('pointerup',endPointer)
  doc.addEventListener('pointercancel',cancel)
  doc.addEventListener('lostpointercapture',cancel)
- return {reset,lockChanged,aiming:()=>mouseAim}
+ doc.addEventListener('auxclick',e=>{if(e.button===1&&playing()&&game.iso?.active&&orbitMouse())e.preventDefault?.()})
+ return {reset,lockChanged,beginOrbit,endOrbit,aiming:()=>mouseAim}
 }

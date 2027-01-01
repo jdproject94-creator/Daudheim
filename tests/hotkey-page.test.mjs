@@ -22,7 +22,8 @@ test('Settings exposes all keyboard actions on a separate page, preserving other
   assert.deepEqual(buttons.get(id),[name,keyName(hotkeys[id])])
  assert.deepEqual(buttons.get('KeyG'),['Quick first aid','V'])
  assert.deepEqual(buttons.get('KeyM'),['Muninn','M'])
- assert.equal(buttons.has('KeyV'),false)
+ assert.deepEqual(buttons.get('KeyV'),['Switch field view','G'])
+ assert.deepEqual(buttons.get('MouseMiddle'),['Hold free orbit (isometric)','Middle mouse'])
  assert.deepEqual(buttons.get('KeyT'),['Flashlight','R'])
 })
 test('current keys replace interaction, weapon, medical and Muninn hints independently of saves',()=>{

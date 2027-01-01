@@ -1,1 +1,1 @@
-Edition 123   /   1 Jan 2027   /   Isometric traversal, context and depth (WIP) v293 · Woodland lighting v287 · Daudheim Wire, personal histories and missing persons v286 · World guides and lore retained
+Edition 124   /   1 Jan 2027   /   Isometric camera and landscape visibility (WIP) v294 · Woodland lighting v287 · Daudheim Wire, personal histories and missing persons v286 · World guides and lore retained

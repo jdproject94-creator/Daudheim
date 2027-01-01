@@ -13,6 +13,7 @@ import {inertiaMode} from './inertia-presets.js'
 import {wobbleHeight} from './field-style.js'
 import {WORLD_FOV} from './viewmodel.js'
 import {mouseCapture} from './mouse-capture.js'
+import {viewSwitch,canSwitchView} from './view-switch.js'
 import {swapLight} from './swap-timing.js'
 import {studioMode} from './field-cinema.js'
 import {simulationDelta,framePacer,frameLimits,autoDue} from './frame-budget.js'
@@ -265,10 +266,33 @@ const {drawVitals,draw}=createHud({
 })
 function clear(){
  if(app.p)app.p.bowDraw=0
- keys.clear();app.controls?.reset();input.run=input.crouch=input.highReady=false;input.lean=input.forward=input.right=0;input.heavy=input.tap=input.fire=input.aim=input.jump=app.touchAim=app.altFire=false
+ keys.clear();app.orbitHeld=false;app.controls?.reset();input.run=input.crouch=input.highReady=false;input.lean=input.forward=input.right=0;input.heavy=input.tap=input.fire=input.aim=input.jump=app.touchAim=app.altFire=false
 }
-const canCapture=()=>!(cfg.viewMode==='isometric'&&!app.p?.inMessel)&&(!coarse.matches||fine.matches)&&!document.hidden&&(app.mode==='play'||app.mode==='loading'||app.mode==='pda'&&app.game.tablet.closing)&&!(studioMode&&app.p?.opening)&&!app.game?.lab.isEditing()
+const canCapture=()=>!(cfg.viewMode==='isometric'&&!app.p?.inMessel&&cameraSwitch.target!=='first')&&(!coarse.matches||fine.matches)&&!document.hidden&&(app.mode==='play'||app.mode==='loading'||app.mode==='pda'&&app.game.tablet.closing)&&!(studioMode&&app.p?.opening)&&!app.game?.lab.isEditing()
 const mouse=mouseCapture(canvas,canCapture),capture=mouse.capture,unlock=mouse.release
+const cameraSwitch=viewSwitch({
+ allowed:()=>!document.hidden&&canSwitchView(app),read:()=>cfg.viewMode,
+ prepare:to=>{
+  app.viewChanging=true;clear()
+  if(to==='first')capture()
+ },
+ apply:mode=>{
+  cfg.viewMode=mode;app.game.setViewMode(mode)
+  if(mode==='isometric')unlock()
+  save()
+ },
+ paint:(opacity,active)=>{
+  const veil=$('viewVeil')
+  veil.style.opacity=opacity.toFixed(3);veil.hidden=!active
+ },
+ finish:(to,committed)=>{
+  app.viewChanging=false;clear()
+  // The early pointer request only belongs to a successful switch.
+  // Release it if a pause, scripted scene or actor change preempted us.
+  if(to==='first'&&!committed)unlock()
+ }
+})
+app.toggleView=()=>cameraSwitch.request(performance.now())
 document.addEventListener('pointerlockchange',()=>{
  const was=app.locked;app.locked=document.pointerLockElement===canvas
  const expected=mouse.changed()
@@ -295,7 +319,7 @@ const {deploy}=createDeployment({
   onLoot,checkpoint,beginScene,finish,input,joystick,notify,slotted,
   fallFrame,handoff,drawVitals,draw,clear,mouse,capture,unlock,show
 })
-function pause(){if((app.mode==='play'||app.mode==='pda')&&!app.p.fall){checkpoint();show('pause')}}
+function pause(){if((app.mode==='play'||app.mode==='pda')&&!app.p.fall){cameraSwitch.cancel();checkpoint();show('pause')}}
 function back(){
  if(app.mode==='creator'){show(app.creatorBack);return}
  if(app.mode==='models'){show('menu');document.querySelector('[data-do="models"]')?.focus({preventScroll:true});return}
@@ -426,7 +450,7 @@ overlay.addEventListener('change',e=>{
   setDisplayUnits(cfg);save();return
  }
  if(e.target.id==='viewMode'){
-  clear()
+  cameraSwitch.cancel();clear()
   cfg.viewMode=e.target.value==='isometric'?'isometric':'first'
   app.game?.setViewMode(cfg.viewMode)
   save()
@@ -467,10 +491,12 @@ let nextReading=0
 function loop(now){
  requestAnimationFrame(loop)
  const reading=app.mode==='pda',live=reading||app.mode==='play'
+ if(cameraSwitch.busy&&(app.mode!=='play'||!canSwitchView(app)))cameraSwitch.cancel()
  if(!due(now,live&&!benchmark?.running?cfg.fpsLimit:0))return
  metrics?.present(now,live)
  benchmark?.present(now,app.mode==='play'&&!app.p?.opening&&!app.p?.inMessel&&!app.p?.fall&&!app.p?.swap&&!app.p?.scene)
  if(!live)return
+ cameraSwitch.before(now)
  const elapsed=(now-app.last)/1000,dt=simulationDelta(elapsed);app.last=now
  if(!reading){
   const has=k=>keys.has(k)
@@ -487,7 +513,8 @@ function loop(now){
  const pointerFire=!reading&&input.fire
  if(app.altFire)input.fire=true
  app.game.lab.begin()
- try{app.game.update(elapsed,reading?readingInput:input)}finally{app.game.lab.end()}
+ try{app.game.update(elapsed,reading||app.viewChanging?readingInput:input)}finally{app.game.lab.end()}
+ cameraSwitch.after(performance.now())
  if(app.mode==='pda'){
   if(app.game.tablet.returned)show('play')
   else if(now>=nextReading){

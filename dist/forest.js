@@ -604,7 +604,12 @@ export function forest(scene,walls,rooms,soft,catalog=false){
    }else{crownAim.value.w=0;trackingOpening=false}
   }else{crownFocus.value.w=crownAim.value.w=0;trackingOpening=false}
   const zoom=min(1,max(0,cam.position.opticZoom||0))
-  const limit=min(258+zoom*(soft?167:239),2.2/fog,(cam.far||384)-8)
+  // Keep the original fog/LOD budget in first person. The overhead orbit's
+  // translation is not the visual horizon; its explicit radial envelope
+  // is derived from the intended scenic frustum around the operative.
+  const reach=cam.userData?.fieldLandscapeReach??(cam.far||384)
+  const fogReach=2.2/fog*(cam.userData?.fieldFogRangeScale??1)
+  const limit=min(258+zoom*(soft?167:239),fogReach,reach-8)
   const far=ceil(limit/8)*8
   treeFade.value.set(max(0,limit-min(48,limit*.22)),limit)
   const shadowRange=soft?32:40

@@ -1,16 +1,18 @@
 import {Vector3,Vector4} from './lib/three.module.min.js'
+import {fieldRevealGLSL,setLandscapeEdge} from './iso-visibility.js'
 
 // A material can be shared between views. The viewing renderer supplies the
 // grid only for the world pass. Shadow casters have separate depth shaders.
 const installed=new WeakSet(),grids=new WeakMap()
-const observers=new WeakMap()
+const observers=new WeakMap(),reveals=new WeakMap(),edges=new WeakMap()
 const stable={value:new Vector3(1,1,0)}
 function prepare(m){
  if(!m||installed.has(m)||m.transparent||!m.depthWrite||
     m.isMeshDepthMaterial||m.isMeshDistanceMaterial)return
  installed.add(m)
  const before=m.onBeforeCompile,key=m.customProgramCacheKey()
- m.customProgramCacheKey=()=>key+'-soft-wobble'
+ const landscape=!!m.userData.fieldLandscapeVisibility
+ m.customProgramCacheKey=()=>key+'-soft-wobble'+(landscape?'-landscape-reveal':'')
  m.onBeforeCompile=function(shader,r){
   before.call(this,shader,r)
   shader.uniforms.retroGrid=grids.get(r)||stable
@@ -18,11 +20,17 @@ function prepare(m){
   // orthographic boom. Preserve Three's ordinary fog in every other view.
   if(shader.vertexShader.includes('#include <fog_vertex>')){
    shader.uniforms.fieldFogOrigin=observers.get(r)
-   shader.vertexShader='uniform vec4 fieldFogOrigin;\n'+shader.vertexShader.replace('#include <fog_vertex>',`
+   if(landscape){shader.uniforms.fieldReveal=reveals.get(r);shader.uniforms.fieldFogEdge=edges.get(r)}
+   shader.vertexShader='uniform vec4 fieldFogOrigin;\n'+(landscape?fieldRevealGLSL:'')+shader.vertexShader.replace('#include <fog_vertex>',`
     #include <fog_vertex>
     #ifdef USE_FOG
      if(isOrthographic && fieldFogOrigin.w>0.)
       vFogDepth=distance(mvPosition.xyz,fieldFogOrigin.xyz);
+     ${landscape?`if(isOrthographic && fieldFogOrigin.w>0.){
+      vec3 delta=mvPosition.xyz-fieldFogOrigin.xyz;
+      vec2 horizontal=vec2(dot(delta,viewMatrix[0].xyz),dot(delta,viewMatrix[2].xyz));
+      vFogDepth*=fieldFogScale(horizontal,-mvPosition.z);
+     }`:''}
     #endif
    `)
   }
@@ -80,8 +88,8 @@ export function readablePlayerMaterial(source){
 }
 export function worldGrid(renderer){
  const grid={value:new Vector3(427,240,0)}
- const origin=new Vector4(0,0,0,0)
- observers.set(renderer,{value:origin})
+ const origin=new Vector4(0,0,0,0),reveal=new Vector4(0,0,0,1),edge=new Vector3(34,63,0)
+ observers.set(renderer,{value:origin});reveals.set(renderer,{value:reveal});edges.set(renderer,{value:edge})
  grids.set(renderer,grid)
  const direct=renderer.renderBufferDirect
  let active=null
@@ -102,14 +110,18 @@ export function worldGrid(renderer){
    const p=camera.userData?.operatingPoint
    if(p)origin.set(p.x,p.y,p.z,1).applyMatrix4(camera.matrixWorldInverse)
    else origin.w=0
+   const window=camera.userData?.landscapeReveal
+   if(camera.isOrthographicCamera&&p&&window)reveal.copy(window)
+   else reveal.set(0,0,0,1)
+   setLandscapeEdge(edge,camera)
    grid.value.set(Math.max(1,Math.round(240*camera.aspect)),240,enabled?.36:0)
    try{renderer.render(scene,camera)}
-   finally{active=null;grid.value.z=origin.w=0}
+   finally{active=null;grid.value.z=origin.w=0;reveal.set(0,0,0,1);edge.z=0}
   },
   dispose(){
    if(renderer.renderBufferDirect===submit)renderer.renderBufferDirect=direct
    grids.delete(renderer)
-   observers.delete(renderer)
+   observers.delete(renderer);reveals.delete(renderer);edges.delete(renderer)
   }
  }
 }

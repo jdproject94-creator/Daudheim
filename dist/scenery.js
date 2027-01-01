@@ -79,7 +79,9 @@ export function sceneryGrid(){
    camera.updateMatrixWorld()
    frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
   }
-  const reachSq=Math.min(camera?.far??Infinity,2.25/(fog||.011))**2
+  const reach=camera?.userData?.fieldLandscapeReach??camera?.far??Infinity
+  const fogReach=2.25/(fog||.011)*(camera?.userData?.fieldFogRangeScale??1)
+  const reachSq=Math.min(reach,fogReach)**2
   for(const draw of draws){
    const {mesh,groups,indoorCount}=draw
    if(!mesh.parent.visible)continue

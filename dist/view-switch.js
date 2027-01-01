@@ -1,0 +1,55 @@
+// A field view is a presentation choice, not a second game session. The
+// short veil avoids interpolation between incompatible camera projections.
+// Only one real camera is rendered per frame; the reveal clock starts
+// after the first render in that projection, including shader warmup.
+const dimMs=112,revealMs=224,covered=.97
+const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
+
+export function canSwitchView(app){
+ const p=app.p
+ return app.mode==='play'&&!!app.game?.setViewMode&&!!p&&p.hp>0&&
+  !p.opening&&!p.inMessel&&!p.fall&&!p.scene&&!p.swap&&!p.consume&&!p.skin&&
+  !p.bowDraw&&!p.tool&&!app.game.lab?.isEditing()
+}
+export function viewSwitch({allowed,read,prepare,apply,paint,finish}){
+ let transaction
+ function end(){
+  if(!transaction)return
+  const {to,committed}=transaction
+  transaction=null
+  paint(0,false)
+  finish(to,committed)
+ }
+ function request(now){
+  if(transaction||!allowed())return false
+  const to=read()==='isometric'?'first':'isometric'
+  transaction={to,start:now,committed:false,reveal:null}
+  paint(0,true)
+  // This runs synchronously in the original key event, so pointer capture
+  // on return to first person may use that browser gesture.
+  prepare(to)
+  return true
+ }
+ function before(now){
+  if(!transaction)return
+  if(!allowed()){end();return}
+  const t=transaction
+  if(!t.committed){
+   paint(covered*smooth((now-t.start)/dimMs),true)
+   if(now-t.start>=dimMs){
+    // Force the veil fully in place before switching the actual renderer.
+    paint(covered,true)
+    t.committed=true
+    apply(t.to)
+   }
+  }else if(t.reveal!==null){
+   const progress=(now-t.reveal)/revealMs
+   if(progress>=1){end();return}
+   paint(covered*(1-smooth(progress)),true)
+  }
+ }
+ function after(now){
+  if(transaction?.committed&&transaction.reveal===null)transaction.reveal=now
+ }
+ return {request,before,after,cancel:end,get target(){return transaction?.to??null},get busy(){return !!transaction}}
+}

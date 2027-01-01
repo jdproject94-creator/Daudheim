@@ -178,7 +178,7 @@ test('The first timed supply notice cannot stall the field or hide the held weap
  assert.equal(p.mag[p.gear.val],ammo-1)
 })
 
-test('Unbound V never displaces the eye or queues an attack, and mouse look stays live',()=>{
+test('The field view command never directly displaces the eye or queues an attack',()=>{
  const {p,key,turn,render,notes,useWeapon}=session()
  const before=structuredClone(p)
  for(const options of [{},{repeat:true},{altKey:true}])key('KeyV',options)

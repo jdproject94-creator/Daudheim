@@ -15,7 +15,7 @@ export function bindingPage(map){
  }
  return '<div id="bindingsPage" hidden><p role="status" aria-live="polite">'+help+'</p><div class="keyList">'+
   hotkeyGroups.map(({name,bindings})=>'<section><h3>'+name+'</h3><div>'+bindings.map(row).join('')+'</div></section>').join('')+
-  '<section><h3>Isometric (WIP)</h3><p>The lean keys (Q and E by default) rotate the view. Scroll to zoom. Hold right-click and move toward an edge to look farther. Left Alt toggles slow walking. Sprint overrides it while held.</p></section>'+
+  '<section><h3>Isometric (WIP)</h3><p>Switch field view (V by default). The lean keys (Q and E by default) rotate the view. Hold free orbit (middle mouse by default) and drag horizontally. Scroll to zoom. Hold right-click and move toward an edge to look farther. Left Alt toggles slow walking. Sprint overrides it while held.</p></section>'+
   '<section><h3>Other controls</h3><p>Esc pauses or closes a menu. Enter skips a scene. F3 toggles the performance monitor.</p>'+
   '<p>Move the mouse to look. Left-click to fire or throw a bolt. Hold the right button to aim or use binoculars. Scroll to cycle the hotbar or zoom while aiming. In inventory, select an item and press a hotbar key to assign it.</p>'+
   '<p>On a touch screen, drag the left stick to move and swipe to turn.</p></section></div>'+
@@ -88,7 +88,7 @@ export function wireHotkeys(overlay,cfg,save){
    pending=btn
    btn.classList.add('listening')
    btn.querySelector('kbd').textContent='…'
-   status(panel,'Press a key for '+actions.get(bind)+'. Esc cancels.')
+   status(panel,'Press a key'+(bind==='MouseMiddle'?' or middle-click':'')+' for '+actions.get(bind)+'. Esc cancels.')
   }else if(btn.hasAttribute('data-defaults')){
    const previous=undo
    undo=previous?null:cfg.hotkeys
@@ -96,7 +96,10 @@ export function wireHotkeys(overlay,cfg,save){
   }else if(btn.dataset.do==='back')undo=null
  })
  // Cancel before the normal action handler if another control takes focus.
- window.addEventListener('pointerdown',e=>{if(pending&&!pending.contains(e.target)&&!e.target.closest?.('[data-resolve]'))cancel()},true)
+ window.addEventListener('pointerdown',e=>{
+  if(pending?.dataset.bind==='MouseMiddle'&&e.button===1){e.preventDefault();e.stopImmediatePropagation();choose('MouseMiddle');return}
+  if(pending&&!pending.contains(e.target)&&!e.target.closest?.('[data-resolve]'))cancel()
+ },true)
  window.addEventListener('blur',cancel)
  window.addEventListener('keydown',e=>{
   if(!pending?.isConnected){
@@ -109,10 +112,13 @@ export function wireHotkeys(overlay,cfg,save){
   e.preventDefault();e.stopImmediatePropagation()
   if(e.repeat)return
   if(e.code==='Escape'){cancel();return}
+  choose(e.code)
+ },true)
+ function choose(physical){
   const code=pending.dataset.bind,panel=pending.closest('#bindingsPage')
-  const next=setHotkey(cfg.hotkeys,code,e.code)
+  const next=setHotkey(cfg.hotkeys,code,physical)
   if(!next){
-   status(panel,'That key is reserved. Press another key or Esc to cancel.')
+   status(panel,code==='MouseMiddle'?'Choose middle mouse or an unassigned keyboard key. Esc cancels.':'That key is reserved. Press another key or Esc to cancel.')
    return
   }
   const old=cfg.hotkeys,swapped=Object.keys(next).find(k=>k!==code&&next[k]!==old[k])
@@ -123,8 +129,8 @@ export function wireHotkeys(overlay,cfg,save){
    refresh(panel,next,summary(code)+(swapped?'   /   '+summary(swapped):''))
   }
   if(swapped){
-   const text=keyName(e.code)+' is assigned to '+actions.get(swapped)+'. Swap with '+actions.get(code)+' ('+keyName(old[code])+')?'
+   const text=keyName(physical)+' is assigned to '+actions.get(swapped)+'. Swap with '+actions.get(code)+' ('+keyName(old[code])+')?'
    confirmSwap(panel,text,apply)
   }else apply()
- },true)
+ }
 }

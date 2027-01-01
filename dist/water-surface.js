@@ -1,6 +1,7 @@
 import {riverCurrent,size,scale} from './river-current.js'
 import {solarRadius,fractureGLSL} from './eclipse.js'
 import {ventGLSL} from './muspelheim.js'
+import {fieldRevealGLSL} from './iso-visibility.js'
 import * as T from './lib/three.module.min.js'
 
 // The renderer lowers the terrain by 6 mm to keep placed foundations clear.
@@ -72,7 +73,8 @@ uniform float flash,fog,day,cloud,rainfall,amber,pale,blod,stain;
 ${ventGLSL}
 ${fractureGLSL}
 uniform vec3 haze,solar,pearl,lamp,air;
-uniform vec3 fieldObserver,handOrigin;
+uniform vec3 fieldObserver,handOrigin,fieldRevealOrigin;
+${fieldRevealGLSL}
 uniform vec3 reflectionLamps[4];
 uniform vec4 practicalLight[4];
 
@@ -115,7 +117,8 @@ void main(){
  float d=max(.001,length(toObserver));
  toObserver/=d;
  vec3 eye=isOrthographic?vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z):toObserver;
- float clarity=exp(-d*d*fog*fog);
+ float fogDist=d*(isOrthographic?fieldFogScale(vWorldPos.xz-fieldRevealOrigin.xz,-vViewZ):1.);
+ float clarity=exp(-fogDist*fogDist*fog*fog);
  // Suppress sub-pixel foam and waves at the horizon. Noise is explicitly
  // nearest-filtered, so no texture gradients cross the depth discard.
  float detail=(1.-smoothstep(13.,43.,d))*smoothstep(.005,.15,abs(eye.y));
@@ -234,6 +237,9 @@ export function waterSurface(U,level){
  current.magFilter=current.minFilter=T.LinearFilter
  current.needsUpdate=true
  const ripples=Array.from({length:capacity},()=>new T.Vector4(0,0,0,0))
+ U.fieldReveal??={value:new T.Vector4(0,0,0,1)}
+ U.fieldRevealOrigin??={value:new T.Vector3()}
+ U.fieldFogEdge??={value:new T.Vector3(34,63,0)}
  Object.assign(U,{
   uCurrent:{value:current},uOnRiver:{value:false},
   uTime:U.t,uWaterLevel:{value:level},uWaveScale:{value:1},uFoamIntensity:{value:.79},

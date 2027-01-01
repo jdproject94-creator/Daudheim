@@ -16,13 +16,14 @@ export const hotkeyGroups=[
   ['Tab','Inventory'],['KeyI','Inventory (alternate)'],['KeyM','Muninn']
  ]},
  {name:'View',bindings:[
-  ['ArrowLeft','Look left'],['ArrowRight','Look right'],['ArrowUp','Look up'],['ArrowDown','Look down']
+  ['ArrowLeft','Look left'],['ArrowRight','Look right'],['ArrowUp','Look up'],['ArrowDown','Look down'],
+  ['KeyV','Switch field view'],['MouseMiddle','Hold free orbit (isometric)']
  ]},
  {name:'Game',bindings:[['KeyP','Pause'],['F5','Quick save'],['F9','Quick load']]}
 ]
 const actions=hotkeyGroups.flatMap(group=>group.bindings.map(([code])=>code))
 const names={
- ShiftLeft:'L Shift',ShiftRight:'R Shift',ControlLeft:'L Ctrl',ControlRight:'R Ctrl',CapsLock:'Caps Lock',
+ MouseMiddle:'Middle mouse',ShiftLeft:'L Shift',ShiftRight:'R Shift',ControlLeft:'L Ctrl',ControlRight:'R Ctrl',CapsLock:'Caps Lock',
  Space:'Space',Tab:'Tab',Backspace:'Backspace',Insert:'Insert',Delete:'Delete',Home:'Home',End:'End',
  PageUp:'Page Up',PageDown:'Page Down',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',
  Backquote:'`',Minus:'−',Equal:'=',BracketLeft:'[',BracketRight:']',Backslash:'\\',IntlBackslash:'Intl \\',
@@ -36,6 +37,9 @@ export function keyName(code){
  if(Object.hasOwn(names,code))return names[code]
  return code.replace(/^(Key|Digit)/,'').replace(/^Numpad/,'Num ')
 }
+const canAssign=(map,action,physical)=>allowedHotkey(physical)&&
+ (physical!=='MouseMiddle'||action==='MouseMiddle')&&
+ !(map[action]==='MouseMiddle'&&actions.some(k=>k!==action&&map[k]===physical))
 function assign(map,action,physical){
  const other=actions.find(k=>map[k]===physical)
  if(other)map[other]=map[action]
@@ -47,10 +51,12 @@ export function normalizeHotkeys(raw){
  // Accept sparse and older layouts. The first explicit binding wins a
  // collision, and the displaced action keeps a usable key.
  const used=new Set()
- for(const action of actions){
+ // Apply the mouse action last so a saved keyboard swap with a later
+ // action can vacate the desired key without displacing it onto the mouse.
+ for(const action of [...actions.filter(a=>a!=='MouseMiddle'),'MouseMiddle']){
   if(!Object.hasOwn(raw,action))continue
   const key=raw[action]
-  if(!allowedHotkey(key)||used.has(key))continue
+  if(!canAssign(map,action,key)||used.has(key))continue
   assign(map,action,key)
   used.add(key)
  }
@@ -59,6 +65,7 @@ export function normalizeHotkeys(raw){
 export function setHotkey(bindings,action,physical){
  if(!actions.includes(action)||!allowedHotkey(physical))return null
  const map=normalizeHotkeys(bindings)
+ if(!canAssign(map,action,physical))return null
  assign(map,action,physical)
  return map
 }
@@ -97,6 +104,9 @@ export function commandKey(e,bindings,mode,session,scripted=false){
  if(mode==='chat'&&/^(?:Digit|Numpad)[1-9]$/.test(code))return code
  if(mode==='threshold'&&(code==='ArrowLeft'||code==='ArrowRight'))return code
  const action=gameplayKey(bindings,code)
+ // Leave browser paste and other Control combinations alone. A deliberately
+ // mapped Control key is still a valid physical binding.
+ if(['KeyV','MouseMiddle'].includes(action)&&e.ctrlKey&&!code.startsWith('Control'))return ''
  if(shortcuts&&!shortcuts.includes(action))return shortcuts.includes(code)?'':code
  if(code!=='F5'&&(actions.includes(action)||mode==='play'&&['Tab','Space'].includes(code)))e.preventDefault()
  return action

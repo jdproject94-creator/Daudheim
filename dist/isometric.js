@@ -4,11 +4,11 @@ import {cutaway,reveal} from './interior-cutaway.js'
 import {isoAim} from './iso-aim.js'
 import {isoDepth} from './iso-depth.js'
 export {cutaway,reveal}
-const {PI,exp,sin,cos,hypot,min,max,abs,sign,atan2,asin}=Math
+const {PI,exp,sin,cos,hypot,min,max,abs,sign,atan2}=Math
 const {clamp,smoothstep}=T.MathUtils
 export const bearing=-PI/4
 const elevation=.856
-const overviewPitch=.17
+const overviewPitch=.14
 const edge=x=>sign(x)*smoothstep(abs(x),.53,.98)
 export const idleHeading=(bearing,forward,right)=>bearing+atan2(-right,forward)
 // A velocity-limited turn eases into a pivot and brakes near alignment.
@@ -32,7 +32,7 @@ export function scrollZoom(span,delta){
  let remaining=clamp(Number.isFinite(delta)?delta:0,-1000,1000)
  while(abs(remaining)>.00001){
   const step=clamp(remaining,-.25,.25),slow=smoothstep(span,19,cameraSpan.overhead)
-  const speed=1-(step>0?.82:.45)*slow
+  const speed=1-(step>0?.85:.45)*slow
   span=clamp(span*Math.pow(1.11,step*speed),cameraSpan.min,cameraSpan.max)
   remaining-=step
   if(span===cameraSpan.max&&remaining>0||span===cameraSpan.min&&remaining<0)break
@@ -42,32 +42,56 @@ export function scrollZoom(span,delta){
 export function zoomSmoothing(span,goal){
  return 9-6*smoothstep(max(span,goal),19,cameraSpan.max)
 }
+// The final sightseeing band gently expands the actual scene, rather than
+// clipping woodland at an arbitrary near "horizon". Normal walking zoom
+// (4.6-24m) is unchanged; the last wheel detents raise the view into a
+// wide 54m portrait of the operative's landscape and skyline.
+export function scenicViewSpan(span,horizon=smoothstep(span,cameraSpan.overhead,cameraSpan.max)){
+ return span+22*horizon
+}
 export function overviewFraming(span){
  const horizon=smoothstep(span,cameraSpan.overhead,cameraSpan.max)
- return {horizon,pitch:elevation+(overviewPitch-elevation)*horizon,boom:34+38*horizon,far:66+62*horizon,lift:span*.24*horizon}
+ return {horizon,pitch:elevation+(overviewPitch-elevation)*horizon,boom:34+126*horizon,far:66+282*horizon,lift:scenicViewSpan(span,horizon)*.25*horizon}
 }
 
-// On the scenic lens's shallow pitch, rising terrain behind the player
-// can cross the lower near plane. Elevate the lens only as far as necessary
-// to hold the actual terrain in frame; a steep forest may hide the vista.
-export function scenicFloorPitch(frame,span,aspect,heading,focus,pan,terrain=ground){
- if(!frame.horizon)return frame.pitch
- const lower=frame.lift-span/2,rear=frame.boom-.18
- const half=span/2*aspect,radius=hypot(rear,lower),angle=atan2(lower,rear)
- const c=cos(heading),s=sin(heading),x=focus.x+pan.x,z=focus.z+pan.y
- let pitch=frame.pitch
- for(let i=0;i<2;i++){
-  const back=rear*cos(pitch)-lower*sin(pitch)
+// The old scenic clearance tilted the local world as an aim pan crossed
+// slopes while the angular sky stayed fixed. Translate along the optical
+// axis instead: an orthographic image's x/y projection does not change.
+// Move its far plane by the same amount, retaining the visible forward
+// reach and preventing a pan from rotating the terrain under the skyline.
+export function scenicRearClearance(frame,span,aspect,heading,focus,pan,terrain=ground){
+ if(!frame.horizon)return 0
+ const lower=frame.lift-span/2,half=span/2*aspect
+ const p=frame.pitch,c=cos(heading),s=sin(heading),cp=cos(p),sp=sin(p)
+ const x=focus.x+pan.x,z=focus.z+pan.y
+ // Keep samples no more than about eight metres apart across the rear
+ // slice. The overhead player's normal (non-scenic) view never pays this.
+ const count=Math.max(4,Math.ceil(half*2/8))
+ function margin(extra){
+  const rear=frame.boom+extra-.18
+  const back=rear*cp-lower*sp,y=focus.y+rear*sp+lower*cp
   let crest=-Infinity
-  // Five points across the near-plane width, twice only if correction is
-  // needed. Normal play does not pay for terrain sampling here.
-  for(const f of [-1,-.5,0,.5,1])crest=max(crest,terrain(x+s*back+c*half*f,z+c*back-s*half*f))
-  const need=crest+.9-focus.y
-  const required=asin(clamp(need/radius,-1,1))-angle
-  if(required<=pitch)break
-  pitch=min(elevation,required)
+  for(let i=0;i<=count;i++){
+   const f=2*i/count-1
+   crest=max(crest,terrain(x+s*back+c*half*f,z+c*back-s*half*f))
+  }
+  return y-crest
  }
- return pitch
+ let extra=0,clear=margin(0)
+ // Jump by the pitch-projected height deficit, then recheck the actual
+ // terrain. As the rear plane is moved, a different crest may enter it.
+ // The bounded checks also clear the 60m high eastern boundary at the
+ // shallowest angle without ever tilting the world camera.
+ for(let i=0;i<10&&clear<.9;i++){
+  extra+=max(12,(1.3-clear)/sp+6)
+  clear=margin(extra)
+ }
+ if(clear<.9){
+  // Conservative emergency depth in very steep terrain, never changing
+  // pitch or visible forward reach. The terrain is bounded below 64m.
+  extra=max(extra,(64.9-focus.y-lower*cp)/sp-frame.boom+.18)
+ }
+ return max(0,extra)
 }
 
 // A single orientation drives the frustum, the ground axes and cursor ray.
@@ -86,9 +110,14 @@ export function isometric(scene,bar,entries,body,phys,cam,canvas,land,stories,ta
  const sight=isoAim(scene,body,phys,cam,targets,canSee)
  const depth=isoDepth(scene,land)
  const travelPivot={velocity:0}
- let mask,turn=0,zoom=cameraSpan.start,span=zoom,mx=0,my=0,pointing=false,pointerDirty=false,tracked,previousPitch=0,aimWeight=0,clearanceExtra=0
+ let mask,orbitPending=0,turn=0,zoom=cameraSpan.start,span=zoom,mx=0,my=0,pointing=false,pointerDirty=false,tracked,previousPitch=0,aimWeight=0,clearanceExtra=0
  const api={camera,bearing,cursor,sight,get left(){return (mx+1)*50},get top(){return (1-my)*50},enabled:true,active:false,slow:false,motionVersion:0,
+  orbiting:false,
+  setOrbiting(value){api.orbiting=!!value;if(value)pointing=pointerDirty=false},
+  orbit(delta){if(api.active)orbitPending=clamp(orbitPending+delta,-PI,PI)},
+  cancelOrbit(){api.setOrbiting(false);orbitPending=0},
   pointer(e){
+   if(api.orbiting)return
    const rect=canvas.getBoundingClientRect()
    if(!rect.width||!rect.height)return
    pointing=pointerDirty=true
@@ -101,7 +130,7 @@ export function isometric(scene,bar,entries,body,phys,cam,canvas,land,stories,ta
    document.body.classList.toggle('overhead',api.active)
    if(!api.active){
     if(tracked)api.motionVersion++
-    travelPivot.velocity=0
+    travelPivot.velocity=0;api.cancelOrbit()
     if(tracked===p)p.pitch=previousPitch
     mask?.reset();sight.hide();depth.end();tracked=null;pointing=pointerDirty=false;api.slow=false;pan.set(0,0);panOffset.set(0,0);turn=aimWeight=aimOpening.w=foliageAim.w=camera.userData.horizonWeight=clearanceExtra=0;api.clearFocus();return
    }
@@ -116,29 +145,36 @@ export function isometric(scene,bar,entries,body,phys,cam,canvas,land,stories,ta
    const settle=1-exp(-dt*15)
    api.bearing+=desired*dt+(turn-desired)*settle/15
    turn+=(desired-turn)*settle
+   const orbitStep=orbitPending*(1-exp(-dt*22))
+   api.bearing+=orbitStep;orbitPending-=orbitStep
    span+=(zoom-span)*(1-exp(-dt*zoomSmoothing(span,zoom)))
-   const frame=overviewFraming(span)
+   const frame=overviewFraming(span),viewSpan=scenicViewSpan(span,frame.horizon)
    camera.userData.horizonWeight=frame.horizon
-   // Geometry may raise its pitch for local terrain clearance. The distant
-   // angular vault follows intentional zoom, never those corrections.
+   // The world and sky share the intentional zoom pitch. Clearance
+   // moves only along the view ray, never altering the image bearing.
    camera.userData.horizonPitch=frame.pitch
    camera.far=frame.far
-   camera.top=span/2;camera.bottom=-camera.top
+   // The frustum's far plane includes the camera boom. Reserve enough
+   // radial coverage for its ground projection, side span and bounded pan,
+   // but not any rearward translation needed to clear steep terrain.
+   camera.userData.fieldLandscapeReach=max(66,frame.far-frame.boom+frame.lift+viewSpan*.5*(1+cam.aspect)+8+22*frame.horizon)
+   camera.top=viewSpan/2;camera.bottom=-camera.top
    camera.aspect=cam.aspect;camera.right=camera.top*cam.aspect;camera.left=-camera.right
    const aiming=pointing&&input.aim
    const px=aiming?edge(mx):0,py=aiming?edge(my):0
    const reach=1/Math.max(1,hypot(px,py)),weight=1-exp(-dt*(aiming?6:8))
    pan.x+=(px*reach-pan.x)*weight;pan.y+=(py*reach-pan.y)*weight
-   const panLimit=8+6*frame.horizon
-   const across=pan.x*min(panLimit,camera.right*.44),ahead=pan.y*min(panLimit,camera.top*.39/sin(frame.pitch))
+   const panLimit=8+22*frame.horizon
+   const across=pan.x*min(panLimit,camera.right*.44),ahead=pan.y*min(panLimit,camera.top*(.39-.243*frame.horizon)/sin(frame.pitch))
    const c=cos(api.bearing),s=sin(api.bearing)
    panOffset.set(c*across-s*ahead,-s*across-c*ahead)
    if(frame.horizon){
-    const required=scenicFloorPitch(frame,span,cam.aspect,api.bearing,focus,panOffset)
-    clearanceExtra=max(required-frame.pitch,clearanceExtra*exp(-dt*12))
+    const required=scenicRearClearance(frame,viewSpan,cam.aspect,api.bearing,focus,panOffset)
+    clearanceExtra=required
    }else clearanceExtra=0
-   camera.rotation.set(-min(elevation,frame.pitch+clearanceExtra),api.bearing,0,'YXZ')
-   camera.getWorldDirection(back).multiplyScalar(-frame.boom)
+   camera.rotation.set(-frame.pitch,api.bearing,0,'YXZ')
+   camera.far=frame.far+clearanceExtra
+   camera.getWorldDirection(back).multiplyScalar(-frame.boom-clearanceExtra)
    camera.position.copy(focus).add(back)
    // At the scenic end of the zoom, keep the operative lower in the
    // composition and reveal the world beyond. This camera-lift is along

@@ -15,7 +15,7 @@ export function bindInput({
   bindSlot,action
 }){
  window.addEventListener('keydown',e=>{
-  if(e.code==='AltLeft'&&app.mode==='play'&&app.game?.iso?.active&&!e.metaKey&&!e.ctrlKey&&!e.defaultPrevented){
+  if(e.code==='AltLeft'&&app.mode==='play'&&!app.viewChanging&&app.game?.iso?.active&&!e.metaKey&&!e.ctrlKey&&!e.defaultPrevented){
    e.preventDefault()
    if(!e.repeat){
     const mode=app.game.iso
@@ -26,6 +26,20 @@ export function bindInput({
   }
   const k=commandKey(e,cfg.hotkeys,app.mode,app.session,app.p.opening||app.p.swap||app.p.scene)
   if(!k)return
+  if(app.mode==='play'&&k==='KeyV'){
+   if(!e.repeat&&(!e.ctrlKey||e.code.startsWith('Control')))app.toggleView?.()
+   return
+  }
+  // The ordinary simulation advances under the brief camera transition,
+  // but input belongs to neither projection until the new one is visible.
+  // Pause remains available; keyup still clears all held controls.
+  if(app.mode==='play'&&app.viewChanging&&!['Escape','KeyP'].includes(k))return
+  if(app.mode==='play'&&k==='MouseMiddle'){
+   if(!e.repeat&&app.game?.iso?.active&&!app.p.fall&&!app.p.scene&&!app.p.opening&&!app.p.swap){
+    app.orbitHeld=true;app.controls?.beginOrbit()
+   }
+   return
+  }
   if(k==='F5'&&app.session){
    if(!e.repeat&&['pause','play'].includes(app.mode)&&!app.p.fall&&!app.p.skin&&!app.p.swap&&!app.p.scene&&!app.p.opening&&!app.p.consume)checkpoint('manual')
    return
@@ -126,6 +140,7 @@ export function bindInput({
   const k=gameplayKey(cfg.hotkeys,e.code)
   keys.delete(k)
   if(k==='KeyJ')app.altFire=false
+  if(k==='MouseMiddle'){app.orbitHeld=false;app.controls?.endOrbit()}
  })
  window.addEventListener('pagehide',()=>checkpoint())
  function suspend(){mouse.cancel();clear();pause()}
@@ -134,7 +149,7 @@ export function bindInput({
  document.addEventListener('contextmenu',e=>e.preventDefault())
  let turnAt=-Infinity,lastSwap=-Infinity,travel=0
  document.addEventListener('wheel',e=>{
-  if(app.mode!=='play'||app.p.fall||app.p.opening||app.p.scene||app.p.inMessel||e.ctrlKey||!e.deltaY)return
+  if(app.mode!=='play'||app.viewChanging||app.p.fall||app.p.opening||app.p.scene||app.p.inMessel||e.ctrlKey||!e.deltaY)return
   e.preventDefault()
   const now=performance.now()
   if(now-turnAt>125||travel*e.deltaY<0)travel=0

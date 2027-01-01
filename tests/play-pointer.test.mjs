@@ -6,7 +6,7 @@ import {frameLook} from '../dist/look-input.js'
 
 // Use a normal document event sequence, including the period when the DOM
 // already reflects a new lock owner but pointerlockchange hasn't fired.
-function fixture(request){
+function fixture(request,orbit={}){
  const handlers=new Map(),requests=[],captures=[]
  const doc={pointerLockElement:null,addEventListener(type,fn){
   if(!handlers.has(type))handlers.set(type,[])
@@ -23,11 +23,13 @@ function fixture(request){
  let locked=false
  const mouse=mouseCapture(canvas,()=>true,doc)
  const controls=playPointer({doc,canvas,joystick,stick,game,input,player:()=>p,
-  playing:()=>true,locked:()=>locked,capture:mouse.capture,pending:mouse.pending,sound:{unlock(){}}})
+  playing:()=>true,locked:()=>locked,capture:mouse.capture,pending:mouse.pending,sound:{unlock(){}},...orbit.options})
+ if(orbit.iso)game.iso=orbit.iso
  function send(type,fields={}){
   const event={type,target:canvas,pointerType:'mouse',pointerId:1,button:0,buttons:0,
-   clientX:0,clientY:0,movementX:0,movementY:0,...fields}
+   clientX:0,clientY:0,movementX:0,movementY:0,preventDefault(){this.defaultPrevented=true},...fields}
   for(const fn of handlers.get(type)??[])fn(event)
+  return event
  }
  function lock(on){
   locked=on;doc.pointerLockElement=on?canvas:null
@@ -318,4 +320,21 @@ test('RMB and touch hold sword guard until release, cancellation or lost lock. K
  p.gear.knife='knife'
  send('pointerdown',{button:2,buttons:2})
  assert.ok(input.heavy&&!input.aim)
+})
+
+test('middle or keyboard orbit turns only isometric and blocks unrelated mouse actions',()=>{
+ let dragging=false,delta=0,points=0,keyboard=false,mouse=true
+ const iso={active:true,setOrbiting(v){dragging=this.orbiting=v},orbit(d){delta+=d},pointer(){points++},cancelOrbit(){dragging=false}}
+ const {send,input,controls}=fixture(null,{iso,options:{orbitKey:()=>keyboard,orbitMouse:()=>mouse}})
+ assert.ok(send('pointerdown',{button:1,buttons:4,clientX:10}).defaultPrevented)
+ send('pointermove',{buttons:4,clientX:110})
+ assert.equal(delta,.6);assert.ok(dragging);assert.equal(points,0)
+ send('mousedown',{button:0,buttons:5});assert.ok(!input.fire&&!input.aim)
+ send('mouseup',{button:1});assert.ok(!dragging)
+ send('pointermove',{clientX:120});assert.equal(points,1)
+ mouse=false;keyboard=true;controls.beginOrbit()
+ send('pointermove',{clientX:100});send('pointermove',{clientX:150})
+ assert.ok(Math.abs(delta-.9)<1e-8)
+ keyboard=false;controls.endOrbit();assert.ok(!dragging)
+ iso.active=false;send('pointerdown',{button:1,buttons:4});assert.ok(!dragging)
 })

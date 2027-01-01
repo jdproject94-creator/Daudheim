@@ -91,7 +91,7 @@ export function createDeployment({
    await sound.prepareClips(f=>progress(7+5*f,'Preparing field sounds'))
    if(!app.game)app.game=await createGame(canvas,cfg,sound,{metrics,benchmark,mouseSource:mouse.source,checkpoint,notify,draw,loadPit,crossed,gateHUD,end:show,fall:fallFrame,handoff,slotted,scene:beginScene,finish,award,onLoot},progress)
    app.controls??=playPointer({canvas,stick:$('stick'),joystick,game:app.game,input,player:()=>app.p,
-    playing:()=>app.mode==='play'&&!document.hidden,locked:()=>app.locked,capture,pending:mouse.pending,sound})
+    playing:()=>app.mode==='play'&&!app.viewChanging&&!document.hidden,locked:()=>app.locked,capture,pending:mouse.pending,sound,orbitKey:()=>app.orbitHeld,orbitMouse:()=>cfg.hotkeys?.MouseMiddle==='MouseMiddle'})
    await progress(80,resume?'Restoring the expedition':'Placing patrols')
    await app.game.reset(app.p,retry,resume,slots.some(s=>s.data?.cacheState?.muleRead))
    if(study){

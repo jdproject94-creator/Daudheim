@@ -64,12 +64,16 @@ export function valleyGrid(n,position,soil,flood){
    cam.updateMatrixWorld()
    frustum.setFromProjectionMatrix(m.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
   }
+  // The overhead lens can be far behind the operative (and translated
+  // further for terrain clearance), but distance fog starts at the player.
+  // Keep the camera frustum for actual clipping; only the range origin moves.
+  const origin=cam?.isOrthographicCamera&&cam.userData?.operatingPoint||cam?.position
   let changes=rebuild?3:0
   for(const t of tiles){
    let flags=0
    const {min,max}=t.bounds
-   const dx=cam?Math.max(0,min.x-cam.position.x,cam.position.x-max.x):0
-   const dz=cam?Math.max(0,min.z-cam.position.z,cam.position.z-max.z):0
+   const dx=cam?Math.max(0,min.x-origin.x,origin.x-max.x):0
+   const dz=cam?Math.max(0,min.z-origin.z,origin.z-max.z):0
    if(!cam||dx*dx+dz*dz<=range*range){
     if(!cam||frustum.intersectsBox(t.bounds))flags=1
     if(t.waterEnd>t.start){

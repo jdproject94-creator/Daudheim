@@ -28,6 +28,7 @@ import {waterSurface,bedOffset} from './water-surface.js'
 import {valleyGrid} from './water-grid.js'
 import {groundShadow,bindSurface} from './field-surface.js'
 import {forest} from './forest.js'
+import {landscapeReveal,fieldRevealGLSL,markLandscapeMaterials,setLandscapeEdge} from './iso-visibility.js'
 import {fallout} from './drift.js'
 import {onWorld} from './deposits.js'
 import {snowfall,tracks} from './ashfall.js'
@@ -544,9 +545,9 @@ function waterWake(scene,U,map,soft,waterFX){
 function shoreline(geometry,xyz,stride=0){
  const mask=new T.BufferAttribute(new Uint8Array(xyz.count),1,true).setUsage(T.DynamicDrawUsage)
  geometry.setAttribute('wetEdge',mask)
- return level=>{
+ return (level,vertexCount=mask.count)=>{
   const p=xyz.array
-  for(let i=0,j=0;i<mask.count;i++,j+=3){
+  for(let i=0,j=0;i<vertexCount;i++,j+=3){
    const x=p[j],y=p[j+1]+bedOffset,z=p[j+2]
    let wet=y<level
    if(!wet&&y<level+.4){
@@ -565,7 +566,7 @@ function shoreline(geometry,xyz,stride=0){
 // while glassing. Each inner edge shares every vertex with the near mesh.
 // Further rows fan out, using fewer samples per metre. Only trapezoids in
 // the sight cone have buffers filled. Their water shares the same vertices.
-function hinterland(root,n,soft,groundMat,waterFX){
+export function hinterland(root,n,soft,groundMat,waterFX){
  const stride=n+1,step=soft?8:6,rows=Math.ceil((536-n)/step),size=stride*(rows+1)
  const faces=new Uint16Array(n*rows*6)
  for(let j=0,k=0;j<rows;j++)for(let i=0;i<n;i++){
@@ -596,22 +597,34 @@ function hinterland(root,n,soft,groundMat,waterFX){
  // sample() also reads the four neighbours when calculating the slope.
  const edge=LIMIT+228
  const mirror=x=>x>edge?2*edge-x:x< -edge?-2*edge-x:x
- function fill(p,cx,cz,level){
+ function fill(p,cx,cz,level,count){
   const {xyz,topo,cover,wet,dx,dz}=p
-  p.cx=cx;p.cz=cz;p.level=level
-  for(let row=0,k=0;row<=rows;row++){
-   const r=n+row*step
-   for(let i=0;i<=n;i++,k+=3){
-    const u=Math.round(r*(i/n-.5))*2
-    const x=cx+dx*r+dz*u,z=cz+dz*r-dx*u
-    sample(mirror(x),mirror(z),xyz.array,topo.array,k,cover.array)
-    if(abs(x)>edge){xyz.array[k]=x;topo.array[k]*=-1}
-    if(abs(z)>edge){xyz.array[k+2]=z;topo.array[k+1]*=-1}
+  // Only sample the rows the current range can draw. Additional rows are
+  // filled once when zooming out; changing water level never resamples
+  // land. The full-size buffers and index layout remain stable, while
+  // scenic panning/walking avoids a sudden 536m terrain build.
+  if(p.cx!==cx||p.cz!==cz)p.filled=-1
+  const first=(p.filled??-1)+1,last=max(count,p.filled??-1)
+  p.cx=cx;p.cz=cz;p.level=level;p.filled=last
+  if(first<=last){
+   for(let row=first,k=first*stride*3;row<=last;row++){
+    const r=n+row*step
+    for(let i=0;i<=n;i++,k+=3){
+     const u=Math.round(r*(i/n-.5))*2
+     const x=cx+dx*r+dz*u,z=cz+dz*r-dx*u
+     sample(mirror(x),mirror(z),xyz.array,topo.array,k,cover.array)
+     if(abs(x)>edge){xyz.array[k]=x;topo.array[k]*=-1}
+     if(abs(z)>edge){xyz.array[k+2]=z;topo.array[k+1]*=-1}
+    }
+   }
+   for(const attr of [xyz,topo,cover]){
+    if(first===0)attr.clearUpdateRanges()
+    attr.addUpdateRange(first*stride*attr.itemSize,(last-first+1)*stride*attr.itemSize)
+    attr.needsUpdate=true
    }
   }
-  xyz.needsUpdate=topo.needsUpdate=cover.needsUpdate=true
-  p.shore(level)
-  for(let row=1,j=0,count=0;row<=rows;row++){
+  p.shore(level,(last+1)*stride)
+  for(let row=1,j=0,count=0;row<=last;row++){
    const end=n*row*6
    for(;j<end;j+=3){
     if(min(xyz.array[faces[j]*3+1],xyz.array[faces[j+1]*3+1],xyz.array[faces[j+2]*3+1])>=level-bedOffset)continue
@@ -644,7 +657,7 @@ function hinterland(root,n,soft,groundMat,waterFX){
     continue
    }
    if(!p.earth)allocate(p)
-   if(p.cx!==cx||p.cz!==cz||p.level!==level)fill(p,cx,cz,level)
+   if(p.cx!==cx||p.cz!==cz||p.level!==level||p.filled<count)fill(p,cx,cz,level,count)
    p.earth.visible=true;p.river.visible=p.levels[count]>0
    p.land.setDrawRange(0,count*n*6);p.water.setDrawRange(0,p.levels[count])
   }
@@ -689,7 +702,10 @@ function valley(U,soft,walls,fields,waterFX,yard){
   }
   if(refresh||level!==oldLevel)shore(level)
   oldLevel=level
-  grid.update(cam,min(cam?.far??n,2.4/U.fog.value),level,.045*abs(U.uWaveScale.value),refresh)
+  // Orthographic terrain uses the same operative-relative radius as
+  // its fog, rather than a circle around the displaced orbit camera.
+  const clip=cam?.userData?.fieldOverhead?range:min(cam?.far??n,2.4/U.fog.value)
+  grid.update(cam,clip,level,.045*abs(U.uWaveScale.value),refresh)
   floor.visible=soil.drawRange.count>0
   river.visible=flood.drawRange.count>0
  }
@@ -710,6 +726,8 @@ uniform vec2 rainCorner,stormShift;
 uniform vec2 treadCenter;
 uniform vec2 shadeOrigin;
 uniform vec3 fieldObserver;
+uniform vec3 fieldRevealOrigin;
+${fieldRevealGLSL}
 uniform float shadeMix,shadePower,canopyFillScale;
 varying vec3 topo;
 uniform vec3 reflectionLamps[4];
@@ -946,7 +964,8 @@ void main(){
    col+=beam*vec3(1.,.92,.69)*localPigment*max(.0,-dot(ray,normal));
   }
  }
- gl_FragColor=vec4(mix(haze,col,exp(-dist*dist*fog*fog)),1.);
+ float fogDist=dist*(isOrthographic?fieldFogScale(pt.xz-fieldRevealOrigin.xz,-(viewMatrix*vec4(pt,1.)).z):1.);
+ gl_FragColor=vec4(mix(haze,col,exp(-fogDist*fogDist*fog*fog)),1.);
  #include <colorspace_fragment>
 }`
 // One draw for all ground fog. The seeded strips move continuously in
@@ -1041,6 +1060,7 @@ export function* landscapeSteps(scene,cam,soft,cells=false,aimEye=cam){
  scene.fog=new T.FogExp2(haze,fog);scene.fog.color=haze;scene.background=haze
  const U={fieldObserver:{value:v()},westPlate:{value:westernRange()},giants:{value:easternRange()},glacier:{value:iceFront()},ventFlash:{value:0},streamers:{value:coronaPlate()},rifts:{value:riftPlate()},caldera:{value:caldera()},eruption:{value:0},stormShift:{value:new T.Vector2()},puddles:{value:0},skyFog:{value:fog},skyFrame:{value:new T.Matrix3()},stars:{value:starAtlas(soft)},highlands:{value:highlands(soft)},mist:{value:0},cloud:{value:0},day:{value:1},amber:{value:0},rainfall:{value:0},solar:{value:v()},pearl:{value:v(0,.4,-1)},reflectionLamps:{value:Array.from({length:4},()=>v())},t:{value:0},flash:{value:0},haze:{value:haze},tex:{value:noise()},fog:{value:fog},lamp:{value:v()},handOrigin:{value:v()}}
  U.zoneRange={value:new T.Vector4(1,1,1,1)}
+ U.fieldReveal={value:new T.Vector4(0,0,0,1)};U.fieldRevealOrigin={value:v()};U.fieldFogEdge={value:v(34,63,0)}
  U.horizonView={value:0};U.horizonAspect={value:1};U.horizonPitch={value:0};U.realmObserver={value:v()}
  const airborne=fallout(scene,U,chimneys,soft)
  const shade=shadeMap(U,walls,rooms,soft)
@@ -1061,8 +1081,11 @@ export function* landscapeSteps(scene,cam,soft,cells=false,aimEye=cam){
   const overhead=!!(camera.isOrthographicCamera&&camera.userData.fieldOverhead)
   U.horizonView.value=+overhead
   U.horizonAspect.value=overhead?(camera.right-camera.left)/(camera.top-camera.bottom):camera.aspect||1
-  U.horizonPitch.value=overhead?(camera.userData.horizonPitch??-camera.rotation.x):0
-  U.realmObserver.value.copy(overhead&&camera.userData.operatingPoint||camera.position)
+  U.horizonPitch.value=overhead?-camera.rotation.x:0
+  const observer=overhead&&camera.userData.operatingPoint||camera.position
+  U.realmObserver.value.copy(observer)
+  if(overhead)U.realmObserver.value.y=0
+  landmarkRanges(U.zoneRange.value,overhead?observer:cam.position)
  }
  const hemi=new T.HemisphereLight(0xb0d6ff,0x716258,1.52),sun=new T.DirectionalLight(0xffead3,1.72)
  sun.position.set(7,13,-6)
@@ -1132,9 +1155,13 @@ export function* landscapeSteps(scene,cam,soft,cells=false,aimEye=cam){
  const snow=snowfall(scene,cam,soft,rooms,U),trail=tracks(U,indoors)
  const deposits=onWorld(scene,U,rooms,walls,soft)
  const localAir=regionalAir(scene,cam,U,soft,indoors,shelterMap,fields,walls)
+ markLandscapeMaterials(scene)
  function update(t,f,lit,enclosed=false,climate=conditions(0),tuning,framing=cam){
   cam.updateMatrixWorld()
   climate=localAir(t,climate,enclosed)
+  U.fieldReveal.value.copy(landscapeReveal(framing,climate.fog,t,enclosed))
+  U.fieldRevealOrigin.value.copy(framing.userData?.operatingPoint??cam.position)
+  setLandscapeEdge(U.fieldFogEdge.value,framing)
   const {light,cloud,warm,a,rain:level,wind}=climate
   const weatherRoom=framing.isOrthographicCamera?indoors(cam.position.x,cam.position.z):null
   sky.visible=floorMesh.visible=trees.root.visible=!enclosed
@@ -1150,6 +1177,13 @@ export function* landscapeSteps(scene,cam,soft,cells=false,aimEye=cam){
   const stormIndex=climate.stormIndex||0
   U.stormShift.value.set((stormIndex*.618034)%1,(stormIndex*.414214)%1)
   if(level>.001||U.puddles.value>.001||climate.pale>.002)shelterMap.update(cam.position)
+  // Reserve the widest possible clear-weather overhead coverage, even
+  // before the aim cone opens. This keeps rotating/aiming from repacking
+  // landscape batches and does not change scene.fog (gameplay awareness).
+  if(framing.isOrthographicCamera&&framing.userData?.fieldOverhead){
+   const clear=1-ease(.013,.025,climate.fog)
+   framing.userData.fieldFogRangeScale=1/((1-.16*clear)*(1-.26*clear))
+  }
   const oldBase=U.skyFog.value=max(.0105,climate.fog*(.95-.13*warm))*(tuning?.fog??1)
   // Extend clear-weather visibility without flattening fog, storms or Niflmist.
   const base=oldBase*(.66+.34*ease(.013,.025,climate.fog))
@@ -1165,8 +1199,11 @@ export function* landscapeSteps(scene,cam,soft,cells=false,aimEye=cam){
   U.eruption.value=U.caldera.value.image?(climate.eruption??climate.ashfall??0):-1
   U.day.value=light;U.cloud.value=cloud;U.amber.value=warm;U.rainfall.value=level
   orientChart(U.skyFrame.value,a)
-  U.t.value=t;U.flash.value=f;sky.position.copy(cam.position)
-  landmarkRanges(U.zoneRange.value,cam.position)
+  // The directional sky does not need the physical operative lens as a
+  // sphere centre. Keep the mesh enclosing the actual overhead camera
+  // even when a rearward clearance adjustment exceeds the ordinary boom.
+  U.t.value=t;U.flash.value=f;sky.position.copy(framing.isOrthographicCamera&&framing.userData.fieldOverhead?framing.position:cam.position)
+  landmarkRanges(U.zoneRange.value,framing.isOrthographicCamera&&framing.userData.fieldOverhead&&framing.userData.operatingPoint||cam.position)
   if(lit){
    torch.getWorldPosition(U.handOrigin.value)
    torch.target.getWorldPosition(U.lamp.value).sub(U.handOrigin.value).normalize()
@@ -1192,7 +1229,9 @@ export function* landscapeSteps(scene,cam,soft,cells=false,aimEye=cam){
   const {x,y,z}=cam.position
   U.fieldObserver.value.copy(cam.position)
   shade(x,z,a,cloud,light)
-  terrain.update(x,z,framing,min(framing.far,2.27/U.fog.value))
+  const reach=framing.userData?.fieldLandscapeReach??framing.far
+  const fogReach=2.27/U.fog.value*(framing.userData?.fieldFogRangeScale??1)
+  terrain.update(x,z,framing,min(reach,fogReach))
   trees.update(x,z,light,framing,scene.fog.density,t,level,wind,climate.pale,U.skyKey.value)
   gale(t,climate,enclosed,indoors,shelterMap)
   if(!rain.visible)return

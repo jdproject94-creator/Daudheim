@@ -383,3 +383,7 @@ orum-coin{display:inline-block;vertical-align:-.16em;width:1.13em;height:1.13em;
 .overhead #aim.iso-fantasy{display:block!important;width:4px;height:4px;background:transparent;border:1px solid #e5c697;border-radius:1px;color:#e5c697}
 .overhead #aim.iso-fantasy:before,.overhead #aim.iso-fantasy:after{width:16px;height:1px}
 body.overhead:has(#aim.iso-fantasy) #world{cursor:none!important}
+
+/* A brief grain veil bridges the two distinct camera projections without
+   a second render, screenshot readback or a black interstitial. */
+#viewVeil{position:absolute;inset:0;z-index:2;background-color:#151a16;background-image:url('grit.png');background-blend-mode:soft-light;opacity:0;pointer-events:auto}
