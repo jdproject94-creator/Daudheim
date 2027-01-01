@@ -56,11 +56,12 @@ const $=s=>document.getElementById(s),canvas=$('world'),overlay=$('overlay'),sou
 },reflectAudio)
 const lightingModes=['compat','balanced','high']
 app.playing=''
-let cfg={...displayDefaults,hotkeys:normalizeHotkeys(),freeAim:freeMode(),ironAim:freeMode(),aimBlur:true,inertia:inertiaMode(),lighting:'compat',water:'depth',volume:62,music:70,sense:42,fov:WORLD_FOV,lines:432,softWobble:true,coldPrint:false,fpsLimit:0,exposure:100}
+let cfg={viewMode:"first",...displayDefaults,hotkeys:normalizeHotkeys(),freeAim:freeMode(),ironAim:freeMode(),aimBlur:true,inertia:inertiaMode(),lighting:'compat',water:'depth',volume:62,music:70,sense:42,fov:WORLD_FOV,lines:432,softWobble:true,coldPrint:false,fpsLimit:0,exposure:100}
 let stored=62
 try{for(const [key,value] of Object.entries(JSON.parse(localStorage.rogueSettings||'{}'))){
  if(key==='hotkeys')cfg.hotkeys=normalizeHotkeys(value)
  else if(Object.hasOwn(displayDefaults,key))assignDisplayUnit(cfg,key,value)
+ else if(key==='viewMode'){if(value==='isometric')cfg.viewMode=value}
  else if(key==='lighting'){if(lightingModes.includes(value))cfg.lighting=value}
  else if(key==='freeAim'||key==='ironAim')cfg[key]=freeMode(value)
  else if(key==='inertia')cfg.inertia=inertiaMode(value)
@@ -266,7 +267,7 @@ function clear(){
  if(app.p)app.p.bowDraw=0
  keys.clear();app.controls?.reset();input.run=input.crouch=input.highReady=false;input.lean=input.forward=input.right=0;input.heavy=input.tap=input.fire=input.aim=input.jump=app.touchAim=app.altFire=false
 }
-const canCapture=()=>(!coarse.matches||fine.matches)&&!document.hidden&&(app.mode==='play'||app.mode==='loading'||app.mode==='pda'&&app.game.tablet.closing)&&!(studioMode&&app.p?.opening)&&!app.game?.lab.isEditing()
+const canCapture=()=>!(cfg.viewMode==='isometric'&&!app.p?.inMessel)&&(!coarse.matches||fine.matches)&&!document.hidden&&(app.mode==='play'||app.mode==='loading'||app.mode==='pda'&&app.game.tablet.closing)&&!(studioMode&&app.p?.opening)&&!app.game?.lab.isEditing()
 const mouse=mouseCapture(canvas,canCapture),capture=mouse.capture,unlock=mouse.release
 document.addEventListener('pointerlockchange',()=>{
  const was=app.locked;app.locked=document.pointerLockElement===canvas
@@ -423,6 +424,12 @@ bindActions({
 overlay.addEventListener('change',e=>{
  if(assignDisplayUnit(cfg,e.target.id,e.target.value)){
   setDisplayUnits(cfg);save();return
+ }
+ if(e.target.id==='viewMode'){
+  clear()
+  cfg.viewMode=e.target.value==='isometric'?'isometric':'first'
+  app.game?.setViewMode(cfg.viewMode)
+  save()
  }
  if(e.target.id==='freeAim'||e.target.id==='ironAim'){cfg[e.target.id]=freeMode(e.target.value);save()}
  if(e.target.id==='aimBlur'){cfg.aimBlur=e.target.checked;save()}

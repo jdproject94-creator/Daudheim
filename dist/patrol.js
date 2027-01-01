@@ -319,7 +319,9 @@ export function patrolModel(k,initialRifle=issueFor(0,k)){
   }
   // Keep the shoulder line square to the target as the pelvis opens.
   if(guard)torso.rotation.y+=.3*steps.brace*guard.turn
-  if(ease&&!relax)relax=restHand(torso)
+  const item=m.itemPhase
+  const handling=item==null?ease:Math.min(1,item*8,(1-item)*8)
+  if(handling&&!relax)relax=restHand(torso)
   if(seated){
    const lead=(m.index||0)%2?-1:1,rock=sin(PI*seated)
    const lean=seated*(.174+.022*breath+.026*lead)+.36*rock
@@ -328,7 +330,7 @@ export function patrolModel(k,initialRifle=issueFor(0,k)){
    head.rotation.x-=.71*lean
    head.rotation.y*=1-.43*seated
   }
-  const grip=relax?.(m,t,ease)
+  const grip=relax?.(m,item==null?t:item*5.65/(m.index%2?1.03:.86),handling)
   if(motion){
    torso.rotation.x+=motion.dip
    torso.rotation.y+=motion.turn

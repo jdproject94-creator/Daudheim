@@ -253,3 +253,61 @@ for(const soft of [false,true])test('continuous leaf coverage approaching, rever
   for(let i=0;i<=30;i++)move(74,1-Math.abs(i-15)/15)
  }
 })
+
+test('off-camera crowns beyond the old shadow radius remain in the directional pass',async t=>{
+ const {sunRig}=await import('../dist/illumination.js')
+ const {sunCasterVolume}=await import('../dist/shadow-volume.js')
+ globalThis.document={createElement:canvas}
+ t.after(()=>{delete globalThis.document})
+ const walls=[],scene=new T.Scene(),trees=forest(scene,walls,[],false)
+ const cam=new T.PerspectiveCamera(60,1.77,.045,384)
+ const sun=new T.DirectionalLight();scene.add(sun)
+ const follow=sunRig(scene,sun,1024)
+ const nearby=trees.root.children.filter(m=>m.name==='Dornwald • near trunks')
+ const volume=sunCasterVolume()
+ let extended=0,peak=0,peakRatio=0
+ for(const [x,z] of [[-172,154],[178,84],[81,-803],[790,75],[46,748],[-919,70]]){
+  cam.position.set(x,ground(x,z)+1.68,z)
+  for(const elevation of [15,30,60])for(const bearing of [0,90,180,270]){
+   const a=elevation*Math.PI/180,b=bearing*Math.PI/180
+   const direction=new T.Vector3(Math.cos(a)*Math.cos(b),Math.sin(a),Math.cos(a)*Math.sin(b))
+   cam.lookAt(cam.position.clone().sub(direction))
+   follow(cam.position,direction);scene.updateMatrixWorld(true);sun.shadow.updateMatrices(sun)
+   volume.set(cam.position,direction)
+   trees.update(x,z,1,cam,.009,365,0,0,0,direction)
+   const keys=new Set()
+   let count=0,local=0
+   for(const m of nearby){
+    count+=m.count;local+=m.userData.localCount
+    assert.ok(m.count<m.instanceMatrix.count,'caster capacity exhausted')
+    for(let i=0;i<m.count*16;i+=16)keys.add(m.instanceMatrix.array[i+12]+','+m.instanceMatrix.array[i+14])
+    const all=m.count
+    m.onBeforeShadow(null,m,cam,new T.PerspectiveCamera())
+    assert.equal(m.count,m.userData.localCount)
+    m.onAfterShadow();assert.equal(m.count,all)
+    m.onBeforeShadow(null,m,cam,sun.shadow.camera)
+    assert.equal(m.count,all)
+    m.onAfterShadow();assert.equal(m.count,all)
+    m.onBeforeRender();assert.equal(m.count,m.userData.colorCount)
+    m.onAfterRender();assert.equal(m.count,all)
+   }
+   peak=Math.max(peak,count);if(local>20)peakRatio=Math.max(peakRatio,count/local)
+   for(let cx=Math.floor((x-volume.reach)/32);cx<=Math.floor((x+volume.reach)/32);cx++)for(let cz=Math.floor((z-volume.reach)/32);cz<=Math.floor((z+volume.reach)/32);cz++){
+    const cell=walls.trees.get(cx+2048*cz);if(!cell)continue
+    for(let i=0;i<cell.length;i+=6){
+    const [u,v,h,size]=cell.subarray(i,i+4)
+    const distance=(u-x)**2+(v-z)**2
+    if(distance<=40**2||distance>volume.reach**2)continue
+    // A point well within the actual shadow-map projection must cast.
+    const uv=new T.Vector3(u,h+10.5*size,v).applyMatrix4(sun.shadow.matrix)
+    if(uv.toArray().every(n=>n>.02&&n<.98)){
+     assert.ok(keys.has(u+','+v),'missing directional caster at '+[u,v,elevation,bearing])
+     extended++
+    }
+   }
+   }
+  }
+ }
+ assert.ok(extended>100)
+ t.diagnostic('Retained '+extended+' previously excluded crown samples; peak '+peak+' casters, peak directional/local ratio '+peakRatio.toFixed(2))
+})

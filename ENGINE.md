@@ -627,9 +627,9 @@ Run `node tools/combat-bench.mjs /path/to/baseline/dist 3412 combat dist` and re
 - With `?profile=1`, Shift+F7 restarts the active minute and F7 exports the window. Use nearest-rank P99 over browser intervals, including stalls. Treat missing GPU queries as unavailable. Compare the same route with fixed display settings and report peak intervals alongside the 16.67 ms target.
 - Run the cast-ahead, play-metrics and combat-profile tests, then compare the paired Tor and combat replays when changing these paths.
 
-## Woodland shadows and canopy transitions · v285
+## Woodland shadows and canopy transitions · v287
 
-- Keep the full near forest in every direction inside the shadow radius of 40 m, or 32 m on the software path. Outside that radius, reuse the same visible geometry without adding shadow casters. Allow 23 m for sector corners. Use complementary screen masks for the near and far foliage at 48–68 m, or 36–50 m on the software path. Update the camera and zoom uniforms every frame and keep 3 m of overlap beyond each end for cached instance lists.
+- Keep the 40 m local-light caster radius (32 m software) but extend the directional caster list using the shared 55 m orthographic light-space volume, conservative tree/cell bounds and cache margins. Do not use the eye cone or color LOD to discard sun casters. Keep local-light and color prefixes separate from the directional-only tail of each instance buffer; retain the existing depth-pass schedule and resolution. Full crown depth uses the same wind and alpha cutout, without eye-dependent LOD dithering. Software keeps the existing coat of broad canopy fill in place of leaf casters. Combine broad terrain shade and direct depth occlusion by the strongest contribution, rather than multiplying two copies of the shadow. Use complementary screen masks for the near and far foliage at 48–68 m, or 36–50 m on the software path. Update the camera and zoom uniforms every frame and keep 3 m of overlap beyond each end for cached color instance lists.
 - Check the instance transforms in tests/woodland.test.mjs and compare the sun depth map while turning at W0172 S0154 with the clock and wind frozen.
 
 ## Frame preparation · v218
@@ -711,3 +711,7 @@ Run `node --test tests/{wardbore,ward-audio,wardbore-framing,player-body,weapon-
 ## Boot audio · v283
 
 Resolve boot surfaces at contact time with the final boots argument of stepSurface. Preserve single material IDs for animals and impacts. bootContact uses an equal-power pair for partial player coverage and one spatial voice per NPC. Keep the 24 kHz mono strip in field-bank.js order with five 400 ms cuts per boot material followed by five 600 ms crow calls. Master with art/boot_mix.py and stamp the asset keys after changes.
+
+## Field view selection · v288
+
+Keep viewMode in browser settings. Default to first person and create the orthographic camera only on demand. Use the shared player simulation, collision, equipped actions, patrol rig and NPC travel state. Keep pointer lock for first person and direct cursor input for the overhead field view. Restore pitch on exit and restore temporary cutaway indices after every draw. Only the Ninth Horn supports cutaway in this WIP. Preserve sunlight caster selection for either projection.

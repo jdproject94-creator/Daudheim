@@ -15,10 +15,12 @@ uniform float sunShadowSize,uVolumetricIntensity,sunPower,fogDensity;
 uniform vec3 solar,sunTint,haze,lamp;
 uniform vec3 reflectionLamps[4];
 uniform vec4 practicalLight[4];
-uniform bool contact;
+uniform bool contact,parallelView;
+vec3 rayOrigin;
 varying vec2 st;
 float viewDepth(vec2 xy){
  float d=texture2D(zbuf,xy).x;
+ if(parallelView)return mix(clipRange.x,clipRange.y,d);
  return clipRange.x/(1.-d*(1.-clipRange.x/clipRange.y));
 }
 float cove(vec2 at,float depth){
@@ -39,7 +41,7 @@ float occlusion(float z){
 float shaft(vec3 dir,float range){
  if(sunShadowSize<1.||sunPower<.003)return 0.;
  float farEnd=min(range,30.);
- vec3 start=(sunShadowMatrix*vec4(mistEye,1.)).xyz;
+ vec3 start=(sunShadowMatrix*vec4(rayOrigin,1.)).xyz;
  vec3 stride=(sunShadowMatrix*vec4(dir,0.)).xyz*farEnd/float(STEPS);
  vec3 p=start+stride*(.22+.56*fract(.5*floor(gl_FragCoord.x)+.25*floor(gl_FragCoord.y)));
  float sum=0.;
@@ -59,7 +61,7 @@ vec3 lanterns(vec3 dir,float range){
  for(int i=0;i<4;i++){
   vec4 glow=practicalLight[i];
   if(glow.w<.005)continue;
-  vec3 delta=reflectionLamps[i]-mistEye;
+  vec3 delta=reflectionLamps[i]-rayOrigin;
   float along=dot(dir,delta),radius=1.48+.073*min(12.,glow.w);
   vec3 p=dir*along-delta;
   float rr=dot(p,p)/(radius*radius);
@@ -76,17 +78,22 @@ vec3 lanterns(vec3 dir,float range){
 void main(){
  float z=viewDepth(st);
  vec3 ray=mistBasis*vec3(st*2.-1.,-1.);
+ rayOrigin=mistEye;
+ if(parallelView){
+  rayOrigin+=mistBasis*vec3(st*2.-1.,0.);
+  ray=-mistBasis[2];
+ }
  float len=length(ray),d=z*len;
  vec3 dir=ray/len;
  float trans=contact?occlusion(z):1.;
- float wind=driftAmount(z,st);
+ float wind=driftAmount(z,st,rayOrigin,ray);
  vec3 air=mistColor*wind;
  trans*=1.-wind;
  if(uVolumetricIntensity>.001){
   float veil=clamp(fogDensity*42.,.32,1.44);
   float angle=dot(lamp,dir);
   float torch=(smoothstep(.87,.99,angle)+.45*smoothstep(.968,1.,angle))*(1.-exp(-d*.095));
-  float height=exp(-.104*max(.0,mistEye.y+dir.y*min(d*.44,20.)));
+  float height=exp(-.104*max(.0,rayOrigin.y+dir.y*min(d*.44,20.)));
   float low=(1.-exp(-d*fogDensity*.14))*height*(1.-smoothstep(40.,135.,d));
   low*=min(1.,uVolumetricIntensity);
   trans*=1.-low;
@@ -97,7 +104,7 @@ void main(){
 }`
 export function airPass(renderer,quad,screen,vertex,soft){
  const target=new T.WebGLRenderTarget(1,1,{depthBuffer:false})
- const u={zbuf:{value:null},stepUV:{value:new T.Vector2()},clipRange:{value:new T.Vector2()},contact:{value:true},
+ const u={parallelView:{value:false},zbuf:{value:null},stepUV:{value:new T.Vector2()},clipRange:{value:new T.Vector2()},contact:{value:true},
   sunShadowMap:{value:null},sunShadowSize:{value:0},sunShadowMatrix:{value:new T.Matrix4()},sunPower:{value:0},
   solar:{value:new T.Vector3()},sunTint:{value:new T.Color()},fogDensity:{value:0},haze:{value:new T.Color()},
   lamp:{value:new T.Vector3()},practicalLight:{value:Array.from({length:4},()=>new T.Vector4(0,0,0,0))},
@@ -109,6 +116,7 @@ export function airPass(renderer,quad,screen,vertex,soft){
  let trails
  function draw(scene,camera,world,contact,scale,immersed){
   const light=scene.userData.fieldRendering?.illumination,fog=scene.userData.valleyMist
+  u.parallelView.value=!!camera.isOrthographicCamera
   u.zbuf.value=world.depthTexture
   u.clipRange.value.set(camera.near,camera.far);u.stepUV.value.set(1/world.width,1/world.height)
   u.contact.value=contact&&!immersed

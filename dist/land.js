@@ -695,7 +695,7 @@ uniform sampler2D rainTop;
 uniform vec2 rainCorner,stormShift;
 uniform vec2 treadCenter;
 uniform vec2 shadeOrigin;
-uniform float shadeMix,shadePower;
+uniform float shadeMix,shadePower,canopyFillScale;
 varying vec3 topo;
 uniform vec3 reflectionLamps[4];
 ${groundShadow}
@@ -858,7 +858,7 @@ void main(){
  vec2 shadeUV=(p-shadeOrigin)/64.+.5;
  float localShade=mix(texture2D(pastShade,shadeUV).r,texture2D(nextShade,shadeUV).r,shadeMix);
  float fade=1.-smoothstep(15.,22.,dist);
- col*=1.-vec3(1.,.94,.81)*localShade*fade*shadePower;
+ vec3 canopyFill=vec3(1.,.94,.81)*localShade*fade*shadePower*canopyFillScale;
 
  float flow=.5+.5*sin(.94*t+p.x*.063-p.y*.065);
  col+=vein*crack*(.27+.39*flow);
@@ -901,7 +901,10 @@ void main(){
   float lace=1.-smoothstep(.018,.073,abs(fringeA+fringeB-1.));
   col+=vec3(.031,.042,.026)*day*(1.-.72*cloud)*shallow*lace*(1.-smoothstep(17.,34.,dist));
  }
- col*=1.-(.21+.32*day*(1.-.57*cloud))*groundOcclusion(pt);
+ float directShadow=(.21+.32*day*(1.-.57*cloud))*groundOcclusion(pt);
+ // The coarse canopy stamp fills gaps; it does not stack a second shadow
+ // on pixels already occluded by the directional depth map.
+ col*=1.-max(canopyFill,vec3(directShadow));
 
  // Only the freight apron samples this small static field.
  vec2 yardUV=(pt.xz-yardBounds.xy)*yardBounds.zw;
@@ -1102,7 +1105,7 @@ export function* landscapeSteps(scene,cam,soft,cells=false,aimEye=cam){
  const snow=snowfall(scene,cam,soft,rooms,U),trail=tracks(U,indoors)
  const deposits=onWorld(scene,U,rooms,walls,soft)
  const localAir=regionalAir(scene,cam,U,soft,indoors,shelterMap,fields,walls)
- function update(t,f,lit,enclosed=false,climate=conditions(0),tuning){
+ function update(t,f,lit,enclosed=false,climate=conditions(0),tuning,framing=cam){
   cam.updateMatrixWorld()
   climate=localAir(t,climate,enclosed)
   const {light,cloud,warm,a,rain:level,wind}=climate
@@ -1149,7 +1152,7 @@ export function* landscapeSteps(scene,cam,soft,cells=false,aimEye=cam){
    U.riverVapour.value=riverMist(climate)
    wisps.visible=!enclosed&&!indoors(cam.position.x,cam.position.z)
   }
-  anim(t,enclosed,cam.position,cam,wind,climate.phase==='Night',level)
+  anim(t,enclosed,cam.position,framing,wind,climate.phase==='Night',level)
   if(!illumination.bound)illumination.update(t)
   airborne(cam.position,enclosed||!!indoors(cam.position.x,cam.position.z))
   waterFX.tick(t)
@@ -1160,8 +1163,8 @@ export function* landscapeSteps(scene,cam,soft,cells=false,aimEye=cam){
   if(enclosed){gale(t,climate,true,indoors,shelterMap);return}
   const {x,y,z}=cam.position
   shade(x,z,a,cloud,light)
-  terrain.update(x,z,cam,min(cam.far,2.27/U.fog.value))
-  trees.update(x,z,light,cam,scene.fog.density,t,level,wind,climate.pale)
+  terrain.update(x,z,framing,min(framing.far,2.27/U.fog.value))
+  trees.update(x,z,light,framing,scene.fog.density,t,level,wind,climate.pale,U.skyKey.value)
   gale(t,climate,enclosed,indoors,shelterMap)
   if(!rain.visible)return
   for(let i=0;i<rainPos.length;i+=6){

@@ -362,3 +362,7 @@ orum-coin{display:inline-block;vertical-align:-.16em;width:1.13em;height:1.13em;
  #bindingsPage>[role=status],#bindingsPage footer{padding-block:6px}
  #bindingsPage footer button{height:33px}
 }
+
+.overhead #aim{display:none!important}
+.overhead #world{cursor:crosshair!important}
+.overhead #prompt{top:64%;bottom:auto;height:fit-content}

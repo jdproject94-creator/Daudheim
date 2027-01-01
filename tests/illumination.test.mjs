@@ -157,6 +157,7 @@ test('near foliage and trunks cast with their own wind, leaves are omitted in so
   assert.equal(b.customDepthMaterial.onBeforeCompile,wood.userData.treeSway)
   assert.equal(b.customDepthMaterial,d.customDepthMaterial)
   assert.equal(b.customDepthMaterial.depthPacking,T.RGBADepthPacking)
+  assert.equal(b.customDepthMaterial.defines.FULL_TREE_SHADOW,1)
   assert.ok(!c.castShadow&&!c.receiveShadow)
  }
 })

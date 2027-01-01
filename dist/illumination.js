@@ -3,9 +3,10 @@ import * as T from './lib/three.module.min.js'
 import {heatPulse} from './hearth.js'
 import {ease} from './sector.js'
 import {shadowCells} from './shadow-cells.js'
+import {SUN_EXTENT,SUN_DISTANCE,SUN_NEAR,SUN_FAR} from './shadow-volume.js'
 
 const {min,max,abs,round,exp}=Math
-const near=18,far=32,extent=27.5
+const near=18,far=32,extent=SUN_EXTENT
 const vec=()=>new T.Vector3()
 
 // Quantise in the actual orthographic basis. Snapping world X/Z would
@@ -14,7 +15,7 @@ export function sunRig(scene,sun,resolution){
  const {camera,mapSize}=sun.shadow
  const key=vec(),right=vec(),up=vec()
  const texel=2*extent/resolution
- Object.assign(camera,{left:-extent,right:extent,bottom:-extent,top:extent,near:.25,far:120.25})
+ Object.assign(camera,{left:-extent,right:extent,bottom:-extent,top:extent,near:SUN_NEAR,far:SUN_FAR})
  camera.updateProjectionMatrix()
  mapSize.set(resolution,resolution)
  Object.assign(sun.shadow,{intensity:.64,bias:-.00026,normalBias:texel*.61,autoUpdate:false})
@@ -29,7 +30,7 @@ export function sunRig(scene,sun,resolution){
   sun.target.position.copy(center)
     .addScaledVector(right,round(x/texel)*texel-x)
     .addScaledVector(up,round(y/texel)*texel-y)
-  sun.position.copy(sun.target.position).addScaledVector(key,60)
+  sun.position.copy(sun.target.position).addScaledVector(key,SUN_DISTANCE)
   sun.shadow.needsUpdate=true
  }
 }
@@ -126,6 +127,7 @@ function woodland(mesh,materials,soft){
  let depth=materials.get(m)
  if(!depth){
   depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
+  depth.defines={...depth.defines,FULL_TREE_SHADOW:1}
   depth.onBeforeCompile=m.userData.treeSway
   materials.set(m,depth)
  }
@@ -292,7 +294,7 @@ export function illumination(scene,cam,U,sun,hemi,torch,lights,fields,floor,soft
   // posed rig only in this pass, with no invisible first-person draws.
   const original=map.render
   map.render=function(shadows,world,view){
-   if(!this.needsUpdate||world!==scene||view!==cam)
+   if(!this.needsUpdate||world!==scene||view!==cam&&!view.userData?.fieldOverhead)
     return original.call(this,shadows,world,view)
    const visible=playerShadow?.visible
    if(playerShadow){

@@ -102,7 +102,7 @@ export function createMenus({
   else if(app.mode==='samples'){overlay.innerHTML=sampleLog(app.p.rim);overlay.scrollTop=0}
   else if(app.mode==='threshold'){overlay.innerHTML=record(app.p,app.leaf);overlay.scrollTop=0}
   else if(app.mode==='pda'){
-   app.game.tablet.open(overlay)
+   app.game.tablet.open(overlay,app.game.iso?.active)
    openTab('map')
   }
   else if(app.mode==='handover')overlay.innerHTML=receipt(app.p,app.place,app.game,app.pending)

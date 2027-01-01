@@ -151,7 +151,7 @@ export function field(scene,land,phys,sound,ui,unstable,factions,extras,cam){
   if(m.shadow)m.shadow.visible=false
   return body
  }
- function focus(p){
+ function focus(p,cursor=null){
   let best=Infinity,focus=null
   function check(obj,limit,what,text,bias=0){
    const at=obj.vendor||obj,d=dist(p,at)
@@ -188,7 +188,7 @@ export function field(scene,land,phys,sound,ui,unstable,factions,extras,cam){
   for(const a of records)check(a,2.16,'record','Inspect · '+a.title,-.9)
   const slot=extras.focus(p)
   if(slot&&dist(p,slot.obj)-.4<best){focus=slot;best=dist(p,slot.obj)-.4}
-  const body=remains.pick(p,cam)
+  const body=remains.pick(p,cam,cursor)
   if(body&&body.score<best){
    const d=body.obj
    best=body.score

@@ -159,7 +159,7 @@ export function traces(scene,land,phys){
  // space. For a distant patrol casualty, transform the equivalent points on
  // its shared resting pose. The loose weapon is never an interaction point.
  const aim=new T.Ray(),sight=new T.Ray(),point=new T.Vector3(),offset=new T.Vector3()
- render.pick=(p,cam)=>{
+ render.pick=(p,cam,cursor=null)=>{
   if(cam){
    aim.origin.copy(cam.position);cam.getWorldDirection(aim.direction)
   }else{
@@ -184,9 +184,9 @@ export function traces(scene,land,phys){
      if(!physical)point.applyMatrix4(body.matrixWorld)
     }
     offset.subVectors(point,aim.origin)
-    const along=aim.direction.dot(offset),depth=offset.length()
+    const depth=offset.length(),along=cursor?depth:aim.direction.dot(offset)
     if(along<0||depth>3.15||depth<.001||(p.x-point.x)**2+(p.z-point.z)**2>2.6**2)continue
-    const miss=Math.sqrt(Math.max(0,depth*depth-along*along))
+    const miss=cursor?cursor.distanceToPoint(point):Math.sqrt(Math.max(0,depth*depth-along*along))
     if(miss>radius+.035*along)continue
     const score=miss+.14*along-1.65
     if(score>=best)continue

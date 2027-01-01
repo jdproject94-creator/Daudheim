@@ -2,7 +2,7 @@
 A Field Operative has two days of footage in a chest camera, a bed at the Ninth Horn and a reason to walk north. At Messel the recording is worth 900 Orum. The trip back through the stone can put the Operative anywhere in Daudheim. That asymmetry makes even a routine payday a decision about supplies, daylight and the return route.
 
 ## What the game promises
-Daudheim is a single-player, first-person survival sandbox. The player chooses a livelihood in an unsettled realm. Jobs, a recording economy, field research, hunting, trade and a changing balance of power give a journey purpose. There is no mandatory search for a missing scientist. A quiet return with useful intelligence can be a successful expedition.
+Daudheim is a single-player survival sandbox with first person as the default view. The player chooses a livelihood in an unsettled realm. Jobs, a recording economy, field research, hunting, trade and a changing balance of power give a journey purpose. There is no mandatory search for a missing scientist. A quiet return with useful intelligence can be a successful expedition.
 
 | Decision | Information the player needs | What should persist |
 |---|---|---|
@@ -936,6 +936,14 @@ Open **Muninn → Radio → Camps** for discovered posts, recent requests and la
 
 Only one camp request can be active. Bring one unit of each requested item for 130 Orum. Radio checks water and rations independently and closes an unfulfilled request if another delivery covers both needs. Help defeat the identified raiding crew for 280. Collect at a friendly guarded camp before the 540-second deadline. At the fire, use Radio for the cache, a supply transfer, an hour of rest, cooking, treatment, repairs or the local specialty. Rest uses the ordinary survival and time simulation. Combat can interrupt access.
 
+## Isometric view (WIP)
+
+Open **Settings → General → View mode** from the title or pause menu. Choose **Isometric (WIP)** or **First person**. The browser remembers this choice separately from character saves. Switching views keeps the same character, location and simulation.
+
+In the field, WASD moves relative to the screen. Point with the mouse to face a direction, hold the right button for a sightline, use the left button for the equipped action and turn the wheel to zoom. Use Interact (default F) to open the Ninth Horn. The roof and near wall clear as you enter and return as you step away.
+
+The Ninth Horn is the first supported cutaway. Other roofs and foreground objects may block the view. Switch back to first person in Settings if you lose sight of the character. Scripted sequences and Messel Pit retain their existing cameras.
+
 ## Desktop controls
 
 **Hotkeys in v202.** From the main menu or pause screen, open **Settings → Hotkeys**. Select the key next to an action, then press its replacement. Choosing an occupied key names the other action and offers a swap. For example, assigning R to Interact on a fresh setup moves Reload to F only when you confirm. Select Cancel or press Escape to keep both keys.
@@ -1258,10 +1266,10 @@ Inspect CPU simulation and GPU drawing separately. Lowering resolution cannot re
 
 ### Canopy transitions · v285
 
-At normal magnification, blend the near crown into its two projected profiles from 48 to 68 metres, or 36 to 50 metres on the software path. The shadow radius stays at 40 or 32 metres respectively. Check a slow approach, a reversal and an optic zoom against open sky. Some stippling can remain at the edge of a crown during the blend.
+At normal magnification, blend the near crown into its two projected profiles from 48 to 68 metres, or 36 to 50 metres on the software path. Local light casters retain the 40 or 32 metre radius respectively; directional casters use the projected sun volume independently of visual LOD. Check a slow approach, a reversal and an optic zoom against open sky. Some stippling can remain at the edge of a crown during the blend.
 
-### Woodland shadows · v253
-Trees behind the player can shade the ground ahead, particularly at dawn and dusk. Keep nearby trees active in every direction within 40 metres, or 32 metres on the software renderer. Turning in place should leave the pattern of sunlight on the ground steady when time and wind are held still.
+### Woodland shadows · v287
+Trees beyond and behind the player can shade the ground ahead, particularly at dawn and dusk. Use the sun shadow camera’s actual light-space volume and conservative canopy bounds, not the local-light radius or eye cone, to retain directional casters. Keep full alpha-cutout, wind-animated crown silhouettes in the depth pass while eye-dependent LOD blends remain unchanged. Combine broad canopy shade with directional occlusion by the strongest contribution; avoid duplicate darkness. Preserve the shadow map resolution and update schedule. Test movement, reversal and changing sun angle, and measure the additional directional depth geometry separately from normal color draws.
 
 ### NPC arrivals and frame pacing · v218
 The forecast considers crews up to 18 metres beyond the live range. A short projection of recent movement prioritizes approaching faces without changing when a crew arrives. Cache keys follow changes of name, assignment and role. The queue and prepared texture limits remain unchanged.
@@ -1536,3 +1544,8 @@ Camp tin alarm remains a localized physical cue. Its near-field gain is unchange
 
 
 **Revision 116 · 1 January 2027.** Build v286 adds the selective Daudheim Wire, persistent personal histories and recovered journal notes and identity-linked missing-person contracts. All four controlled rendered outcomes and wallet receipts were verified; 74 distinct automated checks passed. Full 3D playthrough is awaiting the owner’s hardware test after the cloud browser timed out at 100% loading. Previous art, weather, terrain, footstep, and combat systems remain intact.
+
+
+**Revision 118 · 1 January 2027.** Build v288 adds an optional isometric field camera to General settings. It uses the shared NPC rig and movement animations. The Ninth Horn cutaway remains a work in progress.
+
+**Revision 117 · 1 January 2027.** Build v287 corrects woodland directional caster coverage and duplicate ground shadow darkening. The tested projections retained 1,954 previously excluded crown samples across six sites and twelve sun directions. Four rendered landscape comparisons passed with no GL errors; 21 automated checks passed. Additional directional depth geometry is required; player-hardware FPS and a full gameplay session remain unverified.

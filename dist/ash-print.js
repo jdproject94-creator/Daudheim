@@ -40,11 +40,12 @@ uniform vec4 ventBase,ventLift,ventLens;
 uniform vec4 scope; // optical centre in UV, inverse power (zero when off), ARC window
 uniform float nearClip,farClip,exposure,uContrast,uWarmth,uTime,skyLight;
 uniform int printMode;
-uniform bool fieldLighting,hasAir,underwater;
+uniform bool fieldLighting,hasAir,underwater,parallelView;
 varying vec2 st;
 const float dither[16]=float[16](-4.,0.,-3.,1., 2.,-2.,3.,-1., -3.,1.,-4.,0., 3.,-1.,2.,-2.);
 float z(vec2 u){
  float r=texture2D(zbuf,u).r;
+ if(parallelView)return mix(nearClip,farClip,r);
  return nearClip/(1.-r*(1.-nearClip/farClip));
 }
 // A fixed display curve. Preserve local firelight while pulling saturation
@@ -209,7 +210,7 @@ export function ashPrint(renderer,cfg,lighting){
  const u={gateShroud:{value:0},burnPlate:{value:null},retina:{value:new T.Vector4()},aimSweep:{value:new T.Vector2()},ventBase:{value:new T.Vector4(0,0,0,0)},ventLift:{value:new T.Vector4()},ventLens:{value:new T.Vector4()},
   printMode:{value:printMode(cfg)},scope:{value:new T.Vector4()},pupil:{value:new T.Matrix3()},
   fieldLighting:{value:false},emulsion:{value:world.texture},nearby:{value:front.texture},glow:{value:bloom.texture},
-  zbuf:{value:world.depthTexture},stepUV:uvStep,skyLight:{value:.5},exposure:{value:1},nearClip:{value:.045},farClip:{value:192},
+  parallelView:{value:false},zbuf:{value:world.depthTexture},stepUV:uvStep,skyLight:{value:.5},exposure:{value:1},nearClip:{value:.045},farClip:{value:192},
   uContrast:{value:.46},uWarmth:{value:.82},underwater:{value:false},uTime:{value:0},hasAir:{value:false},airBuffer:{value:null}}
  const finish=new T.ShaderMaterial({uniforms:u,vertexShader:vertex,fragmentShader:ink,depthWrite:false,depthTest:false})
  const pass=new T.Mesh(new T.PlaneGeometry(2,2),plate)
@@ -251,6 +252,7 @@ export function ashPrint(renderer,cfg,lighting){
    u.ventLift.value.set(0,1,0,0).applyMatrix4(camera.matrixWorldInverse)
    u.ventLens.value.set(1/proj[0],1/proj[5],proj[8],proj[9])
   }
+  u.parallelView.value=!!camera.isOrthographicCamera
   u.skyLight.value=day;u.nearClip.value=camera.near;u.farClip.value=camera.far
   u.exposure.value=Math.pow(2,((cfg.exposure||100)-100)*.022)
   const enhanced=lighting?.enabled?.()&&!under

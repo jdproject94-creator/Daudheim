@@ -207,7 +207,7 @@ export function hallView(entries,land,bar,emil,broker){
   root.visible=false;hidden.push(root)
   if(casts)casters.push(root)
  }
- function begin(eye,frustum){
+ function begin(eye,frustum,overhead=false){
   current=null
   for(const {door,bounds,inner,opening,occupants} of rooms){
    // Both cells are live throughout movement, even for a sliver of light.
@@ -218,7 +218,7 @@ export function hallView(entries,land,bar,emil,broker){
    else if(bounds.distanceToPoint(eye)>.18)for(const obj of occupants)hide(obj,!door.closed)
   }
   if(current){
-   for(const root of outside)hide(root,true)
+   if(!overhead)for(const root of outside)hide(root,true)
    for(const {bounds,door} of rooms)if(current!==bounds)hide(door.root,true)
   }
   return !!current

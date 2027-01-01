@@ -44,7 +44,7 @@ export function createMovement({
   p.y=max(platform,p.y+dt*p.vy)
   if(p.y===platform)p.vy=0
   const distance=lab.state.pace*(crouch?1.94:ads?2.28:sprint?6.24*p.speed:3.68)*dt
-  const {x:dx,z:dz,speed}=travelStep(p,land,forward,right,distance,sprint,strideStep)
+  const {x:dx,z:dz,speed}=travelStep(p,land,forward,right,distance,sprint,strideStep,runtime.iso?.active?runtime.iso.bearing:p.yaw)
   const beforeX=p.x,beforeZ=p.z
   if((!p.inMessel||!p.rim)&&entersStone(p,dx,dz)){runtime.steppedIn=true;return}
   const drift=swimming&&!platform&&p.y===0?swimDrift(p,depth,dt,current):null

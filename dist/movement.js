@@ -47,8 +47,8 @@ function mistPace(p,land,x,z){
 
 // Input length has already been capped by the controller. Normalize only
 // for wind exposure, preserving the stick's full range for actual travel.
-export function travelStep(p,land,forward,right,distance,sprint,step){
- const c=Math.cos(p.yaw),s=Math.sin(p.yaw)
+export function travelStep(p,land,forward,right,distance,sprint,step,yaw=p.yaw){
+ const c=Math.cos(yaw),s=Math.sin(yaw)
  const x=c*right-s*forward,z=-s*right-c*forward
  const {effects,pale}=p.climate
  if(pale)effects.move=p.inMessel?0:mistPace(p,land,x,z)-5*(p.climate.sprinkle||0)

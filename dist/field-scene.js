@@ -108,9 +108,9 @@ export function patrolView(scene,actors,lights,seated=[],halls=[],cells=null){
      torch.shadow.needsUpdate&&sphere.intersectsSphere(beam))return
   hidden.push(root);root.visible=false
  }
- function begin(cam){
+ function begin(cam,observer=cam.position){
   cam.updateMatrixWorld()
-  viewer=cam.position
+  viewer=observer
   inn=null
   for(const room of halls){
    if(Math.abs(viewer.x-room.x)<room.w*.5&&Math.abs(viewer.z-room.z)<room.d*.5){
@@ -119,7 +119,7 @@ export function patrolView(scene,actors,lights,seated=[],halls=[],cells=null){
    }
   }
   eye.setFromProjectionMatrix(view.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
-  sealed=cells?.begin(viewer,eye)
+  sealed=cells?.begin(viewer,eye,!!cam.userData?.fieldOverhead)
   const skyCam=sun.shadow.camera
   width=Math.hypot(skyCam.right,skyCam.top)/skyCam.zoom
   axis.subVectors(sun.position,sun.target.position).normalize()

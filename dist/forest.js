@@ -10,6 +10,7 @@ import {flora} from './flora.js'
 import {northAxisGLSL} from './north-wind.js'
 import {groundCover} from './ground-cover.js'
 import {clipGrove} from './field-culling.js'
+import {sunCasterVolume} from './shadow-volume.js'
 import {paths} from './routes.js'
 import {treePaint,grow,treeGeometry} from './boughs.js'
 import {LIMIT,verge,places,roadX,roadZ} from './sector.js'
@@ -209,12 +210,14 @@ export function forest(scene,walls,rooms,soft,catalog=false){
    // together. There is no transparent pass, ghost layer or frame counter.
    shader.fragmentShader=vary+'uniform vec2 treeFade;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
     #include <clipping_planes_fragment>
+    #ifndef FULL_TREE_SHADOW
     if(groveFade.y!=0.){
      float split=abs(groveFade.y)-1.;
      float coverage=1.-smoothstep(treeFade.x,treeFade.y,groveFade.x);
      float threshold=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
      if(coverage<=fract(threshold+.43) || (groveFade.y>0. ? threshold<split : threshold>=split))discard;
     }
+    #endif
    `)
    const move=T.ShaderChunk.project_vertex.replace('mvPosition = modelViewMatrix',`
     #ifdef USE_INSTANCING
@@ -301,8 +304,21 @@ export function forest(scene,walls,rooms,soft,catalog=false){
   const shape=grow(paint,batch,t)
   walls.trunkTable.push(shape.near)
   shade(0,0,7,7)
-  const near=bundle('near',240)
-  // Outside the fixed shadow circle, share the original geometry and
+  const near=bundle('near',480)
+  if(!catalog)for(const mesh of near)if(mesh.material!==ao){
+   // Local lights retain the old caster count; the eye never processes
+   // the out-of-view directional-only tail of this same instance buffer.
+   let restore=0
+   mesh.userData.localCount=mesh.userData.colorCount=0
+   mesh.onBeforeShadow=(renderer,object,camera,shadowCamera)=>{
+    restore=mesh.count
+    if(!shadowCamera.isOrthographicCamera)mesh.count=mesh.userData.localCount
+   }
+   mesh.onAfterShadow=()=>{mesh.count=restore}
+   mesh.onBeforeRender=()=>{restore=mesh.count;mesh.count=mesh.userData.colorCount}
+   mesh.onAfterRender=()=>{mesh.count=restore}
+  }
+  // Outside the shadow volume, share the original geometry and
   // materials but submit only the visible sector. No extra shadow casters.
   const fringe=[]
   if(!catalog){
@@ -316,7 +332,7 @@ export function forest(scene,walls,rooms,soft,catalog=false){
   walls.trunkTable.push(shape.distant())
   shade(0,0,7,7)
   const far=bundle('far',soft?1280:1600)
-  variants.push({near,far,fringe,contact:catalog?[]:far.filter(m=>m.material===ao)})
+  variants.push({near,far,fringe,contact:catalog?[]:far.filter(m=>m.material===ao),sunVisible:[],sunHidden:[]})
  }
  if(catalog){
   variants.plants=plants
@@ -474,8 +490,9 @@ export function forest(scene,walls,rooms,soft,catalog=false){
   return true
  }
  const planes=new T.Frustum(),view=new T.Matrix4(),axis=new T.Quaternion(),bounds=new T.Sphere()
+ const sunVolume=sunCasterVolume(),lastKey=new T.Vector3()
  let oldX=Infinity,oldY=Infinity,oldZ=Infinity,lastFov=0,lastAspect=0,lastFar=0,lastClose=0
- function update(x,z,day,cam,fog,t,rain,gust=0,pale=0){
+ function update(x,z,day,cam,fog,t,rain,gust=0,pale=0,skyKey){
   wind.value.set(t,.068+.25*gust+.16*rain,pale)
   spray.color.setScalar(.07+.61*day);profiles.color.copy(spray.color)
   const zoom=min(1,max(0,cam.position.opticZoom||0))
@@ -483,6 +500,8 @@ export function forest(scene,walls,rooms,soft,catalog=false){
   const far=ceil(limit/8)*8
   treeFade.value.set(max(0,limit-min(48,limit*.22)),limit)
   const shadowRange=soft?32:40
+  const hasSun=!!skyKey&&skyKey.lengthSq()>.5
+  const search=hasSun?max(far,sunVolume.reach):far
   // Reserve three metres at either edge: the packed list can lag the
   // current camera by up to two metres per axis. Do not quantize zoom.
   const outer=(soft?50:68)+zoom*(soft?40:64)
@@ -496,45 +515,64 @@ export function forest(scene,walls,rooms,soft,catalog=false){
   // The zoom cone reaches several hundred metres, so discard entire 32 m
   // sectors first. No new trees, colliders or instances are built on zoom.
   const turn=zoom>.45?.062:.18
+  const aperture=cam.isOrthographicCamera?cam.top*2:cam.fov
   if(abs(oldX-x)<2&&abs(oldY-cam.position.y)<2&&abs(oldZ-z)<2&&lastFar===far&&lastClose===close&&lastAspect===cam.aspect&&
-    abs(lastFov-cam.fov)<(zoom>.45?.79:2)&&abs(axis.dot(cam.quaternion))>(zoom>.45?.99982:.99756))return
+    (!hasSun?lastKey.lengthSq()===0:lastKey.distanceToSquared(skyKey)<.000625)&&
+    abs(lastFov-aperture)<(cam.isOrthographicCamera?.15:zoom>.45?.79:2)&&abs(axis.dot(cam.quaternion))>(zoom>.45?.99982:.99756))return
   const treeView=walls.treeView??={}
   treeView.x=x;treeView.z=z;treeView.close=close;treeView.far=far;treeView.fadeStart=treeFade.value.x;treeView.fadeEnd=treeFade.value.y
-  oldX=x;oldY=cam.position.y;oldZ=z;lastAspect=cam.aspect;lastFov=cam.fov;lastFar=far;lastClose=close;axis.copy(cam.quaternion)
+  oldX=x;oldY=cam.position.y;oldZ=z;lastAspect=cam.aspect;lastFov=aperture;lastFar=far;lastClose=close;axis.copy(cam.quaternion)
+  if(hasSun){lastKey.copy(skyKey);sunVolume.set(cam.position,skyKey)}else lastKey.set(0,0,0)
   cam.updateMatrixWorld()
   planes.setFromProjectionMatrix(view.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
   cover(x,z,planes,turn)
   scars.update(x,z,planes,far,turn)
   for(const group of ranges)for(const mesh of group)mesh.count=0
-  for(let i=floor((x-far)/32);i<=floor((x+far)/32);i++)for(let j=floor((z-far)/32);j<=floor((z+far)/32);j++){
+  for(const part of variants){part.sunVisible.length=part.sunHidden.length=0}
+  for(let i=floor((x-search)/32);i<=floor((x+search)/32);i++)for(let j=floor((z-search)/32);j<=floor((z+search)/32);j++){
    const id=key(i,j),set=sectors.get(id)
    if(!set)continue
    const cx=i*32+16,cz=j*32+16,dist=hypot(cx-x,cz-z)
-   if(dist>far+23)continue
-   // Retain the full unzoomed canopy for shadows, even behind the eye.
-   // 23 m covers the half-diagonal of a 32 m sector. Extra trees drawn
-   // through optics still use the narrower view cone.
-   if(dist>shadowRange+23){
-    const span=sectorBounds.get(id)
+   if(dist>search+23)continue
+   // The camera cone does not limit directional shadows. Reject sectors
+   // only if they can affect neither the eye nor the light volume.
+   const span=sectorBounds.get(id)
+   const sunSector=hasSun&&dist<=sunVolume.reach+23&&sunVolume.sphere(cx,span.y,cz,span.r)
+   if(dist>shadowRange+23&&!sunSector){
+    if(dist>far+23)continue
     bounds.center.set(cx,span.y,cz)
     bounds.radius=span.r+turn*(dist+23)
     if(!planes.intersectsSphere(bounds))continue
    }
    for(let k=0;k<set.length;k+=6){
     const u=set[k],v=set[k+1],h=set[k+2],size=set[k+3],d=(u-x)**2+(v-z)**2
-    if(d>far*far)continue
-    if(d>shadowRange*shadowRange){
-     if(!inView(u,h,v,size,turn*Math.sqrt(d)))continue
-    }
+    const local=d<=shadowRange*shadowRange
+    const casts=local||(sunSector&&sunVolume.tree(u,h,v,size))
+    const visible=d<=far*far&&(local||inView(u,h,v,size,turn*Math.sqrt(d)))
+    if(!casts&&!visible)continue
     dummy.position.set(u,h,v);dummy.rotation.y=set[k+4];dummy.scale.setScalar(size)
     const part=variants[set[k+5]]
     dummy.updateMatrix()
-    const solid=d<=shadowRange*shadowRange
-    if(solid)put(part.near)
-    else if(d<nearEnd*nearEnd)put(part.fringe)
-    if(d>farStart*farStart)put(part.far,!solid&&d<125*125)
-    else if(!solid&&dummy.position.y===0)put(part.contact)
+    // The caster batch remains a stable full crown even past the visual LOD.
+    // Its colour shader still fades at the original view-based distances.
+    if(local)put(part.near)
+    else if(casts)(visible&&d<nearEnd*nearEnd?part.sunVisible:part.sunHidden).push(u,h,v,size,set[k+4])
+    else if(visible&&d<nearEnd*nearEnd)put(part.fringe)
+    if(visible&&d>farStart*farStart)put(part.far,!local&&d<125*125)
+    else if(visible&&!local&&dummy.position.y===0)put(part.contact)
    }
+  }
+  function append(part,list){
+   for(let i=0;i<list.length;i+=5){
+    dummy.position.set(list[i],list[i+1],list[i+2]);dummy.scale.setScalar(list[i+3]);dummy.rotation.y=list[i+4]
+    dummy.updateMatrix();put(part.near,false)
+   }
+  }
+  for(const part of variants){
+   for(const mesh of part.near)if(mesh.material!==ao)mesh.userData.localCount=mesh.count
+   append(part,part.sunVisible)
+   for(const mesh of part.near)if(mesh.material!==ao)mesh.userData.colorCount=mesh.count
+   append(part,part.sunHidden)
   }
   for(const group of ranges)for(const m of group){
    m.visible=m.count>0

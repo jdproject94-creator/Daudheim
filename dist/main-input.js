@@ -135,6 +135,7 @@ export function bindInput({
   if(Math.abs(travel)<26)return
   const direction=-Math.sign(travel)
   travel=0
+  if(app.game.iso?.active){app.game.iso.zoom(-direction);return}
   if(app.p.consume||app.p.skin)return
   if((input.aim||app.touchAim||app.p.ads>=.25||app.p.opticZoom>.1)&&app.game.dial(input.aim||app.touchAim,direction))return
   if(now-lastSwap>128){pickSlot(cycleSlot(app.p,-direction));lastSwap=now}

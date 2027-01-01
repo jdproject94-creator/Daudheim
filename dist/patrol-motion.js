@@ -12,11 +12,11 @@ function ramp(t){
 // Only field NPCs switch gait. Keep the player's shadow, indoor actors and
 // workshop walk on their original clock. Integrate phase from resolved
 // distance so blocked movement cannot keep pumping the legs.
-export function npcTravel(m,x,z,dt){
+export function npcTravel(m,x,z,dt,allowRun=true){
  const prev=m.stride
  const speed=patrolTravel(m,x,z,dt)
  const along=m.travelX*Math.sin(m.facing)+m.travelZ*Math.cos(m.facing)
- const target=ramp((speed-1.92)/.62)*ramp((along-.38)/.5)
+ const target=allowRun?ramp((speed-1.92)/.62)*ramp((along-.38)/.5):0
  const weight=m.run||0
  // Keep the pursuit carry cosmetic. A live target, a pistol or a
  // reload always has authority over the weapon sockets.

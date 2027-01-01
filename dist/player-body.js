@@ -4,16 +4,25 @@ import {bindPlayerLook} from './field-look.js'
 import {torStairs} from './stair-profile.js'
 import {MathUtils} from './lib/three.module.min.js'
 import {patrolModel} from './patrol.js'
-import {patrolTravel} from './patrol-motion.js'
+import {noteNpcShot} from './npc-aim.js'
+import {searchPose} from './search-pose.js'
+import {npcTravel,patrolTravel} from './patrol-motion.js'
 import {base} from './rig.js'
 
-// The equipped silhouette is visible only during illumination's shadow pass.
+// First person uses the equipped rig for shadows only. The overhead
+// field pass enables its NPC pose and draws the same cached actor.
 export function playerBody(scene,cam,ground,stands,footStairs=torStairs,illumination){
  const m={playerBody:true,poseNear:true,footStairs,phase:0,death:0,id:0,walk:0,stride:0}
  let body,last,previous,gun,look,lowerAt=0
  // A dedicated cached cast instance keeps the ordinary issue rig untouched.
  let standard,wardBody,wardPose
- function update(p,t){
+ let indoor
+ const support=(x,z)=>ground(x,z)+(indoor?.(x,z)?.055:0)
+ function update(p,t,visible=false,indoors){
+  indoor=indoors
+  if(m.playerBody === visible){
+   last=null;m.playerBody=!visible;m.run=m.runCarry=0;m.aimShots=null
+  }
   if(p.hp<=0||p.inMessel||p.fall){
    illumination?.playerRig(null)
    last=null
@@ -30,7 +39,7 @@ export function playerBody(scene,cam,ground,stands,footStairs=torStairs,illumina
    }else body=standard??=patrolModel(3)
    last=null
    look=bindPlayerLook(body)
-   m.root=body.root;m.root.visible=false
+   m.model=body;m.root=body.root;m.root.visible=false
    gun=m.root.getObjectByName('weapon')
    scene.add(m.root)
   }
@@ -52,9 +61,20 @@ export function playerBody(scene,cam,ground,stands,footStairs=torStairs,illumina
    m.root.position.set(m.x,ground(0,p.scene.z)+v.lift,m.z)
    m.footGround=ground;m.duck=0
   }
+  if(visible){
+   m.hp=p.hp;m.target=p.ads>.05;m.reloadWindow=p.reload
+   if(m.footGround){m.footGround=support;m.root.position.y=support(p.x,p.z)+p.y}
+   if(p.kick>(m.recoil||0))noteNpcShot(m,t)
+  }
+  m.searchProgress=visible&&p.skin?p.skin.age/p.skin.duration:0
+  m.itemPhase=visible&&['water','beer','cigarettes'].includes(p.consume?.item)?p.consume.phase:null
+  m.index=p.consume?.item==='cigarettes'?1:0
   if(last!==p||t<previous||t-previous>.25||Math.hypot(m.x-x,m.z-z)>2){
-   m.id++;m.stride=0;m.walk=p.gait||0;m.travelX=m.travelZ=0
-  }else if(m.footGround)patrolTravel(m,x,z,t-previous)
+   m.id++;m.run=m.runCarry=0;m.stride=0;m.walk=p.gait||0;m.travelX=m.travelZ=0
+  }else if(m.footGround){
+   if(visible)npcTravel(m,x,z,t-previous,p.sprint>.1)
+   else patrolTravel(m,x,z,t-previous)
+  }
   if(!m.footGround)m.walk=m.travelX=m.travelZ=0
   last=p;previous=t
   // Keep the stock up between rounds, then ease it down.
@@ -69,6 +89,7 @@ export function playerBody(scene,cam,ground,stands,footStairs=torStairs,illumina
    const shot=p.wardShot===id?1-(p.wardCycle||0):2
    wardPose({r:m.reloadProgress,n:p.wardLoad?.n,shot,equip:1,ads:p.ads||0,kick:m.recoil,walk:m.walk},t,m.stride,m)
   }else body.pose(m,t)
+  if(visible)searchPose(m,m.searchProgress)
  }
- return {update}
+ return {update,actor:m}
 }

@@ -407,6 +407,7 @@ export function settings(cfg,playing){
   return '<label>'+label+'<select id="'+id+'">'+choices.map(([value,name])=>'<option value="'+value+'"'+(value===selected[0]?' selected':'')+'>'+name+'</option>').join('')+'</select></label>'
  }
  return '<section class="panel settings">'+head('Settings','')+settingsTabs+'<div id="generalPage">'+
+ displayChoice('viewMode','View mode',[['first','First person'],['isometric','Isometric (WIP)']])+
  range('volume','Master volume',0,100,'%')+range('music','Music volume',0,100,'%')+
  '<label>Now playing<select id="soundtrack"><option disabled value="" '+(!playing?'selected':'')+'>Automatic</option>'+tracks.map(({id,title})=>'<option value="'+id+'" '+(playing===id?'selected':'')+'>'+title+'</option>').join('')+'</select></label>'+
  range('sense','Sensitivity',5,100)+range('fov','Field of view',60,100,'°')+

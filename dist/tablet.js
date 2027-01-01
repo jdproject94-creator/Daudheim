@@ -227,10 +227,10 @@ function reader(scene,root,shell,hold){
   if(time<0)host.style.setProperty('--glass-pose','translateY(150vh)')
   else pose(time/lift)
  }
- function open(overlay){
+ function open(overlay,overhead=false){
   host=overlay
   host.classList.add('handheld')
-  reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+  reduced=overhead||matchMedia('(prefers-reduced-motion: reduce)').matches
   closing=false
   time=reduced?lift:-stow
   resize()

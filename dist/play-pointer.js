@@ -64,7 +64,8 @@ export function playPointer({canvas,stick,joystick,game,input,player,playing,loc
   if(e.button!==0&&e.button!==2)return
   if(inTransition())return
   if(e.button===2)aim()
-  if(locked()){
+  if(game.iso?.active)game.iso.pointer(e)
+  if(locked()||game.iso?.active){
    if(e.button===0)fire()
    return
   }
@@ -100,6 +101,7 @@ export function playPointer({canvas,stick,joystick,game,input,player,playing,loc
   if(!e.sourceCapabilities?.firesTouchEvents&&active())game.mouseLook(e)
  })
  doc.addEventListener('pointermove',e=>{
+  if(game.iso?.active&&playing()&&e.pointerType==='mouse'){game.iso.pointer(e);return}
   if(e.pointerType==='mouse'&&active()){
    game.pointerEvidence(e)
    return

@@ -8,7 +8,7 @@ const {sin,cos,floor,abs,max,min,hypot}=Math
 // Rendering the back faces also covers a camera crossing the outer hull.
 const vs=`
 attribute vec4 knot, strandAxis, spans;
-varying vec3 eyeLocal, localRay, worldRay;
+varying vec3 eyeLocal, localRay, worldRay, rayShift;
 varying float viewZ, weight;
 void main(){
  vec3 along=normalize(strandAxis.xyz);
@@ -21,6 +21,13 @@ void main(){
  worldRay=offset+basis*(position*spans.xyz);
  vec3 eye=mat3(viewMatrix)*worldRay;
  viewZ=-eye.z;
+ rayShift=vec3(0.);
+ if(isOrthographic){
+  rayShift=vec3(eye.xy,0.)*mat3(viewMatrix);
+  eyeLocal+=rayShift*basis/spans.xyz;
+  localRay=position-eyeLocal;
+  worldRay-=rayShift;
+ }
  weight=knot.w;
  gl_Position=projectionMatrix*vec4(eye,1.);
 }`
@@ -28,7 +35,7 @@ const fs=`
 uniform sampler2D terrainDepth, curls;
 uniform vec2 invSize, clipPlanes;
 uniform float flow, seconds;
-varying vec3 eyeLocal, localRay, worldRay;
+varying vec3 eyeLocal, localRay, worldRay, rayShift;
 varying float viewZ, weight;
 void main(){
  float len=length(localRay);
@@ -38,11 +45,11 @@ void main(){
  float r2=dot(delta,delta);
  if(r2>=1.)discard;
  float z=texture2D(terrainDepth,gl_FragCoord.xy*invSize).r;
- float wall=clipPlanes.x/(1.-z*(1.-clipPlanes.x/clipPlanes.y));
+ float wall=isOrthographic?mix(clipPlanes.x,clipPlanes.y,z):clipPlanes.x/(1.-z*(1.-clipPlanes.x/clipPlanes.y));
  float halfChord=sqrt(max(.00001,1.-r2));
  float visible=smoothstep(-halfChord,halfChord,wall*len/viewZ-closest);
  if(visible<.001)discard;
- vec3 p=cameraPosition+worldRay*(closest/len);
+ vec3 p=cameraPosition+rayShift+worldRay*(closest/len);
  vec2 axis=${northAxisGLSL};
  float u=dot(p.xz,axis)-flow;
  float v=dot(p.xz,vec2(-axis.y,axis.x));

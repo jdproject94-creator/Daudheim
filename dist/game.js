@@ -1,3 +1,4 @@
+import {isometric} from './isometric.js'
 import {advanceLoad,cycle} from './ward-field.js'
 import {beginFlick} from './smoking.js'
 import {skyGaze} from './sky-gaze.js'
@@ -306,8 +307,18 @@ export async function createGame(canvas,cfg,sound,ui,progress){
  })
  const tablet=weapon.tablet
  const gaze=skyGaze(land,phys,cam,tablet)
+ function setViewMode(mode){
+  if(mode==='isometric'){
+   runtime.iso??=isometric(scene,bar,entries,shadowBody,phys,cam,canvas)
+   runtime.iso.enabled=true
+  }else if(runtime.iso){
+   runtime.iso.enabled=false
+   if(runtime.iso.active)runtime.iso.step(runtime.p,0,{})
+  }
+ }
+ setViewMode(cfg.viewMode)
  function prepareWorld(){
-  shadowBody.update(runtime.p,runtime.t)
+  shadowBody.update(runtime.p,runtime.t,runtime.iso?.active,land.indoors)
   land.illumination.update(runtime.t,runtime.p,weapon.muzzle,eye)
   lightHands(runtime.t,runtime.indoor)
   wakes.update(runtime.t,cam.position)
@@ -620,9 +631,13 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   const p=runtime.p
   // Consume exactly once, before movement, weapon traces and every substep.
   const yaw=p.yaw,pitch=p.pitch
-  turns.apply(p,cfg.sense*.000053*lookScale(p))
-  inertia.look(p.yaw-yaw,p.pitch-pitch,simulationDelta(dt))
-  runtime.free.step(p,input,cfg,simulationDelta(dt),yaw,pitch)
+  if(runtime.iso?.enabled)runtime.iso.step(p,simulationDelta(dt),input)
+  if(runtime.iso?.active){turns.reset();runtime.free.reset()}
+  else{
+   turns.apply(p,cfg.sense*.000053*lookScale(p))
+   inertia.look(p.yaw-yaw,p.pitch-pitch,simulationDelta(dt))
+   runtime.free.step(p,input,cfg,simulationDelta(dt),yaw,pitch)
+  }
   if(metrics){
    metrics.begin(renderer.info)
    try{advance(dt,input)}finally{metrics.end(renderer.info)}
@@ -729,5 +744,5 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   runtime.wakeAlarm=null
   ring?.()
  }
- return {muleSight:(dt,playing)=>extras.tutorial.observe(runtime.p,dt,view,playing),wakeAlarm,camp:(id,cmd)=>campAction(runtime.p,id,cmd,rest),lab,ready,refuge,swapCaption,cashTapes,registry,reset,update,select,holster,equipPacked,casualties:land.casualties,dial:(aim,delta)=>turnDial(runtime.p,aim,delta),tool:name=>actions.tool(runtime.p,name),consume:id=>actions.consume(runtime.p,id),refill:()=>actions.refill(runtime.p),heal,skip,reload,look,mouseLook,pointerEvidence,clearLook:turns.reset,contract,save,rest,work,deliver,loot,inspect,takeLoot,deposit:id=>extras.deposit(runtime.p,id),mark,tablet,holdupNotice,fieldNotes:stories.notes,landmarks:land.landmarks,ruins:land.ruins,fields:land.fields,rooms:land.rooms,walls:land.walls}
+ return {setViewMode,get iso(){return runtime.iso},muleSight:(dt,playing)=>extras.tutorial.observe(runtime.p,dt,view,playing),wakeAlarm,camp:(id,cmd)=>campAction(runtime.p,id,cmd,rest),lab,ready,refuge,swapCaption,cashTapes,registry,reset,update,select,holster,equipPacked,casualties:land.casualties,dial:(aim,delta)=>turnDial(runtime.p,aim,delta),tool:name=>actions.tool(runtime.p,name),consume:id=>actions.consume(runtime.p,id),refill:()=>actions.refill(runtime.p),heal,skip,reload,look,mouseLook,pointerEvidence,clearLook:turns.reset,contract,save,rest,work,deliver,loot,inspect,takeLoot,deposit:id=>extras.deposit(runtime.p,id),mark,tablet,holdupNotice,fieldNotes:stories.notes,landmarks:land.landmarks,ruins:land.ruins,fields:land.fields,rooms:land.rooms,walls:land.walls}
 }

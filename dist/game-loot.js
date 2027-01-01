@@ -11,7 +11,7 @@ export function createLoot({
    if(land.shallows.catch(p)){receive(p,'frog');ui.notify('Caught a marsh frog');ui.checkpoint?.()}
    p.focus=null;return
   }
-  const f=world.focus(p)
+  const f=world.focus(p,runtime.iso?.active?runtime.iso.cursor:null)
   if(!f)return
   if(f.what==='drop'&&!f.obj.human&&f.obj.type!=='shambler'&&!f.obj.skinned){
    if(p.gear.knife!=='knife'){ui.notify('Equip the FM-500 to skin');return}

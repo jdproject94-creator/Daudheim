@@ -64,7 +64,7 @@ export function shadeMap(U,walls,rooms,soft){
  let x0=Infinity,z0=Infinity
  const pivot=new T.Vector2()
  Object.assign(U,{pastShade:{value:past.tex},nextShade:{value:future.tex},
-  shadeOrigin:{value:pivot},shadeMix:{value:0},shadePower:{value:0}})
+  shadeOrigin:{value:pivot},shadeMix:{value:0},shadePower:{value:0},canopyFillScale:{value:soft?1:.58}})
  function gather(x,z){
   x0=x;z0=z;pivot.set(x,z)
   local.length=canopy.length=0

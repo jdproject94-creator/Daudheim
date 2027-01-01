@@ -156,9 +156,8 @@ uniform vec3 mistEye, mistColor;
 uniform mat3 mistBasis;
 uniform vec2 mistCorner;
 uniform float mistAmount, mistMix;
-float driftAmount(float depth, vec2 uv){
+float driftAmount(float depth, vec2 uv, vec3 origin, vec3 ray){
  if(mistAmount<=.001||depth<.25)return 0.;
- vec3 ray=mistBasis*vec3(uv*2.-1.,-1.);
  float scale=length(ray);
  ray/=scale;
  float reach=min(52.,depth*scale);
@@ -167,7 +166,7 @@ float driftAmount(float depth, vec2 uv){
   float i=float(j);
   float endDist=min(reach,i*(.63+.164*i));
   float d=(start+endDist)*.5;
-  vec3 p=mistEye+ray*d;
+  vec3 p=origin+ray*d;
   vec4 parcel=texture2D(valleyMist,(p.xz-mistCorner)/128.);
   float y=p.y-(dot(parcel.rg,vec2(255.,255./256.))-128.);
   float density=mix(parcel.b,parcel.a,mistMix);

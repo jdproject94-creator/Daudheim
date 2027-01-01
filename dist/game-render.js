@@ -78,7 +78,7 @@ export function createRender({
   tools.smoke(p.hp>0?((p.flickPending||p.consume?.discard&&stowing) ? .001 : remaining(p)):0,p.ads,dt,p.consume?.discard?'discard':p.tool||p.consume?null:modelId)
   if(!stowing)tools.update({cigarettes:p.cigarettes,time:runtime.t,dt,gear:p.gear,identity:p.identity,tool:p.tool,zoom:p.opticZoom,throwPhase:p.throwPhase,consume:p.consume,water:p.water,signal:p.echoSignal||0,walk:carryGait,stride:p.stride})
   land.shallows.bind(p)
-  land.update(runtime.t,runtime.lightning,p.lit,false,p.climate,lab.state)
+  land.update(runtime.t,runtime.lightning,p.lit,false,p.climate,lab.state,runtime.iso?.active?runtime.iso.camera:view)
   kitAsh(runtime.t,p.climate,runtime.indoor||p.opening||(p.climate.blod>0&&land.shelterMap.covered(cam.position)))
   stories.update(p,runtime.t,dt,life.list);signs.update(p,runtime.t,dt)
   rider.update(p,runtime.t,dt,runtime.indoor);stands.update(p)
@@ -104,7 +104,7 @@ export function createRender({
   metrics?.phase?.('animation and terrain')
   world.display(p,runtime.t,targets)
   metrics?.phase?.('remains')
-  if(!p.opening){extras.update(p,runtime.t,hostiles);contact.identify(p,runtime.free?.ray(cam));world.focus(p);const road=life.focus(p);if(road)p.focus=road;else if(!p.focus)p.focus=land.shallows.focus(p)}
+  if(!p.opening){extras.update(p,runtime.t,hostiles);contact.identify(p,runtime.free?.ray(cam));world.focus(p,runtime.iso?.active?runtime.iso.cursor:null);const road=life.focus(p);if(road)p.focus=road;else if(!p.focus)p.focus=land.shallows.focus(p)}
   resonance()
   observeField(p,dt,runtime.indoor,wild.list,stories.flight.drone)
   const covered=!!runtime.indoor||p.climate.rain>0&&land.shelterMap.covered(cam.position)
@@ -118,13 +118,15 @@ export function createRender({
   if(p.scene)outgoing.clear()
   else outgoing.draw(weapon.muzzle,eye,view)
   try{
-   displayPatrols.begin(view)
+   if(runtime.iso?.active)runtime.iso.begin(p,dt)
+   displayPatrols.begin(runtime.iso?.active?runtime.iso.camera:view,view.position)
    packed.begin()
    const reader=weapon.tablet.active&&!p.scene?weapon.tablet.frame(dt,eye):null
    const sweep=dt&&!reader&&!stowing&&p.ads<.1&&!p.reload&&!weapon.transfer.moving?runtime.free?.sweep:null
    const near=reader?.scene??hands
-   print.draw(scene,view,p.scene&&!p.scene.gate?null:near,reader?.camera??eye,p.climate.light,sweep)
-  }finally{packed.end();displayPatrols.end()}
+   if(runtime.iso?.active)print.draw(scene,runtime.iso.camera,null,eye,p.climate.light,null)
+   else print.draw(scene,view,p.scene&&!p.scene.gate?null:near,reader?.camera??eye,p.climate.light,sweep)
+  }finally{packed.end();displayPatrols.end();if(runtime.iso?.active)runtime.iso.end()}
   metrics?.phase?.('render submission')
  }
  return {render}
