@@ -21,6 +21,7 @@ import * as T from './lib/three.module.min.js'
 import {stairProfile} from './stair-profile.js'
 import {villageSteps} from './village.js'
 import {highlands,horizonGLSL,landmarkRanges} from './highlands.js'
+import {scenicSkyGLSL} from './scenic-sky.js'
 import {LIMIT,places,regions,conditions,verge,rng,ease} from './sector.js'
 import {crest} from './rift-crowns.js'
 import {ground,bed,sample,seams,mineral,waterline} from './terrain.js'
@@ -39,32 +40,6 @@ import {shadeMap} from './shade.js'
 import {starAtlas,orientChart} from './skychart.js'
 const {PI,sin,sqrt,random,floor,abs,max,min}=Math
 const v=(...a)=>new T.Vector3(...a)
-// Distant scenic layers respond with a short, bounded angular inertia.
-// They remain anchored to world bearings once a turn ends. The physical
-// camera, aim, compass, foreground and player never consume this state.
-const wrapBearing=x=>Math.atan2(Math.sin(x),Math.cos(x))
-export function scenicTurn(state,camera,t){
- const overhead=!!(camera?.isOrthographicCamera&&camera.userData.fieldOverhead)
- if(!overhead){state.camera=null;state.velocity=0;state.offset=0;return 0}
- const actual=camera.rotation.y,dt=t-(state.time??t)
- if(camera!==state.camera||dt<0||dt>.25||Math.abs(wrapBearing(actual-state.target))>1.2){
-  state.camera=camera;state.bearing=state.target=actual;state.time=t;state.velocity=0;return state.offset=0
- }
- state.target=actual;state.time=t
- if(dt<=0)return state.offset
- // Exact critically damped step; unwrap across the north/south seam.
- // Bound the angular discrepancy during a continuous rapid orbit.
- const error=wrapBearing(state.bearing-actual),rate=13,cap=PI/15
- const j=state.velocity+rate*error,decay=Math.exp(-rate*dt)
- let residual=(error+j*dt)*decay
- state.velocity=(state.velocity-rate*j*dt)*decay
- if(Math.sign(residual)!==Math.sign(error)||Math.abs(residual)<.0001&&Math.abs(state.velocity)<.005){
-  residual=0;state.velocity=0
- }
- residual=Math.max(-cap,Math.min(cap,residual))
- state.bearing=actual+residual
- return state.offset=-residual
-}
 function noise(){
  const N=512, data=new Uint8Array(N*N*4),samples=new Float32Array(N*N)
  let seed=125467
@@ -110,24 +85,7 @@ const skyFS=common+horizonGLSL+`
 uniform sampler2D stars;
 uniform mat3 skyFrame;
 uniform float skyFog;
-uniform float horizonView,horizonAspect,horizonPitch,horizonAzimuthOffset;
-varying vec2 skylineScreen;
-
-vec3 vistaDirection(vec3 original){
- if(horizonView<.5)return original;
- // The distant vault is a fixed cylindrical angular lens. The old
- // tangent (perspective) projection accelerated landmarks at the edges
- // and changed their apparent elevation while orbiting. Each degree of
- // rotation now moves an equal number of pixels across the entire screen.
- // A bounded scenic turn response softens the distant vault in motion;
- // at rest the central meridian is the camera's exact world bearing.
- vec2 east=normalize(vec2(viewMatrix[0].x,viewMatrix[2].x));
- vec2 forward=normalize(-vec2(viewMatrix[0].z,viewMatrix[2].z));
- float s=sin(horizonPitch),c=cos(horizonPitch),up=skylineScreen.y*.95;
- float theta=skylineScreen.x*min(1.5707963,horizonAspect*.90)+horizonAzimuthOffset;
- vec2 az=(forward*cos(theta)+east*sin(theta))*(c+up*s);
- return normalize(vec3(az.x,up*c-s,az.y));
-}
+${scenicSkyGLSL}
 
 // Equatorial star field and the Cygnus rift. The haze and both dust lanes
 // move with the stars, independently of the weather moving below them.
@@ -1091,8 +1049,7 @@ export function* landscapeSteps(scene,cam,soft,cells=false,aimEye=cam){
  const U={fieldObserver:{value:v()},westPlate:{value:westernRange()},giants:{value:easternRange()},glacier:{value:iceFront()},ventFlash:{value:0},streamers:{value:coronaPlate()},rifts:{value:riftPlate()},caldera:{value:caldera()},eruption:{value:0},stormShift:{value:new T.Vector2()},puddles:{value:0},skyFog:{value:fog},skyFrame:{value:new T.Matrix3()},stars:{value:starAtlas(soft)},highlands:{value:highlands(soft)},mist:{value:0},cloud:{value:0},day:{value:1},amber:{value:0},rainfall:{value:0},solar:{value:v()},pearl:{value:v(0,.4,-1)},reflectionLamps:{value:Array.from({length:4},()=>v())},t:{value:0},flash:{value:0},haze:{value:haze},tex:{value:noise()},fog:{value:fog},lamp:{value:v()},handOrigin:{value:v()}}
  U.zoneRange={value:new T.Vector4(1,1,1,1)}
  U.fieldReveal={value:new T.Vector4(0,0,0,1)};U.fieldRevealOrigin={value:v()};U.fieldFogEdge={value:v(34,63,0)}
- U.horizonView={value:0};U.horizonAspect={value:1};U.horizonPitch={value:0};U.horizonAzimuthOffset={value:0};U.realmObserver={value:v()}
- const skyTurn={camera:null,velocity:0,offset:0}
+ U.horizonView={value:0};U.horizonAspect={value:1};U.horizonPitch={value:0};U.realmObserver={value:v()}
  const airborne=fallout(scene,U,chimneys,soft)
  const shade=shadeMap(U,walls,rooms,soft)
  U.riverVapour={value:0}
@@ -1113,7 +1070,6 @@ export function* landscapeSteps(scene,cam,soft,cells=false,aimEye=cam){
   U.horizonView.value=+overhead
   U.horizonAspect.value=overhead?(camera.right-camera.left)/(camera.top-camera.bottom):camera.aspect||1
   U.horizonPitch.value=overhead?-camera.rotation.x:0
-  U.horizonAzimuthOffset.value=overhead&&skyTurn.camera===camera?skyTurn.offset:0
   const observer=overhead&&camera.userData.operatingPoint||camera.position
   U.realmObserver.value.copy(observer)
   if(overhead)U.realmObserver.value.y=0
@@ -1190,7 +1146,6 @@ export function* landscapeSteps(scene,cam,soft,cells=false,aimEye=cam){
  markLandscapeMaterials(scene)
  function update(t,f,lit,enclosed=false,climate=conditions(0),tuning,framing=cam){
   cam.updateMatrixWorld()
-  scenicTurn(skyTurn,framing,t)
   climate=localAir(t,climate,enclosed)
   U.fieldReveal.value.copy(landscapeReveal(framing,climate.fog,t,enclosed))
   U.fieldRevealOrigin.value.copy(framing.userData?.operatingPoint??cam.position)
@@ -1215,7 +1170,7 @@ export function* landscapeSteps(scene,cam,soft,cells=false,aimEye=cam){
   // landscape batches and does not change scene.fog (gameplay awareness).
   if(framing.isOrthographicCamera&&framing.userData?.fieldOverhead){
    const clear=1-ease(.013,.025,climate.fog)
-   framing.userData.fieldFogRangeScale=1/((1-.16*clear)*(1-.26*clear))
+   framing.userData.fieldFogRangeScale=1/(U.fieldReveal.value.w*(1-.26*clear)*(1-.12*(framing.userData.horizonWeight||0)))
   }
   const oldBase=U.skyFog.value=max(.0105,climate.fog*(.95-.13*warm))*(tuning?.fog??1)
   // Extend clear-weather visibility without flattening fog, storms or Niflmist.

@@ -81,7 +81,9 @@ test('wide scenic camera fades its actual far clip edge, ordinary view and first
  setLandscapeEdge(edge,c)
  assert.deepEqual(edge.toArray(),[228,257,1])
  assert.ok(fieldFogScale(50,0,reveal,254,edge)>2)
- assert.equal(fieldFogScale(50,0,reveal,210,edge),fieldFogScale(50,0,reveal))
+ assert.ok(fieldFogScale(50,0,reveal,210,edge)<fieldFogScale(50,0,reveal))
+ assert.equal(fieldFogScale(8,0,reveal,210,edge),fieldFogScale(8,0,reveal))
+ assert.ok(Math.abs(fieldFogScale(80,0,reveal,210,edge)/fieldFogScale(80,0,reveal)-.88)<1e-9)
  c.userData.horizonWeight=0
  setLandscapeEdge(edge,c)
  assert.equal(edge.z,0)

@@ -62,6 +62,8 @@ export function zoomSmoothing(span,goal){
 export function scenicViewSpan(span,horizon=smoothstep(span,cameraSpan.overhead,cameraSpan.max)){
  return span+22*horizon
 }
+// Slow the actual camera, not a separate sky layer, in panoramic view.
+export const scenicOrbitScale=span=>1-.45*smoothstep(span,cameraSpan.overhead,cameraSpan.max)
 export function overviewFraming(span){
  const horizon=smoothstep(span,cameraSpan.overhead,cameraSpan.max)
  const shoulder=shoulderWeight(span)
@@ -232,7 +234,7 @@ export function isometric(scene,bar,entries,body,phys,cam,canvas,land,stories,ta
   cursorLeave(){cursorInside=false},
   orbiting:false,
   setOrbiting(value){api.orbiting=!!value;if(value)pointing=pointerDirty=cursorInside=false},
-  orbit(delta){if(api.active)orbitPending=clamp(orbitPending+delta,-PI,PI)},
+  orbit(delta){if(api.active)orbitPending=clamp(orbitPending+delta*scenicOrbitScale(span),-PI,PI)},
   cancelOrbit(){api.setOrbiting(false);orbitPending=0},
   pointer(e){
    if(api.orbiting)return
@@ -260,7 +262,7 @@ export function isometric(scene,bar,entries,body,phys,cam,canvas,land,stories,ta
    }
    focus.lerp(anchor,1-exp(-dt*(10+7*shoulderWeight(span))))
    // Q/E share the remappable lean bindings only while the field view is live.
-   const desired=-(input.lean||0)*1.78
+   const desired=-(input.lean||0)*1.78*scenicOrbitScale(span)
    const settle=1-exp(-dt*15)
    api.bearing+=desired*dt+(turn-desired)*settle/15
    turn+=(desired-turn)*settle

@@ -167,7 +167,7 @@ export function highlands(soft){
  return texture
 }
 
-export const horizonGLSL='uniform vec3 realmObserver;\n'+eruptionGLSL+eclipseGLSL+`
+export const horizonGLSL='uniform vec3 realmObserver;\nuniform float horizonView;\n'+eruptionGLSL+eclipseGLSL+`
 uniform sampler2D highlands;
 uniform float totality;
 ${iceGLSL}
@@ -310,6 +310,13 @@ vec3 summits(vec3 sky,vec3 ray,float mist,float night){
   float bank=exp2(-86.*h*h)*(.23+.53*lobes);
   sky=mix(sky,haze*vec3(.92,1.015,1.09),north*bank*pale);
  }
- return mix(haze,sky,smoothstep(.017,.182-.055*burn-.062*northIce-.065*fells-.083*falls,ray.y));
+ // Under the overhead lens the relief continues toward the ground
+ // through an irregular, subdued foothill toe. Blend into the exact
+ // terrain haze, instead of a flat screen-wide horizon/sky seam.
+ float highFade=.182-.055*burn-.062*northIce-.065*fells-.083*falls;
+ float toe=vapour(vec2(lineAz.x*2.9,lineAz.y*2.9))-.5;
+ float lowFade=mix(.017,-.048+.022*toe,horizonView);
+ float upperFade=mix(highFade,highFade*.92+.016*mist,horizonView);
+ return mix(haze,sky,smoothstep(lowFade,upperFade,ray.y));
 }
 `

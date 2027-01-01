@@ -59,13 +59,17 @@ float fieldFogScale(vec2 delta,float depth){
  // As the shallow scenic view reaches its true far plane, absorb any
  // remaining hard clipping edge into the ordinary atmospheric haze.
  float edge=smoothstep(fieldFogEdge.x,fieldFogEdge.y,depth)*fieldFogEdge.z;
- return fieldReveal.w*(1.-fieldReveal.z*cone)/max(.08,1.-edge);
+ // Preserve close fog and directional clarity. Fade a modest visual
+ // relief into the middle distance at scenic zoom, then retain the
+ // original far-plane fade; no actor visibility or weather state changes.
+ float scenic=1.-.12*fieldFogEdge.z*smoothstep(12.,65.,range);
+ return fieldReveal.w*(1.-fieldReveal.z*cone)*scenic/max(.08,1.-edge);
 }
 `
 export function fieldFogScale(dx,dz,reveal,depth=0,edge=null){
  const d=Math.hypot(dx,dz)
  const focus=smooth(.17,.26,reveal.z/Math.max(.001,(1-reveal.w)/.16))
- return reveal.w*(1-reveal.z*smooth(.36+.24*focus,.83+.10*focus,(dx*reveal.x+dz*reveal.y)/Math.max(.001,d))*smooth(5,26,d))/Math.max(.08,1-(edge?smooth(edge.x,edge.y,depth)*edge.z:0))
+ return reveal.w*(1-reveal.z*smooth(.36+.24*focus,.83+.10*focus,(dx*reveal.x+dz*reveal.y)/Math.max(.001,d))*smooth(5,26,d))*(1-.12*(edge?.z??0)*smooth(12,65,d))/Math.max(.08,1-(edge?smooth(edge.x,edge.y,depth)*edge.z:0))
 }
 
 // Called once when the static landscape is assembled, before living actor
