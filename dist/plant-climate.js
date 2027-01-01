@@ -27,16 +27,15 @@ export function plantClimate(shader,part){
   pigment=mix(pigment,barkTone+vec3(.21,.24,.26)*frost*.34,grove.r);
   pigment=mix(pigment,tone*vec3(.98,.96,.94),grove.g);
   pigment=mix(pigment,vec3(.41,.39,.38)*tone+vec3(.071,.063,.056)*chips*scorch,grove.b);
-  // Read the original cambium marks at a second grain size and stretch
-  // the wet moss into vertical runs. Wrap within a single bark column.
+  // Reflect the same-scale bark within its own column. Tint the grain
+  // without overwriting its relief or pulling it into vertical streaks.
   if(grove.a+grove.r>.03){
-   vec2 seam=vec2(vMapUv.x*6.,vMapUv.y);
-   float stripe=fract(seam.x*3.0);
-   float tuft=texture2D(map,vec2((floor(seam.x)+.02+.96*stripe)/6.,seam.y*.57)).g;
-   float wet=smoothstep(.042,.127,.57*tuft+.43*tone);
-   float lichen=smoothstep(.071,.137,tuft+.027*chips);
-   pigment=mix(pigment,vec3(.25,.30,.25),grove.r*lichen*.42);
-   vec3 velvet=mix(pigment*vec3(.64,.81,.77),vec3(.072,.111,.033),wet*.79);
+   vec2 other=vec2((floor(vMapUv.x*6.)+1.-fract(vMapUv.x*6.))/6.,vMapUv.y+.38);
+   float tuft=texture2D(map,other).g;
+   float wet=smoothstep(.032,.196,.67*tuft+.33*tone);
+   float lichen=smoothstep(.071,.177,tuft+.027*chips);
+   pigment=mix(pigment,pigment*vec3(.81,1.01,.85)+vec3(.043,.054,.035),grove.r*lichen*.46);
+   vec3 velvet=mix(pigment*vec3(.73,.84,.73),tone*vec3(.55,.76,.31),wet*.74);
    pigment=mix(pigment,velvet,grove.a);
   }
  `:`
@@ -55,6 +54,7 @@ export function plantClimate(shader,part){
  shader.fragmentShader=vary+shader.fragmentShader.replace('#include <map_fragment>',`
   #ifdef USE_MAP
    vec4 dye=texture2D(map,vMapUv);
+   ${part==='crown'?'dye.rgb/=max(.48,dye.a);':''}
    if(dot(grove,vec4(1.))>.001){
     vec3 pigment=dye.rgb;
     float tone=dot(pigment,vec3(.42,.46,.12));

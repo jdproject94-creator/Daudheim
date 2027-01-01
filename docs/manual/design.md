@@ -359,6 +359,8 @@ Only elapsed time counts for rest, provisions, weather and registration. Keep th
 
 Begin every architecture pass with [the approved Ninth Horn views in chapter 12](#ch12). Walk from the courtyard past the hanging sign, through the double doors and into the taproom. Compare the timber scale, ironwork, wear and light across that threshold. The exterior and interior must read as one building. Preserve the clear entrance and the original door and sign artwork. Keep redundant signs, utility wiring and the removed chimney off the Ninth Horn.
 
+**Feast Hall.** The nameboard over the east entrance identifies the Feast Hall from across the street. The two-sided boar marks Metzger’s trade for travellers coming along the lane. Keep the split brow on the doors, the tally beside the entrance and the clear route to the provision counter.
+
 ### Architectural lighting
 
 Trace each lamp from the emitting surface across the frame, siding, masonry and ground. Let material color and texture remain visible. Soften the edge of overlapping pools while keeping unlit bays dark. Shield the light above the fitting and behind solid construction. Check both sides of doors, under canopies and across floors. Review matched approach and close views in daylight, dusk and darkness. Use the shared light budget and measure frame cost before adding dynamic sources.
@@ -405,6 +407,8 @@ Check the same view at standing height and close to the ground, in daylight and 
 Read the plants against the ground at standing height, then crouch to inspect the roots. Copper bracken and green wood ferns overlap in Dornwald. Briars stand low against the snow in Reifmarke and the exposed slopes of Jötunmarke. Bentgrass thins across the Burn Scar. The wet western woods carry wider fronds under the beeches. Keep the notches in lily pads and the cylindrical seed heads of cattails legible against reflected light.
 
 The six woodland forms share the same branch cuts between nearby growth and distant projections. Compare spruce shelves, the raised elbows of Scots pine, and broken fir tips against fog. Check silver birch, copper beech and bare birch against the changing sky. Preserve distinct silhouettes, trunk contact and open sightlines.
+
+Across all five regions, keep the low, drooping spruce boughs distinct from the high, open Scots pine crown. Leave room around snapped fir tips. Fork the birch and beech limbs into uneven sprays with patches of sky between them. Preserve the fine branch structure of bare birch.
 
 ## Regional field sites
 On the ground, a change of district should be visible before a name appears on the Muninn. The following sequences run from the woodland outwards. Check the intervening country on a diagonal as well as along each main road.
@@ -785,6 +789,12 @@ Review both rigs at low ready and while aiming. Check the planted boot against a
 
 **Local character.** Let trade, climate, available materials and upkeep determine the plan, silhouette and repairs. A freight hall needs room to move a load. A lodge needs shelter for its entrance. Give each its own working details while holding the same material scale, palette, construction logic and lighting. Keep the horn emblem, lettering and tavern furnishings specific to the Ninth Horn.
 
+### Feast Hall exterior · v284
+
+Use the Ninth Horn as the primary architectural reference. The Feast Hall keeps its long standing-seam roof, kitchen stack, oxide-red fascia and green shutters. Run the roof folds down the pitch and put rust at the laps. Continue the grain of each siding board across window openings. Let the darker joints show where the frame meets the limewash.
+
+Seat the wide nameboard on timber arms. Its ivory lettering and worn red field must remain legible from the street. Follow the hanging boar’s two rods to the iron arm and its diagonal brace back to the post. The front shutters span their openings, with each brace rising from the lower hinge to the far end of the upper rail. Keep the sill clear and the lantern wash outside the sliding doors.
+
 **Approval check.** Compare the work directly with these views at player height and close range in daylight, dusk and darkness. Check roof seams, hinges, supports, openings, light leaks and rendering cost. Correct any drift from this reference before release.
 
 ## Wardbore-12 · v278
@@ -831,6 +841,8 @@ With Soft wobble on, **Pixel detail** defaults to 540p. Choose 360p for a coarse
 **Materials.** Steel can carry oil at contact points, worn folds and uneven bluing. Polymer should remain dull. Wood shows grain at plausible scale, dampening toward exposed ends. Cloth has tension, compression and dirt specific to use. Keep the texel scale consistent across moving parts. Inspect oblique angles, both UV borders, open jaws and articulated joints for stretched pixels, bleeding and depth fighting.
 
 **Landscape.** Match bough order to trunk, foliage and viewer tables. Root sprays on branches. Derive distant crowns from the near silhouette. Seat flora in the terrain, preserve path width and keep reeds beside water. Compare distant fog, dusk silhouettes and bark at eye height. Use the same flow direction for vegetation, chaff and mist.
+
+**Leaf clusters and bark · v285.** Anchor each leaf cluster at a real fork and keep its proportions as the tip bends. Paint twigs, needles and leaf shadows at three times the final resolution on each axis before reducing the image to the pixel grid. Take a narrower strip of bark for a thin branch. Keep the grain aligned along the limb, including on fallen trees.
 
 **Regional materials.** In the north leave breaks in the snow for fractured ice and peat. The deeper rank under the ice should take longer to pick out than the shallow one. In the east check the stone against the ground on the downhill side, then walk its outline. Keep southern light mostly grey with isolated warm sources. Reserve wet charcoal, deep moss, olive and faded ochre for the western terraces and drowned timber.
 
@@ -962,6 +974,14 @@ Three recorded shots alternate in first person. The close mix softens the record
 In the Model Viewer, choose Wardbore-12 under Weapons and enable sound for Fire, Reload or Empty reload. The review used the B.8 hands, M01 carrier and a positional listener at 45 metres. Physical headphone and speaker checks in a populated scene remain open.
 
 **Source record.** The creator supplied the recordings. The [shot and pump source](https://www.youtube.com/watch?v=YbFH2i17goQ) permits commercial video projects. Commercial game distribution rights remain unverified. Reloads use short contacts from [Zott820’s CC0 recording](https://freesound.org/people/Zott820/sounds/370344/) and a second recording that the project owner reports as royalty-free. Its commercial game terms have not been independently verified. The two sleeve cuts already belong to the game.
+
+## Boot contacts · v283
+
+Keep the boot audible beneath the texture of the ground. Forest soil has a compact heel, grass a soft brush and gravel a short scatter. Keep snow distinct from the exposed ice of the Frozen Host. Let loose cinders give way to settled ash. Rain darkens the sound of rock and turns soft tracks to mud before a boot reaches shallow water. Rooms, stairs and decks retain their own support materials.
+
+Walk, sprint and crouch share five takes per surface. Sprint adds weight and a faint strap sound. Crouching reduces the level. Resolved travel and landings still determine contact timing. The player can hear two materials across a transition. Each nearby walker uses one positional voice.
+
+**Listening record.** The approved Sound edit includes one remastered floorboard take from v282. Offline listening covered 13 surfaces and five regional routes at 62% master volume, with and without ambient recordings. Live browser playback, physical listening and frame-rate checks remain open.
 
 ## Obelisk crossings · v261
 
@@ -1230,6 +1250,10 @@ Begin with a reproducible camera route and a baseline. Traverse The Tor in more 
 
 Inspect CPU simulation and GPU drawing separately. Lowering resolution cannot resolve a pathfinding spike. Profile actor updates, batches, visible rooms, shader warmup and contact queries. Prefer shared materials, atlases, instanced scenery, pooled effects and bounded update work. Preserve deterministic world outcomes while changing visibility. Headless timings are not rendered frame rates.
 
+### Canopy transitions · v285
+
+At normal magnification, blend the near crown into its two projected profiles from 48 to 68 metres, or 36 to 50 metres on the software path. The shadow radius stays at 40 or 32 metres respectively. Check a slow approach, a reversal and an optic zoom against open sky. Some stippling can remain at the edge of a crown during the blend.
+
 ### Woodland shadows · v253
 Trees behind the player can shade the ground ahead, particularly at dawn and dusk. Keep nearby trees active in every direction within 40 metres, or 32 metres on the software renderer. Turning in place should leave the pattern of sunlight on the ground steady when time and wind are held still.
 
@@ -1496,4 +1520,10 @@ Camp tin alarm remains a localized physical cue. Its near-field gain is unchange
 
 **Revision 111 · 1 January 2027.** Game v281 applies the approved terrain artwork to the shared landscape. Ground height, roads, canopy placement, collision and travel still use the v280 simulation data. The earlier manual reconciliation remains open.
 
+**Revision 113 · 1 January 2027.** Game v283 adopts the approved regional boot sounds and weather transitions. Movement and collision remain unchanged.
+
 **Revision 112 · 1 January 2027.** Game v282 adopts the approved vegetation artwork for 13 ground and aquatic plant forms and six woodland types. The shared atlas contains 16 plant cutouts. The v281 terrain, root locations, trunk collision profiles and harvesting rules remain unchanged. Earlier Library reconciliation remains open.
+
+**Revision 114 · 1 January 2027.** Build v284 adopts the approved Feast Hall exterior, nameboard and hanging boar. The layout, sliding doors, dining room, collision and light positions remain unchanged. The Ninth Horn remains the #1 architectural reference.
+
+**Revision 115 · 1 January 2027.** Build v285 updates the six woodland forms across all five regions. Leaf clusters and bark retain their proportions, and the canopy changes detail gradually with distance. Tree placement, collision and routes remain unchanged.

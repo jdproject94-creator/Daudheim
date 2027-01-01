@@ -6,11 +6,11 @@ const tar=0x291f1c,oak=0x68442e,oxide=0x753c2c,steel=0x363c3c,brass=0xbc8750,ena
 
 // The entrance points east. The covered loading rail leaves the full landing
 // free. The butcher's mark hangs perpendicular to the painted nameboard.
-export function frontPorch(k){
+export function frontPorch(k,blade){
  const {box,beam,pipe,wood,metal,front,lit,print,local}=k
  local(0,front,0,()=>{
   // Mount the fascia on outriggers beyond the low sheet-metal eave.
-  for(const s of sides)box(1.86*s,3.063,.536,.164,.163,.77,tar,wood)
+  for(const s of sides)box(1.86*s,3.063,.5,.164,.163,.85,tar,wood)
   local(0,.724,0,()=>{
    box(0,3.17,.206,5.01,.892,.109,tar,wood)
    for(const y of [2.752,3.584])box(0,y,.288,5.125,.084,.151,steel,metal)
@@ -22,9 +22,9 @@ export function frontPorch(k){
   })
   for(const s of sides){
    // Timber banding, cut rivet ends and a folded drip edge.
-   for(const x of [2.542,5.853,6.729]){
-    box(x*s,1.795,.248,.132,3.52,.13,tar,wood)
-    for(const y of [.49,2.676,3.382]){
+   for(const x of [2.542,6.729]){
+    box(x*s,1.735,.248,.132,3.47,.13,tar,wood)
+    for(const y of [.49,2.676,3.346]){
      box(x*s,y,.284,.236,.192,.109,steel,metal)
      box(x*s,y,.346,.044,.04,.027,brass,metal)
     }
@@ -39,22 +39,25 @@ export function frontPorch(k){
   }
   // Hanging trade sign, braced back to the post. Visible from both gates.
   const x=2.68
-  box(x,3.181,1.155,.123,.114,1.972,steel,metal)
-  beam(V(x,2.644,.31),V(x,3.167,1.093),.091,.079,steel,metal)
-  for(const z of [1.102,1.811])pipe(V(x,3.191,z),V(x,2.919,z),.023,brass,metal,5)
+  // Clear the underside of the eave. The knee bears on the post clamp,
+  // and both hangers pick up the arm just inboard of the cap ends.
+  const arm=2.63
+  box(arm,3.119,1.18,.14,.088,1.92,steel,metal)
+  beam(V(2.55,2.66,.284),V(arm,3.107,.91),.091,.079,steel,metal)
+  for(const z of [1.102,1.811])pipe(V(arm,3.123,z),V(x,2.965,z),.023,brass,metal,5)
   box(x,2.566,1.456,.09,.836,.906,oak,wood)
-  for(const s of sides)print('boar',x+.049*s,2.566,1.456,.815,.803,s*H)
+  for(const s of sides)k.rect(V(x+.049*s,2.566,1.456),V(0,0,-.836*s),V(0,.81,0),0xffffff,blade,0,0,1,1)
   box(x,2.998,1.456,.177,.063,.976,steel,metal)
   box(x,2.954,1.456,.149,.021,.749,0xffbc68,lit)
   // Retired tally beside the door. Keep the original notice on the other jamb.
   box(1.685,1.573,.215,.769,1.006,.139,tar,wood)
-  print('tally',1.685,1.573,.292,.665,.86)
+  print('tally',1.685,1.573,.292,.665,.86,0,0xc9bca5)
   for(const s of sides){
    box(s*1.326,2.586,1.112,.127,.154,.135,oxide,metal)
    box(s*1.326,2.584,1.19,.061,.06,.029,brass,metal)
   }
   box(0,2.525,1.109,2.691,.028,.105,brass,metal)
-  box(0,2.56,1.167,.862,.041,.024,0xffb45c,lit)
+  box(0,2.56,1.162,.862,.041,.024,0xffb45c,lit)
  })
 }
 

@@ -48,7 +48,7 @@ test('field audio graph routes real contact events, gains, calls, stops and loca
    }
    if(name!=='steps.wav')return {...clip(5000,1000,2),name}
    const strip=clip(30000,1000)
-   for(let i=0;i<50;i++)strip.getChannelData(0)[600*i]=i
+   for(let i=0;i<70;i++)strip.getChannelData(0)[400*i+200*Math.max(0,i-65)]=i
    return strip
   }
   createBufferSource(){
@@ -108,7 +108,7 @@ test('field audio graph routes real contact events, gains, calls, stops and loca
  }
  fired.length=0
  s.crow(null,.2,1,false)
- assert.ok(fired.length===1&&fired[0].slot>=45)
+ assert.ok(fired.length===1&&fired[0].slot>=65)
  s.cue('crow',.52)
  assert.ok(fired.length===4&&fired[3].at>fired[2].at&&fired[2].at>10)
  assert.ok(fired[1].target.gain.value>fired[0].target.gain.value)

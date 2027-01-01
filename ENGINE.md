@@ -79,6 +79,10 @@ Use the Ninth Horn in The Tor as the primary architectural reference. Chapter 12
 
 Keep exterior material sampling local to the structure. Preserve the village random sequence, collision and light registrations. Keep the shell in the scenery grid with the shared shadow path. Test with `ninth-horn-polish`, `hall-doors`, `eighth-horn-view`, `scenery` and `illumination`. Compare matched street and close views by day, at dusk and at night.
 
+## Feast Hall exterior · v284
+
+The Hall and the Ninth Horn share the surface painter in horn-exterior.js. Each has its own 1024 × 1024 sheet. The Hall uses the spare dormer region for the trade sign and the space behind the rear boards for the nameboard. Keep the door die and interior prints separate. Preserve the village random sequence, scenery culling, collision and light registrations. Run feast-hall, hall-doors and ninth-horn-polish after changes to the shared painter.
+
 ## Valley renderer
 
 - Apply Soft wobble in `world-grid.js` after deformation and projection. Scale XY rounding by 0.36 through 10 m of camera depth and fade smoothly to zero at 44 m for all eligible world meshes. Keep depth, shadow cameras, transparent surfaces and the first-person pass unchanged. The 240-line grid stays independent of the render target.
@@ -623,9 +627,9 @@ Run `node tools/combat-bench.mjs /path/to/baseline/dist 3412 combat dist` and re
 - With `?profile=1`, Shift+F7 restarts the active minute and F7 exports the window. Use nearest-rank P99 over browser intervals, including stalls. Treat missing GPU queries as unavailable. Compare the same route with fixed display settings and report peak intervals alongside the 16.67 ms target.
 - Run the cast-ahead, play-metrics and combat-profile tests, then compare the paired Tor and combat replays when changing these paths.
 
-## Woodland shadows · v253
+## Woodland shadows and canopy transitions · v285
 
-- Keep the full unzoomed near forest independent of camera direction. Use the same radius for near detail and shadow retention (40 m, or 32 m on the software path). Add 23 m to the sector test to include corners. Magnification extends visible detail only in the view cone.
+- Keep the full near forest in every direction inside the shadow radius of 40 m, or 32 m on the software path. Outside that radius, reuse the same visible geometry without adding shadow casters. Allow 23 m for sector corners. Use complementary screen masks for the near and far foliage at 48–68 m, or 36–50 m on the software path. Update the camera and zoom uniforms every frame and keep 3 m of overlap beyond each end for cached instance lists.
 - Check the instance transforms in tests/woodland.test.mjs and compare the sun depth map while turning at W0172 S0154 with the clock and wind frozen.
 
 ## Frame preparation · v218
@@ -703,3 +707,7 @@ Keep the prop in `wardbore.js` shared by the B.8 receiver, the M01 carrier and t
 `ward-field.js` owns the shot cycle and the reload contact counter. Advance both on the simulation clock. Every crossed contact transfers one shell, capped by capacity and reserve. Skip the generic refill on completion. Use the actual inventory ID for mag and queued actions, and the base ID for dispatch. Only the existing magazine and reserve counts persist. Clear transient animation state on reset and cancel pending work on weapon change. Keep field issue independent of the M01 viewer entry.
 
 Run `node --test tests/{wardbore,ward-audio,wardbore-framing,player-body,weapon-recoil,cover-tilt,smoke-clearance,smoking}.test.mjs` after changes to the handoff or timing.
+
+## Boot audio · v283
+
+Resolve boot surfaces at contact time with the final boots argument of stepSurface. Preserve single material IDs for animals and impacts. bootContact uses an equal-power pair for partial player coverage and one spatial voice per NPC. Keep the 24 kHz mono strip in field-bank.js order with five 400 ms cuts per boot material followed by five 600 ms crow calls. Master with art/boot_mix.py and stamp the asset keys after changes.

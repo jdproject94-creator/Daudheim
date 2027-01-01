@@ -95,20 +95,21 @@ for(const button of byId('habitats').children){
  })
 }
 const pace=byId('pace')
-let sprint=false
+let sprint=false,crouch=false
 for(const button of pace.children)button.onclick=()=>{
  sprint=button===byId('sprint')
+ crouch=button===byId('crouch')
  for(const option of pace.children)option.setAttribute('aria-pressed',String(option===button))
 }
 for(const button of byId('surfaces').children){
  const surface=button.dataset.step
  button.onclick=()=>sample('step',button,entry=>{
-  const running=sprint,delay=running?290:400
+  const running=sprint,duck=crouch,delay=duck?573:running?289:395
   let count=0
   function step(){
    if(layer.step!==entry)return
    if(count===4){cancel('step');return}
-   sound.step(running,surface==='water'?.12:0,false,false,surface)
+   sound.step(running,surface==='water'?.12:0,duck,false,surface)
    count++
    entry.timer=setTimeout(step,delay)
   }

@@ -187,38 +187,50 @@ export function forest(scene,walls,rooms,soft,catalog=false){
  // A shared breeze bends canopy and trunks together in world space. The
  // anchored base keeps roots and collisions still. Software mode skips tint.
  const wind={value:new T.Vector3()},treeFade={value:new T.Vector2(210,258)}
+ // The band follows the actual eye every frame, including between sector
+ // rebuilds. Depth and colour use the same eye even for the sun camera.
+ const canopyView={value:new T.Vector4()}
  for(const material of [wood,spray,profiles]){
   material.onBeforeCompile=shader=>{
    plantClimate(shader,material===wood?'wood':'crown')
    shader.uniforms.vesnaWind=wind
    shader.uniforms.treeFade=treeFade
-   shader.vertexShader='varying float groveAnchorDistance;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+   shader.uniforms.canopyView=canopyView
+   const vary='varying vec2 groveFade;\n'
+   shader.vertexShader=vary+'attribute float canopyTier; uniform vec4 canopyView;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
     #include <begin_vertex>
-    groveAnchorDistance=-1.;
+    groveFade=vec2(-1.,0.);
     #ifdef USE_INSTANCING
-     groveAnchorDistance=distance(instanceMatrix[3].xz,cameraPosition.xz);
+     float dTree=distance(instanceMatrix[3].xz,canopyView.xy);
+     groveFade=vec2(dTree,canopyTier*(1.+smoothstep(canopyView.z,canopyView.w,dTree)));
     #endif
    `)
-   shader.fragmentShader='varying float groveAnchorDistance; uniform vec2 treeFade;\n'+shader.fragmentShader.replace('#include <alphatest_fragment>',`
-    #include <alphatest_fragment>
-    if(groveAnchorDistance>=0.){
-     float coverage=1.-smoothstep(treeFade.x,treeFade.y,groveAnchorDistance);
-     // Stable screen-space stipple retains opaque depth writes and PS1 grain.
+   // A complementary pixel mask gives both meshes one opaque depth sample
+   // together. There is no transparent pass, ghost layer or frame counter.
+   shader.fragmentShader=vary+'uniform vec2 treeFade;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
+    #include <clipping_planes_fragment>
+    if(groveFade.y!=0.){
+     float split=abs(groveFade.y)-1.;
+     float coverage=1.-smoothstep(treeFade.x,treeFade.y,groveFade.x);
      float threshold=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
-     if(coverage<=threshold)discard;
+     if(coverage<=fract(threshold+.43) || (groveFade.y>0. ? threshold<split : threshold>=split))discard;
     }
    `)
    const move=T.ShaderChunk.project_vertex.replace('mvPosition = modelViewMatrix',`
-    #if defined(USE_INSTANCING) && !defined(SOFT_BREEZE)
+    #ifdef USE_INSTANCING
     // A shared, low-frequency crown bend and pools of canopy light.
     // Every LOD samples the same patch, leaving foot-level stems still.
     vec3 base=instanceMatrix[3].xyz;
     float high=smoothstep(2.7,16.,position.y);
-    vec2 lean=vec2(instanceMatrix[0].x,instanceMatrix[0].z);
+    vec2 lean=normalize(instanceMatrix[0].xz);
     vec2 branch=mvPosition.xz-base.xz;
-    mvPosition.xz+=high*(lean*1.25+branch*lean.y*.21);
-    mvPosition.y+=high*(1.58*lean.x-.46*lean.y+dot(lean.yx,branch)*.18);
-    #ifdef USE_COLOR
+    // Shared exposure across a stand, with smaller variation per tree.
+    // Grow wider crowns in the basin and narrower spires on the ice approach.
+    float pocket=sin(dot(base.xz,vec2(.092,.063)));
+    float breadth=.095*pocket+.074*lean.y+.077*stand.a-.068*stand.r;
+    mvPosition.xz+=high*(lean*.83+branch*breadth);
+    mvPosition.y+=high*(1.12*lean.x-.54*pocket+dot(lean.yx,branch)*.086);
+    #if defined(USE_COLOR) && !defined(SOFT_BREEZE)
     float canopy=.5+.23*sin(base.x*.17+base.z*.27)+.19*sin(base.z*.21-base.x*.084);
     vec3 pigment=mix(vec3(.61,.73,.81),vec3(1.14,1.04,.79),canopy);
     vec2 off=mvPosition.xz-base.xz;
@@ -260,20 +272,26 @@ export function forest(scene,walls,rooms,soft,catalog=false){
  }
  const sectors=new Map(),key=(x,z)=>x+z*2048
  const ranges=[],dummy=new T.Object3D()
- function bundle(maxCount){
+ function instances(g,m,level,capacity){
+  const mesh=new T.InstancedMesh(g,m,capacity)
+  mesh.name='Dornwald • '+level+' '+(m===wood?'trunks':m===ao?'contact':'foliage')
+  mesh.count=0;mesh.frustumCulled=false
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);root.add(mesh)
+  return mesh
+ }
+ function bundle(level,capacity){
   if(catalog)return geometries()
   const out=geometries().map(([g,m])=>{
-   const mesh=new T.InstancedMesh(g,m,maxCount)
-   mesh.name='Dornwald • '+(maxCount===240?'near ':'far ')+(m===wood?'trunks':'foliage')
-   mesh.count=0;mesh.frustumCulled=false
-   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);root.add(mesh)
-   return mesh
+   // The instanced stem material is shared between both levels. A byte per
+   // template vertex identifies the layer without a second shader or draw.
+   if(m!==ao)g.setAttribute('canopyTier',new T.Int8BufferAttribute(
+    new Int8Array(g.attributes.position.count).fill(level==='near'?1:-1),1))
+   return instances(g,m,level,capacity)
   })
   ranges.push(out)
   return out
  }
  function put(parts,shadow=true){
-  dummy.updateMatrix()
   for(const m of parts)if((m.material!==ao||shadow&&dummy.position.y===0)&&m.count<m.instanceMatrix.count)m.setMatrixAt(m.count++,dummy.matrix)
  }
  const plants=flora(soft,wind)
@@ -283,11 +301,22 @@ export function forest(scene,walls,rooms,soft,catalog=false){
   const shape=grow(paint,batch,t)
   walls.trunkTable.push(shape.near)
   shade(0,0,7,7)
-  const near=bundle(240)
+  const near=bundle('near',240)
+  // Outside the fixed shadow circle, share the original geometry and
+  // materials but submit only the visible sector. No extra shadow casters.
+  const fringe=[]
+  if(!catalog){
+   for(const mesh of near)if(mesh.material!==ao){
+    const extra=instances(mesh.geometry,mesh.material,'fringe',soft?320:480)
+    extra.receiveShadow=mesh.material===wood
+    fringe.push(extra)
+   }
+   ranges.push(fringe)
+  }
   walls.trunkTable.push(shape.distant())
-  shade(0,0,6,6)
-  const far=bundle(soft?1280:1600)
-  variants.push({near,far})
+  shade(0,0,7,7)
+  const far=bundle('far',soft?1280:1600)
+  variants.push({near,far,fringe,contact:catalog?[]:far.filter(m=>m.material===ao)})
  }
  if(catalog){
   variants.plants=plants
@@ -433,6 +462,17 @@ export function forest(scene,walls,rooms,soft,catalog=false){
    }
   }
  })
+ // Test a vertical cylinder rather than the much wider sphere around
+ // the whole tree. Include the upper bend, gust and cached eye movement.
+ function inView(u,h,v,size,margin){
+  const r=8.2*size+3.35+margin,ry=11.5*size,y=h+10.5*size
+  for(const plane of planes.planes){
+   const n=plane.normal
+   const support=r*Math.sqrt(max(0,1-n.y*n.y))+ry*abs(n.y)
+   if(n.x*u+n.y*y+n.z*v+plane.constant < -support)return false
+  }
+  return true
+ }
  const planes=new T.Frustum(),view=new T.Matrix4(),axis=new T.Quaternion(),bounds=new T.Sphere()
  let oldX=Infinity,oldY=Infinity,oldZ=Infinity,lastFov=0,lastAspect=0,lastFar=0,lastClose=0
  function update(x,z,day,cam,fog,t,rain,gust=0,pale=0){
@@ -443,7 +483,13 @@ export function forest(scene,walls,rooms,soft,catalog=false){
   const far=ceil(limit/8)*8
   treeFade.value.set(max(0,limit-min(48,limit*.22)),limit)
   const shadowRange=soft?32:40
-  const close=min(far,shadowRange+Math.round(zoom*(soft?5:8))*8)
+  // Reserve three metres at either edge: the packed list can lag the
+  // current camera by up to two metres per axis. Do not quantize zoom.
+  const outer=(soft?50:68)+zoom*(soft?40:64)
+  const inner=outer-(soft?14:20)*(1+zoom*.65)
+  canopyView.value.set(x,z,inner,outer)
+  const close=(inner+outer)*.5
+  const nearEnd=outer+3,farStart=inner-3
   const villageRange=max(155,far+48)
   village.visible=abs(x)<villageRange&&abs(z)<villageRange
   // Use a narrower safety margin and refresh more often under magnification.
@@ -478,15 +524,16 @@ export function forest(scene,walls,rooms,soft,catalog=false){
     const u=set[k],v=set[k+1],h=set[k+2],size=set[k+3],d=(u-x)**2+(v-z)**2
     if(d>far*far)continue
     if(d>shadowRange*shadowRange){
-     bounds.center.set(u,h+8.2*size,v)
-     bounds.radius=12.2*size+3.4+turn*Math.sqrt(d)
-     if(!planes.intersectsSphere(bounds))continue
+     if(!inView(u,h,v,size,turn*Math.sqrt(d)))continue
     }
     dummy.position.set(u,h,v);dummy.rotation.y=set[k+4];dummy.scale.setScalar(size)
     const part=variants[set[k+5]]
-    // Stagger nearby model transitions by a fixed world-space hash.
-    const stagger=3.5*sin(u*1.37+v*.89)
-    put(d<(close+stagger)**2?part.near:part.far,d<125*125)
+    dummy.updateMatrix()
+    const solid=d<=shadowRange*shadowRange
+    if(solid)put(part.near)
+    else if(d<nearEnd*nearEnd)put(part.fringe)
+    if(d>farStart*farStart)put(part.far,!solid&&d<125*125)
+    else if(!solid&&dummy.position.y===0)put(part.contact)
    }
   }
   for(const group of ranges)for(const m of group){

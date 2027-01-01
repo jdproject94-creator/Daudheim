@@ -90,10 +90,10 @@ export function signshop({canvas,surface,rect,beam,metal,wood}){
   }
   g.restore()
  }
- function age(fine){
+ function age(fine,hall=false){
   // Thin scratches in the wood grain, raised fibres and rain stains.
   const light=g.createLinearGradient(0,0,24,144)
-  for(const [p,c] of [[0,'#23140dca'],[.16,'#d7b78025'],[.56,'#d5b48c08'],[1,'#160e0a99']])light.addColorStop(p,c)
+  for(const [p,c] of [[0,'#23140dca'],[.16,'#d7b78025'],[.56,'#d5b48c08'],[1,hall?'#160e0a64':'#160e0a99']])light.addColorStop(p,c)
   fill(light,0,0,512,144)
   for(let i=0;i<(fine?460:185);i++){
    const x=r(-28,500),y=r(0,144)
@@ -111,37 +111,56 @@ export function signshop({canvas,surface,rect,beam,metal,wood}){
   disc('#5925108e',x,y+3,8);disc('#1e1714',x,y+1,5)
   disc('#b49878',x-1,y-1,3.3);fill('#42301f',x-3,y-1,5,1.5)
  }
- // One brush-lettered name across the planks. The hanging board already
- // identifies the trade from the street. Keep this on the town stencil sheet.
+ // The Hall has its own cut lettering on the common stencil sheet. The
+ // doubled shoulders and short feet keep counters open across the street.
  function feastName(label,c){
-  for(const y of [15,126]){
-   fill('#ad7746',36,y,440,3)
-   fill('#39251c',36,y+3,440,2)
+  const glyph={
+   F:[[0,0,36,0,36,28,32,28,29,10,15,10,15,39,25,39,27,30,30,30,30,59,27,59,25,50,15,50,15,78,23,81,23,88,0,88,0,81,5,78,5,10,0,7]],
+   E:[[0,0,35,0,35,25,32,25,28,10,14,10,14,38,23,38,25,29,28,29,28,58,25,58,23,49,14,49,14,78,27,78,32,61,36,61,35,88,0,88,0,81,5,78,5,10,0,7]],
+   A:[[0,88,0,81,4,77,15,0,23,0,35,78,39,81,39,88,18,88,18,81,24,78,21,62,12,62,10,78,15,81,15,88],[13,52,20,52,16,25]],
+   S:[[34,27,30,27,26,12,19,8,12,14,11,25,15,32,29,45,35,56,35,74,28,86,18,90,7,85,2,88,1,60,5,60,9,74,17,81,25,75,25,63,20,55,8,44,2,33,2,15,10,2,20,-2,29,3,34,0]],
+   T:[[0,0,37,0,37,28,33,28,29,10,23,10,23,78,30,81,30,88,7,88,7,81,14,78,14,10,8,10,4,28,0,28]],
+   H:[[0,0,18,0,18,7,14,10,14,38,26,38,26,10,22,7,22,0,40,0,40,7,35,10,35,78,40,81,40,88,22,88,22,81,26,78,26,49,14,49,14,78,18,81,18,88,0,88,0,81,5,78,5,10,0,7]],
+   L:[[0,0,22,0,22,7,15,10,15,78,27,78,32,57,36,57,35,88,0,88,0,81,5,78,5,10,0,7]]
   }
-  // Slight crown, uneven ink and a dark red second pass under the gold.
-  g.save()
-  g.textAlign='center';g.textBaseline='alphabetic'
-  g.font='bold 100px Georgia, "Times New Roman", serif'
-  const widths=[43,44,48,40,46,29,51,48,43,43]
-  let x=39
-  for(let i=0;i<label.length;i++){
-   const width=widths[i],cx=x+width/2
-   g.save()
-   g.translate(cx,113+7*((cx-256)/216)**2+r(-1.3,1.3))
-   g.rotate(r(-.021,.021))
-   g.scale((width-3)/Math.max(1,g.measureText(label[i]).width),1.23)
-   for(const [ink,dx,dy] of [['#140f0c',3,6],['#8e422a',2,3],[c,0,0]]){
-    g.fillStyle=ink;g.fillText(label[i],dx,dy)
+  // Oxide enamel, with the old pine-green coat showing at the edge.
+  for(const y of [0,122])fill('#162a26',0,y,512,22)
+  for(const x of [0,464])fill('#1c302a',x,0,48,144)
+  for(const y of [8,127]){
+   fill('#231e19',4,y,504,10);fill('#deb269',12,y+2,488,3)
+   fill('#c19c60',24,y+8,464,1.5)
+  }
+  const diamond=(x,y,n,ink)=>trace(ink,0,x-n,y,x,y-n*2,x+n,y,x,y+n*2)
+  for(const x of [34,278,478]){
+   diamond(x,72,11,'#b8874f');diamond(x,72,9,'#6d3224');diamond(x,72,5,'#e1bd79')
+   for(const t of [-1,1]){
+    fill('#d19f55',x-1,72+t*33-9,2,18)
+    if(x===278)continue
+    for(const s of [-1,1])for(const j of [28,38]){
+     const y=72+t*j
+     trace('#d3a75e',0,x+s*2,y,x+s*9,y-t*4,x+s*10,y-t*11,x+s*4,y-t*7)
+    }
    }
-   g.restore()
-   x+=width
   }
-  g.restore()
-  // Worn ends expose the raw timber, especially below the drip edge.
-  for(const x of [0,512]){
-   const d=x?-1:1
-   for(const [y,n] of [[9,87],[43,26],[91,31],[134,54]])
-    trace('#915434',0,x,y-4,x+d*n,y+1,x+d*18,y+2,x,y+8)
+  let x=52
+  for(const ch of label){
+   // Keep the same two jitter samples per letter as the rest of the town.
+   const dy=r(-1.3,1.3),angle=r(-.021,.021)
+   if(ch===' '){x+=18;continue}
+   g.save();g.translate(x,27+dy);g.rotate(angle*.5)
+   for(const [dx,dy,ink] of [[2,4,'#97442a'],[0,0,c]]){
+    g.beginPath()
+    for(const p of glyph[ch]){
+     g.moveTo(p[0]+dx,p[1]+dy)
+     for(let i=2;i<p.length;i+=2)g.lineTo(p[i]+dx,p[i+1]+dy)
+     g.closePath()
+    }
+    if(dx){g.lineJoin='bevel';g.lineWidth=8;g.strokeStyle='#151414';g.stroke()}
+    g.fillStyle=ink;g.fill('evenodd')
+   }
+   g.clip('evenodd');fill('#ffebbc',0,0,40,5);fill('#ac713879',0,76,40,12)
+   g.restore()
+   x+=ch==='H'?47:ch==='A'?45:43
   }
  }
  function paint(label,sub,bg,fg,type,aspect,mini){
@@ -183,7 +202,7 @@ export function signshop({canvas,surface,rect,beam,metal,wood}){
    }
   }
   for(const x of [21,491])for(const y of [21,121])bolt(x+r(-2,2),y+r(-3,3))
-  age(!mini)
+  age(!mini,label==='FEAST HALL')
  }
  function plaque(s,x,y,z,w,h,bg='#304a59',sub='',fg=bone,type){
   const label=s.replace(/ +/g,' '),mini=w<.45,aspect=w/h
@@ -231,5 +250,5 @@ export function signshop({canvas,surface,rect,beam,metal,wood}){
     mat,(slot+a)*.25,1-v,.25/14,.1)
   }
  }
- return {plaque,label,pennant}
+ return {plaque,label,pennant,ink}
 }

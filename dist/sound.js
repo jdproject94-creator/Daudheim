@@ -1,3 +1,4 @@
+import {bootContact} from './boot-contact.js'
 import {loadWard,wardPlayback} from './ward-audio.js'
 import {loadSmoking} from './smoking-audio.js'
 import {gjallarhorn} from './gjallarhorn.js'
@@ -1112,10 +1113,10 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
  }
  function footfall(id,level,rate,pan,point){
   const take=bank.get('takes:'+id)
-  if(take)return play(take(),level*rand(.9,1.04),rate,pan,false,0,point)
+  if(take)return play(take(),level*rand(.94,1.03),rate,pan,false,0,point)
   // Retain a cheap fallback while samples are in flight.
   shoe=(shoe+1+Math.floor(Math.random()*3))%4
-  const kind=id==='grass'?'pine':id==='metal'?'stone':id==='powder'||id==='dirt'?'grit':id
+  const kind=id==='ice'?'stone':['snow','cinder','wet'].includes(id)?'grit':id==='grass'?'pine':id==='metal'?'stone':id==='powder'||id==='dirt'?'grit':id
   const key=id==='water'?'shallows'+(shoe%2):'boot:'+kind+shoe
   play(key,level*.58,rate,pan,false,0,point)
  }
@@ -1209,22 +1210,22 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
    if(d>=14)return
    const y=(actor.root?.position?.y??actor.base??0)+.085
    const level=.14*unit((14-d)/12)*(actor.ally?.63:1)*(1-.53*(actor.duck||0))
-   const surface=classify?.(worldLand,x,z,currentPlayer.climate,0,currentPlayer.inMessel)
-   footfall(surface??'dirt',level,rand(.93,1.07),0,{x,y,z})
+   const surface=classify?.(worldLand,x,z,currentPlayer.climate,0,currentPlayer.inMessel,undefined,true)
+   bootContact(surface??'dirt',false,false,0,0,footfall,{x,y,z,level})
    nextStep=ctx.currentTime+.04+.005*d
   },
   step(sprinting=false,waterDepth=depth,crouch=false,swimming=false,surface,landing=0){
    side*=-1
    const material=surface??(waterDepth>.012?'water':room?'wood':'dirt')
    const stroke=material==='water'&&(swimming||waterDepth>1.28)
-   const pace=(landing?.88:crouch?.92:sprinting?1.055:1)*rand(.955,1.045)
-   const weight=landing?.33+.19*landing:crouch?.087:sprinting?.374:.273
-   if(!stroke)footfall(material,weight,pace,side*(landing?.04:.115))
+   if(!stroke)bootContact(material,sprinting,crouch,landing,side,footfall)
    if(stroke||material==='water'&&waterDepth>.27){
+    const pace=(landing?.88:crouch?.92:sprinting?1.055:1)*rand(.955,1.045)
+    const weight=landing?.33+.19*landing:crouch?.087:sprinting?.374:.273
     const key=(stroke?'stroke':'wade')+(side<0?0:1)
     play(key,stroke?.157:weight*.36,pace*rand(.91,1.06),side*(stroke?.38:.22),false,stroke?.54:.16)
    }
-   if(!stroke&&(landing||sprinting&&side===1))play('strap',landing?.081:.055,rand(.9,1.12),-.26,false,.28)
+   if(!stroke&&(landing||sprinting&&side===1))play('strap',landing?.034:.018,rand(.9,1.12),-.26,false,.28)
   },
   drawKnife(){play('drawKnife',.39,rand(.95,1.04),.16,false,.13)},
   cleave(heavy,cut=0){

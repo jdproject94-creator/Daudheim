@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import * as T from '../dist/lib/three.module.min.js'
 import {forest} from '../dist/forest.js'
 import {timber} from '../dist/timber.js'
+import {BARK_WIDTH,BARK_HEIGHT} from '../dist/cambium.js'
+import {CUTS,SPRAY,GUTTER} from '../dist/woodcut.js'
 
 import {bridgeAt} from '../dist/hydrology.js'
 import {paths} from '../dist/routes.js'
@@ -51,17 +53,41 @@ test('all six species have paired geometry, bounded UVs and a shared bark seam',
    assert.ok(parts.reduce((sum,[g])=>sum+g.index.count/3,0)<=budget)
   }
   const bark=near.find(([,m])=>m.userData.valleySurface==='wood')[1].map.image
+  assert.equal(bark.width,BARK_WIDTH*6)
+  assert.equal(bark.height,BARK_HEIGHT)
   for(let y=0;y<bark.height;y++){
-   const p=(bark.width*y+type*64)*4
-   assert.deepEqual(bark.pixels.slice(p,p+4),bark.pixels.slice(p+252,p+256))
+   const p=(bark.width*y+type*BARK_WIDTH)*4,q=p+4*(BARK_WIDTH-1)
+   assert.deepEqual(bark.pixels.slice(p,p+4),bark.pixels.slice(q,q+4))
   }
   const spray=near.find(([,m])=>m.userData.valleySurface==='leaf')[1].map.image
-  for(let i=0;i<2;i++){
-   let count=0
-   for(let y=i*96;y<(i+1)*96;y++)for(let x=type*96;x<(type+1)*96;x++){
-    if(spray.pixels[4*(x+y*spray.width)+3])count++
+  assert.equal(spray.width,6*SPRAY)
+  assert.equal(spray.height,CUTS*SPRAY)
+  for(let i=0;i<CUTS;i++){
+   let count=0,anchored=false
+   for(let y=0;y<SPRAY;y++)for(let x=0;x<SPRAY;x++){
+    if(!spray.pixels[4*(x+type*SPRAY+(y+i*SPRAY)*spray.width)+3])continue
+    assert.ok(x>=GUTTER&&y>=GUTTER&&x<SPRAY-GUTTER&&y<SPRAY-GUTTER)
+    if(type<3?x===GUTTER&&Math.abs(y-SPRAY/2)<2:y===SPRAY-1-GUTTER&&Math.abs(x-SPRAY/2)<2)anchored=true
+    count++
    }
-   assert.ok(count>300&&count<7500)
+   assert.ok(anchored,'root '+type+' cut '+i)
+   assert.ok(count>SPRAY**2*.04&&count<SPRAY**2*.79)
+  }
+ }
+})
+test('leaf planes keep the printed aspect even at bent, foreshortened tips',()=>{
+ const read=(p,i)=>new T.Vector3().fromBufferAttribute(p,i)
+ for(const {near} of types){
+  const [g]=near.find(([,m])=>m.userData.valleySurface==='leaf')
+  const p=g.attributes.position
+  for(let i=0;i<p.count;i+=4){
+   for(const j of [1,3]){
+    const a=read(p,i+j),u=read(p,i).sub(a),v=read(p,i+2).sub(a)
+    const x=u.lengthSq(),y=v.lengthSq(),delta=Math.hypot(x-y,2*u.dot(v))
+    // Ratio of largest to smallest world length per texel.
+    const aspect=Math.sqrt((x+y+delta)/(x+y-delta))
+    assert.ok(aspect<1.3, 'aspect '+aspect)
+   }
   }
  }
 })
@@ -177,5 +203,53 @@ test('turning at W0172 S0154 keeps the same nearby trees in the sun pass',t=>{
  assert.ok(first.some(a=>a.length))
  for(const [yaw,pitch] of [[166,31],[0,24],[90,39],[290,26],[212,31]]){
   assert.deepEqual(turn(yaw,pitch),first)
+ }
+})
+
+for(const soft of [false,true])test('continuous leaf coverage approaching, reversing and zooming in all five belts, software='+soft,t=>{
+ globalThis.document={createElement:canvas}
+ t.after(()=>{delete globalThis.document})
+ const walls=[],trees=forest(new T.Scene(),walls,[],soft)
+ const byLevel=tier=>trees.root.children.filter(m=>m.name==='Dornwald • '+tier+' foliage')
+ const nearby=byLevel('near'),fringe=byLevel('fringe'),distant=byLevel('far')
+ assert.equal(nearby.length,6)
+ assert.equal(fringe.length,6)
+ assert.equal(distant.length,6)
+ const shaders=[nearby[0],distant[0]].map(mesh=>{
+  const shader={...T.ShaderLib.basic,uniforms:{}}
+  mesh.material.onBeforeCompile(shader)
+  assert.match(shader.fragmentShader,/threshold<split : threshold>=split/)
+  return shader
+ })
+ const view=shaders[0].uniforms.canopyView.value
+ assert.equal(view,shaders[1].uniforms.canopyView.value)
+ const cam=new T.PerspectiveCamera(62,16/9,.03,540)
+ function included(mesh,u,v){
+  const a=mesh.instanceMatrix.array
+  for(let i=0;i<mesh.count*16;i+=16)if(a[i+12]===u&&a[i+14]===v)return true
+  return false
+ }
+ for(const [x,z] of [[178,84],[81,-803],[790,75],[46,748],[-919,70]]){
+  let best=Infinity,u,v,y,type
+  for(const a of walls.trees.values())for(let i=0;i<a.length;i+=6){
+   const d=(a[i]-x)**2+(a[i+1]-z)**2
+   if(d<best){best=d;u=a[i];v=a[i+1];y=a[i+2];type=a[i+5]}
+  }
+  assert.ok(best<80**2)
+  assert.equal(nearby[type].geometry.attributes.canopyTier.getX(0),1)
+  assert.equal(distant[type].geometry.attributes.canopyTier.getX(0),-1)
+  function move(distance,zoom){
+   cam.position.set(u,y+1.68,v+distance)
+   cam.position.opticZoom=zoom
+   cam.fov=62-zoom*45
+   cam.updateProjectionMatrix()
+   trees.update(u,v+distance,1,cam,.008,1,0,0)
+   assert.equal(view.y,v+distance)
+   assert.ok(view.w-view.z>=10)
+   if(distance<view.w)assert.ok(included(nearby[type],u,v)||included(fringe[type],u,v),'missing near at '+distance)
+   if(distance>view.z)assert.ok(included(distant[type],u,v),'missing far at '+distance)
+  }
+  for(let i=0;i<=80;i++)move(18+Math.abs(i-40)*1.54,0)
+  for(let i=0;i<=30;i++)move(74,1-Math.abs(i-15)/15)
  }
 })

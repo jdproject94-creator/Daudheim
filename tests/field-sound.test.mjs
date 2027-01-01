@@ -5,12 +5,12 @@ import {splitContacts} from '../dist/field-bank.js'
 import {tracks} from '../dist/music.js'
 
 const dist=new URL('../dist/',import.meta.url)
-const surfaces=['wood','stone','metal','gravel','dirt','grass','mud','powder','water']
+const surfaces=['wood','stone','metal','gravel','dirt','grass','mud','powder','water','snow','ice','cinder','wet']
 const habitats=['forest','night','rain','water','inn','wind']
 
 test('the field bank contains five distinct, prompt, cleanly faded cuts per surface and crow',async()=>{
  const wav=await readFile(new URL('field/steps.wav',dist))
- const groups=[...surfaces,'crow'],rate=24000,length=rate*.6
+ const groups=[...surfaces,'crow'],rate=24000,frames=rate*29
  assert.equal(wav.toString('ascii',0,4),'RIFF')
  assert.equal(wav.toString('ascii',8,16),'WAVEfmt ')
  assert.equal(wav.readUInt16LE(20),1,'PCM')
@@ -19,21 +19,24 @@ test('the field bank contains five distinct, prompt, cleanly faded cuts per surf
  assert.equal(wav.readUInt16LE(34),16)
  const start=wav.indexOf('data',36)+8
  assert.ok(start>=44)
- assert.equal(wav.readUInt32LE(start-4),groups.length*5*length*2)
+ assert.equal(wav.readUInt32LE(start-4),frames*2)
  // Feed the packed PCM to the same slicer that populates the game's bank.
- const pcm=Float32Array.from({length:groups.length*5*length},(_,i)=>wav.readInt16LE(start+i*2)/32768)
+ const pcm=Float32Array.from({length:frames},(_,i)=>wav.readInt16LE(start+i*2)/32768)
  const bank=new Map()
  const ctx={createBuffer(channels,n,sampleRate){
-  assert.deepEqual([channels,n,sampleRate],[1,length,rate])
+  assert.ok(n===rate*.4||n===rate*.6)
+  assert.deepEqual([channels,sampleRate],[1,rate])
   const data=new Float32Array(n)
   return {getChannelData:()=>data}
  }}
  splitContacts(ctx,bank,{sampleRate:rate,getChannelData:()=>pcm})
  const cuts=[]
+ let offset=0
  for(const name of groups)for(let take=0;take<5;take++){
-  const label=name+' '+(take+1),offset=cuts.length*length
+  const label=name+' '+(take+1),length=rate*(name==='crow'?.6:.4)
   const samples=bank.get('sole:'+name+take).getChannelData(0)
   assert.deepEqual(samples,pcm.subarray(offset,offset+length),label+' slice position')
+  offset+=length
   let peak=0,energy=0,attack=0,tail=0
   for(let i=0;i<length;i++){
    const v=samples[i]
@@ -49,7 +52,7 @@ test('the field bank contains five distinct, prompt, cleanly faded cuts per surf
   // different material. Silence in the padding contributes no similarity.
   for(const other of cuts){
    let dot=0
-   for(let i=0;i<length;i++)dot+=samples[i]*other.samples[i]
+   for(let i=0;i<Math.min(length,other.samples.length);i++)dot+=samples[i]*other.samples[i]
    assert.ok(Math.abs(dot)<.995*Math.sqrt(energy*other.energy),label+' duplicates '+other.label)
   }
   cuts.push({samples,energy,label})

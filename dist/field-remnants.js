@@ -5,6 +5,7 @@ import * as T from './lib/three.module.min.js'
 import {rng,LIMIT} from './sector.js'
 import {ground,dryBed} from './terrain.js'
 import {smooth} from './biomes.js'
+import {barkU,barkStep} from './bark-uv.js'
 const {min,max,abs,sin,cos,hypot,floor}=Math
 const V=(x,y,z)=>new T.Vector3(x,y,z)
 const tau=2*Math.PI
@@ -19,22 +20,31 @@ function timber(stump,variant,distant=false){
   const axis=b.clone().sub(a).normalize()
   const u=axis.clone().cross(abs(axis.x)<.8?V(1,0,0):V(0,0,1)).normalize()
   const v=u.clone().cross(axis),h=a.distanceTo(b),offset=r(),k=p.length/3
-  const phase=r()*tau
+  const phase=r()*tau,step=barkStep(h,width,end,n)
   for(let i=0;i<=n;i++){
    const angle=phase+i*tau/n
    for(const second of [0,1]){
     const size=(second?end:width)*(.92+.08*sin(3*angle))
     const pt=(second?b:a).clone().addScaledVector(u,size*cos(angle)).addScaledVector(v,size*sin(angle))
     p.push(pt.x,pt.y,pt.z)
-    uv.push((tile+(.5+63*i/n)/64)/6,offset+second*h*.39)
+    uv.push(barkU(tile,i/n,second?end:width,n,offset),offset+second*step)
     color.setHex(ink).multiplyScalar(.42+.69*smooth(-.13,.36,pt.y))
     c.push(color.r,color.g,color.b)
    }
    if(i<n){
     const j=k+2*i
     ix.push(j,j+1,j+3,j,j+3,j+2)
-    if(i>0&&i<n-1)ix.push(k+1,j+3,j+1)
    }
+  }
+  // Give the cut face its own planar coordinates and hard rim. Using the
+  // side vertices here collapsed the entire broken end onto a single row.
+  const cap=p.length/3
+  for(let i=0;i<n;i++){
+   const j=(k+2*i+1)*3,angle=phase+i*tau/n
+   p.push(p[j],p[j+1],p[j+2])
+   c.push(c[j],c[j+1],c[j+2])
+   uv.push((tile+.5+cos(angle)*end/1.8)/6,offset+sin(angle)*end/5.4)
+   if(i>1)ix.push(cap,cap+i,cap+i-1)
   }
  }
  if(distant){

@@ -20,7 +20,7 @@ function asset(f){
  // Replacing the samples alone must refresh that URL for existing players.
  if(f==='stk-bank.js')digest.update(readFileSync('dist/stk47.wav'))
  if(f==='coffee-audio.js')digest.update(readFileSync('dist/field/coffee.wav'))
- if(f==='field-bank.js')for(const id of ['chatter.mp3','wind.mp3','forest.mp3','strikes.wav'])digest.update(readFileSync('dist/field/'+id))
+ if(f==='field-bank.js')for(const id of ['steps.wav','chatter.mp3','wind.mp3','forest.mp3','strikes.wav'])digest.update(readFileSync('dist/field/'+id))
  if(f==='meal-audio.js')digest.update(readFileSync('dist/field/meals.wav'))
  if(f==='canteen-audio.js')digest.update(readFileSync('dist/field/canteen.wav'))
  if(f==='player-hurt.js')digest.update(readFileSync('dist/player-hurt.wav'))
@@ -63,7 +63,7 @@ if(existsSync(viewer)){
 const audio='dist/soundcheck.html'
 if(existsSync(audio)){
  const text=readFileSync(audio,'utf8')
- const imports=Object.fromEntries(['music.js','sound.js','player-hurt.js','calls.js','field-bank.js'].map(f=>['./'+f,'./'+asset(f)]))
+ const imports=Object.fromEntries(['music.js','sound.js','player-hurt.js','calls.js','boot-contact.js','field-bank.js'].map(f=>['./'+f,'./'+asset(f)]))
  const fresh=text.replace(tag,'').replace(/<script type="module" src="soundcheck.js[^"]*">/,'<script type="importmap">'+JSON.stringify({imports})+'</script>\n<script type="module" src="'+asset('soundcheck.js')+'">')
  if(text!==fresh)writeFileSync(audio,fresh)
 }

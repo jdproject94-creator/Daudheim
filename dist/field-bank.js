@@ -1,23 +1,27 @@
 // Loaded on entering the world or playing a sample in the sound archive.
-// Each group occupies three seconds in the shared mono strip.
-const groups=['wood','stone','metal','gravel','dirt','grass','mud','powder','water','crow']
+// Boots use 400 ms per cut. Leave the full 600 ms for each crow.
+const groups=['wood','stone','metal','gravel','dirt','grass','mud','powder','water','snow','ice','cinder','wet','crow']
 const levels={forest:.091,wind:.149,inn:.17,night:.127,rain:.235,water:.17}
 
 export function splitContacts(ctx,bank,strip){
- const width=Math.round(.6*strip.sampleRate),data=strip.getChannelData(0)
- if(data.length<width*50)throw Error('Incomplete field recordings')
+ const data=strip.getChannelData(0),boot=Math.round(.4*strip.sampleRate)
+ const call=Math.round(.6*strip.sampleRate),boots=groups.length-1
+ if(data.length<5*(boots*boot+call))throw Error('Incomplete field recordings')
  groups.forEach((id,n)=>{
   // Keep the previous two takes off the table, including across bag resets.
-  const keys=[]
+  const keys=[],width=id==='crow'?call:boot
   for(let i=0;i<5;i++){
-   const part=ctx.createBuffer(1,width,strip.sampleRate),start=(n*5+i)*width
+   const part=ctx.createBuffer(1,width,strip.sampleRate),start=n*5*boot+i*width
    part.getChannelData(0).set(data.subarray(start,start+width))
    keys.push('sole:'+id+i)
    bank.set(keys[i],part)
   }
+  let left=keys.length,first=true
   bank.set('takes:'+id,()=>{
-   const i=Math.floor(Math.random()*3),take=keys[i]
+   if(!left){left=keys.length;first=false}
+   const i=Math.floor(Math.random()*(first?left:Math.min(left,3))),take=keys[i]
    keys.splice(i,1);keys.push(take)
+   left--
    return take
   })
  })
@@ -82,7 +86,7 @@ function fieldDecoder(ctx,rate=24000){
  try{if(globalThis.OfflineAudioContext)decoder=new OfflineAudioContext(2,1,rate)}catch{}
  async function decode(file){
   const url=new URL('./field/'+file,import.meta.url)
-  if(file==='strikes.wav'||file==='chatter.mp3'||file==='wind.mp3'||file==='forest.mp3')url.search=new URL(import.meta.url).search
+  if(file==='steps.wav'||file==='strikes.wav'||file==='chatter.mp3'||file==='wind.mp3'||file==='forest.mp3')url.search=new URL(import.meta.url).search
   const res=await fetch(url)
   if(!res.ok)throw Error(file+' '+res.status)
   return decoder.decodeAudioData(await res.arrayBuffer())

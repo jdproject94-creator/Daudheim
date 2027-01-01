@@ -5,7 +5,7 @@ import {broker} from '../dist/sector.js'
 import {settlement} from '../dist/actors.js'
 import {buildVillage} from '../dist/village.js'
 import {shelter} from '../dist/shelter.js'
-import {Box3,Group,Scene,Vector3,Matrix4} from '../dist/lib/three.module.min.js'
+import {Box3,Group,Scene,Vector3,Matrix4,NearestFilter,NearestMipmapLinearFilter} from '../dist/lib/three.module.min.js'
 
 test('Feast Hall keeps public access to the clerk, meals, kitchen and butcher’s larder',async t=>{
  const pixels=(w,h)=>({data:new Uint8ClampedArray(w*h*4)})
@@ -17,6 +17,33 @@ test('Feast Hall keeps public access to the clerk, meals, kitchen and butcher’
  t.after(()=>{delete globalThis.document;delete globalThis.Path2D})
  const scene=new Scene();scene.fog={density:.01}
  const town=buildVillage(scene,[])
+ // Both sides of the Hall use a single weathered sheet. The painted doors
+ // and the interior die keep their separate, nearest-only print sheet.
+ const mesh=tag=>town.root.children.find(o=>o.material?.name==='Feast Hall • '+tag)
+ const face=mesh('weathered shell'),windows=mesh('lantern panes')
+ assert.equal(windows.material.map,face.material.map)
+ assert.ok(windows.material.userData.rainPane)
+ assert.equal(face.material.map.magFilter,NearestFilter)
+ assert.equal(face.material.map.minFilter,NearestMipmapLinearFilter)
+ assert.equal(face.geometry.userData.offlineIndex.length,face.geometry.index.count)
+ for(const o of [face,windows]){
+  const {uv,position,color}=o.geometry.attributes
+  assert.equal(uv.count,position.count)
+  assert.ok(uv.array.every(n=>n>=0&&n<=1))
+  assert.ok(color.array.every(Number.isFinite))
+ }
+ const room=town.rooms.find(r=>r.name==='Feast Hall'),pos=face.geometry.attributes.position
+ const pts=Array.from({length:pos.count},(_,i)=>({u:room.doorZ-pos.getZ(i),v:pos.getX(i)-room.doorX,y:pos.getY(i)}))
+ assert.ok(!pts.some(q=>Math.abs(q.u)<.81&&q.v>0&&q.y>.1&&q.y<2.25))
+ for(const s of [-1,1]){
+  const hinge=room.d*.278+1.37/2+.031
+  const leaf=pts.filter(q=>q.u*s>hinge-.01&&q.v>.21&&q.v<.4&&Math.abs(q.y-.912)<.002)
+  assert.ok(leaf.some(q=>q.u*s>hinge+1.37))
+  for(const y of [1.04,2.17]){
+   const pin=pts.filter(q=>Math.abs(q.u*s-hinge)<.04&&Math.abs(q.y-y)<.08)
+   assert.ok(pin.some(q=>q.v<.16)&&pin.some(q=>q.v>.32))
+  }
+ }
  const land={...town,shadow:()=>new Group()}
  shelter(scene,land)
  const lodging=land.rooms.find(r=>r.name==='Draugr lodging')

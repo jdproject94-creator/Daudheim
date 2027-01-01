@@ -70,7 +70,7 @@ export function createMovement({
    // including the first dry step out of water and quiet crouched movement.
    runtime.lastStep=landing?p.stride:p.stride-((p.stride-runtime.lastStep)%interval)
    const wet=p.inMessel||platform?0:water(p.x,p.z)
-   const surface=stepSurface(land,p.x,p.z,p.climate,platform,p.inMessel,wet)
+   const surface=stepSurface(land,p.x,p.z,p.climate,platform,p.inMessel,wet,true)
    sound.step(sprint,wet,crouch,wet>1.28,surface,landing)
   }
   // Sweep a small head volume out to either shoulder. Recheck after each

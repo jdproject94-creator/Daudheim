@@ -1,8 +1,9 @@
-// One sheet for the Ninth Horn shell. The frame casts its contact marks
+// One sheet per building, using the Ninth Horn palette and pixel scale. The frame casts its contact marks
 // onto the same continuous limewash coordinates used by all the wall cuts.
 // No scene lights, animated textures or per-frame work.
 import * as T from './lib/three.module.min.js'
 import {rng} from './sector.js'
+import {hallMark,hallRoof} from './feast-exterior.js'
 
 const {floor,abs,min,max,sin,hypot}=Math
 const size=1024,stockX=616,stockW=396
@@ -11,8 +12,9 @@ const roof=[616,352,400,256],hood=[616,616,256,104],iron=[616,732,256,40]
 const plinth=[616,784,396,24],glass=[616,820,128,132],dormer=[886,616,128,125]
 const bands=[616,967,396,46],cut=[914,820,96,96]
 
-function paint(g){
- const r=rng(8923),int=n=>floor(n*r())
+const stack=[758,820,142,132]
+function paint(g,hall){
+ const r=rng(hall?7031:8923),int=n=>floor(n*r())
  const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(floor(x),floor(y),w,h)}
  const chip=(x,y,w,c,lip)=>{
   rect(x,y,w,1,c);rect(x+1,y+1,max(1,w-1),1,lip)
@@ -65,11 +67,24 @@ function paint(g){
   }
   wear(w,h,w*h*.098)
  }
- for(const p of panels)field(p,'#837361',lime)
- field(dormer,'#796953',lime)
+ for(const p of panels)field(p,hall?'#897864':'#837361',lime)
+ if(hall){
+  // The Hall has no dormer. Give its tile to the iron blade sign.
+  field(dormer,'#19191a',()=>hallMark(g))
+  field(stack,'#362d27',(w,h)=>{
+   for(let y=0;y<h;y+=6)for(let x=(y%12?-8:0);x<w;x+=16){
+    rect(x,y,15,5,['#614031','#674939','#704936','#513a31'][int(4)])
+    rect(x+1,y,12,1,'#cd977d62')
+    rect(x,y+4,14,1,'#2e211ec4')
+   }
+   for(let i=0;i<36;i++)rect(0,i,w,1,'rgba(20,17,17,'+(.73*(1-i/36)**2)+')')
+   for(let i=0;i<96;i++)rect(int(w),0,2,5+int(50),'#17161722')
+   wear(w,h,1900)
+  })
+ }else field(dormer,'#796953',lime)
  // Twelve sawn faces. Preserve long split fibres around knots, darkened
  // arrises, and the broken bright catches on the raised grain.
- for(let k=0;k<12;k++)field([stockX,4+28*k,stockW,22],['#684735','#583b30','#73513c','#624237'][k%4],(w,h)=>{
+ for(let k=0;k<12;k++)field([stockX,4+28*k,stockW,22],(hall&&k>=8?['#39504a','#495c51','#3d564f','#485951']:['#684735','#583b30','#73513c','#624237'])[k%4],(w,h)=>{
   const x0=54+int(w-108),y0=5+int(12),phase=r()*6
   for(let i=0;i<178;i++){
    const x=int(w),y=int(h),n=4+int(100)
@@ -103,7 +118,8 @@ function paint(g){
  })
  // Fired clay. Small shoulders under the next course, a broken lip and
  // mineral streaks across several courses, all running down the slope.
- field(roof,'#261f1e',(w,h)=>{
+ if(hall)field(roof,'#343635',(w,h)=>hallRoof(g,w,h))
+ else field(roof,'#261f1e',(w,h)=>{
   const clay=['#593d33','#684338','#63453d','#744c3c','#714535','#7d5142','#533c34','#62453b']
   for(let row=32;row>=-1;row--)for(let j=-1;j<=40;j++){
    const x=j*10+5*(row&1),y=row*8,c=clay[int(clay.length)]
@@ -179,24 +195,28 @@ function paint(g){
 // Coordinates follow the original house builder. The same painted leaf is
 // used for the inspection model and the batched playable settlement.
 export function hornExterior(canvas,room,materials){
- const {wood,fir,lime,metal,tin,shingles,brick,fire,plain}=materials
+ const {wood,fir,lime,metal,tin,shingles,brick,fire,plain,stencil}=materials
+ const hall=room.name==='Feast Hall',name=hall?room.name:'Ninth Horn'
  let g
- const map=canvas(size,size,ctx=>{g=ctx;paint(g)},false)
+ const map=canvas(size,size,ctx=>{g=ctx;paint(g,hall)},false)
  map.anisotropy=1;map.magFilter=T.NearestFilter;map.minFilter=T.NearestMipmapLinearFilter
  const shell=new T.MeshLambertMaterial({map,side:T.DoubleSide,vertexColors:true,flatShading:true})
- shell.name='Ninth Horn • weathered shell'
+ shell.name=name+' • weathered shell'
  // Keep the existing culling and shared depth proxies on this smaller batch.
  shell.userData.gridCull=true
  const pane=new T.MeshBasicMaterial({map,side:T.DoubleSide,vertexColors:true})
- pane.name='Ninth Horn • lantern panes';pane.userData.rainPane=true
+ pane.name=name+' • lantern panes';pane.userData.rainPane=true
  const base=room.ridge-room.rise
  // Origins at the wall centre. U follows each facade to the right.
- const elevations=[
+ const elevations=hall?[
+  [room.d,0,-1,room.w/2],[room.d,0,1,room.w/2],
+  [room.w,-1,0,room.d/2],[room.w,1,0,room.d/2]
+ ]:[
   [room.d,0,1,room.w/2],[room.d,0,-1,room.w/2],
   [room.w,1,0,room.d/2],[room.w,-1,0,room.d/2]
  ]
  function elevation(i){
-  const [len,a,b,depth]=elevations[i%4],gable=i>=4
+  const gable=i>=4,[len,a,b,depth]=elevations[hall&&gable?i-2:i%4]
   const [x,y,w,h]=panels[i],height=gable?room.rise:base
   const edge=gable?room.ridge:base
   function project(p){
@@ -224,17 +244,18 @@ export function hornExterior(canvas,room,materials){
  }
  const sides=panels.map((_,i)=>elevation(i))
  const color=new T.Color()
- function face(section,points,world,m,col,u,v){
-  if(m!==wood&&m!==fir&&m!==metal&&m!==shingles&&m!==tin&&m!==brick&&m!==lime&&m!==fire&&m!==plain)return
+ function face(section,points,world,m,col,u,v,w,h){
+  const nameboard=hall&&section==='entry'&&m===stencil
+  if(!nameboard&&m!==shell&&m!==wood&&m!==fir&&m!==metal&&m!==shingles&&m!==tin&&m!==brick&&m!==lime&&m!==fire&&m!==plain)return
   const P=points.map(p=>world(p.x,p.y,p.z)),[p,q]=P
   const U=q.clone().sub(p),V=P.at(-1).clone().sub(p)
   const normal=U.clone().cross(V).normalize(),a=U.length(),b=V.length()
   const center=q.clone().lerp(P.at(-1),.5)
-  const over=section==='roof',entry=section==='entry'
-  const side=over?Number(center.x>room.x)+4:section
-  const panel=entry?sides[0]:sides[side],offset=panel.distance(center)
+  const over=section==='roof',entry=section==='entry',flue=section==='chimney'
+  const side=over?Number(hall?center.z>room.z:center.x>room.x)+4:section
+  const panel=entry||flue?sides[0]:sides[side],offset=panel.distance(center)
   // Preserve the inner shell, window linings and the taproom recess.
-  if(!over&&!entry&&offset<-.0001)return
+  if(!over&&!entry&&!flue&&offset<-.0001)return
   let mat=shell,uv=[],tint=0xffffff
   function pixel(x,y){uv.push(x/size,1-y/size)}
   function tile([x,y,w,h],s,t){
@@ -246,8 +267,19 @@ export function hornExterior(canvas,room,materials){
     tile(bounds,start+fraction*(across?s:t),1-(across?t:s))
    }
   }
-  if(m===lime){
-   if((over&&P.length===3&&a>room.d*.95)||(!over&&panel.facing(normal)>.99)){
+  if(nameboard){
+   // Transfer just this stencil at native width into the unused limewash
+   // area behind the rear boards. Keep the town signs on their old filter.
+   const image=stencil.map.image,plate=[104,169,380,56]
+   g.drawImage(image,u*image.width,(1-v-h)*image.height,w*image.width,h*image.height,...plate)
+   patch(plate)
+   tint=color.setRGB(1.34,1.26,1.16)
+  }else if(m===shell){
+   // The existing warm lamp under the cap lights both painted faces.
+   // Keep the board diffuse so that shadow and weather still reach it.
+   patch(dormer);tint=color.setRGB(2.36,2.03,1.72)
+  }else if(m===lime){
+   if((over&&P.length===3&&a>(hall?room.w:room.d)*.95)||(!over&&panel.facing(normal)>.99)){
     for(const pt of P)pixel(...panel.project(pt))
    }else if(over){
     const span=max(...P.map(pt=>abs(pt.x-room.x)))
@@ -259,32 +291,61 @@ export function hornExterior(canvas,room,materials){
     for(const pt of P)tile(roof,.5+(pt.x-room.x)/(room.w+1.1),abs(pt.z-room.z)/(room.d/2+.52))
    }else for(const pt of P)tile(roof,.27+(pt.z-room.z)/16,abs(pt.x-room.x)/8)
   }else if(m===fire){
-   if(section!==0||offset<-.001||a<.5)return
+   if((section!==0&&!(hall&&section===3))||offset<-.001||a<.5)return
    mat=pane
    tint=0xc5b39d
+   if(hall){
+    const [length,x,z]=elevations[section]
+    for(const pt of P)tile(glass,.5+((pt.x-room.x)*x+(pt.z-room.z)*z+length*.278)/1.37,(2.31-pt.y)/1.4)
+    return {mat,uv,tint}
+   }
    const left=center.z<room.z
    for(const pt of P){
     const t=.5+(pt.z-room.z+(left?1:-1)*room.d*.278)/1.37
     tile(glass,left?t:1-t,(2.31-pt.y)/1.4)
    }
+  }else if(m===brick&&flue){
+   if(b>1){
+    // All four faces share the same mortar heights, even below the pitch.
+    for(let j=0;j<P.length;j++)tile(stack,.02+Number(j===1||j===2)*.31,(room.ridge+.934-P[j].y)/5.756)
+   }else{patch(stack,true,.48,.29);tint=0x817d79}
   }else if(m===brick){
    for(let j=0;j<P.length;j++){
     const [x]=panel.project(P[j])
     const [origin,,width]=panels[side]
     tile(plinth,(x-origin)/width,Number(j<2))
    }
+  }else if(m===tin&&hall&&over){
+   for(const pt of P)tile(roof,.5-(pt.z-room.z)/(room.d+1.1),abs(pt.x-room.x)/(room.w/2+.52))
   }else if(m===tin){
    for(let j=0;j<4;j++)tile(hood,Number(j===1||j===2),Number(j>=2))
   }else if(m===metal||m===plain){
    if(m===plain&&col!==0x414541&&(!entry||(col!==0x242827&&col!==0x423d38)))return
    // A short hinge only carries two or three rivets. Use plain steel
    // on the side of a strap and on the lantern cage.
-   const length=max(a,b),large=length>.25&&min(a,b)>.052
+   const length=max(a,b),large=length>.25&&min(a,b)>.052&&!(hall&&length>1.1)
    patch(large?bands:iron,a>=b,u*.22,large?min(.76,length*.32):.25)
    tint=large?0xe9dac6:0xc7c4bd
+   if(hall){
+    if(col===0xbc8750||col===0xd2ba92||col===0xf3ce80)tint=0xffbb74
+    else if(col===0x96988c)tint=0xfff9ee
+    else if(col===0x753c2c)tint=0xe79476
+   }
+  }else if(hall&&section>0&&m===fir&&offset>.106&&offset<.119&&b<=.201&&panel.facing(normal)>.99){
+   // Saw each weatherboard out of one continuous course across the
+   // openings. Vary the heartwood along the wall without a bright seam.
+   const row=floor(center.y/.201),slot=(row*5+side+floor(row/4))%8
+   const stock=[stockX,4+slot*28,stockW,22]
+   for(let j=0;j<P.length;j++){
+    const [x]=panel.project(P[j]),[start,,width]=panels[side]
+    tile(stock,(x-start)/width,Number(j<2))
+   }
+   tint=0xc9bcb1
   }else{
    const span=max(a,b),width=min(a,b)
-   const stock=[stockX,4+floor(12*v)*28,stockW,22]
+   const green=hall&&(col===0x45605a||col===0x516861||col===0x344945)
+   const slot=green?8+floor(4*v):floor((hall?8:12)*v)
+   const stock=[stockX,4+slot*28,stockW,22]
    const length=min(1,span*.225)
    if(span<.32&&width/span>.51){
     patch(cut);tint=0xb29f92
@@ -294,6 +355,12 @@ export function hornExterior(canvas,room,materials){
     const structural=col===0x59372e||col===0x573327||col===0x423d38
     const paint=col===0x572924||col===0x6e4432||col===0x895139
     tint=edge?0xffe5c6:structural?0xb8afa8:paint?0xd0ac9e:0xdcd3c8
+    if(hall){
+     if(green)tint=col===0x344945?0xc6c7bb:0xf3ede0
+     else if(col===0x48312a||col===0x4f3426||col===0x291f1c)tint=0xbcafa6
+     else if(col===0x753c2c)tint=0xff9684
+     else if(col===0xa57644||col===0xac6e44)tint=0xf7d5a5
+    }
     // Weather bleaches the board edge. Shade the cut at the lower seam.
     const light=(edge?1.26:1)*(.91+.18*u)*(1+.16*normal.y)
     color.set(tint).multiplyScalar(light)
@@ -304,5 +371,6 @@ export function hornExterior(canvas,room,materials){
   }
   return {mat,uv,tint}
  }
+ face.blade=shell
  return face
 }

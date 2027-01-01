@@ -1,178 +1,171 @@
-// The columns follow the six woodland IDs. Row zero on the canvas is the
-// crown. Bark repeats vertically, with a duplicated edge at the ring seam.
+// Draw the twigs at three samples per axis before cutting the pixel atlas.
+// The root of a spray is at left centre (needles) or bottom centre (leaves).
 import * as T from './lib/three.module.min.js'
+import {rng} from './sector.js'
 const {sin,cos,floor,round,abs,min,max,PI}=Math
-const bark=[
- [0x211f20,0x342e29,0x483d35,0x5b5144,0x706553,0x887961,0xa49877],
- [0x2d2322,0x46302a,0x593d32,0x77523c,0x936c4e,0xae8460,0xc69f77],
- [0x1c1d20,0x302d2b,0x403d38,0x55524a,0x686658,0x817d67,0xa19a7c],
- [0x241f21,0x403a36,0x696456,0x938d7b,0xb7b3a0,0xd0cbb4,0xe3dec7],
- [0x282424,0x3d3834,0x514b45,0x696158,0x807668,0x978d7c,0xb1a58c],
- [0x211f23,0x383437,0x56504a,0x716d60,0x8c887a,0xaaa390,0xc9c2af]
-]
+export const SPRAY=144,CUTS=3,GUTTER=3
 const leaves=[
- [0x131b1e,0x1e2b2a,0x2a3b34,0x395045,0x516353,0x6e7961,0x919573],
+ [0x121b1e,0x1e2b2a,0x2a3b34,0x395045,0x516353,0x6e7961,0x919573],
  [0x191f20,0x29312a,0x384437,0x4c5941,0x66704c,0x808458,0xa6a36b],
  [0x14191e,0x1b2729,0x293935,0x3a4c45,0x4c6159,0x68796a,0x929b7f],
  [0x28241f,0x3e3b28,0x5b5631,0x7b7039,0x998645,0xb49a51,0xd7b870],
  [0x251e20,0x412621,0x5e3325,0x80412b,0x9f5530,0xba703c,0xe09d5a],
  [0x231f20,0x372f2a,0x493e34,0x64584a,0x82745e,0x998c72,0xb0a284]
 ]
-function brush(seed){
- return (n=1)=>n*(((seed=Math.imul(1664525,seed)+1013904223)>>>0)/4294967296)
-}
 export function pixelMap(canvas){
  const map=new T.CanvasTexture(canvas)
  map.colorSpace=T.SRGBColorSpace
  map.magFilter=T.NearestFilter;map.minFilter=T.NearestMipmapLinearFilter
  return map
 }
-function paint(cols,rows,w,h,draw){
- const tile=document.createElement('canvas')
- tile.width=w*cols;tile.height=h*rows
- const ctx=tile.getContext('2d'),im=ctx.createImageData(tile.width,tile.height),d=im.data
- for(let i=0;i<cols*rows;i++){
-  const off=(i%cols)*w+floor(i/cols)*tile.width*h
-  function dot(x,y,c){
-   const p=4*(off+y*tile.width+x)
-   d[p]=c>>16;d[p+1]=(c>>8)&255;d[p+2]=c&255;d[p+3]=255
-  }
-  draw(i,dot,brush(7123+149*i))
- }
- ctx.putImageData(im,0,0)
- return pixelMap(tile)
-}
-export function barkMap(){
- const tex=paint(6,1,64,160,(t,put,r)=>{
-  const pal=bark[t],paper=t===3||t===5,beech=t===4
-  function dot(x,y,k){
-   const u=((round(x)%63)+63)%63,v=((round(y)%160)+160)%160
-   const c=pal[max(0,min(6,round(k)))]
-   put(u,v,c)
-   if(u===0)put(63,v,c)
-  }
-  // Layered cork, pale lenticels and shallow seams on the smooth beech.
-  // Each edge is periodic in both directions, including the moss islands.
-  for(let y=0;y<160;y++)for(let x=0;x<63;x++){
-   const a=PI*2*x/63,b=PI*2*y/160
-   const fold=sin(5*a+sin(b))*.6+cos(11*a+.75*sin(3*b+2*a))*.48
-   dot(x,y,(paper?4.24:beech?3.37:2.8)+fold*(paper?.47:beech?.39:1)+r(.72))
-  }
-  for(let i=0;i<(paper?105:beech?66:121);i++){
-   const x=r(63),y=r(160),width=paper?3+r(15):beech?4+r(9):t===1?3+r(6):1+r(4)
-   const h=paper?1+r(3):beech?2+r(3):t===1?6+r(14):6+r(27)
-   const tone=paper?r(3.1):beech?1.7+r(1.3):1.3+r(2.1)
-   for(let j=0;j<h;j++){
-    const f=j/h,lip=sin(f*PI),start=x+1.3*sin(i+f*3)+(paper?0:2*f)
-    const span=width*(.32+.68*lip)+r(1.1)
-    for(let k=0;k<span;k++){
-     const shade=paper?(j===0?5.6:tone+.5*sin(k)):beech?(j===0?4.3:tone+.11*k):k===0?.64:k<2?4.46:tone+.82*(1-f)
-     dot(start+k,y+j,shade)
-    }
-   }
-  }
-  // Healed branch sockets and their compression ridges.
-  for(let i=0;i<4;i++){
-   const x=r(63),y=r(160),w=3+r(3),h=w*(paper?.52:beech?.84:1.73)
-   for(let j=-h;j<h;j++)for(let k=-w;k<w;k++){
-    const d=(k/w)**2+(j/h)**2
-    if(d<1)dot(x+k,y+j,d<.27?.7:d<.52?2:d<.71?4.7:k>0?1.4:3.8)
-   }
-  }
-  const moss=[0x22251e,0x333927,0x515537,0x6c7047,0x85875a]
-  for(let i=0;i<(paper?4:beech?10:7);i++){
-   let x=r(63),y=r(160)
-   for(let j=0;j<16;j++){
-    x+=r(4)-2;y+=r(3)-.8
-    for(let k=0;k<4;k++){
-     const u=(round(x+r(3))%63+63)%63,v=(round(y+r(3))%160+160)%160
-     const col=moss[min(4,floor(r(2)+.75*k))]
-     put(u,v,col);if(!u)put(63,v,col)
-    }
-   }
-  }
- })
- tex.wrapT=T.RepeatWrapping
- // Keep adjacent species out of narrow distant stems.
- tex.minFilter=T.NearestFilter;tex.generateMipmaps=false
- return tex
-}
 
-// Two alternating cuts per species. A needle fan starts at (0,.5) and a
-// hardwood twig at (.5,1). These anchors coincide with branch vertices.
-export function sprayMap(){
- return paint(6,2,96,96,(id,put,r)=>{
-  const t=id%6,pal=leaves[t],bare=t===5
-  function dot(x,y,k){
-   x=round(x);y=round(y)
-   if(t!==5&&t>=3&&y<88&&((x-48)**2+(y-46)**2> (43+2*sin(.3*x)+2*cos(.4*y))**2))return
-   if(x>=2&&y>=2&&x<94&&y<94)put(x,y,pal[min(6,max(0,floor(k)))])
+const samples=3,edge=SPRAY*samples
+function cut(pixels,t,row){
+ const random=rng(52103+t*713+row*1373),r=(a,b)=>a+(b-a)*random()
+ const colour=k=>leaves[t][max(0,min(6,floor(k)))]
+ const twig=[0x24211e,0x392e24,0x534333,0x776046,0x998565]
+ function stroke(x,y,u,v,width,c){
+  // Leave space for the ends of needles and the highest twigs.
+  if(t>=3){
+   x=72+(x-72)*.73;u=72+(u-72)*.73
+   y=141+(y-141)*.74;v=141+(v-141)*.74
+  }else{
+   x=3+(x-3)*.84;u=3+(u-3)*.84
+   y=72+(y-72)*.81;v=72+(v-72)*.81
   }
-  function stroke(x,y,u,v,k,w=1){
-   const steps=max(1,Math.ceil(max(abs(u-x),abs(v-y))))
-   for(let j=0;j<=steps;j++){
-    const a=j/steps
-    dot(x+(u-x)*a,y+(v-y)*a,k)
-    if(w>1)dot(x+(u-x)*a,y+(v-y)*a+1,k-1)
+  x*=samples;y*=samples;u*=samples;v*=samples
+  const n=max(1,Math.ceil(max(abs(x-u),abs(y-v)))),dx=(u-x)/n,dy=(v-y)/n
+  const size=max(1,round(width*samples))
+  for(let k=0;k<=n;k++,x+=dx,y+=dy){
+   const a=round(x-size*.5),b=round(y-size*.5)
+   if(a<0||a+size>=edge||b<0||b+size>=edge)continue
+   for(let j=b;j<b+size;j++)for(let i=a;i<a+size;i++)pixels[i+edge*j]=c
+  }
+ }
+ function branch(x,y,u,v,w){
+  stroke(x,y,u,v,w,twig[1])
+  stroke(x,y-w*.32,u,v-w*.32,w*.41,twig[w>1?3:2])
+ }
+ if(t<3){
+  // Laterals alternate along the rachis. Short shoots carry the needles,
+  // leaving more of the old wood exposed on the broken fir and pine.
+  const pine=t===1,broken=t===2,phase=r(0,6),tip=pine?-16:broken?5:r(-8,11)
+  const spine=f=>72+tip*f+(row===1?-1:1)*sin(PI*f)*(6+3*cos(7*f+phase))
+  for(let i=0;i<22;i++)branch(3+5.9*i,spine(i/22),3+5.9*(i+1),spine((i+1)/22),3.1-.103*i)
+  function brush(x,y,a,len,light){
+   const c=cos(a),s=sin(a)
+   stroke(x,y,x+c*len,y+s*len,1.35,colour(light-.8))
+   const n=pine?11:10
+   for(let k=0;k<n;k++){
+    const f=k/n,angle=a+(k%2?1:-1)*r(.3,1.1)
+    const l=(pine?10:6.7)*r(.68,1.22)*(1-.43*f)
+    const b=x+c*f*len,d=y+s*f*len
+    stroke(b,d,b+l*cos(angle),d+l*sin(angle),r(.54,1.32),colour(light+r(-1.24,1.13)+.73*f))
    }
   }
-  if(t<3){
-   // Scalloped spruce skirts, separated pine brushes, snapped fir ribs.
-   const pine=t===1,snag=t===2,lean=id<6?1:-1
-   const spine=x=>48+lean*5*sin(x*.05)-x*(pine?.18:.075)
-   for(let x=2;x<91;x++)stroke(x,spine(x),x+1,spine(x+1),2,x<69?2:1)
-   for(let j=0;j<32;j++){
-    const side=j%2?1:-1,x=3+2.58*j+r(2.1),y=spine(x)
-    const gap=snag&&j%5<2,span=(.44+.56*sin(j*.093))*(.5+r(.7))
-    const dx=min(91-x,(pine?26:12+r(11))*span),dy=side*(pine?21:side>0?38:26)*span
-    let u=x,v=y
-    for(let m=1;m<=12;m++){
-     const f=m/12,a=x+dx*f+lean*2*sin(PI*f),b=y+dy*f+(pine?5:-4)*sin(f*PI)
-     stroke(u,v,a,b,side>0?1.5:2.6,2)
-     if(!gap&&(!pine||m>=3)){
-      for(const k of [-1,1]){
-       const n=(pine?12:8)*(.68+r(.52))*(1-.43*f)
-       const tip=(pine?.76:.46)+.58*k
-       const level=(side>0?1.32:2.3)+1.62*f+r(1.22)
-       stroke(a,b,a+n*tip,b+n*(side*.6+k*.34),level,2)
-       if(m%3===1)stroke(a,b,a+n*(tip+.25),b+n*side,level+.64)
-      }
-     }
-     u=a;v=b
+  for(let j=0;j<30;j++){
+   const f=(j+r(.3,.86))/31,side=j%2?1:-1,x=3+129.8*f,y=spine(f)
+   const dry=broken?random()<.29:f<(pine?.29:.086)&&random()<.71
+   const span=(.39+.61*sin(f*3.12))*r(.54,1.06)
+   const dx=min(132-x,(pine?49:32)*span),dy=side*span*(pine?37:side>0?55:44)
+   const elbow=(row===2?5:-6)*sin(j*.92+phase)
+   const light=1.44+(side<0?.87:.11)+r(-.49,.49)+.31*cos(j*1.43)
+   let px=x,py=y
+   for(let i=1;i<=9;i++){
+    const q=i/9,u=x+dx*q+elbow*sin(PI*q),v=y+dy*q+(pine?8:-6)*sin(PI*q)
+    branch(px,py,u,v,1.7-1.09*q)
+    if(!dry&&q>(pine?.48:.11)){
+     const a=Math.atan2(v-py,u-px)+(i%2?.8:-.8)*side
+     brush(u,v,a,r(9,18)*(1-.4*q),light+1.48*q)
+     if(i===9||i%3===0)brush(u,v,a-.64*side,r(7,13),light+1.8*q)
     }
-   }
-   return
-  }
-  // Birch sprays break into fine pendent strands. Beech leaves overlap
-  // along broader lateral shoots. Bare birches retain the fork structure.
-  const birch=t===3,lean=id<6?1:-1
-  function leaf(x,y,side,shade){
-   const w=birch?2+r(1.6):3+r(2.4),h=birch?5+r(4):3+r(3)
-   for(let j=0;j<h;j++){
-    const f=j/h,u=x+side*f*(birch?2.4:6),span=w*sin(PI*f)
-    for(let i=-floor(span);i<=span;i++)dot(u+i,y+j,shade+(i<0?.85:-.32)-.86*f+(i===0?1:0))
+    px=u;py=v
    }
   }
-  let x=48,y=94
-  for(let j=0;j<13;j++){
-   const u=x+r(6)-3+lean*.72,v=y-6.36
-   stroke(x,y,u,v,2,j<9?2:1)
-   const sign=j%2?1:-1,reach=(24+r(18))*sin((j+1)*.221)
-   const a=u+sign*reach,b=v-8-r(14)
-   stroke(u,v,a,b,2,2)
-   for(let k=1;k<=6;k++){
-    const f=k/6,p=u+(a-u)*f,q=v+(b-v)*f
-    const dx=sign*(4+r(8)),dy=bare?-5-r(11):birch?6+r(12):r(18)-12
-    stroke(p,q,p+dx,q+dy,2)
-    if(bare){
-     stroke(p+dx*.51,q+dy*.51,p+dx*.39,q+dy*.51-7,3)
-     if(k%2)stroke(p+dx,q+dy,p+dx+sign*5,q+dy-1,1)
-    }else for(let l=1;l<=4;l++){
-     const s=l%2?1:-1
-     leaf(p+dx*l/4+s*2,q+dy*l/4,s,1.48+(1-q/96)*1.63+r(1.78))
-    }
+  brush(123,spine(.91),-.16,23,4.3)
+  return
+ }
+
+ const birch=t===3,bare=t===5
+ function leaf(x,y,angle,len,k){
+  const a=cos(angle),b=sin(angle),width=len*(birch?.41:.34)
+  const lit=colour(k+.87),shade=colour(k-.45),rib=colour(k+1.52),rim=colour(k-1.14)
+  for(let j=0;j<2*len;j++){
+   const f=j/(2*len),w=width*(birch?min(1,f*4)*(1-f**1.33):sin(PI*f)**.75)
+   const u=x+a*j*.5,v=y+b*j*.5
+   stroke(u-w*b,v+w*a,u,v,.55,shade)
+   stroke(u,v,u+w*b,v-w*a,.55,lit)
+   if(j%3)stroke(u-w*b,v+w*a,u-w*b,v+w*a,.41,rim)
+  }
+  stroke(x,y,x+len*a*.73,y+len*b*.73,.43,rib)
+ }
+ // Irregular forks with paired leaf stems. Keep bare terminal twigs legible
+ // against the sky. Each cut has its own branching and gaps in the crown.
+ function twiglet(x,y,a,len,tone){
+  const bend=r(-.43,.43),count=bare?4:6
+  for(let i=0;i<count;i++){
+   const side=i%2?1:-1,f=(i+1)/count
+   a+=bend/count+r(-.17,.17)
+   const u=max(-6,min(150,x+len/count*cos(a))),v=max(-26,min(125,y+len/count*sin(a)))
+   branch(x,y,u,v,1.13-.61*f)
+   const out=a+side*r(.59,1.3)
+   if(bare){
+    if(random()<.66)branch(u,v,u+9*cos(out),v+9*sin(out),.58)
+   }else if(random()>.09){
+    const s=birch?r(5.5,10):r(7,12)
+    leaf(u,v,out,s,tone+r(-.77,.62)+.66*f)
+    if(i===count-1)leaf(u,v,a,s*.96,tone+1)
    }
    x=u;y=v
   }
- })
+ }
+ let x=72,y=141
+ const tilt=r(-.13,.13)
+ for(let j=0;j<11;j++){
+  const u=x+tilt*10+r(-5,5),v=y-r(9,12),sign=j%2?-1:1
+  branch(x,y,u,v,3.8-.26*j)
+  x=u;y=v
+  const reach=(.34+.66*sin((j+1)*.26))*r(35,54)
+  let a=u,b=v,ang=-PI/2+sign*r(.61,1.47)
+  const light=1.61+.13*j+r(-.58,.64)
+  for(let i=1;i<=5;i++){
+   const d=reach/5
+   ang-=sign*r(-.18,.32)
+   const p=a+d*cos(ang),q=max(-10,b+d*sin(ang))
+   branch(a,b,p,q,2.18-.28*i)
+   const turn=ang+sign*(i%2?-1:1)*r(.44,1.27)
+   const dir=birch&&i%2===0?PI/2-sign*r(-.17,.55):turn
+   twiglet(p,q,dir,r(14,29),light+.14*i)
+   if(i===5)twiglet(p,q,ang,r(14,22),light+.84)
+   a=p;b=q
+  }
+ }
+ twiglet(x,y,-1.51,16,4)
+}
+let sheet
+export function sprayMap(){
+ if(sheet)return pixelMap(sheet)
+ const tile=document.createElement('canvas')
+ tile.width=6*SPRAY;tile.height=CUTS*SPRAY
+ const ctx=tile.getContext('2d'),im=ctx.createImageData(tile.width,tile.height),d=im.data
+ const pixels=new Uint32Array(edge*edge)
+ for(let row=0;row<CUTS;row++)for(let t=0;t<6;t++){
+  pixels.fill(0)
+  cut(pixels,t,row)
+  // Average only painted samples. A hard coverage cut keeps the transparent
+  // silhouettes crisp, without halos or subpixel noise in the distance.
+  for(let y=GUTTER;y<SPRAY-GUTTER;y++)for(let x=GUTTER;x<SPRAY-GUTTER;x++){
+   let n=0,R=0,G=0,B=0
+   for(let j=0;j<samples;j++)for(let i=0;i<samples;i++){
+    const c=pixels[x*samples+i+(y*samples+j)*edge]
+    if(c){R+=c>>16;G+=c>>8&255;B+=c&255;n++}
+   }
+   if(n<3)continue
+   const p=4*(t*SPRAY+x+(row*SPRAY+y)*tile.width)
+   d[p]=round(R/n/4)*4;d[p+1]=round(G/n/4)*4;d[p+2]=round(B/n/4)*4;d[p+3]=255
+  }
+ }
+ ctx.putImageData(im,0,0)
+ sheet=tile
+ return pixelMap(tile)
 }

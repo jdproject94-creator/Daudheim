@@ -1,6 +1,8 @@
 import {rng} from './sector.js'
 import * as T from './lib/three.module.min.js'
-import {barkMap,sprayMap,pixelMap} from './woodcut.js'
+import {sprayMap,pixelMap,SPRAY,CUTS,GUTTER} from './woodcut.js'
+import {barkMap} from './cambium.js'
+import {barkU,barkStep} from './bark-uv.js'
 import {bakeTrunk} from './timber.js'
 const {sin,cos,abs,min,max,floor,PI}=Math
 const V=(...a)=>new T.Vector3(...a)
@@ -8,12 +10,16 @@ const tau=PI*2
 
 export function treePaint(){
  const wood=new T.MeshLambertMaterial({map:barkMap(),vertexColors:true,flatShading:true})
- const foliage=map=>new T.MeshBasicMaterial({map,alphaTest:.32,side:T.DoubleSide,vertexColors:true})
+ const foliage=map=>{
+  // Crisp magnification, continuous filtering as a spray shrinks below
+  // a pixel. Both levels use the same coverage threshold.
+  map.minFilter=T.LinearMipmapLinearFilter
+  return new T.MeshBasicMaterial({map,alphaTest:.276,side:T.DoubleSide,vertexColors:true})
+ }
  const spray=foliage(sprayMap())
  const profiles=document.createElement('canvas')
  profiles.width=6*160;profiles.height=2*256
  const far=foliage(pixelMap(profiles))
- far.alphaTest=.36
  wood.userData.valleySurface='wood'
  spray.userData.valleySurface=far.userData.valleySurface='leaf'
  return {wood,spray,far}
@@ -24,25 +30,38 @@ export function treePaint(){
 export function grow(paint,batch,t,rnd=rng(91331+t*7321),x=0,z=0,h=16,town=false){
  const {wood,spray,far}=paint,b=batch(wood,x,z)
  const R=(a,b)=>a+rnd()*(b-a),ink=new T.Color(),cuts=[]
+ // Isolate the crown details from the placement and collision RNG.
+ const bud=rng(24931+173*t+Math.floor(x*1251+z*517))
+ const vary=(a,b)=>a+bud()*(b-a)
  let stem
  function limb(b,pts,radii,n,tint,light,trunk=false){
   const first=b.p.length
   const axis=pts.at(-1).clone().sub(pts[0]).normalize()
   const s=axis.clone().cross(abs(axis.z)<.88?V(0,0,1):V(1,0,0)).normalize()
   const cross=s.clone().cross(axis),turn=floor(rnd()*n)
-  let v=rnd()
+  const offset=rnd()
+  let v=offset
   for(let j=0;j<pts.length;j++){
    const p=pts[j],base=b.p.length/3
-   if(j)v+=p.distanceTo(pts[j-1])*(trunk?.245:.37)
+   if(j)v+=barkStep(p.distanceTo(pts[j-1]),radii[j-1],radii[j],n,trunk)
    const foot=trunk?min(1,.2+max(0,p.y)*.6):1
    ink.set(tint).multiplyScalar(light*foot)
    if(trunk&&p.y<1)ink.multiply(new T.Color(.73,.84,.61))
+   // Leaf-bearing tips terminate in a point. Keep full rings on the
+   // contact stem, root collars and snapped stubs.
+   if(!trunk&&j===pts.length-1&&radii[j]<.023){
+    b.p.push(p.x,p.y,p.z)
+    b.uv.push(barkU(t,.5,0,n,offset),v)
+    b.c.push(ink.r,ink.g,ink.b)
+    for(let k=base-n-1;k<base-1;k++)b.ix.push(k,base,k+1)
+    continue
+   }
    for(let k=0;k<=n;k++){
     const a=tau*(k+turn)/n
     const radius=radii[j]*(trunk?1+.053*sin(a*3+t)+.033*cos(a*2-j*.57):1)
     const u=cos(a)*radius,w=sin(a)*radius
     b.p.push(p.x+u*s.x+w*cross.x,p.y+u*s.y+w*cross.y,p.z+u*s.z+w*cross.z)
-    b.uv.push((t+(.5+63*k/n)/64)/6,v)
+    b.uv.push(barkU(t,k/n,radii[j],n,offset,trunk),v)
     b.c.push(ink.r,ink.g,ink.b)
     if(j&&k<n){
      const l=base+k-n-1
@@ -53,22 +72,34 @@ export function grow(paint,batch,t,rnd=rng(91331+t*7321),x=0,z=0,h=16,town=false
   if(trunk)stem=bakeTrunk(b,first,pts,radii,n)
   else if(!town&&pts[0].y>1)cuts.push({pts,radii,mid:pts[1]})
  }
- // xAxis and down are the two full edges of the textured plane.
- function fan(anchor,xAxis,down,flip,shade,tile=t){
+ // Build an orthogonal frame around the shoot. A skewed plane turns leaves
+ // into streaks, particularly when a fork is aligned with its parent.
+ function fan(anchor,xAxis,down,shade,tile=t){
+  const needle=tile<3,along=needle?xAxis:down,across=needle?down:xAxis
+  const len=along.length()
+  const width=max(.82*len,min(1.16*len,across.length()))
+  across.addScaledVector(along,-across.dot(along)/(len*len))
+  if(across.lengthSq()<.0001)across.copy(along).cross(abs(along.y)<.9*len?V(0,1,0):V(0,0,1))
+  across.setLength(width)
   const o=anchor.clone()
-  if(t<3)o.addScaledVector(down,-.5)
+  if(needle)o.addScaledVector(down,-.5)
   else o.addScaledVector(xAxis,-.5).sub(down)
   const target=batch(spray,x,z),base=target.p.length/3
-  const u=(tile+.019)/6,v=1-(flip+.019)*.5
+  const row=floor(bud()*CUTS),pad=(GUTTER+.5)/SPRAY,span=1-2*pad
+  // Turn the outer half of each spray out of plane. Both triangles
+  // share their centre diagonal and the petiole stays on the branch.
+  const curl=xAxis.clone().cross(down).setLength(len*(.18+.08*sin(base*1.41)))
+  if(row===1)curl.negate()
   for(const [i,j] of [[0,1],[1,1],[1,0],[0,0]]){
    const p=o.clone().addScaledVector(xAxis,i).addScaledVector(down,j)
+   if(needle?i&&j:!i&&!j)p.add(curl)
    target.p.push(p.x,p.y,p.z)
-   target.uv.push(u+i*.962/6,v-j*.481)
-   const level=shade*(t<3?.6+.6*i+.19*(1-j):.55+.53*(1-j))
+   target.uv.push((tile+pad+i*span)/6,1-(row+pad+j*span)/CUTS)
+   const level=shade*(needle?.56+.61*i+.19*(1-j):.56+.64*(1-j))
    target.c.push(level,level,level)
   }
   target.ix.push(base,base+1,base+2,base,base+2,base+3)
-  if(!town)cuts.push({o,xAxis,down,flip,mid:anchor})
+  if(!town)cuts.push({o,xAxis,down,row,curl,mid:o.clone().addScaledVector(xAxis,.5).addScaledVector(down,.5)})
  }
  function roots(r,a0,count){
   for(let j=0;j<count;j++){
@@ -96,36 +127,56 @@ export function grow(paint,batch,t,rnd=rng(91331+t*7321),x=0,z=0,h=16,town=false
     limb(b,[q,q.clone().add(V(.08*cos(a),[.25,.72,.41][j],.09*sin(a)))],[.071,.004],3,0xffddb0,1.7)
    }
   }
-  const count=pine?32:39
+  // Small, offset whorls. The leader of a spruce carries short fresh
+  // growth, while the Scots pine keeps a wide, sun-seeking upper crown.
+  const count=pine?31:32
   for(let j=0;j<count;j++){
-   const f=(j+R(.05,.87))/count,y=2.45+(h-2.57)*f
+   const tier=floor(j/3),slot=j%3
+   const f=min(.988,(j+.55+.54*(1-slot)+R(-.24,.24))/count)
+   const y=2.55+(h-2.68)*f
    let i=1
    while(pts[i].y<y)i++
    const start=pts[i-1].clone().lerp(pts[i],(y-pts[i-1].y)/(pts[i].y-pts[i-1].y))
-   const a=j*2.4+R(-.27,.27),c=cos(a),s=sin(a)
-   const stub=f<(pine?.41:broken?.155:.115)||rnd()<(broken?.22:.09)
-   const span=pine?3.77*sin(PI*(.04+.94*f)):broken?3.69*(1-.58*f):4.1*(1-.95*f)**.75
-   const l=stub?R(.26,1.12):span*R(.69,1.14)*(1+(t===0?-.22:.08)*c)
-   const lift=stub?R(-.64,.34):l*(pine?R(-.09,.32)+f*.16:broken?R(-.33,.05)+.22*f:R(-.46,-.14)+.32*f)
-   // Drooping spruce shelves, raised pine elbows and wind-stripped fir tips.
-   const sweep=(broken?.21:pine?-.14:.09)*sin(j*1.73)
-   const mid=start.clone().add(V(c*l*.52-s*l*sweep,lift*.52-(pine?.04:broken?.22:.16)*l,s*l*.52+c*l*sweep))
-   const end=start.clone().add(V(c*l-s*l*.11,lift,s*l+c*l*.11))
-   const width=r*(.31-.21*f)
-   if(f>.74)mid.lerpVectors(start,end,.52)
-   if(stub||f>.74)limb(b,[start,end],[width,stub?.026:.009],3,0xe0cfc0,.61)
+   const a=tier*1.39+slot*2.094+R(-.38,.38),c=cos(a),s=sin(a)
+   const stub=f<(pine?.34:broken?.16:.096)||f<.85&&rnd()<(broken?.25:.083)
+   const span=pine?3.7*sin(PI*(.08+.86*f))**.66:broken?3.52*(1-.63*f):4.24*(1-.892*f)**.67
+   const l=stub?R(.23,1.03):span*R(.79,1.15)*(1+(t===0?-.14:.09)*c)
+   const lift=stub?R(-.69,.28):l*(pine?R(.04,.41)+f*.16:broken?R(-.38,.07)+.23*f:R(-.62,-.29)+.47*f)
+   const sweep=R(-.17,.19)
+   const mid=start.clone().add(V(c*l*.5-s*l*sweep,lift*.45-(pine?.08:broken?.21:.13)*l,s*l*.5+c*l*sweep))
+   const end=start.clone().add(V(c*l-s*l*.087,lift,s*l+c*l*.087))
+   const width=r*(.32-.23*f)
+   if(f>.76)mid.lerpVectors(start,end,.5)
+   if(stub||f>.76)limb(b,[start,end],[width,stub?.021:.009],3,0xe0cfc0,.61)
    else limb(b,[start,mid,end],[width,width*.61,.009],3,0xe0cfc0,.61)
    if(stub)continue
-   const edge=end.clone().sub(start).multiplyScalar(1.11)
-   const spread=(pine?.73:broken?.88:1.12)*l*(.92+.14*cos(j*1.7))
-   // Lateral, hanging and upturned sprays share the bough's exact origin.
-   fan(start,edge,V(-s*.36*l,-spread,c*.36*l),j%2,.68+f*.51)
-   fan(start,edge,V(-s*spread,(pine?.39:.13)*l,c*spread),1-j%2,.52+f*.41)
+   const side=V(-s,0,c),rise=V(0,1,0)
+   const angle=vary(-.98,.98)
+   function needles(root,q,roll,stretch,shade){
+    const axis=q.clone().sub(root).multiplyScalar(stretch)
+    const down=side.clone().multiplyScalar(sin(roll)).addScaledVector(rise,-cos(roll)).multiplyScalar(axis.length()*.92)
+    fan(root,axis,down,shade)
+   }
+   // Spread the foliage among the elbow, tip and two lateral shoots.
+   // Never span the hollow of a bent branch with a single print.
+   const light=.78+.42*f+vary(-.12,.12)
+   if(!pine||f>.6)needles(start,mid,angle,1.66,light*.78)
+   if(pine||broken||j%2)needles(start,mid,angle+1.51,pine?1.27:1.64,light*.75)
+   needles(mid,end,angle+.22,1.51,light)
+   needles(mid,end,angle+1.63,1.46,light*.88)
    for(const sign of [-1,1]){
-    const tip=end.clone().add(V(-.18*l*c-s*l*.34*sign,.12*l,-.18*l*s+c*l*.34*sign))
-    // Above the first heavy whorls the fork is painted in the fan.
-    if(j%4===1&&f<.65)limb(b,[mid,tip],[width*.55,.007],3,0xe5d8c9,.66)
-    fan(mid,tip.clone().sub(mid).multiplyScalar(1.34),V(-s*.18*l,-spread*.71,c*.18*l),sign>0?1:0,.93+f*.31)
+    const tip=end.clone().addScaledVector(side,l*sign*vary(.28,.51))
+    tip.add(V(-.19*l*c,l*(pine?vary(.04,.29):vary(-.37,.06)),-.19*l*s))
+    if((pine||j%4===1)&&f<.56)limb(b,[mid,tip],[width*.55,.007],3,0xe5d8c9,.66)
+    needles(mid,tip,vary(-1.22,1.17),vary(1.21,1.52),light*vary(.81,1.22))
+   }
+  }
+  if(!broken){
+   // A live terminal bud and shorter ascending laterals soften the pole.
+   for(let j=0;j<5;j++){
+    const a=j*2.4,k=(pine?1.48:.85)*vary(.74,1.18)
+    const p=pts[7].clone().lerp(pts[8],j*.18+.15)
+    fan(p,V(k*cos(a),k*vary(.57,1.15),k*sin(a)),V(-k*sin(a),-.22*k,k*cos(a)),vary(.94,1.22))
    }
   }
   return r
@@ -168,7 +219,7 @@ export function grow(paint,batch,t,rnd=rng(91331+t*7321),x=0,z=0,h=16,town=false
    if(!pale&&!stub)len*=1.14+.2*cos(j)
    if(narrow && o.y<6.9)len=min(len,abs(x)<8?1.75:1.23)
    const dx=cos(ang)*len,dz=sin(ang)*len
-   const rise=(stub?R(-.3,.5):(R(.29,.87)+j*.071)*(pale?1:.79))*len
+   const rise=(stub?R(-.3,.5):(R(.32,.95)+j*.062)*(pale?.9:.72))*len
    const p=V(o.x+dx*.36,o.y+rise*(.2+.18*sin(j)),o.z+dz*.36)
    const u=V(o.x+dx*.74+dz*.12,o.y+rise*(.46+.25*cos(j)),o.z+dz*.74-dx*.12)
    const end=V(o.x+dx,o.y+rise,o.z+dz)
@@ -177,38 +228,46 @@ export function grow(paint,batch,t,rnd=rng(91331+t*7321),x=0,z=0,h=16,town=false
    else limb(b,[o,p,u,end],[base,base*.7,base*.45,narrow?.026:.009],3,tint,.66)
    if(stub)continue
    const elbow=pale?.46:.64
-   const fork=V(u.x+dz*elbow,u.y+len*((pale?.26:.09)+.19*sin(j)),u.z-dx*elbow)
+   const fork=V(u.x+dz*elbow,u.y+len*((pale?.33:.17)+.22*sin(j)),u.z-dx*elbow)
    limb(b,[p,fork],[base*.46,narrow?.019:.006],3,tint,.53)
-   const size=len*R(.79,1.24),hanging=pale && j<10
+   const size=len*R(.9,1.25)
    if(x===-9.74)continue
-   function twig(point,a,down,flip,scale){
-    const bare=t===5||town&&(j<5||point.y<6.1||abs(x)<5.5)
-    const length=min(size,h*.235)*scale*(bare?.85:pale?1.17:1.13)
-    const width=length*(bare?.97:pale?.91:1.48)
-    const across=V(width*cos(a),width*.14*sin(a*4),width*sin(a))
-    const reach=length*(pale?.32:.69+.21*sin(a*4))
-    const fall=V(-reach*cos(ang),length*(down?1.08:pale?-1.02:-.59+.28*sin(a*3)),-reach*sin(ang))
-    fan(point,across,fall,flip,.82+.023*j,bare?5:t)
+   const bare=t===5||town&&(j<5||abs(x)<5.5)
+   function twig(point,azimuth,pitch,scale){
+    const reach=min(size,h*.231)*scale*vary(.98,1.24)*(bare?1:pale?1.21:1.28)
+    const down=V(-cos(azimuth)*cos(pitch),-sin(pitch),-sin(azimuth)*cos(pitch)).multiplyScalar(reach)
+    const across=V(-sin(azimuth),vary(-.6,.62),cos(azimuth)).multiplyScalar(reach)
+    fan(point,across,down,(.74+.026*j)*vary(.74,1.15),bare||town&&point.y<6.1?5:t)
    }
-   twig(end,ang+.32,hanging&&j%2===1,j%2,1)
-   twig(u,ang+1.51,hanging,1-j%2,.92)
-   twig(fork,ang+1.04,hanging&&j%3===0,j%2,.89)
-   if(t!==5&&(!town||j>4)){
-    twig(end,ang+1.86,false,1-j%2,.94)
-    twig(p,ang+1.28,false,j%2,1.1)
-    twig(u,ang-.62,false,1-j%2,1.02)
-    if(j%2)twig(fork,ang+2.41,false,1-j%2,.82)
+   // Unequal sub-forks carry the leaf mass. A birch has pendulous
+   // laterals off an upright tip, beech grows in wider spreading layers.
+   for(const sign of [-1,1]){
+    const shoulder=sign>0?u:fork
+    const a=ang+sign*vary(.52,1.39)
+    const reach=len*vary(.27,.57)
+    const tip=shoulder.clone().add(V(cos(a)*reach,reach*vary(.22,1.16),sin(a)*reach))
+    // No extra draws from the settlement RNG when adding minor branchlets.
+    if(!town)limb(b,[shoulder,tip],[base*.31,.008],3,tint,.66)
+    else tip.copy(shoulder)
+    const hanging=pale&&j<10&&!bare
+    twig(tip,a,pale?vary(.74,1.29):vary(.1,.88),bare?.65:.74)
+    twig(shoulder,a+sign*.67,hanging?vary(-1.36,-.68):vary(.14,.98),bare?.65:.8)
+    if(!bare)twig(tip,a-sign*.69,hanging?vary(-.79,.07):vary(.45,1.35),.71)
+   }
+   twig(end,ang+.19,pale?1.13:.69,bare?.78:.92)
+   twig(end,ang-1.26,pale?.33:.09,bare?.61:.72)
+   if(!bare){
+    twig(p,ang+1.29,vary(.58,1.19),.91)
+    twig(u,ang+1.32,vary(.71,1.32),.88)
+    twig(p,ang-.69,vary(.29,1.16),.96)
+    twig(fork,ang-1.6,vary(.34,1.3),.8)
    }
   }
-  if(t!==5&&x!==-9.74){
-   // Fill the fork under the terminal shoot from the adjoining ring.
-   for(let j=0;j<3;j++){
-    const a=a0+j*2.094
-    fan(pts[8],V(3.4*cos(a),.15,3.4*sin(a)),V(1.24*sin(a),-h*.21,-1.24*cos(a)),j%2,.82)
-   }
-   for(let j=0;j<4;j++){
-    const a=a0+j*1.6
-    fan(pts[9],V(2.8*cos(a),.34*sin(3*a),2.8*sin(a)),V(sin(a),-h*.176,-cos(a)),j%2,.95)
+  if(x!==-9.74){
+   for(let j=0;j<13;j++){
+    const a=a0+j*2.4,y=j<2?6:j<5?7:j<9?8:9,k=h*(t===5?.114:pale?.194:.223)*vary(.73,1.08)
+    const pitch=vary(.44,1.36)
+    fan(pts[y],V(-k*sin(a),0,k*cos(a)),V(-cos(a)*cos(pitch),-sin(pitch),-sin(a)*cos(pitch)).multiplyScalar(k),vary(.78,1.15))
    }
   }
   return r
@@ -224,8 +283,9 @@ export function grow(paint,batch,t,rnd=rng(91331+t*7321),x=0,z=0,h=16,town=false
   for(const cut of cuts){
    if(cut.pts)for(const p of cut.pts)bounds.expandByPoint(p)
    else{
-    const {o,xAxis,down}=cut
+    const {o,xAxis,down,curl}=cut
     bounds.expandByPoint(o);bounds.expandByPoint(o.clone().add(xAxis))
+    bounds.expandByPoint((t<3?o.clone().add(xAxis).add(down):o.clone()).add(curl))
     bounds.expandByPoint(o.clone().add(down));bounds.expandByPoint(o.clone().add(xAxis).add(down))
    }
   }
@@ -236,19 +296,28 @@ export function grow(paint,batch,t,rnd=rng(91331+t*7321),x=0,z=0,h=16,town=false
    const sx=160/(right-left),sy=256/(top-bottom)
    ctx.save();ctx.translate(t*160,i*256)
    ctx.beginPath();ctx.rect(0,0,160,256);ctx.clip()
-   ctx.imageSmoothingEnabled=false
+   ctx.imageSmoothingEnabled=true
    ctx.lineCap='round';ctx.strokeStyle=t===3?'#827966':t===5?'#544d44':'#392e29'
-   for(const {pts,radii,o,xAxis,down,flip} of cuts.sort((a,b)=>a.mid[depth]-b.mid[depth])){
+   for(const {pts,radii,o,xAxis,down,row,curl} of cuts.sort((a,b)=>a.mid[depth]-b.mid[depth])){
     if(pts){
      for(let n=1;n<pts.length;n++){
-      ctx.lineWidth=max(1.35,(radii[n]+radii[n-1])*sx)
+      ctx.lineWidth=max(1.1,(radii[n]+radii[n-1])*sx)
       ctx.beginPath();ctx.moveTo((pts[n-1][axis]-left)*sx,(top-pts[n-1].y)*sy)
       ctx.lineTo((pts[n][axis]-left)*sx,(top-pts[n].y)*sy);ctx.stroke()
      }
     }else{
-     ctx.save()
-     ctx.transform(xAxis[axis]*sx,-xAxis.y*sy,down[axis]*sx,-down.y*sy,(o[axis]-left)*sx,(top-o.y)*sy)
-     ctx.drawImage(spray.map.image,t*96+2,flip*96+2,92,92,0,0,1,1);ctx.restore()
+     // Bake both triangles with the same bend used by the close mesh.
+     const w=SPRAY-2*GUTTER
+     for(const outer of [false,true]){
+      const bend=outer===(t<3)?curl:null
+      const base=bend?o.clone().addScaledVector(bend,outer?-1:1):o
+      const dx=bend?xAxis.clone().addScaledVector(bend,outer?1:-1):xAxis
+      const dy=bend?down.clone().addScaledVector(bend,outer?1:-1):down
+      ctx.save()
+      ctx.transform(dx[axis]*sx,-dx.y*sy,dy[axis]*sx,-dy.y*sy,(base[axis]-left)*sx,(top-base.y)*sy)
+      ctx.beginPath();ctx.moveTo(0,1);ctx.lineTo(1,0);ctx.lineTo(+outer,+outer);ctx.clip()
+      ctx.drawImage(spray.map.image,t*SPRAY+GUTTER,row*SPRAY+GUTTER,w,w,0,0,1,1);ctx.restore()
+     }
     }
    }
    ctx.restore()
@@ -257,7 +326,7 @@ export function grow(paint,batch,t,rnd=rng(91331+t*7321),x=0,z=0,h=16,town=false
     const lateral=u?right:left
     dst.p.push(i?0:lateral,v?top:bottom,i?lateral:0)
     dst.uv.push((t+u)/6,(1-i+v)/2)
-    const k=v?.96:.72
+    const k=v?1.03:.69
     dst.c.push(k,k,k)
    }
    dst.ix.push(base,base+1,base+2,base,base+2,base+3)
