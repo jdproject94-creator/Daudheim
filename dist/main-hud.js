@@ -15,6 +15,7 @@ import {fieldVitals} from './field-vitals.js'
 import {xpNext,itemIcon} from './gear.js'
 import {items} from './gear.js'
 import {icon} from './icons.js'
+import {overheadBearing} from './bearings.js'
 
 export function createHud({
   app,$,cfg,belt,drawBar,beltState,drawTape,keys,coarse,input,talk,showBodies,
@@ -176,13 +177,27 @@ export function createHud({
    const points=p.points?hint('KeyM')+'  /  '+p.points+(p.points===1?' skill point':' skill points'):''
    talk('noticeEvent',[holdup,news,points].filter(Boolean).join('\n'))
   }
-  const yaw=(-(app.game?.iso?.active?app.game.iso.bearing:p.yaw)*180/Math.PI%360+360)%360
+  const overhead=!!app.game?.iso?.active
+  const yaw=(-(overhead?app.game.iso.bearing:p.yaw)*180/Math.PI%360+360)%360
+  $('isoCompass').hidden=!overhead
+  if(overhead){
+   const compass=overheadBearing(app.game.iso.bearing,p.yaw,p,p.nav?p.guide:null)
+   const rose=$('isoCompass')
+   rose.style.setProperty('--heading',compass.heading+'deg')
+   rose.style.setProperty('--facing',compass.facing+'deg')
+   $('isoCompassDestination').hidden=compass.waypoint===null
+   if(compass.waypoint!==null)rose.style.setProperty('--destination',compass.waypoint+'deg')
+   talk('isoCompassReadout',compass.label)
+   talk('isoCompassRotateHelp',hint('KeyQ')+' / '+hint('KeyE')+' · Rotate view')
+  }
   showBodies(p,app.game.casualties,yaw)
   $('cardinals').style.transform='translateX('+(-yaw*3.1/15)+'em)'
   talk('meds',p.kit)
   talk('status',[p.lit?'Light on':'',p.afloat>.55?'Swimming':p.stance>.5?'Crouched':''].filter(Boolean).join('  ·  '))
   equipmentHUD(p)
-  $('aim').style.opacity=p.consume||p.tool&&p.tool!=='echo'?0:p.tool==='echo'?.58:p.gun?Math.max(0,1-p.ads*2):0
+  const fantasyCursor=overhead&&!p.consume&&!p.tool&&(p.gear[p.gun]==='bow'||p.gear[p.gun]==='zweihander')
+  $('aim').classList.toggle('iso-fantasy',fantasyCursor)
+  $('aim').style.opacity=fantasyCursor?.86:p.consume||p.tool&&p.tool!=='echo'?0:p.tool==='echo'?.58:p.gun?Math.max(0,1-p.ads*2):0
   $('hit').style.opacity=p.hit*7;$('hit').style.color=p.red?'#ff6139':p.plated?'#ffc149':'white'
   $('wound').style.opacity=p.hurt+(p.hp<31?.34:0)
   $('flash').style.opacity=lightning*.078
@@ -220,7 +235,7 @@ export function createHud({
   if(p.hazard)talk('hazardEntry',p.hazard.name+'   /   Move clear')
   $('chatMerc').hidden=!p.focus||!coarse.matches
   if(coarse.matches&&p.focus)talk('chatMerc',p.focus.text)
-  const label=p.skin||p.consume||p.opticZoom>.7||p.ads>.72?'':p.focus&&!coarse.matches?'<kbd>'+hint('KeyF')+'</kbd> '+p.focus.text:p.tool?toolHint(p):blade?'':!p.gun?'<kbd>'+hint('Tab')+'</kbd> Equip a weapon':mag===0&&!p.reload?(reserve?'<kbd>'+hint('KeyR')+'</kbd> Reload':'Out of ammo'):''
+  const label=p.skin||p.consume||p.opticZoom>.7||(app.game?.iso?.active?app.game.iso.aim:p.ads>.72)?'':p.focus&&!coarse.matches?'<kbd>'+hint('KeyF')+'</kbd> '+p.focus.text:p.tool?toolHint(p):blade?'':!p.gun?'<kbd>'+hint('Tab')+'</kbd> Equip a weapon':mag===0&&!p.reload?(reserve?'<kbd>'+hint('KeyR')+'</kbd> Reload':'Out of ammo'):''
   if(app.prevPrompt!==label){$('prompt').innerHTML=label;app.prevPrompt=label}
  }
  return {drawVitals,draw}

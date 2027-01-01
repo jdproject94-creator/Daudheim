@@ -8,6 +8,7 @@ import {noteNpcShot} from './npc-aim.js'
 import {searchPose} from './search-pose.js'
 import {npcTravel,patrolTravel} from './patrol-motion.js'
 import {base} from './rig.js'
+import {isoHeldItem} from './iso-held-item.js'
 
 // First person uses the equipped rig for shadows only. The overhead
 // field pass enables its NPC pose and draws the same cached actor.
@@ -16,6 +17,7 @@ export function playerBody(scene,cam,ground,stands,footStairs=torStairs,illumina
  let body,last,previous,gun,look,lowerAt=0
  // A dedicated cached cast instance keeps the ordinary issue rig untouched.
  let standard,wardBody,wardPose
+ const fantasyBodies=new Map(),fantasyPoses=new Map()
  let indoor
  const support=(x,z)=>ground(x,z)+(indoor?.(x,z)?.055:0)
  function update(p,t,visible=false,indoors){
@@ -30,9 +32,18 @@ export function playerBody(scene,cam,ground,stands,footStairs=torStairs,illumina
   }
   const x=m.x,z=m.z,id=p.gear[p.gun],rifle=base(id)
   const ward=rifle==='wardbore'&&!p.blade&&!p.consume&&!p.tool&&!p.skin
-  if(!body||body!==(ward?wardBody:standard)){
+  const fantasy=visible&&!p.consume&&!p.tool&&!p.skin&&(rifle==='bow'||rifle==='zweihander')?rifle:null
+  const want=fantasy?fantasyBodies.get(fantasy):ward?wardBody:standard
+  if(!body||body!==want){
    if(body)scene.remove(body.root)
-   if(ward){
+   if(fantasy){
+    if(!want){
+     const actor=patrolModel(3)
+     fantasyBodies.set(fantasy,actor)
+     fantasyPoses.set(fantasy,isoHeldItem(actor,fantasy))
+    }
+    body=fantasyBodies.get(fantasy)
+   }else if(ward){
     wardBody??=patrolModel(3)
     wardPose??=fitActor(wardBody)
     body=wardBody
@@ -65,9 +76,9 @@ export function playerBody(scene,cam,ground,stands,footStairs=torStairs,illumina
    m.footGround=ground;m.duck=0
   }
   if(visible){
-   m.hp=p.hp;m.target=p.ads>.05;m.reloadWindow=p.reload
+   m.hp=p.hp;m.target=!fantasy&&p.ads>.05;m.reloadWindow=fantasy?0:p.reload
    if(m.footGround){m.footGround=support;m.root.position.y=support(p.x,p.z)+p.y}
-   if(p.kick>(m.recoil||0))noteNpcShot(m,t)
+   if(!fantasy&&p.kick>(m.recoil||0))noteNpcShot(m,t)
   }
   m.searchProgress=visible&&p.skin?p.skin.age/p.skin.duration:0
   m.itemPhase=visible&&['water','beer','cigarettes'].includes(p.consume?.item)?p.consume.phase:null
@@ -87,11 +98,12 @@ export function playerBody(scene,cam,ground,stands,footStairs=torStairs,illumina
   m.pitch=-cam.rotation.x;m.recoil=gun.visible?p.kick||0:0;m.hit=Math.min(1,p.hurt||0)
   m.shotAge=(1-m.recoil)/8.4
   m.partialReload=p.mag?.[id]>0
-  m.reloadProgress=p.reload&&p.reloadTime?1-p.reload/p.reloadTime:0
+  m.reloadProgress=!fantasy&&p.reload&&p.reloadTime?1-p.reload/p.reloadTime:0
   if(ward){
    const shot=p.wardShot===id?1-(p.wardCycle||0):2
    wardPose({r:m.reloadProgress,n:p.wardLoad?.n,shot,equip:1,ads:p.ads||0,kick:m.recoil,walk:m.walk},t,m.stride,m)
   }else body.pose(m,t)
+  if(fantasy)fantasyPoses.get(fantasy)(p,m,t,id)
   if(visible)searchPose(m,m.searchProgress)
  }
  return {update,actor:m}

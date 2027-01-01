@@ -18,6 +18,18 @@ import {myths} from './myths.js'
 import {ground,dryBed,mineral,surveyTrees,canopyShade,meadow,clearings as siteClearings} from './terrain.js'
 import * as T from './lib/three.module.min.js'
 
+// The visual-only corridor follows the cursor plane rather than whichever
+// object the gameplay picker happens to hit. Distances are in projected
+// metres: extend past a nearby pointer but bound the clearing to the view.
+export function extendCanopyAim(offset,halfSpan){
+ const span=Math.hypot(offset.x,offset.y)
+ if(span<.001)return offset.set(0,0,0)
+ const reach=Math.min(32,Math.max(16,halfSpan*3.1))
+ const extension=T.MathUtils.smoothstep(span,.75,3.25)
+ const length=Math.min(reach,Math.max(span,Math.min(reach,halfSpan*2.1+6)*extension))
+ return offset.multiplyScalar(length/span)
+}
+
 export function forest(scene,walls,rooms,soft,catalog=false){
  const {PI,cos,sin,abs,floor,ceil,max,min,hypot}=Math
  const root=new T.Group()
@@ -194,6 +206,8 @@ export function forest(scene,walls,rooms,soft,catalog=false){
  // The colour-only opening follows a point on the operative in view
  // space. It neither erases trunks nor modifies the sun's depth program.
  const crownFocus={value:new T.Vector4()},crownAim={value:new T.Vector4()},aimPoint=new T.Vector3()
+ const aimOffset=new T.Vector3(),aimTrack=new T.Vector3()
+ let lastOpeningTime=NaN,trackingOpening=false
  for(const material of [spray,profiles])material.defines={...material.defines,CROWN_SCREEN:1}
  for(const material of [wood,spray,profiles]){
   material.onBeforeCompile=shader=>{
@@ -232,13 +246,19 @@ export function forest(scene,walls,rooms,soft,catalog=false){
      if(crownAim.w>.001){
       vec2 axis=crownAim.xy;
       float along=clamp(dot(crownOffset.xy,axis)/max(.001,dot(axis,axis)),0.,1.);
-      float width=mix(crownFocus.w,crownFocus.w*.58,along);
+      // Leave a broad clear route rather than narrowing immediately
+      // to a point; farther objects remain readable under dense crowns.
+      float width=mix(crownFocus.w*1.10,crownFocus.w*.78,along);
       float corridor=(1.-smoothstep(width*.62,width,length(crownOffset.xy-axis*along)))
-          *smoothstep(.02,.45,crownOffset.z-crownAim.z*along)*crownAim.w;
+          *smoothstep(.10,1.15,crownOffset.z-crownAim.z*along)*crownAim.w;
       opening=max(opening,corridor);
      }
-     // Ordered ranks are stable even as foliage sways or the camera pans.
-     float rank=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
+     // A fixed 4x4 Bayer pattern, independent of the LOD mask below.
+     // No animated noise or flickering single-pixel coverage at the edge.
+     vec2 cell=mod(floor(gl_FragCoord.xy),4.);
+     vec2 lo=mod(cell,2.),hi=floor(cell*.5);
+     float rank=(4.*mod(2.*lo.x+3.*lo.y,4.)
+                 +mod(2.*hi.x+3.*hi.y,4.)+.5)/16.;
      if(rank<opening)discard;
     }
     #endif
@@ -527,23 +547,41 @@ export function forest(scene,walls,rooms,soft,catalog=false){
  const planes=new T.Frustum(),view=new T.Matrix4(),axis=new T.Quaternion(),bounds=new T.Sphere()
  const sunVolume=sunCasterVolume(),lastKey=new T.Vector3(),lastPan=new T.Vector2()
  let lastOverhead=false
- let oldX=Infinity,oldY=Infinity,oldZ=Infinity,lastFov=0,lastAspect=0,lastFar=0,lastClose=0
+ let oldX=Infinity,oldY=Infinity,oldZ=Infinity,lastFov=0,lastLift=0,lastAspect=0,lastFar=0,lastClose=0
  function update(x,z,day,cam,fog,t,rain,gust=0,pale=0,skyKey){
   wind.value.set(t,.068+.25*gust+.16*rain,pale)
   spray.color.setScalar(.07+.61*day);profiles.color.copy(spray.color)
   const anchor=cam.userData?.operatingPoint
   if(cam.isOrthographicCamera&&anchor){
+   // Wide panorama framing shifts the projection upwards; the span,
+   // not the displaced top coordinate, controls the cutaway size.
+   const halfSpan=(cam.top-cam.bottom)*.5
    crownFocus.value.set(anchor.x,anchor.y,anchor.z,1).applyMatrix4(cam.matrixWorldInverse)
-   crownFocus.value.w=min(5.2,max(3.8,2.7+.31*cam.top))
-   const target=cam.userData.aimOpening
+   crownFocus.value.w=min(5.2,max(3.8,2.7+.31*halfSpan))
+   const target=cam.userData.foliageAim??cam.userData.aimOpening
    if(target?.w>.001){
-    aimPoint.set(target.x,target.y,target.z).applyMatrix4(cam.matrixWorldInverse)
+    // Smooth the relative world target, not camera-space pixels: camera
+    // movement alone must never leave behind a second moving cutaway.
+    aimOffset.set(target.x-anchor.x,target.y-anchor.y,target.z-anchor.z)
+    aimPoint.copy(anchor).add(aimOffset).applyMatrix4(cam.matrixWorldInverse)
     aimPoint.x-=crownFocus.value.x;aimPoint.y-=crownFocus.value.y;aimPoint.z-=crownFocus.value.z
-    const span=hypot(aimPoint.x,aimPoint.y),reach=min(15,cam.top*2.4)
-    if(span>reach)aimPoint.multiplyScalar(reach/span)
+    const pointerSpan=hypot(aimPoint.x,aimPoint.y)
+    extendCanopyAim(aimPoint,halfSpan)
+    aimOffset.multiplyScalar(pointerSpan>.001?hypot(aimPoint.x,aimPoint.y)/pointerSpan:0)
+    // Ease the *extended* endpoint, before projection. Easing the short
+    // pointer then normalizing it would abruptly flip a full-length
+    // corridor when the cursor crosses the player in opposite directions.
+    const dt=t-lastOpeningTime
+    if(!trackingOpening||!(dt>=0&&dt<.25))aimTrack.copy(aimOffset)
+    else aimTrack.lerp(aimOffset,1-Math.exp(-dt*18))
+    lastOpeningTime=t;trackingOpening=true
+    aimPoint.copy(anchor).add(aimTrack).applyMatrix4(cam.matrixWorldInverse)
+    aimPoint.x-=crownFocus.value.x;aimPoint.y-=crownFocus.value.y;aimPoint.z-=crownFocus.value.z
+    const projectedSpan=hypot(aimPoint.x,aimPoint.y)
+    if(projectedSpan>32)aimPoint.multiplyScalar(32/projectedSpan)
     crownAim.value.set(aimPoint.x,aimPoint.y,aimPoint.z,target.w)
-   }else crownAim.value.w=0
-  }else crownFocus.value.w=crownAim.value.w=0
+   }else{crownAim.value.w=0;trackingOpening=false}
+  }else{crownFocus.value.w=crownAim.value.w=0;trackingOpening=false}
   const zoom=min(1,max(0,cam.position.opticZoom||0))
   const limit=min(258+zoom*(soft?167:239),2.2/fog,(cam.far||384)-8)
   const far=ceil(limit/8)*8
@@ -568,13 +606,13 @@ export function forest(scene,walls,rooms,soft,catalog=false){
   // packed instance lists on each tiny eased zoom step.
   const overhead=!!cam.isOrthographicCamera,pan=cam.userData?.panOffset
   const turn=overhead?.29:zoom>.45?.062:.18
-  const aperture=overhead?cam.top*2:cam.fov
+  const aperture=overhead?cam.top-cam.bottom:cam.fov,lift=overhead?(cam.top+cam.bottom)*.5-crownFocus.value.y:0
   if(abs(oldX-x)<2&&abs(oldY-cam.position.y)<2&&abs(oldZ-z)<2&&lastFar===far&&lastClose===close&&lastAspect===cam.aspect&&lastOverhead===overhead&&(!overhead||!pan||lastPan.distanceToSquared(pan)<4)&&
     (!hasSun?lastKey.lengthSq()===0:lastKey.distanceToSquared(skyKey)<.000625)&&
-    abs(lastFov-aperture)<(overhead?.85:zoom>.45?.79:2)&&abs(axis.dot(cam.quaternion))>(overhead?.989:zoom>.45?.99982:.99756))return
+    abs(lastLift-lift)<1.65&&abs(lastFov-aperture)<(overhead?.85:zoom>.45?.79:2)&&abs(axis.dot(cam.quaternion))>(overhead?.989:zoom>.45?.99982:.99756))return
   const treeView=walls.treeView??={}
   treeView.x=x;treeView.z=z;treeView.close=close;treeView.far=far;treeView.fadeStart=treeFade.value.x;treeView.fadeEnd=treeFade.value.y
-  oldX=x;oldY=cam.position.y;oldZ=z;lastAspect=cam.aspect;lastFov=aperture;lastFar=far;lastClose=close;axis.copy(cam.quaternion);lastOverhead=overhead
+  oldX=x;oldY=cam.position.y;oldZ=z;lastAspect=cam.aspect;lastFov=aperture;lastLift=lift;lastFar=far;lastClose=close;axis.copy(cam.quaternion);lastOverhead=overhead
   if(pan)lastPan.copy(pan);else lastPan.set(0,0)
   if(hasSun){lastKey.copy(skyKey);sunVolume.set(anchor||cam.position,skyKey)}else lastKey.set(0,0,0)
   cam.updateMatrixWorld()

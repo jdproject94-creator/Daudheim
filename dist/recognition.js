@@ -5,6 +5,7 @@ import {searchHeight} from './search-pose.js'
 import {idRange} from './ranging.js'
 import * as T from './lib/three.module.min.js'
 import {clamp} from './movement.js'
+import {overheadRecognition} from './overhead-contact.js'
 const {max,min,abs}=Math
 
 // Collision deliberately leaves cloth, stall backs and signboards walkable.
@@ -77,8 +78,18 @@ export function recognition(scene,phys,cam,actors,fields=[]){
   if(c.place&&!registry[c.place])registry[c.place]=c
  })
  let subject=null
+ const overhead=overheadRecognition(staff,actors,fields,phys,screened)
+ function identifyOverhead(p,view,pointer,canSee){
+  if(p.opening||p.skin||p.scene||p.consume){subject=p.contact=null;overhead.reset();return}
+  const limit=idRange(0,scene.fog?.density||p.climate?.fog||.011)
+  const {subject:who,label}=overhead.pick(p,view,pointer,cam.position,limit,canSee)
+  subject=who
+  if(label?.actor?.record)label.role=bountyRole(label.role,label.actor.record)
+  p.contact=label
+ }
  const v=new T.Vector3(),ray=new T.Ray()
  function identify(p,aim){
+  overhead.reset()
   subject=null
   const zoom=clamp(p.viewZoom??p.opticZoom??0,0,1)
   if(p.opening||p.skin||p.scene){p.contact=null;return}
@@ -152,5 +163,5 @@ export function recognition(scene,phys,cam,actors,fields=[]){
   if(label?.actor?.record)label.role=bountyRole(label.role,label.actor.record)
   p.contact=label
  }
- return {identify,registry,staff,screened,get subject(){return subject}}
+ return {identify,identifyOverhead,registry,staff,screened,get subject(){return subject}}
 }

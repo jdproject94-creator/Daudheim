@@ -95,3 +95,21 @@
  #ammo .roundCount{font-size:14px}
  #ammo:not(:has(.magLevel)){display:flex;flex-direction:column;align-items:end}
 }
+
+/* An overhead camera can rotate independently of the operative. A rose
+   shows map north around screen-up; the bone needle shows body heading. */
+#isoCompass{--heading:0deg;--facing:0deg;--destination:0deg;display:flex;align-items:center;justify-content:center;gap:.85em;margin:0 auto .42em;width:max-content;max-width:100%;font-size:clamp(12px,1vw,16px)}
+#isoCompass .isoRose{position:relative;width:5em;height:5em;flex:none;border-radius:50%;border:1px solid #bca77f55;background:radial-gradient(circle,#131a18ba 0 45%,#131a184a 46% 62%,transparent 63%);box-shadow:inset 0 0 0 3px #121513a0,0 1px 2px #0008}
+#isoCompass .isoRose:before{content:'';position:absolute;inset:0;background:linear-gradient(0deg,transparent 49%,#c8b18b36 50%,transparent 51%),linear-gradient(90deg,transparent 49%,#c8b18b36 50%,transparent 51%);border-radius:50%}
+#isoCompass .isoRose span{position:absolute;top:50%;left:50%;--angle:calc(var(--cardinal) - var(--heading));transform:translate(-50%,-50%) rotate(var(--angle)) translateY(-1.74em) rotate(calc(-1 * var(--angle)));font-size:.9em;line-height:1.1;color:#d7d0bc}
+#isoCompass .isoRose span.north{color:#ffc189;font-weight:bold}
+#isoCompass .isoFacing{position:absolute;top:50%;left:50%;width:.9em;height:1.65em;background:#ead8b3;clip-path:polygon(50% 0,100% 85%,50% 67%,0 85%);transform:translate(-50%,-50%) rotate(var(--facing));filter:drop-shadow(0 1px 1px #000)}
+#isoCompassDestination{position:absolute;top:50%;left:50%;width:.42em;height:.42em;background:#ff9b43;border:1px solid #ffdda9;transform:translate(-50%,-50%) rotate(var(--destination)) translateY(-2.55em) rotate(45deg)}
+#isoCompass .isoBearing{display:grid;gap:.16em;white-space:nowrap}
+#isoCompass .isoBearing strong{font-size:1.08em;color:#e6d6b4;font-weight:normal}
+#isoCompass .isoBearing small{font:inherit;font-size:.74em;color:#a7a391}
+body.overhead #navigation #compass{height:1.4em;mask-image:linear-gradient(90deg,transparent,#000 6% 94%,transparent)}
+body.overhead #navigation #compass:before,body.overhead #navigation #cardinals,body.overhead #navigation #compass>b,body.overhead #navigation #track{display:none}
+body.overhead #navigation #remainsMarks{inset:0 0 0}
+body.overhead #navigation .returnNeedle{top:.4em}
+@media(max-height:540px){#isoCompass .isoRose{scale:.8}#isoCompass{margin-bottom:0;gap:.4em}}

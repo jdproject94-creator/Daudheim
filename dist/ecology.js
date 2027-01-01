@@ -13,6 +13,7 @@ import {orders} from './field-command.js'
 import {person,observe,shock,intention} from './individuals.js'
 import {travel} from './local-route.js'
 import {scanContacts,lastContact,turnTowards} from './contact-choice.js'
+import {encounterReadable,retainEncounter} from './iso-encounter.js'
 import {advanceDuck,postureDrop} from './posture.js'
 import {npcTravel,poseState,flinch} from './patrol-motion.js'
 import {scavenge} from './scavenging.js'
@@ -210,6 +211,7 @@ export function ecology(scene,land,phys,sound,hostiles,world,wild,stats,takeCove
    m.s.brake=1.1
   }
   m.hp=m.record.hp
+  if(m.hp>0&&!m.ally&&(!attacker||attacker===p))retainEncounter(p,m,true)
   if(!m.hp){m.model?.clearHands?.();m.down=p.elapsed;m.death=1;m.target=null;m.chase=false}
   return !m.hp
  }
@@ -235,11 +237,13 @@ export function ecology(scene,land,phys,sound,hostiles,world,wild,stats,takeCove
    const wake=s.red>p.elapsed
    const vision=(m.elite?38:31)*sight*(1-.42*p.stance)*(p.lit?1.21:((p.noise??1)*(1-(p.climate?.effects?.stealth||0)*.01)))
    const facing=sin(m.facing)*(p.x-m.x)+cos(m.facing)*(p.z-m.z)
-   const hears=(!p.concealed||p.walk>.12)&&d<(2+(4+9*p.sprint)*p.walk)*(1-.72*p.stance)*((p.noise??1)*(1-(p.climate?.effects?.stealth||0)*.01))
-   const sees=d<(wake?38:vision)&&(wake||facing>-.05*d||d<3||hears)&&canSee(m,p,p)
+   const audible=(!p.concealed||p.walk>.12)&&d<(2+(4+9*p.sprint)*p.walk)*(1-.72*p.stance)*((p.noise??1)*(1-(p.climate?.effects?.stealth||0)*.01))
+   const readable=(audible||d<(wake?38:vision))&&encounterReadable(p,m)
+   const hears=readable&&audible
+   const sees=readable&&d<(wake?38:vision)&&(wake||facing>-.05*d||d<3||hears)&&canSee(m,p,p)
    m.suspect=clamp(m.suspect+(sees?(wake?1:.27):hears?.08:-.12),0,1)
    m.chase=m.suspect>=.9
-   if(m.chase){scan.see(p,d*.68,sees);if(sees)s.red=p.elapsed+6}
+   if(m.chase){scan.see(p,d*.68,sees);if(sees){retainEncounter(p,m);s.red=p.elapsed+6}}
   }else{m.chase=false;m.suspect=0}
   for(const other of [list,hostiles.list,animals,wild.list])for(const a of other){
    if(!a.active||a.hp<=0||a===m||a.human&&!rivals(m,a,p.life)||a!==scan.lock&&abs(m.x-a.x)>scan.best/.75)continue

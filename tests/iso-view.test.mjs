@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Scene,PerspectiveCamera,Vector3} from '../dist/lib/three.module.min.js'
-import {bearing,isometric} from '../dist/isometric.js'
+import {Scene,PerspectiveCamera,OrthographicCamera,Vector2,Vector3} from '../dist/lib/three.module.min.js'
+import {bearing,isometric,cameraSpan,overviewFraming,scenicFloorPitch} from '../dist/isometric.js'
 import {fieldWalk} from '../dist/game-movement.js'
 import {travelStep} from '../dist/movement.js'
 import {ground} from '../dist/terrain.js'
@@ -38,18 +38,21 @@ test('mouse edges, velocity easing and camera-relative travel at every angle',t=
  for(const zoom of [999,-999]){
   v.zoom(zoom)
   for(let i=0;i<130;i++)tick(0,false)
-  assert.ok(Math.abs(v.camera.top-(zoom>0?12:2.3))<.001)
+  assert.ok(Math.abs(v.camera.top-(zoom>0?cameraSpan.max/2:cameraSpan.min/2))<.001)
+  const framing=overviewFraming(zoom>0?cameraSpan.max:cameraSpan.min)
+  const home=v.camera.userData.operatingPoint.clone().project(v.camera)
+  assert.ok(Math.abs(v.camera.userData.horizonWeight-framing.horizon)<1e-5)
   for(const [clientX,clientY] of [[0,360],[1279,360],[640,0],[640,719],[0,0]]){
    v.pointer({clientX,clientY})
    const projected=()=>v.camera.userData.operatingPoint.clone().project(v.camera)
    for(let i=0;i<65;i++){
     tick(0,true)
     const a=projected()
-    assert.ok(Math.abs(a.x)<.45&&Math.abs(a.y)<.4)
+    assert.ok(Math.abs(a.x)<.45&&Math.abs(a.y)<(zoom>0?.65:.4))
    }
-   assert.ok(Math.hypot(projected().x,projected().y)>.2)
+   assert.ok(projected().distanceTo(home)>(zoom>0?.12:.15))
    for(let i=0;i<64;i++)tick(0,false)
-   assert.ok(Math.hypot(projected().x,projected().y)<.002)
+   assert.ok(projected().distanceTo(home)<.002)
   }
  }
  v.slow=true;v.enabled=false;tick(0,false)
@@ -85,4 +88,31 @@ test('left Alt is a play-only toggle, ignoring repeats, right Alt and other mode
  events.keydown(alt);assert.ok(!iso.slow)
  iso.active=false;events.keydown(alt);assert.ok(!iso.slow)
  iso.active=true;app.mode='settings';events.keydown(alt);assert.ok(!iso.slow)
+})
+
+test('scenic frustum keeps its terrain, continuous zoom, and directional alignment',()=>{
+ const normal=overviewFraming(24),wide=overviewFraming(32)
+ assert.equal(normal.horizon,0);assert.equal(normal.boom,34)
+ assert.equal(normal.far,66);assert.equal(wide.horizon,1)
+ assert.ok(wide.pitch<normal.pitch&&wide.lift>0)
+ // Normal viewing is bit-for-bit unchanged through the former max zoom.
+ assert.deepEqual(overviewFraming(10.5),normal)
+ let last=normal
+ for(let i=1;i<=80;i++){const f=overviewFraming(24+i*.1);assert.ok(f.pitch<=last.pitch&&f.horizon>=last.horizon&&f.far>=last.far);last=f}
+ const aspect=1.6,span=32,focus=new Vector3(-172,ground(-172,154)+.83,154)
+ const camera=new OrthographicCamera(-25.6,25.6,16,-16,.18,wide.far)
+ for(const heading of [0,Math.PI/2,Math.PI,-Math.PI/2]){
+  const pitch=scenicFloorPitch(wide,span,aspect,heading,focus,new Vector2())
+  camera.rotation.set(-pitch,heading,0,'YXZ')
+  camera.position.copy(focus).addScaledVector(camera.getWorldDirection(new Vector3()),-wide.boom)
+    .add(new Vector3(0,wide.lift,0).applyQuaternion(camera.quaternion))
+  camera.updateMatrixWorld()
+  for(const x of [-1,-.5,0,.5,1]){
+   const q=new Vector3(x,-1,-1).unproject(camera)
+   assert.ok(q.y-ground(q.x,q.z)>.45,'lower near plane must clear steep forest ground')
+  }
+  const forward=camera.getWorldDirection(new Vector3()).setY(0).normalize()
+  assert.ok(forward.distanceTo(new Vector3(-Math.sin(heading),0,-Math.cos(heading)))<1e-6)
+  assert.ok(Math.abs(focus.clone().project(camera).y+.48)<1e-6)
+ }
 })

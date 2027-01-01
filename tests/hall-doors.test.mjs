@@ -18,6 +18,18 @@ test('Tor sliding doors and the two camera-local interior cells',async t=>{
  t.after(()=>{delete globalThis.document;delete globalThis.Path2D})
  const scene=new T.Scene();scene.fog={density:.01}
  const town=buildVillage(scene,[],null,null,true),bar=tavern(scene,town.walls,false,[],true)
+ const wash=town.root.children.find(o=>o.material?.name==='Feast Hall • first-person floor wash')
+ assert.ok(wash&&wash.visible&&wash.material.transparent&&!wash.material.depthWrite)
+ const shader={vertexShader:T.ShaderLib.basic.vertexShader,fragmentShader:T.ShaderLib.basic.fragmentShader,uniforms:{}}
+ wash.material.onBeforeCompile(shader,{})
+ assert.match(shader.fragmentShader,/if\(isOrthographic\)discard;/)
+ assert.match(wash.material.customProgramCacheKey(),/-hall-ground-shadow$/)
+ const localShade=town.root.children.find(o=>o.material?.map===wash.material.map&&o.material!==wash.material)
+ assert.ok(localShade,'keep local contact shadows as an independent material')
+ const localShader={vertexShader:T.ShaderLib.basic.vertexShader,fragmentShader:T.ShaderLib.basic.fragmentShader,uniforms:{}}
+ localShade.material.onBeforeCompile(localShader,{})
+ assert.doesNotMatch(localShader.fragmentShader,/if\(isOrthographic\)discard;/)
+
  const cues=[],rolling=new Set()
  const entries=hallDoors(scene,town,{cue(key,level,pitch,pan,point){
   cues.push(key)

@@ -104,7 +104,16 @@ export function createRender({
   metrics?.phase?.('animation and terrain')
   world.display(p,runtime.t,targets)
   metrics?.phase?.('remains')
-  if(!p.opening){extras.update(p,runtime.t,hostiles);contact.identify(p,runtime.free?.ray(cam));world.focus(p,runtime.iso?.active?runtime.iso.cursor:null);const road=life.focus(p);if(road)p.focus=road;else if(!p.focus)p.focus=land.shallows.focus(p)}
+  if(!p.opening){
+   extras.update(p,runtime.t,hostiles)
+   const iso=runtime.iso?.active?runtime.iso:null
+   if(iso)contact.identifyOverhead(p,iso.camera,{x:iso.left*.02-1,y:1-iso.top*.02},displayPatrols.canSee)
+   else contact.identify(p,runtime.free?.ray(cam))
+   world.focus(p,iso?.cursor)
+   const road=life.focus(p)
+   if(road&&(!iso||!p.contact?.nearby||!p.focus))p.focus=road
+   else if(!p.focus)p.focus=land.shallows.focus(p)
+  }
   resonance()
   observeField(p,dt,runtime.indoor,wild.list,stories.flight.drone)
   const covered=!!runtime.indoor||p.climate.rain>0&&land.shelterMap.covered(cam.position)
@@ -112,7 +121,7 @@ export function createRender({
   sound.weather?.(p.climate.rain,covered,p.climate.wind,p.climate.ashfall,p.climate.flurry,p.climate.pale)
   updateHabitat(p,dt,runtime.indoor,covered,entries?.doors)
   updateCampHud(p)
-  if(runtime.iso?.active)displayPatrols.filterHud(p,view.position)
+  if(runtime.iso?.active)displayPatrols.filterHud(p,cam.position)
   const overhead=runtime.iso?.active&&runtime.iso
   ui.draw(p,runtime.lightning*(1-.91*p.climate.blod),overhead?overhead.left:aimLeft(view)+(runtime.free?.left||0),
    readings(p,runtime.indoor),overhead?overhead.top:runtime.free?.top)

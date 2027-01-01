@@ -76,7 +76,7 @@ export function createInteraction({
   if(!focus||app.p.skin)return
   if(focus.what==='refill'){app.game.refill();return}
   if(focus.what==='chat'){
-   if(focus.speaker)app.p.contact=focus.speaker
+   if(focus.contact||focus.speaker)app.p.contact=focus.contact||focus.speaker
    if(app.p.contact){const result=beginMissingConversation(app.p,app.p.contact);app.p.contact.greet?.();show('chat');if(result?.paid)checkpoint()}
    return
   }

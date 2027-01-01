@@ -215,6 +215,22 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
   for(let i=1;i<=30;i++){g.fillStyle='#ffffff08';g.fillRect(i,i,128-i*2,128-i*2)}
  },false),transparent:true,vertexColors:true,depthWrite:false,side:T.DoubleSide})
  shade.forceSinglePass=true
+ // The Feast Hall's old broad baked floor wash works at eye level but
+ // coats the whole room in a grey veil when projected from overhead.
+ // Preserve the same plank geometry, first-person shade, actual roof
+ // shadows and local contact/lantern pools. Only the full-room decal is
+ // excluded from orthographic colour passes.
+ const hallGroundShade=cells&&!parts?shade.clone():shade
+ if(hallGroundShade!==shade){
+  hallGroundShade.name='Feast Hall • first-person floor wash'
+  hallGroundShade.forceSinglePass=true
+  const key=shade.customProgramCacheKey(),prior=shade.onBeforeCompile
+  hallGroundShade.customProgramCacheKey=()=>key+'-hall-ground-shadow'
+  hallGroundShade.onBeforeCompile=function(shader,renderer){
+   prior.call(this,shader,renderer)
+   shader.fragmentShader=shader.fragmentShader.replace(/void\s+main\s*\(\s*\)\s*\{/,'$&\n if(isOrthographic)discard;')
+  }
+ }
  const stock=parts?[]:[timberStock(canvas,true),timberStock(canvas,false)]
  const atlas=parts?null:propAtlas([plain,wood,metal,tin,brick,plaster,shingles,...stock])
  const grid=sceneryGrid(),props=atlas&&repeatedProps(atlas.material)
@@ -865,7 +881,7 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
    const n=ceil(d/.263)
    for(let j=0;j<n;j++)flat(0,.055,(j+.5)*d/n-front,w-.17,d/n-.004,pick(i===0?messBoards:planks),wood)
    flat(0,.051,0,w-.18,d-.14,tar)
-   flat(0,.06,0,w-.43,d-.43,0x161414,shade)
+   flat(0,.06,0,w-.43,d-.43,0x161414,i===0?hallGroundShade:shade)
    wall(0,h-.21,0,w,.24,d)
    const finish=i<2?hornExterior(canvas,rooms.at(-1),{wood,fir,lime,metal,tin,shingles,brick,fire,plain,stencil}):null
    exteriorFinish=finish

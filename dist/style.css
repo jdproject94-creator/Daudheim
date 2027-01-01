@@ -371,3 +371,15 @@ orum-coin{display:inline-block;vertical-align:-.16em;width:1.13em;height:1.13em;
    unchanged if no precise object position is available. */
 .overhead #prompt.iso-focus{left:var(--focus-x);top:var(--focus-y);bottom:auto;transform:translate(-50%,-118%);min-width:0;max-width:min(35vw,320px);font-size:.86em;white-space:normal;padding:.32em .65em;border-bottom:1px solid #e0b67d;background:#0d1213d1;box-shadow:0 2px 6px #0006;gap:.45em}
 .overhead #prompt.iso-focus:after{content:'';position:absolute;top:100%;left:50%;height:9px;width:1px;background:#dec38a;pointer-events:none}
+
+/* Isometric encounter awareness: discreet, screen-edge cues for contacts
+   already engaged. Geometry, cover and normal inspection remain unchanged. */
+.iso-encounter{position:absolute;transform:translate(-50%,-50%);pointer-events:none;display:flex;align-items:center;flex-direction:column;gap:5px;color:#e7ad79;z-index:5;filter:drop-shadow(0 1px 2px #000);transition:left 85ms linear,top 85ms linear;font-size:10px;letter-spacing:.12em}
+.iso-encounter[hidden]{display:none}
+.iso-encounter-arrow{width:10px;height:10px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(calc(var(--direction) + 45deg));opacity:.86}
+.iso-encounter small{font-size:inherit;line-height:1.2;text-shadow:0 1px 2px #000;padding:2px 4px;background:rgba(15,12,9,.55)}
+
+/* Fantasy equipment keeps a small, steady cursor at raised/drawn poses. */
+.overhead #aim.iso-fantasy{display:block!important;width:4px;height:4px;background:transparent;border:1px solid #e5c697;border-radius:1px;color:#e5c697}
+.overhead #aim.iso-fantasy:before,.overhead #aim.iso-fantasy:after{width:16px;height:1px}
+body.overhead:has(#aim.iso-fantasy) #world{cursor:none!important}

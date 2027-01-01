@@ -45,6 +45,13 @@
 #recognition[data-team=Scientist],#recognition[data-team=Wunder]{--team:#b2e6f0}
 #recognition[data-team=Remnant],#recognition[data-team=Draugr],#recognition[data-team=Altland]{--team:#ffda96}
 #recognition[data-team=enemy]{--team:#ffa181}
+/* Stable, local identity without a screen-sized nameplate. The contact
+   card stays beside the Watch Marks and never chases the cursor. */
+.overhead #recognition[data-overhead-contact]:not([hidden])::after{
+ content:'';position:fixed;left:var(--npc-x);top:var(--npc-y);width:5px;height:5px;
+ border:1px solid var(--team);transform:translate(-50%,-100%) rotate(45deg);
+ box-shadow:0 0 0 1px #151912b3;pointer-events:none;z-index:1
+}
 #recognition div{position:relative;grid-row:1/3;color:var(--team);line-height:0}
 #recognition .sightPhoto{display:block;width:36px;height:36px;box-shadow:inset 2px 0 var(--team)}
 #recognition .contactCrest{width:24px;height:24px;display:grid;place-items:center;color:var(--team)}

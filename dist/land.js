@@ -67,7 +67,7 @@ function radial(){
  for(const [a,b] of [[0,1],[.18,.76],[.49,.25],[1,0]])d.addColorStop(a,'rgba(255,255,255,'+b+')')
  g.fillStyle=d;g.fillRect(0,0,128,128);return new T.CanvasTexture(c)
 }
-const vertex='varying vec3 pt;void main(){pt=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(pt,1.);gl_Position.z=gl_Position.w*.999999;}'
+const vertex='varying vec3 pt;varying vec2 skylineScreen;void main(){pt=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(pt,1.);skylineScreen=gl_Position.xy/gl_Position.w;gl_Position.z=gl_Position.w*.999999;}'
 const common=`
 varying vec3 pt;
 uniform sampler2D tex;
@@ -83,6 +83,21 @@ const skyFS=common+horizonGLSL+`
 uniform sampler2D stars;
 uniform mat3 skyFrame;
 uniform float skyFog;
+uniform float horizonWeight,horizonAspect;
+varying vec2 skylineScreen;
+
+vec3 vistaDirection(vec3 original){
+ if(horizonWeight<=0.)return original;
+ // An orthographic vista uses screen coordinates only for angular scale,
+ // oriented by the same world bearing as the real camera. Actual terrain
+ // and props still occlude the sky normally. Keep the weather, plates,
+ // celestial time, atmospheric depth and pixel grid on the shared vault.
+ vec2 east=normalize(vec2(viewMatrix[0].x,viewMatrix[2].x));
+ vec2 forward=normalize(-vec2(viewMatrix[0].z,viewMatrix[2].z));
+ vec2 az=forward+east*skylineScreen.x*horizonAspect*.81;
+ vec3 scenic=normalize(vec3(az.x,(skylineScreen.y-.18)*.95,az.y));
+ return normalize(mix(original,scenic,horizonWeight));
+}
 
 // Equatorial star field and the Cygnus rift. The haze and both dust lanes
 // move with the stars, independently of the weather moving below them.
@@ -148,7 +163,7 @@ vec3 polarNight(vec3 ray){
  return col;
 }
 void main(){
- vec3 dir=normalize(pt-cameraPosition);
+ vec3 dir=vistaDirection(normalize(pt-cameraPosition));
  float height=max(0.,dir.y);
  float sun=clamp(dot(dir,solar),0.,1.);
  float mist=smoothstep(.024,.052,skyFog);
@@ -1027,6 +1042,7 @@ export function* landscapeSteps(scene,cam,soft,cells=false,aimEye=cam){
  scene.fog=new T.FogExp2(haze,fog);scene.fog.color=haze;scene.background=haze
  const U={fieldObserver:{value:v()},westPlate:{value:westernRange()},giants:{value:easternRange()},glacier:{value:iceFront()},ventFlash:{value:0},streamers:{value:coronaPlate()},rifts:{value:riftPlate()},caldera:{value:caldera()},eruption:{value:0},stormShift:{value:new T.Vector2()},puddles:{value:0},skyFog:{value:fog},skyFrame:{value:new T.Matrix3()},stars:{value:starAtlas(soft)},highlands:{value:highlands(soft)},mist:{value:0},cloud:{value:0},day:{value:1},amber:{value:0},rainfall:{value:0},solar:{value:v()},pearl:{value:v(0,.4,-1)},reflectionLamps:{value:Array.from({length:4},()=>v())},t:{value:0},flash:{value:0},haze:{value:haze},tex:{value:noise()},fog:{value:fog},lamp:{value:v()},handOrigin:{value:v()}}
  U.zoneRange={value:new T.Vector4(1,1,1,1)}
+ U.horizonWeight={value:0};U.horizonAspect={value:1}
  const airborne=fallout(scene,U,chimneys,soft)
  const shade=shadeMap(U,walls,rooms,soft)
  U.riverVapour={value:0}
@@ -1040,6 +1056,13 @@ export function* landscapeSteps(scene,cam,soft,cells=false,aimEye=cam){
  const gale=paleWind(scene,cam,soft)
  const shelterMap=rainCover(scene,U,[floorMesh,sky,trees.root])
  sky.renderOrder=3
+ sky.onBeforeRender=(renderer,scene,camera)=>{
+  // This uniform belongs to the actual colour camera; no scenic sampling
+  // may leak to the first-person lens or inspection / auxiliary renders.
+  U.horizonWeight.value=camera.isOrthographicCamera?(camera.userData.horizonWeight||0):0
+  U.horizonAspect.value=camera.isOrthographicCamera?
+   (camera.right-camera.left)/(camera.top-camera.bottom):camera.aspect||1
+ }
  const hemi=new T.HemisphereLight(0xb0d6ff,0x716258,1.52),sun=new T.DirectionalLight(0xffead3,1.72)
  sun.position.set(7,13,-6)
  const torch=new T.SpotLight(0xfff6d9,0,30,.52,.77,1.43)

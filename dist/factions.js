@@ -7,6 +7,7 @@ import {rivals,casualty} from './field-command.js'
 import {person,observe,shock,intention,cautious} from './individuals.js'
 import {travel} from './local-route.js'
 import {scanContacts,lastContact,turnTowards} from './contact-choice.js'
+import {encounterReadable,retainEncounter} from './iso-encounter.js'
 import {guns} from './arsenal.js'
 import {issueFor,spendRounds,reloadIssue} from './field-issue.js'
 import {advanceDuck,postureDrop} from './posture.js'
@@ -230,7 +231,7 @@ export function factions(scene,land,phys,sound,ui,takeCover,strikes){
   flinch(m,p.elapsed,.24);m.hp-=points
   if(m.hp<=0)fallen(m,p)
   else if(source){m.think=0;m.cover=.18}
-  else{m.cover=.47;warn(m,p,true)}
+  else{m.cover=.47;warn(m,p,true);retainEncounter(p,m,true)}
   if(source)return m.hp<=0
   for(const q of list)if(q!==m&&q.active&&q.hp>0&&q.team===m.team&&dist(q,m)<15)warn(q,p)
   return m.hp<=0
@@ -397,8 +398,9 @@ export function factions(scene,land,phys,sound,ui,takeCover,strikes){
   const vision=eyes*(p.lit?1:Math.sqrt(signal))*(1+.19*p.sprint)
   const hearing=(1.85+p.walk*(5.5+10.2*p.sprint))*(1-.69*p.stance)*signal*(1-.43*p.climate.rain)
   const leaving=!m.data.trip&&dist(m,m.home)>43
-  const watch=!leaving&&canThreaten&&d<max(3,vision*(m.chase?1.38:1))&&(facing>.16||m.rest<.1&&(m.chase||d<2.5||p.lit&&d<14))&&sees(m,p,p)
-  const heard=!leaving&&canThreaten&&d<hearing&&(!p.concealed||p.walk>.12)
+  const readable=!leaving&&canThreaten&&(d<max(3,vision*(m.chase?1.38:1))||d<hearing)&&encounterReadable(p,m)
+  const watch=readable&&d<max(3,vision*(m.chase?1.38:1))&&(facing>.16||m.rest<.1&&(m.chase||d<2.5||p.lit&&d<14))&&sees(m,p,p)
+  const heard=readable&&d<hearing&&(!p.concealed||p.walk>.12)
   const prev=m.chase
   if(watch||heard){
    m.data.tx=p.x;m.data.tz=p.z;m.data.track=p.elapsed+(m.chase?8:5)
@@ -420,7 +422,10 @@ export function factions(scene,land,phys,sound,ui,takeCover,strikes){
   const scan=scanContacts(m,t)
   const air=p.cacheState?.air
   const seeking=air&&!air.claimedBy&&(m.data.trip?.air===air.id||m.home.mule===air.id)
-  if(m.chase)scan.see(p,d*(seeking&&d>9?1.4:.69),watch)
+  if(m.chase){
+   if(watch)retainEncounter(p,m)
+   scan.see(p,d*(seeking&&d>9?1.4:.69),watch)
+  }
   // Reject only outside the maximum possible sight box before comparing
   // affiliations. Keep the incumbent check and exact radial test below.
   const range=42*weather

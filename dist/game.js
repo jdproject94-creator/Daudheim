@@ -1,4 +1,5 @@
 import {isometric} from './isometric.js'
+import {encounterView,encounterHud} from './iso-encounter.js'
 import {advanceLoad,cycle} from './ward-field.js'
 import {beginFlick} from './smoking.js'
 import {skyGaze} from './sky-gaze.js'
@@ -244,10 +245,12 @@ export async function createGame(canvas,cfg,sound,ui,progress){
  const iso=isometric(scene,bar,entries,shadowBody,phys,cam,canvas,land,stories,
   [...targets,stories.flight.drone,signs.stag].filter(Boolean),displayPatrols.canSee)
  runtime.iso=iso
+ const drawEncounterHud=encounterHud()
  iso.prepare()
  function setViewMode(mode){
   runtime.iso.enabled=mode==='isometric'
   if(!runtime.iso.enabled&&runtime.iso.active)runtime.iso.step(runtime.p,0,{})
+  if(!runtime.iso.enabled&&runtime.p){encounterView(runtime.p,null);drawEncounterHud(runtime.p,null,[])}
  }
  setViewMode(cfg.viewMode)
  const walkers=[targets,contact.staff,patrol.walkers,crossers.travellers,[emil]]
@@ -575,10 +578,13 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   exposure(dt,p.x-oldX,p.z-oldZ)
   if(p.hp>0)survive(p,dt,ui,sound)
   metrics?.phase?.('monsters and survival')
+  const encounterCamera=runtime.iso?.active?runtime.iso.camera:null
+  encounterView(p,encounterCamera)
   if(p.hp>0)hostiles.update(p,dt,runtime.t,enemies,world.drop)
   if(p.hp>0){wild.update(p,dt,runtime.t,enemies,hostiles);deer.update(p,dt,runtime.t);smallGame.update(p,dt,runtime.t)}
   metrics?.phase?.('combat AI')
   if(p.hp>0)life.update(p,dt,runtime.t,enemies)
+  drawEncounterHud(p,p.hp>0?encounterCamera:null,targets)
   metrics?.phase?.('patrols and world')
   if(p.hp>0)defense.guns(p,runtime.t,dt)
   for(const m of enemies)if(m.active){

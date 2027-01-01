@@ -79,3 +79,14 @@ export function compassLoot(el){
   for(let i=nearby.length;i<nodes.length;i++)nodes[i].hidden=true
  }
 }
+
+/* Camera-up in map coordinates; the operative may face another direction.
+   Convert world bearings to screen angles without inheriting player yaw. */
+const wrapAngle=a=>((a%360)+360)%360
+export function overheadBearing(cameraYaw,playerYaw,position,guide=null){
+ const heading=wrapAngle(-cameraYaw*180/PI)
+ const facing=wrapAngle(-playerYaw*180/PI-heading)
+ const waypoint=guide?wrapAngle(atan2(guide.x-position.x,position.z-guide.z)*180/PI-heading):null
+ const label=['N','NE','E','SE','S','SW','W','NW'][Math.round(heading/45)%8]
+ return {heading,facing,waypoint,label:label+' '+String(Math.round(heading)%360).padStart(3,'0')+'°'}
+}
