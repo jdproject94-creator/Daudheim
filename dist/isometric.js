@@ -10,6 +10,14 @@ export const bearing=-PI/4
 const elevation=.856
 const overviewPitch=.14
 const edge=x=>sign(x)*smoothstep(abs(x),.53,.98)
+// At shoulder zoom, a slight exploration lead makes the close frame read
+// like an over-the-shoulder camera without steering character heading.
+export function shoulderLookLead(mx,my,forward,right,shoulder,pointing,aiming){
+ if(aiming||shoulder<=0)return {x:aiming?edge(mx):0,y:aiming?edge(my):0}
+ const x=(pointing?.61*edge(mx):0)+.23*clamp(right,-1,1)
+ const y=(pointing?.61*edge(my):0)+.34*clamp(forward,-1,1)
+ return {x:clamp(x,-1,1)*shoulder,y:clamp(y,-1,1)*shoulder}
+}
 export const idleHeading=(bearing,forward,right)=>bearing+atan2(-right,forward)
 // A velocity-limited turn eases into a pivot and brakes near alignment.
 // Cursor aiming still owns the existing immediate, exact look direction.
@@ -24,7 +32,10 @@ export function travelTurn(state,current,heading,dt){
  if(abs(delta)>=abs(angle)){delta=angle;state.velocity=0}
  return current+delta
 }
-export const cameraSpan={start:10.5,min:4.6,overhead:24,max:32}
+export const cameraSpan={start:10.5,min:2.7,walkMin:4.6,overhead:24,max:32}
+// Extra inward detents enter a close, right-shoulder orthographic composition.
+// Smooth endpoint weights keep the regular overhead band exactly as before.
+export const shoulderWeight=span=>1-smoothstep(span,cameraSpan.min,cameraSpan.walkMin)
 // Resist outward zoom before the horizon opens. A mechanical wheel notch
 // retains its normal response nearby; repeated notches deliberately push
 // through the scenic band. Inward return remains faster for field play.
@@ -32,7 +43,8 @@ export function scrollZoom(span,delta){
  let remaining=clamp(Number.isFinite(delta)?delta:0,-1000,1000)
  while(abs(remaining)>.00001){
   const step=clamp(remaining,-.25,.25),slow=smoothstep(span,19,cameraSpan.overhead)
-  const speed=1-(step>0?.85:.45)*slow
+  const shoulder=shoulderWeight(span)
+  const speed=(1-(step>0?.85:.45)*slow)*(1-(step<0?.64:.42)*shoulder)
   span=clamp(span*Math.pow(1.11,step*speed),cameraSpan.min,cameraSpan.max)
   remaining-=step
   if(span===cameraSpan.max&&remaining>0||span===cameraSpan.min&&remaining<0)break
@@ -40,7 +52,7 @@ export function scrollZoom(span,delta){
  return span
 }
 export function zoomSmoothing(span,goal){
- return 9-6*smoothstep(max(span,goal),19,cameraSpan.max)
+ return 9-max(6*smoothstep(max(span,goal),19,cameraSpan.max),5.4*shoulderWeight(min(span,goal)))
 }
 // The final sightseeing band gently expands the actual scene, rather than
 // clipping woodland at an arbitrary near "horizon". Normal walking zoom
@@ -51,7 +63,13 @@ export function scenicViewSpan(span,horizon=smoothstep(span,cameraSpan.overhead,
 }
 export function overviewFraming(span){
  const horizon=smoothstep(span,cameraSpan.overhead,cameraSpan.max)
- return {horizon,pitch:elevation+(overviewPitch-elevation)*horizon,boom:34+126*horizon,far:66+282*horizon,lift:scenicViewSpan(span,horizon)*.25*horizon}
+ const shoulder=shoulderWeight(span)
+ return {horizon,shoulder,pitch:elevation+(overviewPitch-elevation)*horizon-(elevation-.30)*shoulder,
+  // Move the camera along its optical axis to trim remote foreground at
+  // shoulder zoom, moving the far plane with it. The projected image and
+  // forward reach are unchanged, while streaming caches see the actual lens.
+  boom:34+126*horizon-30.6*shoulder,far:66+282*horizon-30.6*shoulder,
+  lift:scenicViewSpan(span,horizon)*(.25*horizon+.105*shoulder),near:.18}
 }
 
 // The old scenic clearance tilted the local world as an aim pan crossed
@@ -94,6 +112,52 @@ export function scenicRearClearance(frame,span,aspect,heading,focus,pan,terrain=
  return max(0,extra)
 }
 
+// Rare rear cliffs can put the close lens under the heightfield. Move it
+// only along the optical axis (no pixel motion), favoring the first clear
+// position in a bounded metre. A sheer crest may admit no safe point in
+// that interval; then retain the greatest margin without clipping the actor.
+export function shoulderClearance(position,direction,amount,terrain=ground){
+ if(amount<=0)return 0
+ const margin=d=>position.y+direction.y*d-terrain(position.x+direction.x*d,position.z+direction.z*d)
+ let best=0,clear=margin(0)
+ if(clear>=.22)return 0
+ const cap=min(1,amount*2)
+ for(const d of [cap*.5,-cap*.5,cap,-cap]){
+  const next=margin(d)
+  if(next>=.22)return d
+  if(next>clear){best=d;clear=next}
+ }
+ return best
+}
+
+// Keep the entire lower near plane above sloped ground, not merely the
+// camera's center. Translate backwards along its optical axis until the
+// real terrain meets the frame; expand far by the same amount. Orthographic
+// x/y coordinates and the operative's on-screen placement do not move.
+export function shoulderFrameClearance(camera,amount,terrain=ground){
+ if(amount<=0)return 0
+ const direction=camera.getWorldDirection(new T.Vector3()),right=new T.Vector3(1,0,0).applyQuaternion(camera.quaternion)
+ const up=new T.Vector3(0,1,0).applyQuaternion(camera.quaternion)
+ const bottom=camera.position.clone().addScaledVector(direction,camera.near).addScaledVector(up,camera.bottom)
+ function margin(shift){
+  const x=bottom.x+direction.x*shift,y=bottom.y+direction.y*shift,z=bottom.z+direction.z*shift
+  let clear=Infinity
+  for(let i=0;i<=4;i++){
+   const u=camera.left+(camera.right-camera.left)*i/4
+   clear=min(clear,y+right.y*u-terrain(x+right.x*u,z+right.z*u))
+  }
+  return clear
+ }
+ let best=0,value=margin(0)
+ if(value>=.20)return 0
+ for(const distance of [.5,1,2,4,8,12,20]){
+  const shift=-distance*min(1,amount*3),clear=margin(shift)
+  if(clear>value){best=shift;value=clear}
+  if(clear>=.20)return shift
+ }
+ return best
+}
+
 // A single orientation drives the frustum, the ground axes and cursor ray.
 // Pan is bounded in screen space, so zooming back in cannot lose the player.
 export function isometric(scene,bar,entries,body,phys,cam,canvas,land,stories,targets=[],canSee){
@@ -111,10 +175,18 @@ export function isometric(scene,bar,entries,body,phys,cam,canvas,land,stories,ta
  const sight=isoAim(scene,body,phys,cam,targets,canSee)
  const depth=isoDepth(scene,land)
  const travelPivot={velocity:0}
- let mask,orbitPending=0,turn=0,zoom=cameraSpan.start,span=zoom,mx=0,my=0,pointing=false,pointerDirty=false,tracked,previousPitch=0,aimWeight=0,clearanceExtra=0
+ let shoulderSide=1,shoulderGoal=1
+ let mask,orbitPending=0,turn=0,zoom=cameraSpan.start,span=zoom,mx=0,my=0,pointing=false,pointerDirty=false,cursorInside=false,tracked,previousPitch=0,aimWeight=0,clearanceExtra=0
  const api={camera,bearing,cursor,sight,get left(){return (mx+1)*50},get top(){return (1-my)*50},enabled:true,active:false,slow:false,motionVersion:0,
+  swapShoulder(){
+   if(!api.active||camera.userData.shoulderWeight<.1)return false
+   shoulderGoal=-shoulderGoal
+   return true
+  },
+  get shoulderCursor(){return api.active&&camera.userData.shoulderWeight>.035&&cursorInside&&!api.orbiting},
+  cursorLeave(){cursorInside=false},
   orbiting:false,
-  setOrbiting(value){api.orbiting=!!value;if(value)pointing=pointerDirty=false},
+  setOrbiting(value){api.orbiting=!!value;if(value)pointing=pointerDirty=cursorInside=false},
   orbit(delta){if(api.active)orbitPending=clamp(orbitPending+delta,-PI,PI)},
   cancelOrbit(){api.setOrbiting(false);orbitPending=0},
   pointer(e){
@@ -122,6 +194,7 @@ export function isometric(scene,bar,entries,body,phys,cam,canvas,land,stories,ta
    const rect=canvas.getBoundingClientRect()
    if(!rect.width||!rect.height)return
    pointing=pointerDirty=true
+   cursorInside=(!e.target||e.target===canvas)&&e.clientX>=rect.left&&e.clientX<=rect.left+rect.width&&e.clientY>=rect.top&&e.clientY<=rect.top+rect.height
    mx=clamp(2*(e.clientX-rect.left)/rect.width-1,-1,1)
    my=clamp(1-2*(e.clientY-rect.top)/rect.height,-1,1)
   },
@@ -133,14 +206,14 @@ export function isometric(scene,bar,entries,body,phys,cam,canvas,land,stories,ta
     if(tracked)api.motionVersion++
     travelPivot.velocity=0;api.cancelOrbit()
     if(tracked===p)p.pitch=previousPitch
-    mask?.reset();sight.hide();depth.end();tracked=null;pointing=pointerDirty=false;api.slow=false;pan.set(0,0);panOffset.set(0,0);turn=aimWeight=aimOpening.w=foliageAim.w=foliageLook.w=camera.userData.horizonWeight=clearanceExtra=0;api.clearFocus();return
+    mask?.reset();sight.hide();depth.end();tracked=null;pointing=pointerDirty=cursorInside=false;api.slow=false;pan.set(0,0);panOffset.set(0,0);turn=aimWeight=aimOpening.w=foliageAim.w=foliageLook.w=camera.userData.horizonWeight=camera.userData.shoulderWeight=clearanceExtra=0;api.clearFocus();return
    }
    anchor.set(p.x,ground(p.x,p.z)+p.y+.83-.31*(p.stance||0),p.z)
    if(tracked!==p||focus.distanceToSquared(anchor)>16){
     if(tracked!==p)previousPitch=p.pitch
     tracked=p;api.motionVersion++;travelPivot.velocity=0;focus.copy(anchor);pan.set(0,0)
    }
-   focus.lerp(anchor,1-exp(-dt*10))
+   focus.lerp(anchor,1-exp(-dt*(10+7*shoulderWeight(span))))
    // Q/E share the remappable lean bindings only while the field view is live.
    const desired=-(input.lean||0)*1.78
    const settle=1-exp(-dt*15)
@@ -151,6 +224,7 @@ export function isometric(scene,bar,entries,body,phys,cam,canvas,land,stories,ta
    span+=(zoom-span)*(1-exp(-dt*zoomSmoothing(span,zoom)))
    const frame=overviewFraming(span),viewSpan=scenicViewSpan(span,frame.horizon)
    camera.userData.horizonWeight=frame.horizon
+   camera.userData.shoulderWeight=frame.shoulder
    // The world and sky share the intentional zoom pitch. Clearance
    // moves only along the view ray, never altering the image bearing.
    camera.userData.horizonPitch=frame.pitch
@@ -162,11 +236,12 @@ export function isometric(scene,bar,entries,body,phys,cam,canvas,land,stories,ta
    camera.top=viewSpan/2;camera.bottom=-camera.top
    camera.aspect=cam.aspect;camera.right=camera.top*cam.aspect;camera.left=-camera.right
    const aiming=pointing&&input.aim
-   const px=aiming?edge(mx):0,py=aiming?edge(my):0
-   const reach=1/Math.max(1,hypot(px,py)),weight=1-exp(-dt*(aiming?6:8))
+   const lead=shoulderLookLead(mx,my,input.forward||0,input.right||0,frame.shoulder,pointing&&cursorInside&&!api.orbiting,aiming)
+   const px=lead.x,py=lead.y
+   const reach=1/Math.max(1,hypot(px,py)),weight=1-exp(-dt*(aiming?6:8-3.6*frame.shoulder))
    pan.x+=(px*reach-pan.x)*weight;pan.y+=(py*reach-pan.y)*weight
    const panLimit=8+22*frame.horizon
-   const across=pan.x*min(panLimit,camera.right*.44),ahead=pan.y*min(panLimit,camera.top*(.39-.243*frame.horizon)/sin(frame.pitch))
+   const across=pan.x*min(panLimit,camera.right*(.44-.24*frame.shoulder)),ahead=pan.y*min(panLimit,camera.top*(.39-.243*frame.horizon-.21*frame.shoulder)/sin(frame.pitch))
    const c=cos(api.bearing),s=sin(api.bearing)
    panOffset.set(c*across-s*ahead,-s*across-c*ahead)
    if(frame.horizon){
@@ -174,6 +249,7 @@ export function isometric(scene,bar,entries,body,phys,cam,canvas,land,stories,ta
     clearanceExtra=required
    }else clearanceExtra=0
    camera.rotation.set(-frame.pitch,api.bearing,0,'YXZ')
+   camera.near=frame.near
    camera.far=frame.far+clearanceExtra
    camera.getWorldDirection(back).multiplyScalar(-frame.boom-clearanceExtra)
    camera.position.copy(focus).add(back)
@@ -182,8 +258,23 @@ export function isometric(scene,bar,entries,body,phys,cam,canvas,land,stories,ta
    // screen-up, not world Y, so the cursor and geometry still agree.
    liftAxis.set(0,1,0).applyQuaternion(camera.quaternion).multiplyScalar(frame.lift)
    camera.position.add(liftAxis)
+   // Slightly offset to the selected shoulder: keep the operative visible
+   // to one side of the view while retaining a broad central scene.
+   // Change shoulders with a continuous lateral slide, not an orbit. The
+   // world cursor is still unprojected using this exact camera below.
+   shoulderSide+=(shoulderGoal-shoulderSide)*(1-exp(-dt*7))
+   const shoulderAcross=camera.right*.23*frame.shoulder*shoulderSide
+   camera.position.x+=c*shoulderAcross
+   camera.position.z-=s*shoulderAcross
    camera.position.x+=panOffset.x
    camera.position.z+=panOffset.y
+   if(frame.shoulder){
+    camera.getWorldDirection(back)
+    const shift=shoulderClearance(camera.position,back,frame.shoulder)
+    camera.position.addScaledVector(back,shift);camera.far-=shift
+    const frameShift=shoulderFrameClearance(camera,frame.shoulder)
+    camera.position.addScaledVector(back,frameShift);camera.far-=frameShift
+   }
    camera.updateProjectionMatrix();camera.updateMatrixWorld()
    cursor.origin.set(mx,my,-1).unproject(camera);camera.getWorldDirection(cursor.direction)
    const forward=input.forward||0,right=input.right||0

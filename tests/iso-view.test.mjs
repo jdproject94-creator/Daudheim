@@ -40,6 +40,8 @@ test('mouse edges, velocity easing and camera-relative travel at every angle',t=
   for(let i=0;i<320;i++)tick(0,false)
   assert.ok(Math.abs(v.camera.top-scenicViewSpan(zoom>0?cameraSpan.max:cameraSpan.min)/2)<.001)
   const framing=overviewFraming(zoom>0?cameraSpan.max:cameraSpan.min)
+  v.pointer({clientX:640,clientY:360})
+  for(let i=0;i<200;i++)tick(0,false)
   const home=v.camera.userData.operatingPoint.clone().project(v.camera)
   assert.ok(Math.abs(v.camera.userData.horizonWeight-framing.horizon)<1e-5)
   for(const [clientX,clientY] of [[0,360],[1279,360],[640,0],[640,719],[0,0]]){
@@ -51,7 +53,8 @@ test('mouse edges, velocity easing and camera-relative travel at every angle',t=
     assert.ok(Math.abs(a.x)<.45&&Math.abs(a.y)<(zoom>0?.65:.4))
    }
    assert.ok(projected().distanceTo(home)>(zoom>0?.12:.15))
-   for(let i=0;i<64;i++)tick(0,false)
+   v.pointer({clientX:640,clientY:360})
+   for(let i=0;i<(zoom>0?64:110);i++)tick(0,false)
    assert.ok(projected().distanceTo(home)<.002)
   }
  }
@@ -86,8 +89,9 @@ test('left Alt is a play-only toggle, ignoring repeats, right Alt and other mode
  events.keydown({...alt,repeat:true});assert.ok(iso.slow)
  events.keydown({...alt,code:'AltRight'});assert.ok(iso.slow)
  events.keydown(alt);assert.ok(!iso.slow)
- iso.active=false;events.keydown(alt);assert.ok(!iso.slow)
- iso.active=true;app.mode='settings';events.keydown(alt);assert.ok(!iso.slow)
+ iso.active=false;events.keydown(alt);assert.ok(app.slowWalk);assert.ok(!iso.slow)
+ events.keydown({...alt,repeat:true});assert.ok(app.slowWalk)
+ iso.active=true;app.mode='settings';events.keydown(alt);assert.ok(app.slowWalk)
 })
 
 test('scenic frustum keeps its terrain, continuous zoom, and directional alignment',()=>{

@@ -309,6 +309,18 @@ for(const soft of [false,true])test('continuous leaf coverage approaching, rever
  visualTarget.w=0;look.w=0
  trees.update(anchor.x,anchor.z,1,overhead,.015,3.15,0)
  assert.equal(opening.w,0)
+ const shoulder=shaders[0].uniforms.crownShoulder
+ assert.equal(shoulder,shaders[1].uniforms.crownShoulder)
+ assert.equal(shoulder.value,0)
+ overhead.userData.shoulderWeight=.43
+ trees.update(anchor.x,anchor.z,1,overhead,.015,3.18,0)
+ assert.equal(shoulder.value,.43)
+ assert.match(shaders[0].fragmentShader,/opening=mix\(opening,shoulderForeground\(crownOffset\),crownShoulder\)/)
+ assert.match(shaders[0].fragmentShader,/smoothstep\(\.04,\.36,offset.z\)\*\(1.-smoothstep\(2.1,4.,offset.z\)\)/)
+ overhead.userData.shoulderWeight=1
+ trees.update(anchor.x,anchor.z,1,overhead,.015,3.2,0)
+ assert.equal(shoulder.value,1)
+ assert.equal(opening.w,0)
  assert.match(shaders[0].fragmentShader,/vec2 cell=mod\(floor\(gl_FragCoord.xy\),8.\)/)
  assert.match(shaders[0].fragmentShader,/#ifndef FULL_TREE_SHADOW\s+#if defined\(CROWN_SCREEN\) \|\| defined\(WOOD_SCREEN\)/)
  assert.ok(nearby.every(m=>m.material.defines?.CROWN_SCREEN))
@@ -321,6 +333,7 @@ for(const soft of [false,true])test('continuous leaf coverage approaching, rever
  assert.match(stemShader.vertexShader,/#if \(defined\(CROWN_SCREEN\) \|\| defined\(WOOD_SCREEN\)\) && !defined\(FULL_TREE_SHADOW\)/)
  trees.update(anchor.x,anchor.z,1,cam,.015,2,0)
  assert.equal(focus.w,0)
+ assert.equal(shoulder.value,0)
 
 })
 

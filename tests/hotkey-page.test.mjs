@@ -23,6 +23,7 @@ test('Settings exposes all keyboard actions on a separate page, preserving other
  assert.deepEqual(buttons.get('KeyG'),['Quick first aid','V'])
  assert.deepEqual(buttons.get('KeyM'),['Muninn','M'])
  assert.deepEqual(buttons.get('KeyV'),['Switch field view','G'])
+ assert.deepEqual(buttons.get('KeyX'),['Swap shoulder (close view)','X'])
  assert.deepEqual(buttons.get('MouseMiddle'),['Hold free orbit (isometric)','Middle mouse'])
  assert.deepEqual(buttons.get('KeyT'),['Flashlight','R'])
 })

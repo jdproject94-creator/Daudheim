@@ -380,10 +380,16 @@ orum-coin{display:inline-block;vertical-align:-.16em;width:1.13em;height:1.13em;
 .iso-encounter small{font-size:inherit;line-height:1.2;text-shadow:1px 1px #000;padding:2px 4px;background:rgba(15,12,9,.45)}
 
 /* Fantasy equipment keeps a small, steady cursor at raised/drawn poses. */
-.overhead #aim.iso-fantasy{display:block!important;width:4px;height:4px;background:transparent;border:1px solid #e5c697;border-radius:1px;color:#e5c697}
-.overhead #aim.iso-fantasy:before,.overhead #aim.iso-fantasy:after{width:16px;height:1px}
-body.overhead:has(#aim.iso-fantasy) #world{cursor:none!important}
+.overhead #aim:is(.iso-fantasy,.iso-shoulder){display:block!important;width:4px;height:4px;background:transparent;border:1px solid #e5c697;border-radius:1px;color:#e5c697}
+.overhead #aim:is(.iso-fantasy,.iso-shoulder):before,.overhead #aim:is(.iso-fantasy,.iso-shoulder):after{width:16px;height:1px}
+body.overhead:has(#aim:is(.iso-fantasy,.iso-shoulder)) #world{cursor:none!important}
 
 /* A brief grain veil bridges the two distinct camera projections without
    a second render, screenshot readback or a black interstitial. */
-#viewVeil{position:absolute;inset:0;z-index:2;background-color:#151a16;background-image:url('grit.png');background-blend-mode:soft-light;opacity:0;pointer-events:auto}
+#viewVeil{position:absolute;inset:0;z-index:2;background-color:#151b19;background-image:url('grit.png');background-blend-mode:soft-light;opacity:0;pointer-events:none;overflow:hidden}
+#viewVeil:not([hidden])::before,#viewVeil:not([hidden])::after{content:'';position:absolute;inset:-18px;pointer-events:none}
+#viewVeil:not([hidden])::before{background:repeating-linear-gradient(0deg,#d2d7cd18 0 2px,#0a120e12 2px 5px),url('grit.png');background-size:auto,384px 384px;image-rendering:pixelated;mix-blend-mode:screen;opacity:.56;animation:field-view-signal 320ms steps(5,end) both}
+#viewVeil:not([hidden])::after{background:linear-gradient(180deg,transparent 16%,#aab9a716 43%,#b9c8b32a 46%,#111b1540 49%,transparent 55%);opacity:.68;animation:field-view-sweep 320ms cubic-bezier(.3,.1,.45,1) both}
+@keyframes field-view-signal{0%{transform:translate(0,0)}33%{transform:translate(-8px,5px)}66%{transform:translate(6px,-7px)}100%{transform:translate(0,0)}}
+@keyframes field-view-sweep{0%{transform:translateY(-65%)}100%{transform:translateY(65%)}}
+@media(prefers-reduced-motion:reduce){#viewVeil:not([hidden])::before,#viewVeil:not([hidden])::after{animation:none}#viewVeil:not([hidden])::after{display:none}}

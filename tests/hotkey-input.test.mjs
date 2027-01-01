@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {travelKeys,retainTravelKeys} from '../dist/view-switch.js'
 import {allowedHotkey,commandKey,gameplayKey,hotkeyGroups,keyName,normalizeHotkeys,setHotkey} from '../dist/hotkeys.js'
 
 const defaults=normalizeHotkeys()
@@ -36,15 +37,15 @@ function slice(start,end){
 function driver(raw){
  const events={},log=[],input={},p={},keys=new Set(),cfg={hotkeys:normalizeHotkeys(raw)}
  const action=name=>log.push(name)
- const env={window:{addEventListener(name,fn){events[name]=fn}},cfg,input,p,keys,commandKey,gameplayKey,
+ const env={travelKeys,retainTravelKeys,window:{addEventListener(name,fn){events[name]=fn}},cfg,input,p,keys,commandKey,gameplayKey,
   session:true,authorMode:false,studioMode:false,study:false,benchmark:null,handleOptions:()=>false,
-  action,game:{heal:()=>action('heal'),reload:()=>action('reload'),select:action},back:()=>action('back'),checkpoint:()=>action('save'),
+  action,notify:action,game:{heal:()=>action('heal'),reload:()=>action('reload'),select:action,iso:{active:false,close:false,swapShoulder(){if(!this.close)return false;action('shoulder');return true}}},back:()=>action('back'),checkpoint:()=>action('save'),
   listSaves:()=>[{slot:'manual'}],deploy:()=>action('load'),interact:()=>action('interact'),
   sound:{unlock(){}},lootKeys:action,joystick:{x:0,y:0}}
  const init=new Function(...Object.keys(env),`
   const app={mode:'play',altFire:false,p,session,game,lootKeys,toggleView:()=>action('view')}
   ${slice("window.addEventListener('keydown'","window.addEventListener('pagehide'")}
-  return {mode:v=>app.mode=v,probe(){
+  return {mode:v=>app.mode=v,iso:(active,close)=>{game.iso.active=active;game.iso.close=close},beginSwitch(){app.viewChanging=true;retainTravelKeys(keys);input.tap=false;app.altFire=false},endSwitch(){app.viewChanging=false;retainTravelKeys(keys)},probe(){
    ${slice('const has=k=>keys.has(k)','if(coarse.matches)input.aim')}
    return {...input,altFire:app.altFire}
   }}
@@ -120,22 +121,63 @@ test('orbit defaults to middle mouse and can move to a free keyboard key without
  assert.equal(defaults.MouseMiddle,'MouseMiddle')
  assert.equal(setHotkey(defaults,'KeyV','MouseMiddle'),null)
  assert.equal(setHotkey(defaults,'MouseMiddle','KeyW'),null)
- const layout=setHotkey(defaults,'MouseMiddle','KeyX')
+ const layout=setHotkey(defaults,'MouseMiddle','KeyU')
  assert.equal(gameplayKey(layout,'MouseMiddle'),'')
- assert.equal(gameplayKey(layout,'KeyX'),'MouseMiddle')
+ assert.equal(gameplayKey(layout,'KeyU'),'MouseMiddle')
  assert.deepEqual(normalizeHotkeys(layout),layout)
  const laterSwap=setHotkey(layout,'MouseMiddle','F5')
- assert.equal(laterSwap.MouseMiddle,'F5');assert.equal(laterSwap.F5,'KeyX')
+ assert.equal(laterSwap.MouseMiddle,'F5');assert.equal(laterSwap.F5,'KeyU')
  assert.deepEqual(normalizeHotkeys(laterSwap),laterSwap)
  assert.deepEqual(setHotkey(layout,'MouseMiddle','MouseMiddle'),defaults)
  assert.equal(normalizeHotkeys({KeyR:'MouseMiddle'}).KeyR,'KeyR')
 })
 test('Alt combinations leave movement, fire and system shortcuts alone',()=>{
  const d=driver({KeyW:'KeyK'})
- for(const code of ['AltLeft','AltRight','KeyK','ArrowLeft','KeyJ','Tab','F4']){
+ for(const code of ['AltRight','KeyK','ArrowLeft','KeyJ','Tab','F4']){
   assert.equal(d.press(code,{altKey:true}),false)
  }
  assert.equal(d.probe().forward,0)
  assert.ok(!d.probe().tap&&!d.probe().altFire)
  assert.deepEqual(d.log,[])
+ assert.ok(d.press('AltLeft',{altKey:true}));assert.ok(d.probe().slow)
+ d.press('AltLeft',{altKey:true,repeat:true});assert.ok(d.probe().slow)
+ d.press('AltLeft',{altKey:true});assert.ok(!d.probe().slow)
+})
+
+test('held remapped travel continues without key repeat and release during switch is immediate',()=>{
+ const d=driver({KeyW:'KeyK',KeyD:'KeyU',ShiftLeft:'KeyX'})
+ d.press('KeyK');d.press('KeyX');d.press('KeyJ')
+ d.beginSwitch()
+ assert.equal(d.probe().forward,1);assert.equal(d.probe().run,true);assert.equal(d.probe().altFire,false)
+ d.press('KeyJ');d.press('KeyR');d.press('KeyU')
+ assert.equal(d.probe().right,1);assert.deepEqual(d.log,[])
+ d.release('KeyK');assert.equal(d.probe().forward,0)
+ d.endSwitch()
+ assert.equal(d.probe().right,1);assert.equal(d.probe().run,true);assert.ok(!d.probe().tap)
+ d.release('KeyU');d.release('KeyX');assert.equal(d.probe().right,0);assert.ok(!d.probe().run)
+})
+
+test('shoulder swap uses X by default and obeys remapping, modal, repeat and projection gates',()=>{
+ const d=driver()
+ d.press('KeyX');assert.deepEqual(d.log,[])
+ d.iso(true,false);d.press('KeyX');assert.deepEqual(d.log,[])
+ d.iso(true,true);d.press('KeyX');d.press('KeyX',{repeat:true});d.press('KeyX',{ctrlKey:true})
+ assert.deepEqual(d.log,['shoulder'])
+ d.mode('settings');d.press('KeyX');d.mode('pause');d.press('KeyX');d.mode('play')
+ d.beginSwitch();d.press('KeyX');d.endSwitch()
+ d.p.scene=true;d.press('KeyX');d.p.scene=false
+ assert.deepEqual(d.log,['shoulder'])
+ const layout=setHotkey(defaults,'KeyX','KeyU'),other=driver(layout)
+ other.iso(true,true);other.press('KeyX');other.press('KeyU');assert.deepEqual(other.log,['shoulder'])
+ assert.deepEqual(normalizeHotkeys(layout),layout)
+ assert.equal(setHotkey(defaults,'KeyX','MouseMiddle'),null)
+})
+test('legacy custom X assignments retain their keys when shoulder is added',()=>{
+ const old=normalizeHotkeys({KeyQ:'KeyX'})
+ assert.equal(old.KeyQ,'KeyX');assert.equal(old.KeyX,'KeyQ')
+ const priorOrbit=normalizeHotkeys({MouseMiddle:'KeyX',KeyQ:'KeyU'})
+ assert.equal(priorOrbit.MouseMiddle,'KeyX');assert.equal(priorOrbit.KeyQ,'KeyU')
+ assert.notEqual(priorOrbit.KeyX,'KeyX')
+ assert.deepEqual(normalizeHotkeys(priorOrbit),priorOrbit)
+ assert.equal(new Set(Object.values(priorOrbit)).size,Object.keys(priorOrbit).length)
 })

@@ -17,7 +17,7 @@ export const hotkeyGroups=[
  ]},
  {name:'View',bindings:[
   ['ArrowLeft','Look left'],['ArrowRight','Look right'],['ArrowUp','Look up'],['ArrowDown','Look down'],
-  ['KeyV','Switch field view'],['MouseMiddle','Hold free orbit (isometric)']
+  ['KeyV','Switch field view'],['KeyX','Swap shoulder (close view)'],['MouseMiddle','Hold free orbit (isometric)']
  ]},
  {name:'Game',bindings:[['KeyP','Pause'],['F5','Quick save'],['F9','Quick load']]}
 ]
@@ -48,6 +48,14 @@ function assign(map,action,physical){
 export function normalizeHotkeys(raw){
  const map=Object.fromEntries(actions.map(k=>[k,k]))
  if(!raw||typeof raw!=='object'||Array.isArray(raw))return map
+ // Older players may already have put free orbit on X. Keep that
+ // working by finding a spare keyboard key for the new shoulder action.
+ // Other occupied X assignments retain their existing swap behavior.
+ if(!Object.hasOwn(raw,'KeyX')&&raw.MouseMiddle==='KeyX'){
+  const occupied=new Set([...Object.values(raw),...Object.values(map)])
+  const spare=['KeyU','KeyK','KeyN','KeyL','KeyO',...Array.from({length:26},(_,i)=>'Key'+String.fromCharCode(65+i)),...Array.from({length:10},(_,i)=>'Numpad'+i),'Home','End','Insert','Delete','PageUp','PageDown','Backspace','F10'].find(key=>!occupied.has(key))
+  if(spare)map.KeyX=spare
+ }
  // Accept sparse and older layouts. The first explicit binding wins a
  // collision, and the displaced action keeps a usable key.
  const used=new Set()
@@ -106,7 +114,7 @@ export function commandKey(e,bindings,mode,session,scripted=false){
  const action=gameplayKey(bindings,code)
  // Leave browser paste and other Control combinations alone. A deliberately
  // mapped Control key is still a valid physical binding.
- if(['KeyV','MouseMiddle'].includes(action)&&e.ctrlKey&&!code.startsWith('Control'))return ''
+ if(['KeyV','KeyX','MouseMiddle'].includes(action)&&e.ctrlKey&&!code.startsWith('Control'))return ''
  if(shortcuts&&!shortcuts.includes(action))return shortcuts.includes(code)?'':code
  if(code!=='F5'&&(actions.includes(action)||mode==='play'&&['Tab','Space'].includes(code)))e.preventDefault()
  return action

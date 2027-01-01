@@ -10,6 +10,7 @@ import {flora} from './flora.js'
 import {northAxisGLSL} from './north-wind.js'
 import {groundCover} from './ground-cover.js'
 import {clipGrove} from './field-culling.js'
+import {shoulderForegroundGLSL} from './shoulder-foreground.js'
 import {sunCasterVolume} from './shadow-volume.js'
 import {paths} from './routes.js'
 import {treePaint,grow,treeGeometry} from './boughs.js'
@@ -208,7 +209,7 @@ export function forest(scene,walls,rooms,soft,catalog=false){
  // The colour-only opening follows a point on the operative in view
  // space. Preserve lower trunks (physical cover) and every shadow depth
  // sample. Their high branches can feather to retain a readable silhouette.
- const crownFocus={value:new T.Vector4()},crownAim={value:new T.Vector4()},aimPoint=new T.Vector3()
+ const crownFocus={value:new T.Vector4()},crownAim={value:new T.Vector4()},crownShoulder={value:0},aimPoint=new T.Vector3()
  const aimOffset=new T.Vector3(),aimTrack=new T.Vector3(),lookOffset=new T.Vector3()
  let lastOpeningTime=NaN,trackingOpening=false
  for(const material of [spray,profiles])material.defines={...material.defines,CROWN_SCREEN:1}
@@ -221,10 +222,12 @@ export function forest(scene,walls,rooms,soft,catalog=false){
    shader.uniforms.canopyView=canopyView
    shader.uniforms.crownFocus=crownFocus
    shader.uniforms.crownAim=crownAim
+   shader.uniforms.crownShoulder=crownShoulder
    const vary=`varying vec2 groveFade;
     #if (defined(CROWN_SCREEN) || defined(WOOD_SCREEN)) && !defined(FULL_TREE_SHADOW)
      uniform vec4 crownFocus;
      uniform vec4 crownAim;
+     uniform float crownShoulder;
      varying vec3 crownOffset;
      #ifdef WOOD_SCREEN
       varying float stemHeight;
@@ -241,7 +244,7 @@ export function forest(scene,walls,rooms,soft,catalog=false){
    `)
    // A complementary pixel mask gives both meshes one opaque depth sample
    // together. There is no transparent pass, ghost layer or frame counter.
-   shader.fragmentShader=vary+'uniform vec2 treeFade;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
+   shader.fragmentShader=vary+shoulderForegroundGLSL+'uniform vec2 treeFade;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
     #include <clipping_planes_fragment>
     #ifndef FULL_TREE_SHADOW
     #if defined(CROWN_SCREEN) || defined(WOOD_SCREEN)
@@ -252,6 +255,10 @@ export function forest(scene,walls,rooms,soft,catalog=false){
      float radius=crownFocus.w*(1.+.12*crownAim.w);
      float opening=(1.-smoothstep(.60*radius,radius*1.26,length(crownOffset.xy)))
          *smoothstep(.03,1.12,crownOffset.z);
+     // At the close shoulder lens, keep most of the woodland around the
+     // character visible; only soften leaves in the immediate body window.
+     // Existing gaze/aim corridor remains independent of this local relief.
+     opening=mix(opening,shoulderForeground(crownOffset),crownShoulder);
      if(crownAim.w>.001){
       vec2 axis=crownAim.xy;
       float along=clamp(dot(crownOffset.xy,axis)/max(.001,dot(axis,axis)),0.,1.);
@@ -579,6 +586,7 @@ export function forest(scene,walls,rooms,soft,catalog=false){
    const halfSpan=(cam.top-cam.bottom)*.5
    crownFocus.value.set(anchor.x,anchor.y,anchor.z,1).applyMatrix4(cam.matrixWorldInverse)
    crownFocus.value.w=canopyOpeningRadius(halfSpan)
+   crownShoulder.value=T.MathUtils.clamp(cam.userData.shoulderWeight||0,0,1)
    const target=cam.userData.foliageAim??cam.userData.aimOpening
    const look=cam.userData.foliageLook
    const aimAmount=T.MathUtils.clamp(target?.w??0,0,1)
@@ -613,7 +621,7 @@ export function forest(scene,walls,rooms,soft,catalog=false){
     if(projectedSpan>canopyAimReach)aimPoint.multiplyScalar(canopyAimReach/projectedSpan)
     crownAim.value.set(aimPoint.x,aimPoint.y,aimPoint.z,aimAmount+(1-aimAmount)*lookAmount*.91)
    }else{crownAim.value.w=0;trackingOpening=false}
-  }else{crownFocus.value.w=crownAim.value.w=0;trackingOpening=false}
+  }else{crownFocus.value.w=crownAim.value.w=crownShoulder.value=0;trackingOpening=false}
   const zoom=min(1,max(0,cam.position.opticZoom||0))
   // Keep the original fog/LOD budget in first person. The overhead orbit's
   // translation is not the visual horizon; its explicit radial envelope

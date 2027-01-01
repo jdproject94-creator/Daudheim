@@ -1,4 +1,5 @@
 import {commandKey,gameplayKey} from './hotkeys.js'
+import {travelKeys} from './view-switch.js'
 import {studioMode} from './field-cinema.js'
 import {authorMode} from './field-tools.js'
 import {study} from './front-study.js'
@@ -15,12 +16,12 @@ export function bindInput({
   bindSlot,action
 }){
  window.addEventListener('keydown',e=>{
-  if(e.code==='AltLeft'&&app.mode==='play'&&!app.viewChanging&&app.game?.iso?.active&&!e.metaKey&&!e.ctrlKey&&!e.defaultPrevented){
+  if(e.code==='AltLeft'&&app.mode==='play'&&!app.p.fall&&!app.p.opening&&!app.p.scene&&!app.p.swap&&!e.metaKey&&!e.ctrlKey&&!e.defaultPrevented){
    e.preventDefault()
    if(!e.repeat){
-    const mode=app.game.iso
-    mode.slow=!mode.slow
-    notify(mode.slow?'Slow walk':'Normal walk')
+    app.slowWalk=!app.slowWalk
+    if(app.game?.iso?.active)app.game.iso.slow=app.slowWalk
+    notify(app.slowWalk?'Slow walk':'Normal walk')
    }
    return
   }
@@ -30,10 +31,17 @@ export function bindInput({
    if(!e.repeat&&(!e.ctrlKey||e.code.startsWith('Control')))app.toggleView?.()
    return
   }
-  // The ordinary simulation advances under the brief camera transition,
-  // but input belongs to neither projection until the new one is visible.
-  // Pause remains available; keyup still clears all held controls.
-  if(app.mode==='play'&&app.viewChanging&&!['Escape','KeyP'].includes(k))return
+  // Keep live locomotion through the covered exchange; release is always
+  // honored by keyup, and new held travel keys may join immediately.
+  // Other commands are not replayed when the new projection becomes visible.
+  if(app.mode==='play'&&app.viewChanging&&!['Escape','KeyP'].includes(k)){
+   if(travelKeys.has(k)&&!e.repeat)keys.add(k)
+   return
+  }
+  if(app.mode==='play'&&k==='KeyX'){
+   if(!e.repeat&&app.game?.iso?.active&&!app.p.fall&&!app.p.scene&&!app.p.opening&&!app.p.swap&&!app.p.inMessel&&!app.game?.lab?.isEditing())app.game.iso.swapShoulder?.()
+   return
+  }
   if(app.mode==='play'&&k==='MouseMiddle'){
    if(!e.repeat&&app.game?.iso?.active&&!app.p.fall&&!app.p.scene&&!app.p.opening&&!app.p.swap){
     app.orbitHeld=true;app.controls?.beginOrbit()

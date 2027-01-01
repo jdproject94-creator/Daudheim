@@ -93,8 +93,8 @@ export function isoDepth(scene,land){
  marker.name='Isometric obscured operative';marker.renderOrder=6;marker.frustumCulled=false
  const offset=new T.Vector3(),baseColor=new T.Color(0xc7b78d)
  let lastX=NaN,lastZ=NaN,lastY=NaN,lastSize=0
- function footing(p,span){
-  const radius=clamp(span*.022+.26,.42,.64),width=clamp(span*.0036,.042,.105)
+ function footing(p,span,shoulder){
+  const radius=clamp(span*.022+.26,.42,.64)-.125*shoulder,width=clamp(span*.0036,.042,.105)-.017*shoulder
   const size=radius+width
   // The ring can trail the operative by at most 5 cm (fewer than two
   // internal pixels at ordinary zoom). Ground changes still trigger
@@ -127,9 +127,10 @@ export function isoDepth(scene,land){
   geo.attributes.position.needsUpdate=geo.attributes.color.needsUpdate=true
  }
  function begin(p,camera,actor){
-  const span=camera.top-camera.bottom
+  const span=camera.top-camera.bottom,shoulder=clamp(camera.userData?.shoulderWeight||0,0,1)
   ring.visible=!p.vy
-  if(ring.visible)footing(p,span)
+  ring.material.opacity=.6-.26*shoulder
+  if(ring.visible)footing(p,span,shoulder)
   const head=actor?.model?.head
   if(head)head.getWorldPosition(marker.position)
   else marker.position.set(p.x,ground(p.x,p.z)+(p.y||0)+1.59-.45*(p.stance||0),p.z)
@@ -140,7 +141,7 @@ export function isoDepth(scene,land){
   offset.set(0,0,.48).applyQuaternion(camera.quaternion)
   marker.position.add(offset)
   marker.quaternion.copy(camera.quaternion)
-  marker.scale.setScalar(clamp(span*.036,.34,.76))
+  marker.scale.setScalar(clamp(span*.036,.34-.17*shoulder,.76))
   marker.visible=true
  }
  function end(){ring.visible=marker.visible=false}

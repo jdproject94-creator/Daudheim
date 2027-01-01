@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {viewSwitch,canSwitchView} from '../dist/view-switch.js'
+import {viewSwitch,canSwitchView,retainTravelKeys,transitionTravel} from '../dist/view-switch.js'
 test('view exchange dims once, waits for first frame and settles without a second command',()=>{
  let mode='first',allowed=true,opacity=0,visible=false,log=[]
  const t=viewSwitch({read:()=>mode,allowed:()=>allowed,prepare:m=>log.push('prepare '+m),apply:m=>{assert.ok(opacity>.9);mode=m;log.push('apply '+m)},paint:(o,v)=>{opacity=o;visible=v},finish:(m,c)=>log.push('finish '+m+' '+c)})
@@ -8,8 +8,8 @@ test('view exchange dims once, waits for first frame and settles without a secon
  t.before(66);assert.ok(opacity>.4&&opacity<.6);assert.equal(mode,'first')
  t.before(122);assert.equal(mode,'isometric');assert.equal(t.target,'isometric')
  t.before(2000);assert.ok(opacity>.9)
- t.after(2000);t.before(2112);assert.ok(opacity>.4&&opacity<.6)
- t.before(2224);assert.ok(!t.busy&&!visible);assert.equal(opacity,0)
+ t.after(2000);t.before(2099);assert.ok(opacity>.4&&opacity<.6)
+ t.before(2198);assert.ok(!t.busy&&!visible);assert.equal(opacity,0)
  assert.deepEqual(log,['prepare isometric','apply isometric','finish isometric true'])
  assert.ok(t.request(3000));allowed=false;t.before(3100)
  assert.equal(mode,'isometric');assert.ok(!visible);assert.equal(log.at(-1),'finish first false')
@@ -41,4 +41,13 @@ test('drag orbit eases to the requested bearing, and mode exit discards trailing
  camera.setOrbiting(true);camera.orbit(1.2)
  camera.enabled=false;tick();const stop=camera.bearing
  camera.enabled=true;tick();assert.equal(camera.orbiting,false);assert.equal(camera.bearing,stop)
+})
+
+test('transition retains only held movement and strips every action edge',()=>{
+ const keys=new Set(['KeyW','KeyD','ShiftLeft','ControlLeft','KeyJ','KeyE','Space','KeyV'])
+ retainTravelKeys(keys)
+ assert.deepEqual([...keys],['KeyW','KeyD','ShiftLeft','ControlLeft'])
+ const input={forward:1,right:1,run:true,crouch:false,slow:true,aim:true,fire:true,tap:true,heavy:true,jump:true,lean:1,highReady:true}
+ assert.deepEqual(transitionTravel(input),{forward:1,right:1,run:true,crouch:false,slow:true,viewTransition:true,aim:false,fire:false,tap:false,heavy:false,jump:false,lean:0,highReady:false})
+ keys.delete('KeyW');assert.ok(!keys.has('KeyW'))
 })

@@ -169,6 +169,7 @@ export function playPointer({canvas,stick,joystick,game,input,player,playing,loc
   if(dragging(m)||m?.type==='look'||e.pointerType==='mouse')game.clearLook()
   endPointer(e)
  }
+ canvas.addEventListener?.('pointerleave',()=>game.iso?.cursorLeave?.())
  doc.addEventListener('pointerup',endPointer)
  doc.addEventListener('pointercancel',cancel)
  doc.addEventListener('lostpointercapture',cancel)

@@ -2,9 +2,19 @@
 // short veil avoids interpolation between incompatible camera projections.
 // Only one real camera is rendered per frame; the reveal clock starts
 // after the first render in that projection, including shader warmup.
-const dimMs=112,revealMs=224,covered=.97
+const dimMs=108,revealMs=198,covered=.94
 const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
 
+// Only continuous locomotion survives a projection change. Commands or
+// action edges are never reconstructed from held keys.
+export const travelKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','ControlLeft'])
+export function retainTravelKeys(keys){
+ for(const key of keys)if(!travelKeys.has(key))keys.delete(key)
+}
+export function transitionTravel(input){
+ return {forward:input.forward,right:input.right,run:input.run,crouch:input.crouch,slow:input.slow,
+  viewTransition:true,aim:false,fire:false,tap:false,heavy:false,jump:false,lean:0,highReady:false}
+}
 export function canSwitchView(app){
  const p=app.p
  return app.mode==='play'&&!!app.game?.setViewMode&&!!p&&p.hp>0&&

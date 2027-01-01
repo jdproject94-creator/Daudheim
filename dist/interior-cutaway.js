@@ -3,6 +3,7 @@
 import {Vector3,Vector4,MathUtils} from './lib/three.module.min.js'
 import {ground} from './terrain.js'
 import {lodgeLocal} from './hunt-layout.js'
+import {shoulderForegroundGLSL} from './shoulder-foreground.js'
 const {abs,min,max,hypot,cos,sin}=Math,{smoothstep:smooth,clamp}=MathUtils
 
 function inside(r,p){
@@ -113,7 +114,8 @@ const sectionShader=`
  varying vec3 vSectionPoint;
  varying vec3 vForegroundPoint;
  varying float vForegroundY;
- uniform float foregroundGround;
+ uniform float foregroundGround,foregroundShoulder;
+ ${shoulderForegroundGLSL}
  uniform vec4 sectionOrigin;
  uniform vec4 foregroundFocus;
  uniform vec4 sectionPlan;
@@ -129,8 +131,9 @@ const sectionShader=`
    if(weight<=0. || foregroundFocus.w<=0. || vForegroundPoint.z<=.06 || vForegroundY<=foregroundGround)return;
    vec2 d=vForegroundPoint.xy*vec2(1.,.74);
    float cover=(1.-smoothstep(foregroundFocus.w*.48,foregroundFocus.w,length(d)))*
-     smoothstep(.06,.5,vForegroundPoint.z)*weight;
-   if(cover>sectionDither(gl_FragCoord.xy))discard;
+     smoothstep(.06,.5,vForegroundPoint.z);
+   cover=mix(cover,shoulderForeground(vForegroundPoint),foregroundShoulder);
+   if(cover*weight>sectionDither(gl_FragCoord.xy))discard;
  }
  void cutSection(){
    if(!isOrthographic)return;
@@ -207,7 +210,7 @@ function bindShells(scene,uniforms){
 }
 
 export function cutaway(scene,bar,entries,land,stories,camera){
- const origin=new Vector4(0,0,0,0),plan=new Vector4(),view=new Vector3(),pad=new Vector4(),foreground=new Vector4(),foregroundGround={value:0}
+ const origin=new Vector4(0,0,0,0),plan=new Vector4(),view=new Vector3(),pad=new Vector4(),foreground=new Vector4(),foregroundGround={value:0},foregroundShoulder={value:0}
  const doors=portals(land,entries,stories),nearby=doorIndex(doors)
  // Sealed neighbors are not traversable portals, but their walls still
  // bound eave trimming and must never be clipped with the occupied lot.
@@ -215,7 +218,7 @@ export function cutaway(scene,bar,entries,land,stories,camera){
  // Hall blade signs project up to 2.5 m beyond the facade. Cut the whole
  // fixture with the wall, without extending this margin across other lots.
  const halls=new Set(entries?.doors.map(d=>d.room))
- bindShells(scene,{sectionOrigin:{value:origin},sectionPlan:{value:plan},sectionView:{value:view},sectionPad:{value:pad},foregroundFocus:{value:foreground},foregroundGround})
+ bindShells(scene,{sectionOrigin:{value:origin},sectionPlan:{value:plan},sectionView:{value:view},sectionPad:{value:pad},foregroundFocus:{value:foreground},foregroundGround,foregroundShoulder})
  let room,amount=0
  return {
   step(p,dt){
@@ -223,8 +226,9 @@ export function cutaway(scene,bar,entries,land,stories,camera){
    if(anchor){
     foreground.set(anchor.x,anchor.y,anchor.z,1).applyMatrix4(camera.matrixWorldInverse)
     foreground.w=clamp(1.05+.07*camera.top,1.3,1.7)
+    foregroundShoulder.value=camera.isOrthographicCamera?clamp(camera.userData?.shoulderWeight||0,0,1):0
     foregroundGround.value=ground(p.x,p.z)+(p.y||0)+.22
-   }else foreground.w=0
+   }else foreground.w=foregroundShoulder.value=0
    let {room:next,goal}=sectionTarget(nearby(p),p,room)
    if(room&&next&&room!==next)goal=0
    if(!room){
@@ -250,7 +254,7 @@ export function cutaway(scene,bar,entries,land,stories,camera){
    const above=y-origin.y-sill
    return above>0&&smooth(amount,0,1)*1.35-.35*(1-smooth(above,0,3.7))>.5
   },
-  reset(){room=null;amount=origin.w=foreground.w=0},
-  end(){origin.w=foreground.w=0}
+  reset(){room=null;amount=origin.w=foreground.w=foregroundShoulder.value=0},
+  end(){origin.w=foreground.w=foregroundShoulder.value=0}
  }
 }

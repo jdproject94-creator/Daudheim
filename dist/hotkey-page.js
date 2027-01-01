@@ -15,7 +15,7 @@ export function bindingPage(map){
  }
  return '<div id="bindingsPage" hidden><p role="status" aria-live="polite">'+help+'</p><div class="keyList">'+
   hotkeyGroups.map(({name,bindings})=>'<section><h3>'+name+'</h3><div>'+bindings.map(row).join('')+'</div></section>').join('')+
-  '<section><h3>Isometric (WIP)</h3><p>Switch field view (V by default). The lean keys (Q and E by default) rotate the view. Hold free orbit (middle mouse by default) and drag horizontally. Scroll to zoom. Hold right-click and move toward an edge to look farther. Left Alt toggles slow walking. Sprint overrides it while held.</p></section>'+
+  '<section><h3>Isometric (WIP)</h3><p>Switch field view (V by default). The lean keys (Q and E by default) rotate the view. Hold free orbit (middle mouse by default) and drag horizontally. Scroll to zoom; Swap shoulder (X by default) switches the close shoulder view from side to side. Hold right-click and move toward an edge to look farther. Left Alt toggles slow walking in either view. Sprint overrides it while held.</p></section>'+
   '<section><h3>Other controls</h3><p>Esc pauses or closes a menu. Enter skips a scene. F3 toggles the performance monitor.</p>'+
   '<p>Move the mouse to look. Left-click to fire or throw a bolt. Hold the right button to aim or use binoculars. Scroll to cycle the hotbar or zoom while aiming. In inventory, select an item and press a hotbar key to assign it.</p>'+
   '<p>On a touch screen, drag the left stick to move and swipe to turn.</p></section></div>'+

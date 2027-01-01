@@ -79,7 +79,7 @@ test('scenic sky uses one angular lens and an operative-stable parallax observer
  const {readFile}=await import('node:fs/promises')
  const source=await readFile(new URL('../dist/land.js',import.meta.url),'utf8')
  assert.doesNotMatch(source,/mix\(original,scenic/)
- assert.match(source,/theta=skylineScreen.x\*min\(1\.48,horizonAspect\*\.85\)/)
+ assert.match(source,/theta=skylineScreen.x\*min\(1\.5707963,horizonAspect\*\.90\)\+horizonAzimuthOffset/)
  assert.match(source,/forward\*cos\(theta\)\+east\*sin\(theta\)/)
  assert.match(source,/horizonPitch.value=overhead\?-camera.rotation.x:0/)
  assert.match(source,/const observer=overhead&&camera.userData.operatingPoint\|\|camera.position/)
@@ -90,7 +90,7 @@ test('scenic sky uses one angular lens and an operative-stable parallax observer
 
 
 test('fixed cylindrical skyline has constant horizontal rotation rate and preserves all cardinal meridians',()=>{
- const pi=Math.PI,theta=(x,aspect)=>x*Math.min(1.48,aspect*.85)
+ const pi=Math.PI,theta=(x,aspect)=>x*Math.min(pi/2,aspect*.90)
  for(const aspect of [1,1.6,16/9,2.39]){
   const pixel=(bearing,worldDirection)=>Math.atan2(Math.sin(worldDirection-bearing),Math.cos(worldDirection-bearing))/theta(1,aspect)
   for(const cardinal of [0,pi/2,pi,-pi/2]){

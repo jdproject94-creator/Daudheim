@@ -3,18 +3,22 @@ import * as T from './lib/three.module.min.js'
 import {ground,waterline} from './terrain.js'
 import {rng,ease} from './sector.js'
 
-// A few square metres of tread detail follow the walker. Stamp in world
-// coordinates to keep the heel and cleats still when the camera moves.
+// Retain a bounded recent trail in world coordinates, not a camera-space decal.
+// The local texture covers enough ground for overhead play at the same
+// 37.5 texels/metre, and the visible heel/cleat pattern stays unchanged.
+export const TRACK_SPAN=20.48
+export const TRACK_HOLD=60,TRACK_LIFETIME=240,TRACK_CAPACITY=1024
 export function tracks(U,indoors){
- const N=384,S=37.5,data=new Uint8Array(N*N)
+ const N=768,S=N/TRACK_SPAN,data=new Uint8Array(N*N)
  const map=new T.DataTexture(data,N,N,T.RedFormat)
  map.magFilter=map.minFilter=T.LinearFilter
  map.needsUpdate=true
  U.tread={value:map}
  const center=U.treadCenter={value:new T.Vector2()}
  U.powder={value:0}
- let marks=[],stride=0,side=1,last=-1,dirty=false
- function clearTracks(){marks=[];stride=0;side=1;dirty=true}
+ const marks=new Map()
+ let stride=0,side=1,last=-1,lastPaint=-Infinity,dirty=false
+ function clearTracks(){marks.clear();stride=0;side=1;dirty=true;lastPaint=-Infinity}
  function footfall(p,t,d,run,crouch){
   if(!(p.climate.powder>.025))return
   stride+=d
@@ -23,22 +27,34 @@ export function tracks(U,indoors){
   if(indoors(p.x,p.z))return
   side=-side
   const a=p.yaw-side*.09
-  marks.push({x:p.x+side*.115*Math.cos(a),z:p.z-side*.115*Math.sin(a),s:Math.sin(a),c:Math.cos(a),t})
-  if(marks.length>42)marks.shift()
+  const x=p.x+side*.115*Math.cos(a),z=p.z-side*.115*Math.sin(a)
+  // Repeated treads across essentially the same spot renew the imprint
+  // rather than stacking hundreds of invisible overlapping marks.
+  const key=`${Math.round(x*10)},${Math.round(z*10)},${Math.round(a*8/Math.PI)&15}`
+  marks.delete(key);marks.set(key,{x,z,s:Math.sin(a),c:Math.cos(a),t})
+  if(marks.size>TRACK_CAPACITY)marks.delete(marks.keys().next().value)
   dirty=true
  }
  function update(t,p,climate){
   U.powder.value=climate.powder||0
-  if(t<last||(!U.powder.value&&marks.length))clearTracks()
-  if(!dirty&&(!marks.length||t-last<.22))return
-  last=t;dirty=false
-  center.value.set(Math.round(p.x),Math.round(p.z))
+  if(t<last||(!U.powder.value&&marks.size))clearTracks()
+  last=t
+  const px=Math.round(p.x),pz=Math.round(p.z)
+  const moved=marks.size&&(px!==center.value.x||pz!==center.value.y)
+  // No repaint of a stationary, fully opaque trail. After its hold,
+  // refresh fading marks once a second. Batch new stamps/centre shifts
+  // to at most five texture uploads per second.
+  const fading=marks.size&&t-marks.values().next().value.t>TRACK_HOLD&&t-lastPaint>=1
+  if(!dirty&&!moved&&!fading||t-lastPaint<.2)return
+  lastPaint=t;dirty=false
+  center.value.set(px,pz)
   const cx=center.value.x,cz=center.value.y
   data.fill(0)
-  for(let j=marks.length-1;j>=0;j--){
-   const m=marks[j],age=t-m.t
-   if(age>47||age<0){marks.splice(j,1);continue}
-   const fade=1-ease(2,47,age),x=(m.x-cx)*S+N/2,z=(m.z-cz)*S+N/2
+  for(const [key,m] of marks){
+   const age=t-m.t
+   if(age>=TRACK_LIFETIME||age<0){marks.delete(key);continue}
+   const fade=1-ease(TRACK_HOLD,TRACK_LIFETIME,age),x=(m.x-cx)*S+N/2,z=(m.z-cz)*S+N/2
+   if(x< -8||x>N+8||z< -8||z>N+8)continue
    for(let v=Math.max(0,Math.floor(z)-8);v<Math.min(N,z+8);v++)
     for(let u=Math.max(0,Math.floor(x)-8);u<Math.min(N,x+8);u++){
      const dx=(u+.5-x)/1.62,dz=(v+.5-z)/1.56

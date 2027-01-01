@@ -195,9 +195,12 @@ export function createHud({
   talk('meds',p.kit)
   talk('status',[p.lit?'Light on':'',p.afloat>.55?'Swimming':p.stance>.5?'Crouched':''].filter(Boolean).join('  ·  '))
   equipmentHUD(p)
-  const fantasyCursor=overhead&&!p.consume&&!p.tool&&(p.gear[p.gun]==='bow'||p.gear[p.gun]==='zweihander')
+  const shoulder=overhead&&(app.game.iso.camera?.userData?.shoulderWeight||0)>.035
+  const shoulderCursor=shoulder&&app.game.iso.shoulderCursor&&!p.consume&&!p.tool
+  const fantasyCursor=overhead&&(!shoulder||shoulderCursor)&&!p.consume&&!p.tool&&(p.gear[p.gun]==='bow'||p.gear[p.gun]==='zweihander')
   $('aim').classList.toggle('iso-fantasy',fantasyCursor)
-  $('aim').style.opacity=fantasyCursor?.86:p.consume||p.tool&&p.tool!=='echo'?0:p.tool==='echo'?.58:p.gun?Math.max(0,1-p.ads*2):0
+  $('aim').classList.toggle('iso-shoulder',shoulderCursor)
+  $('aim').style.opacity=shoulderCursor?.92:fantasyCursor?.86:p.consume||p.tool&&p.tool!=='echo'?0:p.tool==='echo'?.58:p.gun?Math.max(0,1-p.ads*2):0
   $('hit').style.opacity=p.hit*7;$('hit').style.color=p.red?'#ff6139':p.plated?'#ffc149':'white'
   $('wound').style.opacity=p.hurt+(p.hp<31?.34:0)
   $('flash').style.opacity=lightning*.078

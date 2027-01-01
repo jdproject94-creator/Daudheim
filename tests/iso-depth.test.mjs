@@ -79,3 +79,16 @@ test('ground contact sampling is cached at rest and restricted to measured suppo
  p.x=.025;depth.begin(p,cam,null);assert.equal(n,1)
  p.x=.08;depth.begin(p,cam,null);assert.equal(n,2)
 })
+
+test('the shoulder view scales back the large footing ring while preserving the depth-tested locator',()=>{
+ const scene=new T.Scene(),cam=new T.OrthographicCamera(-2.4,2.4,1.35,-1.35,.18,38)
+ const p={x:0,z:18,y:0,vy:0}
+ const depth=isoDepth(scene)
+ depth.begin(p,cam,null)
+ const before=depth.ring.geometry.attributes.position.array.slice(),size=depth.marker.scale.x
+ cam.userData.shoulderWeight=1;depth.begin(p,cam,null)
+ assert.ok(depth.ring.material.opacity<.4)
+ assert.ok(Math.abs(depth.ring.geometry.attributes.position.array[0])<Math.abs(before[0]))
+ assert.ok(depth.marker.scale.x<size)
+ assert.equal(depth.marker.material.depthFunc,T.GreaterDepth)
+})

@@ -122,7 +122,7 @@ export function collision(walls,jobs){
    for(let k=lo+j*N;k<=hi+j*N;k++)if(inCell(k,x,z,r,y,h,end))return true
   return false
  }
- function inCell(k,x,z,r,y,h,end){
+ function inCell(k,x,z,r,y,h,end,contact){
   if(counts[k]===counts[k+1])return false
   const high=y>.65
   let floorY
@@ -142,11 +142,61 @@ export function collision(walls,jobs){
    }
    floorY??=y+ground(x,z)
    if(bounds[n+1]>=floorY+h||bounds[n+4]<=floorY+.07)continue
-   if(!trunk||stems.brushes(n,bounds,x,floorY+h*.5,z,r))return true
+   if(!trunk||stems.brushes(n,bounds,x,floorY+h*.5,z,r)){
+    if(!contact)return true
+    if(n>=worldEnd||!stems.exists(n)){contact.solid=true;continue}
+    const d=hypot(x-(bounds[n]+bounds[n+3])*.5,z-(bounds[n+2]+bounds[n+5])*.5)
+    if(d<contact.dist){contact.dist=d;contact.tree=n}
+   }
   }
-  return false
+  return !!(contact&&(contact.solid||contact.tree>=0))
  }
- function move(p,dx,dz,r=.315,y=0,h=1.8,occupied=blocked,drift){
+ // The optional overhead contact response uses the same conservative trunk
+ // bounds as the player cylinder. It is not a path search: a square-on
+ // approach stops, a glancing input can retain only its tangent component.
+ const contact={solid:false,tree:-1,dist:Infinity}
+ function treeStep(p,dx,dz,r,y,h,occupied){
+  const a=clamp(p.x+dx,-LIMIT,LIMIT),b=clamp(p.z+dz,-LIMIT,LIMIT)
+  contact.solid=false;contact.tree=-1;contact.dist=Infinity
+  inCell(key(a,b),a,b,r,y,h,boundCount,contact)
+  // Only change the old axis-slide when the combined step contacts a tree.
+  // Keep all non-tree obstacle behavior and every collider in candidate tests.
+  if(contact.tree<0){
+   if(!occupied(a,p.z,r,y,h))p.x=a
+   if(!occupied(p.x,b,r,y,h))p.z=b
+   return
+  }
+  if(contact.solid)return
+  const n=contact.tree,cx=(bounds[n]+bounds[n+3])*.5,cz=(bounds[n+2]+bounds[n+5])*.5
+  // Resolve up to first contact before spending the unused distance along
+  // the tangent. Four probes leave at most 7.5mm of arbitrary stand-off.
+  let lo=0,hi=1
+  for(let k=0;k<4;k++){
+   const mid=(lo+hi)*.5
+   if(occupied(clamp(p.x+dx*mid,-LIMIT,LIMIT),clamp(p.z+dz*mid,-LIMIT,LIMIT),r,y,h)||
+      occupied(clamp(p.x+dx*mid*.5,-LIMIT,LIMIT),clamp(p.z+dz*mid*.5,-LIMIT,LIMIT),r,y,h))hi=mid
+   else lo=mid
+  }
+  p.x=clamp(p.x+dx*lo,-LIMIT,LIMIT);p.z=clamp(p.z+dz*lo,-LIMIT,LIMIT)
+  const ux=p.x-cx,uz=p.z-cz,radial=hypot(ux,uz),length=hypot(dx,dz)
+  if(radial<1e-6||length<1e-6)return
+  const cross=(ux*dz-uz*dx)/radial
+  if(abs(cross)<.12*length)return
+  // Project along the *actual* rounded bounds' tangent. The radial angle
+  // chooses the side and supplies the travel budget, even on a flat face.
+  const nx=p.x-clamp(p.x,bounds[n],bounds[n+3]),nz=p.z-clamp(p.z,bounds[n+2],bounds[n+5]),norm=hypot(nx,nz)
+  if(norm<1e-6)return
+  const slide=(1-lo)*cross/norm,tx=-nz*slide,tz=nx*slide
+  // Test the midpoint and endpoint using all player fixtures and trunks.
+  // A second obstacle may cancel this slide, not redirect it autonomously.
+  for(const scale of [1,.5]){
+   const x=clamp(p.x+tx*scale,-LIMIT,LIMIT),z=clamp(p.z+tz*scale,-LIMIT,LIMIT)
+   if(!occupied((p.x+x)*.5,(p.z+z)*.5,r,y,h)&&!occupied(x,z,r,y,h)){
+    p.x=x;p.z=z;return
+   }
+  }
+ }
+ function move(p,dx,dz,r=.315,y=0,h=1.8,occupied=blocked,drift,glance=false){
   if(p.stance!=null&&y<.26){
    const depth=water(p.x,p.z)
    const slope=(ground(p.x+dx,p.z+dz)-ground(p.x,p.z))/max(.01,hypot(dx,dz))
@@ -156,6 +206,11 @@ export function collision(walls,jobs){
   // The stream carries the swimmer after terrain drag on voluntary strokes.
   if(drift){dx+=drift.x;dz+=drift.z}
   if(api.crowd?.move(p,dx,dz,r,y,h))return
+  if(glance&&!drift&&y<.26&&hypot(dx,dz)>1e-6){
+   const steps=max(1,Math.ceil(hypot(dx,dz)/.12))
+   for(let j=0;j<steps;j++)treeStep(p,dx/steps,dz/steps,r,y,h,occupied)
+   return
+  }
   const a=clamp(p.x+dx,-LIMIT,LIMIT),b=clamp(p.z+dz,-LIMIT,LIMIT)
   if(!occupied(a,p.z,r,y,h))p.x=a
   if(!occupied(p.x,b,r,y,h))p.z=b
@@ -163,7 +218,7 @@ export function collision(walls,jobs){
  const player={
   worldBlocked:blocked,clear,
   blocked:(x,z,r,y,h)=>blocked(x,z,r,y,h,boundCount),
-  move:(p,dx,dz,r,y,h,drift)=>move(p,dx,dz,r,y,h,player.blocked,drift)
+  move:(p,dx,dz,r,y,h,drift,glance)=>move(p,dx,dz,r,y,h,player.blocked,drift,glance)
  }
  const tmp=new T.Vector3(),sight=new T.Ray()
  const box=new T.Box3(),localRay=new T.Ray()

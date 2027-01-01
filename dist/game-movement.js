@@ -36,7 +36,7 @@ export function createMovement({
  const current={x:0,z:0}
  const strideStep={x:0,z:0,speed:0}
  const isoMotion={forward:0,right:0}
- let isoPlayer,isoVersion,isoX=0,isoZ=0
+ let isoPlayer,isoVersion,isoX=0,isoZ=0,lastPlayer,lastOverhead=false,bridging=false
  function move(dt,input){
   const p=runtime.p
   let {forward,right,aim,crouch,run,fire:attack}=input
@@ -72,26 +72,37 @@ export function createMovement({
   // need a lower speed to keep the same cadence on a full strafe.
   const overhead=runtime.iso?.active
   const walking=overhead&&!swimming&&!sprint&&!ads&&!crouch
-  const pace=walking?fieldWalk(p.yaw-runtime.iso.bearing,forward,right,runtime.iso.slow):3.68
-  const targetPace=crouch?1.94:ads?(overhead&&runtime.iso.slow?1.32:2.28):sprint?6.24*p.speed:pace
-  // Keep this state transient, independent of saves and of first-person
-  // travel. A teleport, scripted state, or view switch cannot carry it over.
-  if(!overhead||isoPlayer!==p||isoVersion!==runtime.iso?.motionVersion||p.skin||hypot(p.x-isoX,p.z-isoZ)>2){
+  const slow=!!(input.slow??runtime.iso?.slow)
+  const pace=walking?fieldWalk(p.yaw-runtime.iso.bearing,forward,right,slow):slow&&!swimming?1.32:3.68
+  const targetPace=crouch?1.94:ads?(slow?1.32:2.28):sprint?6.24*p.speed:pace
+  // Ordinarily first person remains immediate and overhead eases each
+  // step. A deliberate view exchange carries the outgoing velocity into
+  // the destination and settles pace without a stationary frame.
+  const sameActor=lastPlayer===p&&!p.skin&&hypot(p.x-isoX,p.z-isoZ)<=2
+  const handoff=!!input.viewTransition&&sameActor&&lastOverhead!==!!overhead
+  if(handoff)bridging=true
+  else if(!sameActor||(!input.viewTransition&&!overhead)){
+   bridging=false;isoMotion.forward=isoMotion.right=0
+  }else if(overhead&&!bridging&&(isoPlayer!==p||isoVersion!==runtime.iso?.motionVersion)){
    isoMotion.forward=isoMotion.right=0
   }
   isoPlayer=overhead?p:null
   isoVersion=runtime.iso?.motionVersion
+  lastPlayer=p;lastOverhead=!!overhead
   let movePace=targetPace
-  if(overhead){
+  if(overhead||bridging){
    const eased=overheadTravel(isoMotion,forward,right,targetPace,dt)
    forward=eased.forward;right=eased.right;movePace=eased.pace
+  }else{
+   isoMotion.forward=forward*targetPace;isoMotion.right=right*targetPace
   }
+  if(!input.viewTransition)bridging=false
   const distance=lab.state.pace*movePace*dt
   const {x:dx,z:dz,speed}=travelStep(p,land,forward,right,distance,sprint,strideStep,runtime.iso?.active?runtime.iso.bearing:p.yaw)
   const beforeX=p.x,beforeZ=p.z
   if((!p.inMessel||!p.rim)&&entersStone(p,dx,dz)){runtime.steppedIn=true;return}
   const drift=swimming&&!platform&&p.y===0?swimDrift(p,depth,dt,current):null
-  motion.move(p,dx,dz,.315,p.y,1.77-.56*p.stance,drift)
+  motion.move(p,dx,dz,.315,p.y,1.77-.56*p.stance,drift,!!overhead&&!p.inMessel&&!platform&&p.y===0&&!swimming)
   isoX=p.x;isoZ=p.z
   // Follow the supporting surface on descent, preserving jumps and ledge falls.
   if(!p.inMessel&&p.y===platform&&p.vy===0){

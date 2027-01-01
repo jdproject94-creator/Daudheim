@@ -189,3 +189,29 @@ test('a paused view switch or teleport cannot restore old movement momentum',()=
  step()
  near(at,p.z)
 })
+
+test('actual movement carries continuous displacement through both view switches and Alt walk',()=>{
+ const {p,runtime,step}=fixture(15,false)
+ for(let i=0;i<15;i++)step(1)
+ let before=p.z
+ step(1,0,{viewTransition:true})
+ assert.ok(before-p.z>.05)
+ runtime.iso.active=true;runtime.iso.bearing=p.yaw
+ for(let i=0;i<18;i++){
+  before=p.z;step(1,0,{viewTransition:true})
+  assert.ok(before-p.z>.04,'no stop or reversal entering overhead')
+ }
+ runtime.iso.active=false
+ for(let i=0;i<18;i++){
+  before=p.z;step(1,0,{viewTransition:true})
+  assert.ok(before-p.z>.04,'no stop or reversal leaving overhead')
+ }
+ before=p.z;step(1,0,{slow:true})
+ near(before-p.z,1.32/60,.001)
+ before=p.z;step(1,0,{slow:true,run:true})
+ assert.ok(before-p.z>6/60,'sprint overrides slow walk')
+ runtime.iso.active=true
+ for(let i=0;i<20;i++)step(1,0,{slow:true,viewTransition:true})
+ const after=p.z;step(0,0,{slow:true,viewTransition:true})
+ assert.ok(after-p.z<.06,'release brakes without a phantom step')
+})

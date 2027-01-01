@@ -43,7 +43,17 @@ test('actual eave height preserves tall rear wall while clearing a roof and near
  assert.ok(!mask.clipped(room.x,floor+2.5,room.z+room.d/2))
  assert.match(shader.fragmentShader,/if\(sectionOrigin\.w<=0\.\)\{[\s\S]*?#if defined\(USE_INSTANCING\) && defined\(OUTDOOR_LOOSE\)[\s\S]*?foregroundSection\(1\.\);[\s\S]*?#endif[\s\S]*?return;/)
  assert.match(shader.fragmentShader,/if\(any\(greaterThan\(edge,pad\)\)\)return;[\s\S]*?foregroundSection\(weight\);/)
+ // Close zoom changes only the colour relief blend; the same physical
+ // section and doorway rules still govern the cursor and open footprint.
+ camera.userData.shoulderWeight=.45;mask.step(p,.016)
+ assert.equal(shader.uniforms.foregroundShoulder.value,.45)
+ assert.match(shader.fragmentShader,/cover=mix\(cover,shoulderForeground\(vForegroundPoint\),foregroundShoulder\)/)
+ assert.match(shader.fragmentShader,/smoothstep\(\.04,\.36,offset.z\)\*\(1.-smoothstep\(2.1,4.,offset.z\)\)/)
+ assert.ok(!mask.clipped(room.x,floor+.1,room.z))
+ camera.userData.shoulderWeight=1;mask.step(p,.016)
+ assert.equal(shader.uniforms.foregroundShoulder.value,1)
  mask.end()
+ assert.equal(shader.uniforms.foregroundShoulder.value,0)
  assert.equal(shader.uniforms.sectionOrigin.value.w,0)
  assert.equal(shader.uniforms.foregroundFocus.value.w,0)
  mask.reset()
