@@ -145,13 +145,13 @@ function shadowSchedule(cam,sun,spot,torch,soft,aimEye){
  const facing=new T.Quaternion(),pointing=new T.Quaternion()
  const skyHz=soft?18:30,localHz=soft?10:17,beamHz=soft?15:24
  let skyAt=0,localAt=0,beamAt=0,owner,range,lit=false
- return (t,reset,direction,local)=>{
+ return (t,reset,direction,local,overhead=false)=>{
   const pooled=spot.intensity>.001,hand=torch.intensity>.001
   const skyAge=(t-skyAt)*skyHz,localAge=pooled?(t-localAt)*localHz:0,beamAge=hand?(t-beamAt)*beamHz:0
   // A full redraw is required only for stale projections. Retain the old
   // coordinates and packed depth together when reusing a map.
   let sky=reset||!sun.shadow.map||eye.distanceToSquared(cam.position)>.25||
-    key.distanceToSquared(direction)>.0001||abs(facing.dot(cam.quaternion))<.99
+    key.distanceToSquared(direction)>.0001||!overhead&&abs(facing.dot(cam.quaternion))<.99
   let pool=!spot.shadow.map||pooled&&(reset||owner!==local||range!==spot.distance||
     bulb.distanceToSquared(spot.position)>.0016)
   let lamp=!torch.shadow.map||hand&&(reset||!lit||beam.distanceToSquared(aimEye.position)>.0025||
@@ -337,7 +337,7 @@ export function illumination(scene,cam,U,sun,hemi,torch,lights,fields,floor,soft
   }
   muzzle.intensity=power
  }
- function update(t,player,tip,eye){
+ function update(t,player,tip,eye,overhead=false){
   const origin=cam.position
   const dt=t-previous,reset=previous==null||dt<0||dt>.45
   const step=reset?1:1-exp(-max(0,dt)*13)
@@ -430,7 +430,7 @@ export function illumination(scene,cam,U,sun,hemi,torch,lights,fields,floor,soft
    U.poolShare.value=part
   }
   if(shadowRenderer){
-   shadowRenderer.shadowMap.needsUpdate=schedule(t,reset,key,local)
+   shadowRenderer.shadowMap.needsUpdate=schedule(t,reset,key,local,overhead)
    shadowRenderer.getDrawingBufferSize(screen)
   }
   flare.flush(screen.y||480)

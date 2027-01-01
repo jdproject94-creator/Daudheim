@@ -1,3 +1,4 @@
+import {fieldAwareness} from './field-awareness.js'
 import {Scene,Object3D,Frustum,Matrix4,Sphere,Vector3} from './lib/three.module.min.js'
 
 // The field scene is rooted at the world origin. Explicit full updates used
@@ -79,7 +80,9 @@ export class FieldScene extends Scene{
 // Omit complete patrol subtrees only during the draw. The simulation, live
 // muzzles, contact queries and poses run normally, including behind the eye.
 // Use the union of the eye and all shadow passes due on this frame.
-export function patrolView(scene,actors,lights,seated=[],halls=[],cells=null){
+export function patrolView(scene,actors,lights,seated=[],halls=[],cells=null,options=null){
+ let awareness,overhead=false
+ const sight=()=>awareness??=fieldAwareness(scene,options)
  const eye=new Frustum(),view=new Matrix4(),sphere=new Sphere(),offset=new Vector3(),axis=new Vector3()
  const hidden=[],{sun,spot,torch}=lights
  // Full-height human with a pack, rifle, muzzle flash and extended limbs.
@@ -102,13 +105,13 @@ export function patrolView(scene,actors,lights,seated=[],halls=[],cells=null){
   return offset.lengthSq()-depth*depth<=(width+sphere.radius)**2
  }
  function consider(root){
-  const seen=eye.intersectsSphere(sphere)&&(sealed?cells.intersects(sphere):!inn||!behindHallWall(viewer,sphere,inn))
+  const seen=eye.intersectsSphere(sphere)&&(overhead|| (sealed?cells.intersects(sphere):!inn||!behindHallWall(viewer,sphere,inn)))
   if(seen||sky()||
      spot.shadow.needsUpdate&&sphere.intersectsSphere(lamp)||
      torch.shadow.needsUpdate&&sphere.intersectsSphere(beam))return
   hidden.push(root);root.visible=false
  }
- function begin(cam,observer=cam.position){
+ function begin(cam,observer=cam.position,player,dt){
   cam.updateMatrixWorld()
   viewer=observer
   inn=null
@@ -119,7 +122,8 @@ export function patrolView(scene,actors,lights,seated=[],halls=[],cells=null){
    }
   }
   eye.setFromProjectionMatrix(view.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
-  sealed=cells?.begin(viewer,eye,!!cam.userData?.fieldOverhead)
+  overhead=!!cam.userData?.fieldOverhead
+  sealed=cells?.begin(viewer,eye,overhead)
   const skyCam=sun.shadow.camera
   width=Math.hypot(skyCam.right,skyCam.top)/skyCam.zoom
   axis.subVectors(sun.position,sun.target.position).normalize()
@@ -144,7 +148,7 @@ export function patrolView(scene,actors,lights,seated=[],halls=[],cells=null){
   for(const root of hidden)root.visible=true
   hidden.length=0
  }
- return {begin,end}
+ return {begin,end,canSee:(p,m,eye)=>sight().canSee(p,m,eye),filterHud:(p,eye)=>sight().filterHud(p,eye)}
 }
 
 // Project an entire actor bound onto a wall of either hall. Only reject

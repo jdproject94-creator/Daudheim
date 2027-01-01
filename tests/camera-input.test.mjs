@@ -65,7 +65,7 @@ const script=`"use strict"
   runtime.t+=dt
   frameAim(cam,p,67)
   syncView()
-  ${render('ui.draw(p,runtime.lightning*',"metrics?.phase?.('render submission')")}
+  ${render('const overhead=runtime.iso',"metrics?.phase?.('render submission')")}
  }
  function useWeapon(){
   const occupied=p.tool||p.consume

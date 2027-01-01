@@ -3,11 +3,12 @@ import {ashPrint} from './ash-print.js'
 // The v48 path does not even fetch the optional rendering libraries. Keep the
 // print and its render targets alive when options change or a driver fails.
 export function fieldLight(renderer,cfg,soft=false){
- let selected,active,pending,closed=false,label='Compat'
+ let selected,active,pending,create,parallel,closed=false,label='Compat'
  const print=ashPrint(renderer,cfg,{render,soft,enabled:()=>!!active})
  function stop(){
   active?.dispose()
   active=null
+  parallel=undefined
  }
  function fail(error){
   stop()
@@ -26,7 +27,10 @@ export function fieldLight(renderer,cfg,soft=false){
   pending??=import('./lib/atmosphere.js')
   const request=pending
   return request.then(({atmosphere})=>{
-   if(!closed&&selected===value&&!active)active=atmosphere(renderer,value)
+   if(!closed&&selected===value&&!active){
+    create=atmosphere
+    active=create(renderer,value)
+   }
   }).catch(error=>{
    if(pending===request)pending=null
    if(!closed&&selected===value)fail(error)
@@ -36,6 +40,15 @@ export function fieldLight(renderer,cfg,soft=false){
   if(!active||world.width<2||world.height<2)return false
   const xr=renderer.xr.enabled,clear=renderer.autoClear
   try{
+   // N8AO compiles the projection into its depth and normal reconstruction.
+   // Reusing a perspective variant collapses orthographic positions onto
+   // the middle clip plane and paints a dark band across level ground.
+   const next=!!camera.isOrthographicCamera
+   if(parallel!==undefined&&parallel!==next){
+    stop()
+    active=create(renderer,selected)
+   }
+   parallel=next
    label=active.render(scene,camera,world,day,finish)
    return true
   }catch(error){

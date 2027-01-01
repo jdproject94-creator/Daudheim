@@ -42,6 +42,33 @@ test('water keeps one material, world clock, texel filters and fallback across a
  a.geometry.setDrawRange(0,0);b.visible=false;assert.equal(fx.hasSurface(),false)
 })
 
+test('orthographic shore depth stays positive through zoom and a return to eye level',()=>{
+ const fieldObserver={value:new T.Vector3(4,.5,9)},handOrigin={value:new T.Vector3(4,.55,9)}
+ const fx=waterSurface({t:{value:0},fieldObserver,handOrigin},-.1)
+ const shader=fx.material.fragmentShader
+ assert.equal(fx.uniforms.fieldObserver,fieldObserver)
+ assert.equal(fx.uniforms.handOrigin,handOrigin)
+ assert.match(shader,/if\(isOrthographic\)return mix\(uClip.x,uClip.y,z\)/)
+ assert.match(shader,/isOrthographic\?fieldObserver:cameraPosition/)
+ assert.match(shader,/length\(toObserver.xz\)\*d\*wakeScale.x/)
+ assert.match(shader,/isOrthographic\?vWorldPos-handOrigin:-eye/)
+ const tex=new T.DepthTexture(640,360)
+ const perspective=new T.PerspectiveCamera(77,16/9,.045,192)
+ for(const top of [2.3,11]){
+  const camera=new T.OrthographicCamera(-top*16/9,top*16/9,top,-top,.18,66)
+  for(const c of [camera,perspective]){
+   fx.setDepth(tex,c)
+   const {x:near,y:far}=fx.uniforms.uClip.value
+   const surface=c.isOrthographicCamera?34:3
+   for(const depth of [.01,.4,2]){
+    const z=new T.Vector3(0,0,-surface-depth).project(c).z*.5+.5
+    const bed=c.isOrthographicCamera?near+(far-near)*z:near*far/(far-z*(far-near))
+    assert.ok(Math.abs(bed-surface-depth)<1e-10)
+   }
+  }
+ }
+})
+
 test('sixteen world-space rings reuse their storage, expire, and clear on clock rollback',()=>{
  const fx=waterSurface({t:{value:1}},-.1),u=fx.uniforms
  const rings=u.uRipples.value.slice()

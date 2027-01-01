@@ -588,6 +588,6 @@ export function wildSigns(scene,land,cam,sound,phys){
    if(range<21||distance>path.dist-1)target.dissolve()
   }
  }
- return {reset,update,stag:target}
+ return {reset,update,stag:target,walkers}
 }
 

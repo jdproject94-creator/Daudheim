@@ -69,7 +69,7 @@ export function createHud({
   for(let i=impacts.length-1;i>=0;i--){
    const a=impacts[i],life=1-(now-a.at)/1220
    if(life<=0){a.node.remove();impacts.splice(i,1);continue}
-   a.node.style.transform='rotate('+(a.bearing+p.yaw)+'rad) scale('+(1+Math.pow(life,8)*.18)+')'
+   a.node.style.transform='rotate('+(a.bearing+(app.game?.iso?.active?app.game.iso.bearing:p.yaw))+'rad) scale('+(1+Math.pow(life,8)*.18)+')'
    a.node.style.opacity=Math.min(1,life*1.7)*a.weight
   }
  }
@@ -176,7 +176,7 @@ export function createHud({
    const points=p.points?hint('KeyM')+'  /  '+p.points+(p.points===1?' skill point':' skill points'):''
    talk('noticeEvent',[holdup,news,points].filter(Boolean).join('\n'))
   }
-  const yaw=(-p.yaw*180/Math.PI%360+360)%360
+  const yaw=(-(app.game?.iso?.active?app.game.iso.bearing:p.yaw)*180/Math.PI%360+360)%360
   showBodies(p,app.game.casualties,yaw)
   $('cardinals').style.transform='translateX('+(-yaw*3.1/15)+'em)'
   talk('meds',p.kit)

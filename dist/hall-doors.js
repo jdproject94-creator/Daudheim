@@ -174,7 +174,7 @@ export function hallDoors(scene,land,sound){
    const dx=x-p.x,dz=z-p.z
    if(abs(dx)>2.52||-Math.sin(p.yaw)*Math.sign(dx)<.44)return
    if(abs(dz+Math.cos(p.yaw)*abs(dx/Math.sin(p.yaw)))>1.13)return
-   p.focus={what:'gate',text:(t?'Close':'Open')+'  /  '+room.name,use:t?close:open}
+   p.focus={what:'gate',point:{x,z},text:(t?'Close':'Open')+'  /  '+room.name,use:t?close:open}
   }
   pose()
   doors.push({room,root,x,z,update,reset,focus,get closed(){return t===0},get amount(){return t}})
@@ -217,8 +217,8 @@ export function hallView(entries,land,bar,emil,broker){
    if(inner.containsPoint(eye))current=bounds
    else if(bounds.distanceToPoint(eye)>.18)for(const obj of occupants)hide(obj,!door.closed)
   }
-  if(current){
-   if(!overhead)for(const root of outside)hide(root,true)
+  if(current&&!overhead){
+   for(const root of outside)hide(root,true)
    for(const {bounds,door} of rooms)if(current!==bounds)hide(door.root,true)
   }
   return !!current

@@ -103,7 +103,7 @@ export function tentDoors(scene,land,sound){
    const t=distance/dot,across=abs((dx-t*fx)*nz-(dz-t*fz)*nx)
    if(across>half+.11||abs(dx*nz-dz*nx)>half+1.01||abs(p.pitch)>.94)return
    const blocked=!door.goal&&occupied(p)
-   p.focus={what:'gate',text:blocked?'Step clear to close':(door.goal?'Open':'Close')+'  /  '+(lab?'Lab shutter':'Tent flap'),
+   p.focus={what:'gate',point:{x,z},text:blocked?'Step clear to close':(door.goal?'Open':'Close')+'  /  '+(lab?'Lab shutter':'Tent flap'),
     use:()=>request(p,!door.goal)}
   }
   pose(0)

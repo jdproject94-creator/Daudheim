@@ -32,7 +32,7 @@ export function* expeditionSteps(scene,land,sound,ui){
   doors.add(room)
   if(room.fly==='tent'||room.fly.startsWith('patrol/'))cover.room(room,ground(room.x,room.z))
  }
- const groups=[],notes=[],clocks=[],r=rng(42717),rocks=[]
+ const groups=[],notes=[],clocks=[],openHalls=[],r=rng(42717),rocks=[]
  const root=new T.Group();root.name='Across the threshold';scene.add(root)
  const flight=surveyFlight(scene,land,sound,ui)
  function anchor(x,z,range=124){
@@ -207,7 +207,13 @@ export function* expeditionSteps(scene,land,sound,ui){
    gear(g,'zipped',0,0,0,'Seeker');board(g,3,-.41,true)
   }else{
    relic(g,s.art)
-   if(s.art==='hall')for(const d of [-1,1])wall(g,3.04*d,0,.68,4,14.2,0,'stone')
+   if(s.art==='hall'){
+    // This breathing relic is walkable through either gable. Keep its visual
+    // footprint separate from the heated room and weather simulation.
+    const width=6.08,depth=14.2
+    openHalls.push({x:g.x,z:g.z,w:width,d:depth,doorX:g.x,doorZ:g.z+depth/2,through:true,name:s.name})
+    for(const d of [-1,1])wall(g,width*.5*d,0,.68,4,depth,0,'stone')
+   }
    if(s.art==='rope')wall(g,0,0,.25,1.62,.25)
    if(s.art==='hand')wall(g,0,0,4.4,6,3.1,0,'stone')
    if(s.art==='digger')wall(g,0,0,3.6,3.43,4.81)
@@ -305,5 +311,5 @@ export function* expeditionSteps(scene,land,sound,ui){
   }
   p.focus={what:'myth',obj,text:'Examine  /  '+obj.name}
  }
- return {reset,update,focus,flight,doors,notes,limitPatrolEye:cover.limitEye}
+ return {reset,update,focus,flight,doors,notes,openHalls,limitPatrolEye:cover.limitEye}
 }

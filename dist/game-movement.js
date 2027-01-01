@@ -7,11 +7,17 @@ import {ease,LIMIT,broker,survey} from './sector.js'
 import {xp} from './orders.js'
 const {sin,cos,min,max,hypot,abs,PI}=Math
 
+export function fieldWalk(relative,forward,right,slow=false){
+ const lateral=abs(forward*sin(relative)+right*cos(relative))
+ return (slow?1.32:3.68*.71)/(1+.45*lateral)
+}
+
 export function createMovement({
   runtime,sound,ui,lab,inertia,land,stands,phys,world,populate
 }){
  const current={x:0,z:0}
  const strideStep={x:0,z:0,speed:0}
+ let isoSpeed=0,isoPlayer
  function move(dt,input){
   const p=runtime.p
   let {forward,right,aim,crouch,run,fire:attack}=input
@@ -43,7 +49,17 @@ export function createMovement({
   const landing=p.y>platform&&p.y+dt*p.vy<=platform&&p.vy< -1.5?min(1,-p.vy/8):0
   p.y=max(platform,p.y+dt*p.vy)
   if(p.y===platform)p.vy=0
-  const distance=lab.state.pace*(crouch?1.94:ads?2.28:sprint?6.24*p.speed:3.68)*dt
+  // Preserve the shared sprint and NPC foot locks. Shorter lateral steps
+  // need a lower speed to keep the same cadence on a full strafe.
+  const overhead=runtime.iso?.active
+  const walking=overhead&&!swimming&&!sprint&&!ads&&!crouch
+  const pace=walking?fieldWalk(p.yaw-runtime.iso.bearing,forward,right,runtime.iso.slow):3.68
+  const targetPace=crouch?1.94:ads?(overhead&&runtime.iso.slow?1.32:2.28):sprint?6.24*p.speed:pace
+  // Only smooth the pace, not the input direction. Releasing the keys
+  // still stops immediately; the physical foot contacts own the animation.
+  if(!overhead||isoPlayer!==p||mag<.001){isoSpeed=mag<.001?0:targetPace;isoPlayer=p}
+  else isoSpeed+=(targetPace-isoSpeed)*(1-Math.exp(-dt*14))
+  const distance=lab.state.pace*(overhead?isoSpeed:targetPace)*dt
   const {x:dx,z:dz,speed}=travelStep(p,land,forward,right,distance,sprint,strideStep,runtime.iso?.active?runtime.iso.bearing:p.yaw)
   const beforeX=p.x,beforeZ=p.z
   if((!p.inMessel||!p.rim)&&entersStone(p,dx,dz)){runtime.steppedIn=true;return}
@@ -75,7 +91,7 @@ export function createMovement({
   }
   // Sweep a small head volume out to either shoulder. Recheck after each
   // movement step so turning or strafing into a wall can't carry the eye through.
-  const requested=sprint||swimming||p.y>0?0:(input.lean||0)
+  const requested=overhead||sprint||swimming||p.y>0?0:(input.lean||0)
   let lean=p.lean+(requested-p.lean)*(1-Math.exp(-dt*15))
   if(abs(lean)<.002)lean=0
   for(let i=1;i<=10&&lean;i++){

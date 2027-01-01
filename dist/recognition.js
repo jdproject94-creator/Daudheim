@@ -76,8 +76,10 @@ export function recognition(scene,phys,cam,actors,fields=[]){
   staff.push(o)
   if(c.place&&!registry[c.place])registry[c.place]=c
  })
+ let subject=null
  const v=new T.Vector3(),ray=new T.Ray()
  function identify(p,aim){
+  subject=null
   const zoom=clamp(p.viewZoom??p.opticZoom??0,0,1)
   if(p.opening||p.skin||p.scene){p.contact=null;return}
   const density=scene.fog?.density||((p.climate?.fog||.011)/(1+2.2*zoom))
@@ -87,7 +89,7 @@ export function recognition(scene,phys,cam,actors,fields=[]){
   else cam.getWorldDirection(ray.direction)
   ray.origin.copy(cam.position)
   const f=ray.direction,h=f.x*f.x+f.z*f.z
-  function consider(at,c,m){
+  function consider(at,c,m,node){
    const dx=at.x-ray.origin.x,dz=at.z-ray.origin.z,along=(dx*f.x+dz*f.z)/max(.002,h)
    if(along<=0||along>=best&&!(m?.arrival&&label?.arrival&&Math.abs(best-along)<.2))return
    const rise=ray.origin.y+along*f.y-at.y
@@ -99,6 +101,7 @@ export function recognition(scene,phys,cam,actors,fields=[]){
    if((rise-edge)**2+(dx-along*f.x)**2+(dz-along*f.z)**2>radius*radius)return
    if(rise<-.08||rise>(c.seated?1.018:1.98-drop))return
    best=along
+   subject=m||node
    label={...c,range:Math.round(along),distance:Math.hypot(dx,dz),actor:m}
   }
   for(const obj of staff){
@@ -108,7 +111,7 @@ export function recognition(scene,phys,cam,actors,fields=[]){
    if(link)continue
    obj.getWorldPosition(v)
    v.y+=obj.userData.contact.seatLift||0
-   consider(v,obj.userData.contact)
+   consider(v,obj.userData.contact,undefined,obj)
   }
   function find(m){
    if(!m.active||m.hp<=0||!m.root.visible||abs(p.x-m.x)>limit+1||abs(p.z-m.z)>limit+1)return
@@ -149,5 +152,5 @@ export function recognition(scene,phys,cam,actors,fields=[]){
   if(label?.actor?.record)label.role=bountyRole(label.role,label.actor.record)
   p.contact=label
  }
- return {identify,registry,staff}
+ return {identify,registry,staff,screened,get subject(){return subject}}
 }

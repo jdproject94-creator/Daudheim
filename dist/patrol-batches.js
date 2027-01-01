@@ -1,3 +1,4 @@
+import {coverBatch} from './actor-coverage.js'
 import * as T from './lib/three.module.min.js'
 
 // The gameplay rig still owns every joint, muzzle, pocket and collision
@@ -147,6 +148,7 @@ export function drawBatches(scene,actors,shade,residents=[]){
    const {parts,mesh,position}=group
    if(!ready(parts,root,group.links))continue
    active.push(group)
+   coverBatch(mesh,parts[0].node)
    let dirty=false
    for(let i=0;i<parts.length;i++){
     const part=parts[i],node=part.node,a=node.geometry.attributes.position

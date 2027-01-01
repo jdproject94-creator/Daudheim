@@ -134,7 +134,7 @@ export function lodgeDoor(k,zone,walls,room){
   if(p.inMessel||p.scene||p.opening||p.consume||p.skin||abs(at.z-z)>2.78||abs(at.x-x)>3.4)return
   const a=angle(amount),c=cos(a),s=sin(a),fx=-sin(p.yaw-yaw),fz=-cos(p.yaw-yaw)
   if(blocked){
-   p.focus={what:'gate',text:'Step clear of the door  /  Reverse',use(){blocked=false;goal=1-goal}}
+   p.focus={what:'gate',point:{x:point.x,z:point.z},text:'Step clear of the door  /  Reverse',use(){blocked=false;goal=1-goal}}
    return
   }
   // Aim at either face of the moving leaf, including the inside pull ring.
@@ -142,7 +142,7 @@ export function lodgeDoor(k,zone,walls,room){
    const dx=x+c*u+s*.085-at.x,dz=z+s*u-c*.085-at.z
    const along=dx*fx+dz*fz
    if(along<.12||along>2.52||abs(dx*fz-dz*fx)>.36||abs(p.pitch)>.98)continue
-   p.focus={what:'gate',text:(goal?'Close':'Open')+'  /  Lodge door',use(){
+   p.focus={what:'gate',point:{x:point.x,z:point.z},text:(goal?'Close':'Open')+'  /  Lodge door',use(){
     request(1-goal,sound)
    }}
    return

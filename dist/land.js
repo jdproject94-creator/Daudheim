@@ -695,6 +695,7 @@ uniform sampler2D rainTop;
 uniform vec2 rainCorner,stormShift;
 uniform vec2 treadCenter;
 uniform vec2 shadeOrigin;
+uniform vec3 fieldObserver;
 uniform float shadeMix,shadePower,canopyFillScale;
 varying vec3 topo;
 uniform vec3 reflectionLamps[4];
@@ -703,8 +704,10 @@ void main(){
  // Anchor the earth's pigment grid to the land. Keep the road and
  // shoreline silhouettes continuous as the viewer crosses texels.
  vec2 p=pt.xz;
- vec3 d=pt-cameraPosition;
- float dist=length(d);
+ // Orthographic camera distance is arbitrary. Measure light range,
+ // pigment detail, weather and canopy fade from the player instead.
+ float dist=isOrthographic?max(.15,length(pt-fieldObserver)):length(pt-cameraPosition);
+ vec3 d=isOrthographic?-vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z)*dist:pt-cameraPosition;
  float nd=abs(d.y)/dist;
  vec2 cell=floor(p*28.)/28.;
  // Rotate and stretch distant sampling across the grain. A one-metre
@@ -1022,7 +1025,7 @@ export function* landscapeSteps(scene,cam,soft,cells=false,aimEye=cam){
  yield 'Mapping the sky'
  const haze=new T.Color(0x85949b),fog=.0176
  scene.fog=new T.FogExp2(haze,fog);scene.fog.color=haze;scene.background=haze
- const U={westPlate:{value:westernRange()},giants:{value:easternRange()},glacier:{value:iceFront()},ventFlash:{value:0},streamers:{value:coronaPlate()},rifts:{value:riftPlate()},caldera:{value:caldera()},eruption:{value:0},stormShift:{value:new T.Vector2()},puddles:{value:0},skyFog:{value:fog},skyFrame:{value:new T.Matrix3()},stars:{value:starAtlas(soft)},highlands:{value:highlands(soft)},mist:{value:0},cloud:{value:0},day:{value:1},amber:{value:0},rainfall:{value:0},solar:{value:v()},pearl:{value:v(0,.4,-1)},reflectionLamps:{value:Array.from({length:4},()=>v())},t:{value:0},flash:{value:0},haze:{value:haze},tex:{value:noise()},fog:{value:fog},lamp:{value:v()},handOrigin:{value:v()}}
+ const U={fieldObserver:{value:v()},westPlate:{value:westernRange()},giants:{value:easternRange()},glacier:{value:iceFront()},ventFlash:{value:0},streamers:{value:coronaPlate()},rifts:{value:riftPlate()},caldera:{value:caldera()},eruption:{value:0},stormShift:{value:new T.Vector2()},puddles:{value:0},skyFog:{value:fog},skyFrame:{value:new T.Matrix3()},stars:{value:starAtlas(soft)},highlands:{value:highlands(soft)},mist:{value:0},cloud:{value:0},day:{value:1},amber:{value:0},rainfall:{value:0},solar:{value:v()},pearl:{value:v(0,.4,-1)},reflectionLamps:{value:Array.from({length:4},()=>v())},t:{value:0},flash:{value:0},haze:{value:haze},tex:{value:noise()},fog:{value:fog},lamp:{value:v()},handOrigin:{value:v()}}
  U.zoneRange={value:new T.Vector4(1,1,1,1)}
  const airborne=fallout(scene,U,chimneys,soft)
  const shade=shadeMap(U,walls,rooms,soft)
@@ -1109,6 +1112,7 @@ export function* landscapeSteps(scene,cam,soft,cells=false,aimEye=cam){
   cam.updateMatrixWorld()
   climate=localAir(t,climate,enclosed)
   const {light,cloud,warm,a,rain:level,wind}=climate
+  const weatherRoom=framing.isOrthographicCamera?indoors(cam.position.x,cam.position.z):null
   sky.visible=floorMesh.visible=trees.root.visible=!enclosed
   rain.visible=!enclosed&&level>.002;rain.material.opacity=.28*level+.066*(climate.sprinkle||0)+.067*(climate.blod||0)
   rain.material.color.setRGB(.35+.38*light+.54*f,.49+.33*light+.59*f,.65+.23*light+.68*f)
@@ -1132,7 +1136,7 @@ export function* landscapeSteps(scene,cam,soft,cells=false,aimEye=cam){
   sun.intensity*=tuning?.key??1
   bloom(light)
   fall(t,climate,enclosed,U.rupture.value.z,U.rupture.value.w)
-  snow(t,climate,enclosed);trail.update(t,cam.position,climate);deposits.update(t,climate,cam.position,enclosed)
+  snow(t,climate,enclosed,weatherRoom);trail.update(t,cam.position,climate);deposits.update(t,climate,cam.position,enclosed)
   U.ventFlash.value=climate.ventFlash??0
   U.eruption.value=U.caldera.value.image?(climate.eruption??climate.ashfall??0):-1
   U.day.value=light;U.cloud.value=cloud;U.amber.value=warm;U.rainfall.value=level
@@ -1162,6 +1166,7 @@ export function* landscapeSteps(scene,cam,soft,cells=false,aimEye=cam){
   drift(t,cam.position,enclosed)
   if(enclosed){gale(t,climate,true,indoors,shelterMap);return}
   const {x,y,z}=cam.position
+  U.fieldObserver.value.copy(cam.position)
   shade(x,z,a,cloud,light)
   terrain.update(x,z,framing,min(framing.far,2.27/U.fog.value))
   trees.update(x,z,light,framing,scene.fog.density,t,level,wind,climate.pale,U.skyKey.value)
@@ -1173,7 +1178,7 @@ export function* landscapeSteps(scene,cam,soft,cells=false,aimEye=cam){
    rainPos[i]=px;rainPos[i+1]=py;rainPos[i+2]=pz
    const slant=(.41+1.6*wind)*(.034+.029*seeds[i+4])
    rainPos[i+3]=px-slant;rainPos[i+4]=py+(.22+.19*seeds[i+4])*(1-.56*drizzle);rainPos[i+5]=pz+.31*slant
-   if(py<shelterMap.at(px,pz)+.08||py+.17<shelterMap.at(px-slant,pz+.31*slant)||py<y+4.3&&indoors(px,pz))rainPos[i+4]=rainPos[i+1]=y-12
+   if(weatherRoom&&indoors(px,pz)===weatherRoom||py<shelterMap.at(px,pz)+.08||py+.17<shelterMap.at(px-slant,pz+.31*slant)||py<y+4.3&&indoors(px,pz))rainPos[i+4]=rainPos[i+1]=y-12
   }
   rain.geometry.attributes.position.needsUpdate=true
  }

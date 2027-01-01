@@ -103,3 +103,54 @@ test('enhanced lighting receives the selected final print without restarting',()
  assert.deepEqual(seen,[2,1,0])
  print.dispose()
 })
+
+test('switching projection rebuilds compiled AO exactly once per switch',async()=>{
+ const {fieldLight}=await import('../dist/field-light.js')
+ for(const lighting of ['balanced','high']){
+  const renderer={xr:{enabled:false},capabilities:{},extensions:{has:()=>true},
+   setRenderTarget(t){this.target=t},getClearAlpha:()=>0,getClearColor:c=>c.set(0),setClearColor(){},clear(){},
+   render(s){if(!this.target)this.finish=s.children[0].material}}
+  const scene=new T.Scene(),eye=new T.PerspectiveCamera(),ortho=new T.OrthographicCamera(-8,8,5,-5,.18,66)
+  ortho.aspect=1.6
+  const print=fieldLight(renderer,{lighting})
+  await print.prepare()
+  print.resize(640,400)
+  const draw=c=>{
+   print.draw(scene,c,null,eye,.6)
+   assert.match(print.status(),/N8AO/)
+   return renderer.finish.uniforms.emulsion.value
+  }
+  const initial=draw(eye)
+  assert.equal(draw(eye),initial)
+  const parallel=draw(ortho)
+  assert.notEqual(parallel,initial)
+  ortho.zoom=2;ortho.updateProjectionMatrix()
+  assert.equal(draw(ortho),parallel)
+  const back=draw(eye)
+  assert.notEqual(back,parallel)
+  assert.equal(draw(eye),back)
+  print.dispose()
+ }
+})
+
+test('the fog observer stays with the character while panning and is released after drawing',()=>{
+ const mesh=new T.Mesh(new T.BoxGeometry(),new T.MeshLambertMaterial())
+ const camera=new T.OrthographicCamera(-7,7,4,-4,.18,66)
+ camera.aspect=1.75
+ const p=camera.userData.operatingPoint=new T.Vector3(2,3,5)
+ camera.position.set(3,34,20)
+ camera.lookAt(8,1,8);camera.updateMatrixWorld()
+ let origin
+ const renderer={renderBufferDirect(c,s,g,m){
+  const shader={uniforms:{},vertexShader:T.ShaderLib.lambert.vertexShader}
+  m.onBeforeCompile(shader,this)
+  assert.match(shader.vertexShader,/distance\(mvPosition.xyz,fieldFogOrigin.xyz\)/)
+  origin=shader.uniforms.fieldFogOrigin.value
+  const v=p.clone().applyMatrix4(c.matrixWorldInverse)
+  assert.deepEqual(origin.toArray(),[...v.toArray(),1])
+ },render(s,c){this.renderBufferDirect(c,s,mesh.geometry,mesh.material,mesh)}}
+ const grid=worldGrid(renderer)
+ grid.draw(new T.Scene(),camera,true)
+ assert.equal(origin.w,0)
+ grid.dispose()
+})

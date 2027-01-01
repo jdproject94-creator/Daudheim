@@ -72,10 +72,12 @@ uniform float flash,fog,day,cloud,rainfall,amber,pale,blod,stain;
 ${ventGLSL}
 ${fractureGLSL}
 uniform vec3 haze,solar,pearl,lamp,air;
+uniform vec3 fieldObserver,handOrigin;
 uniform vec3 reflectionLamps[4];
 uniform vec4 practicalLight[4];
 
 float linearDepth(float z){
+ if(isOrthographic)return mix(uClip.x,uClip.y,z);
  return uClip.x*uClip.y/(uClip.y-z*(uClip.y-uClip.x));
 }
 float surfaceDepth(){
@@ -106,9 +108,13 @@ void main(){
  float waterDepth=surfaceDepth();
  float opacity=smoothstep(0.0,0.8,waterDepth)*smoothstep(.0,.07,vBed);
  if(opacity<=.001)discard;
- vec3 eye=cameraPosition-vWorldPos;
- float d=max(.001,length(eye));
- eye/=d;
+ // Parallel rays govern Fresnel and sky glints. Distances and the wake
+ // belong to the observer who is actually in the water.
+ vec3 observer=isOrthographic?fieldObserver:cameraPosition;
+ vec3 toObserver=observer-vWorldPos;
+ float d=max(.001,length(toObserver));
+ toObserver/=d;
+ vec3 eye=isOrthographic?vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z):toObserver;
  float clarity=exp(-d*d*fog*fog);
  // Suppress sub-pixel foam and waves at the horizon. Noise is explicitly
  // nearest-filtered, so no texture gradients cross the depth discard.
@@ -143,7 +149,7 @@ void main(){
  if(wakeScale.x>0.&&d<4.6){
   vec2 drift=p+.038*shift;
   vec3 wave=texture2D(disturbance,drift*wakeScale.x+wakeScale.y).rgb;
-  float mask=(1.-smoothstep(.29,.47,length(eye.xz)*d*wakeScale.x))*smoothstep(.005,.106,vBed);
+  float mask=(1.-smoothstep(.29,.47,length(toObserver.xz)*d*wakeScale.x))*smoothstep(.005,.106,vBed);
   vec2 slope=(wave.rg-128./255.)*mask*wakeScale.z;
   chop=length(slope);
   shift+=slope+chop*.32*(a.gb-.5);
@@ -179,7 +185,7 @@ void main(){
  if(eruption>.01 && dot(r.xz,ventBearing)>.54 && r.y>0.){
   // Project the reflected ray through the same southern plate as the
   // eruption. Its hot centre and its spread follow the painted crater.
-  vec3 line=r+cameraPosition/ventDistance;
+  vec3 line=r+observer/ventDistance;
   float depth=dot(line.xz,ventBearing);
   vec2 slope=ventPlane(line,depth);
   vec3 diff=normalize(vec3(slope,1.))-normalize(vec3(0.,ventSlope+.043,1.));
@@ -203,7 +209,9 @@ void main(){
    float power=min(1.,light.a*.12)*min(1.,36./(1.+d2));
    col+=light.rgb*shine*power*(.25+.7*fresnel)*(1.-smoothstep(27.,46.,d));
   }
-  float cone=smoothstep(.89,.998,dot(-eye,lamp));
+  vec3 beam=isOrthographic?vWorldPos-handOrigin:-eye;
+  if(isOrthographic)beam/=max(.001,length(beam));
+  float cone=smoothstep(.89,.998,dot(beam,lamp));
   col+=vec3(.33,.34,.29)*cone*(.19+fresnel+abs(shift.y))/(1.+.072*d*d);
  }
  float noiseOffset=(sediment-.5)*.42;

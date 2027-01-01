@@ -61,6 +61,9 @@ const vertex=`
  uniform float clockAsh,weight,swirl,day,screenHeight,scope;
  uniform vec3 solar,lamp,reflectionLamps[4];
  uniform vec2 origin;
+ uniform vec4 weatherRoom;
+ uniform vec2 weatherRotation;
+ uniform vec3 weatherEye;
  uniform sampler2D surface;
  varying vec4 pigment;
  varying vec4 shape;
@@ -75,7 +78,8 @@ const vertex=`
   q.xz+=downwind*.4624*(t*(.6+.68*kind)+1.3*sin(t*.62+seed*.12));
   q.y-=fall*t;
   q+=vec3(.24*sin(spin*.76),.11*cos(spin),.18*cos(spin*.63));
-  vec3 center=cameraPosition+vec3(0.,.26*radius,0.);
+  vec3 observer=isOrthographic?weatherEye:cameraPosition;
+  vec3 center=observer+vec3(0.,.26*radius,0.);
   q=center+mod(q-center+radius,2.*radius)-radius;
   float envelope=1.-smoothstep(.63,.96,length(q-center)/radius);
   // Advect the eddy and density bands with the same front as the flakes.
@@ -84,17 +88,25 @@ const vertex=`
   float strength=.6+.52*swirl;
   q.xz+=strength*(downwind*.83*gust+across*.54*cos(.35*along+.32*q.y-t*.74));
   q.y+=strength*.39*gust*(1.-.68*mass);
-  vec3 d=q-cameraPosition;
+  vec3 d=q-observer;
   float range=length(d);
   float fade=envelope*smoothstep(.28,.82,range);
   fade*=mix(1.,smoothstep(.13,.39,range/radius),step(9.,radius));
   vec2 uv=(q.xz-origin)/80.+.5;
   float height=texture2D(surface,uv).r;
   fade*=smoothstep(.015,.25,q.y-height);
+  // A cut roof is still present in the simulation. From above, flakes
+  // falling over the active interior must not masquerade as indoor weather.
+  if(isOrthographic && weatherRoom.z>0.){
+   vec2 p=q.xz-weatherRoom.xy;
+   vec2 local=vec2(dot(p,vec2(weatherRotation.x,-weatherRotation.y)),dot(p,weatherRotation.yx));
+   float outside=max(abs(local.x)-weatherRoom.z,abs(local.y)-weatherRoom.w);
+   fade*=smoothstep(0.,.35,outside);
+  }
   if(fade<.002){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;return;}
   vec3 ray=d/range;
   vec4 eye=viewMatrix*vec4(q,1.);
-  float span=screenHeight*projectionMatrix[1][1]*(.0055+.014*mass*mass)/max(.3,-eye.z);
+  float span=screenHeight*projectionMatrix[1][1]*(.0055+.014*mass*mass)/(isOrthographic?1.:max(.3,-eye.z));
   gl_PointSize=clamp(span,1.38+1.22*mass,13.);
   // Pale mineral flakes, larger burnt fragments and a dark carbon underside.
   float face=.5+.5*sin(spin*1.31);
@@ -137,6 +149,17 @@ const fragment=`
   gl_FragColor=vec4(pigment.rgb,a);
   #include <colorspace_fragment>
  }`
+// The previous and next windows have identical half-metre world coordinates
+// where they overlap. Only exposed rows and columns need terrain queries.
+export function shiftWeatherGrid(previous,next,n,dx,dz,sample){
+ let queried=0
+ for(let j=0,k=0;j<n;j++)for(let i=0;i<n;i++,k++){
+  const a=i+dx,b=j+dz
+  if(a>=0&&a<n&&b>=0&&b<n)next[k]=previous[b*n+a]
+  else{next[k]=sample(i,j);queried++}
+ }
+ return queried
+}
 export function snowfall(scene,cam,soft,rooms,U){
  const random=rng(312413),geometry=new T.BufferGeometry(),coords=[],seeds=[]
  for(const [r,n] of [[7,2510],[17,5710],[36,8600]]){
@@ -150,25 +173,31 @@ export function snowfall(scene,cam,soft,rooms,U){
  // Cache heights on a snapped local grid, including the interior of shelters.
  const N=160,grid=new Float32Array(N*N),surface=new T.DataTexture(grid,N,N,T.RedFormat,T.FloatType)
  const origin=new T.Vector2(1e5,1e5)
+ let base=new Float32Array(N*N),next=new Float32Array(N*N)
+ const weatherRoom={value:new T.Vector4()},weatherRotation={value:new T.Vector2(1,0)},weatherEye={value:new T.Vector3()}
  U.ashFloor={value:surface};U.ashOrigin={value:origin};U.scour={value:0}
- const uniforms={surface:{value:surface},origin:{value:origin},day:U.day,solar:U.solar,lamp:U.lamp,
+ const uniforms={surface:{value:surface},origin:{value:origin},weatherRoom,weatherRotation,weatherEye,day:U.day,solar:U.solar,lamp:U.lamp,
   reflectionLamps:U.reflectionLamps,clockAsh:{value:0},weight:{value:0},swirl:{value:0},scope:{value:0},screenHeight:{value:480}}
  const flakes=new T.Points(geometry,new T.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:fragment,transparent:true,depthWrite:false}))
  flakes.name='Ashfall • drifting flakes'
  flakes.visible=flakes.frustumCulled=false
  flakes.onBeforeRender=renderer=>{uniforms.screenHeight.value=renderer.getRenderTarget()?.height||renderer.domElement.height}
  scene.add(flakes)
- return (t,climate,enclosed)=>{
+ return (t,climate,enclosed,room=null)=>{
   const weight=climate.ashfall??climate.ash
   flakes.visible=!enclosed&&weight>.002
   if(!flakes.visible&&!(climate.powder>0))return
   const p=cam.position
+  weatherEye.value.copy(p)
+  if(room){weatherRoom.value.set(room.x,room.z,room.w*.5,room.d*.5);weatherRotation.value.set(Math.cos(room.yaw||0),Math.sin(room.yaw||0))}
+  else weatherRoom.value.set(0,0,0,0)
   if(Math.abs(p.x-origin.x)>3.8||Math.abs(p.z-origin.y)>3.8){
-   origin.set(Math.round(p.x),Math.round(p.z))
-   for(let j=0,k=0;j<N;j++)for(let i=0;i<N;i++){
-    const x=origin.x+(i-N/2)*.5+.25,z=origin.y+(j-N/2)*.5+.25
-    grid[k++]=Math.max(waterline,ground(x,z))
-   }
+   const nx=Math.round(p.x),nz=Math.round(p.z)
+   const dx=2*(nx-origin.x),dz=2*(nz-origin.y)
+   shiftWeatherGrid(base,next,N,dx,dz,(i,j)=>Math.max(waterline,ground(nx+(i-N/2)*.5+.25,nz+(j-N/2)*.5+.25)))
+   const swap=base;base=next;next=swap
+   origin.set(nx,nz)
+   grid.set(base)
    for(const r of rooms){
     const x=N/2+2*(r.x-origin.x),z=N/2+2*(r.z-origin.y)
     if(x< -r.w||z< -r.d||x>N+r.w||z>N+r.d)continue

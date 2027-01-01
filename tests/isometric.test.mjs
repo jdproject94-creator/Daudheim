@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {bearing,reveal,isometric} from '../dist/isometric.js'
+import {bearing,reveal,isometric,idleHeading,cameraSpan} from '../dist/isometric.js'
 import {travelStep} from '../dist/movement.js'
 import {Scene,PerspectiveCamera} from '../dist/lib/three.module.min.js'
 import {playerBody} from '../dist/player-body.js'
@@ -61,7 +61,7 @@ test('moving cursor, zoom, wall trace, vertical smoothing and return to the same
  const canvas={getBoundingClientRect:()=>({top:10,left:20,width:1280,height:720})}
  const p={x:5,z:23,y:0,stance:0,pitch:.17,yaw:0,hp:100}
  const actor={root:new Scene(),rifle:'val'}
- const rig=isometric(scene,null,null,{actor},{trace:()=>1},cam,canvas)
+ const rig=isometric(scene,null,null,{actor},{trace:(ray,len)=>len===128?-ray.origin.y/ray.direction.y:1},cam,canvas)
  const flags=[]
  globalThis.document={body:{classList:{toggle:(_,flag)=>flags.push(flag)}}}
  try{
@@ -83,7 +83,7 @@ test('moving cursor, zoom, wall trace, vertical smoothing and return to the same
   assert.ok(Math.abs(p.yaw-yaw)>2)
   assert.ok(rig.camera.position.y>y&&rig.camera.position.y<y+.11)
   assert.ok(rig.camera.quaternion.equals(orientation))
-  assert.ok(rig.camera.top>3.5&&rig.camera.top<4)
+  assert.ok(rig.camera.top<cameraSpan.start/2&&rig.camera.top>cameraSpan.min/2)
   rig.enabled=false
   rig.step(p,.016,{})
   assert.deepEqual(flags,[true,true,false])
@@ -93,13 +93,16 @@ test('moving cursor, zoom, wall trace, vertical smoothing and return to the same
 })
 
 import * as T from '../dist/lib/three.module.min.js'
-import {cutaway} from '../dist/isometric.js'
+import {cutaway,portals} from '../dist/interior-cutaway.js'
+import {regions} from '../dist/sector.js'
+import {ground} from '../dist/terrain.js'
+import {expedition} from '../dist/expedition.js'
 import {buildVillage} from '../dist/village.js'
 import {collision} from '../dist/movement.js'
 import {tavern} from '../dist/tavern.js'
 import {hallDoors} from '../dist/hall-doors.js'
 
-test('actual Ninth Horn round trip, occlusion, room isolation and draw restoration',t=>{
+test('Ninth Horn round trip and every active field doorway, rotated cutaways, isolation and draw restoration',t=>{
  const pixels=(w,h)=>({data:new Uint8ClampedArray(w*h*4)})
  const ctx=new Proxy({createImageData:pixels,getImageData:(x,y,w,h)=>pixels(w,h),
   createLinearGradient:()=>ctx,createRadialGradient:()=>ctx,measureText:()=>({width:20})
@@ -108,13 +111,18 @@ test('actual Ninth Horn round trip, occlusion, room isolation and draw restorati
  globalThis.Path2D=class {}
  t.after(()=>{delete globalThis.document;delete globalThis.Path2D})
  const scene=new Scene();scene.fog={density:.01}
- const town=buildVillage(scene,[],null,null,true),bar=tavern(scene,town.walls,false,[],true)
+ const {ruins}=regions()
+ const town=buildVillage(scene,ruins,null,null,true),bar=tavern(scene,town.walls,false,[],true)
+ Object.assign(town,{ruins,features:[],addRoom(r){this.rooms.push(r)}})
+ const stories=expedition(scene,town,{cue(){}},{})
  const entries=hallDoors(scene,town,{cue(){}})
  const phys=collision(town.walls),door=entries.doors.find(d=>d.room.name.includes('Horn'))
  const p={x:7.32,z:23,y:0,stance:0,yaw:-Math.PI/2}
  entries.reset(p)
  scene.updateMatrixWorld(true)
- const mask=cutaway(scene,bar,door),surfaces=[],original=new Map()
+ const camera=new T.OrthographicCamera()
+ camera.rotation.set(-.856,-Math.PI/4,0,'YXZ');camera.updateMatrixWorld()
+ const mask=cutaway(scene,bar,entries,town,stories,camera),surfaces=[],original=new Map()
  scene.traverse(o=>{
   if(!o.isMesh||!o.material.depthWrite||!['Village • masonry and utility lines','The Ninth Horn • fittings'].includes(o.name))return
   surfaces.push(o);original.set(o,o.geometry)
@@ -123,7 +131,7 @@ test('actual Ninth Horn round trip, occlusion, room isolation and draw restorati
  function cast(x,z,vertical=false){
   ray.ray.origin.set(x,1.16,z)
   ray.ray.direction.set(vertical?0:-1,vertical?1:1.63,vertical?0:1).normalize()
-  return ray.intersectObjects(surfaces,false)
+  return ray.intersectObjects(surfaces,false).filter(({point:q})=>!mask.clipped(q.x,q.y,q.z))
  }
  const other=entries.doors.find(d=>d!==door).room
  const roof=cast(other.x,other.z,true).map(h=>h.distance)
@@ -155,6 +163,78 @@ test('actual Ninth Horn round trip, occlusion, room isolation and draw restorati
  for(let i=0;i<320;i++){entries.update(p,1/60,[]);mask.step(p,1/60);mask.end()}
  assert.ok(door.closed)
  assert.ok(cast(12,23,true).length)
+ // Verify the live complete registry, including both directions of rotating
+ // shelters, all shutters, the third Logistics gate and Forster's rotated plan.
+ const rooms=town.rooms.filter(r=>!r.sealed).concat(stories.openHalls)
+ const doors=portals(town,entries,stories)
+ assert.ok(!doors.some(d=>d.room.name==='Foreman’s store'))
+ assert.equal(new Set(doors.map(d=>d.room)).size,rooms.length)
+ assert.equal(doors.filter(d=>d.room.freight).length,3)
+ assert.equal(doors.filter(d=>d.flap).length,stories.doors.entries.length)
+ assert.ok(doors.some(d=>d.room.hunt))
+ assert.equal(stories.openHalls.length,1)
+ t.diagnostic(rooms.length+' rooms, '+doors.length+' entrances, '+stories.doors.entries.length+' field shutters and flaps')
+ const shader={...T.ShaderLib.lambert,uniforms:{}}
+ const shell=surfaces.find(o=>o.material.isMeshLambertMaterial)
+ shell.material.onBeforeCompile(shader,{})
+ assert.match(shader.vertexShader,/vSectionPoint=vec3/)
+ assert.match(shader.fragmentShader,/cutSection\(\);/)
+ for(const d of doors){
+  const {room:r,state=d}=d
+  const a=r.yaw||0,c=Math.cos(a),s=Math.sin(a),vx=d.x-r.x,vz=d.z-r.z
+  const u=c*vx-s*vz,v=s*vx+c*vz
+  const across=Math.abs(u)-r.w*.5>Math.abs(v)-r.d*.5
+  const nx=across?c*Math.sign(u):s*Math.sign(v),nz=across?-s*Math.sign(u):c*Math.sign(v)
+  const pawn={x:d.x+nx*1.2,z:d.z+nz*1.2,y:0,stance:0}
+  if(d.state&&r.hunt){
+   state.request(1,{cue(){}})
+   for(let n=0;n<62;n++)state.update({x:d.x+nx*2.2,z:d.z+nz*2.2},1/60,[],{cue(){}})
+  }else state.reset?.({x:d.x,z:d.z})
+  assert.ok(reveal(d,pawn)>.35,r.name+' did not begin clearing on approach')
+  function cross(direction){
+   for(let i=0;i<46;i++){
+    phys.player.move(pawn,nx*.05*direction,nz*.05*direction,.315,0,1.77)
+    mask.step(pawn,1/60);mask.end()
+   }
+  }
+  cross(-1)
+  const dist=(pawn.x-d.x)*nx+(pawn.z-d.z)*nz
+  assert.ok(dist<-.11,r.name+' failed entry '+dist)
+  const roofY=ground(r.x,r.z)+3.25
+  assert.ok(mask.clipped(r.x,roofY,r.z),r.name+' did not clear')
+  cross(1)
+  const out=(pawn.x-d.x)*nx+(pawn.z-d.z)*nz
+  assert.ok(out>.11,r.name+' failed exit '+out)
+  mask.reset()
+  assert.equal(mask.clipped(r.x,roofY,r.z),false,r.name+' did not release for first person')
+ }
+ for(const r of rooms){
+  const height=ground(r.x,r.z)
+  for(let k=0;k<2;k++){
+   let prev=0
+   for(let i=0;i<22;i++){
+    camera.rotation.y+=.12;camera.updateMatrixWorld()
+    mask.step(r,1/60)
+    const value=shader.uniforms.sectionOrigin.value.w
+    assert.ok(value>=prev&&value-prev<=.061,r.name)
+    prev=value
+    mask.end()
+    assert.equal(shader.uniforms.sectionOrigin.value.w,0)
+   }
+   assert.equal(prev,1,r.name)
+   assert.equal(mask.clipped(r.x,height+3.25,r.z),true,r.name)
+   assert.equal(mask.clipped(r.x,height+.1,r.z),false,r.name)
+   for(const n of town.rooms){
+    if(n===r||Math.hypot(r.x-n.x,r.z-n.z)>36)continue
+    const y=ground(n.x,n.z)+3
+    for(const dx of [-1,0,1])for(const dz of [-1,0,1]){
+     assert.equal(mask.clipped(n.x+dx*(n.w/2-.2),y,n.z+dz*(n.d/2-.2)),false,r.name+' vs '+n.name)
+    }
+   }
+   for(let j=0;j<26;j++){mask.step({x:4096,z:4096},1/60);mask.end()}
+   assert.equal(mask.clipped(r.x,height+3.25,r.z),false,r.name)
+  }
+ }
  for(const [mesh,geometry]of original)assert.equal(mesh.geometry,geometry)
 })
 
@@ -167,4 +247,27 @@ test('General offers WIP view and defaults old settings to first person',()=>{
   assert.ok(select.includes('value="'+choice+'" selected'))
   assert.equal(select.match(/ selected/g).length,1)
  }
+})
+
+
+test('walking owns idle facing, the pointer owns deliberate aim and the opening eases out',()=>{
+ const scene=new Scene(),cam=new PerspectiveCamera(70,16/9,.05,384)
+ const canvas={getBoundingClientRect:()=>({top:0,left:0,width:1200,height:800})}
+ const p={x:5,z:23,y:0,stance:0,pitch:.17,yaw:0,hp:100}
+ const actor={root:new Scene(),rifle:'val'}
+ const rig=isometric(scene,null,null,{actor},{trace:(ray,len)=>len===128?-ray.origin.y/ray.direction.y:1},cam,canvas)
+ globalThis.document={body:{classList:{toggle(){}}}}
+ try{
+  rig.pointer({clientX:1180,clientY:400})
+  for(let i=0;i<30;i++)rig.step(p,1/60,{forward:1,right:0})
+  assert.ok(Math.abs(p.yaw-idleHeading(rig.bearing,1,0))<.01)
+  assert.equal(rig.camera.userData.aimOpening.w,0)
+  for(let i=0;i<20;i++)rig.step(p,1/60,{forward:1,aim:true})
+  assert.ok(Math.abs(rig.camera.userData.aimOpening.w)>.9)
+  assert.ok(rig.camera.userData.panOffset.length()>1)
+  assert.ok(Math.abs(p.yaw-idleHeading(rig.bearing,1,0))>.3)
+  for(let i=0;i<40;i++)rig.step(p,1/60,{forward:1})
+  assert.ok(rig.camera.userData.aimOpening.w<.01)
+  assert.ok(rig.camera.userData.panOffset.length()<.1)
+ }finally{delete globalThis.document}
 })

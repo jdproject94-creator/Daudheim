@@ -92,7 +92,7 @@ export function createCombat({
  function laser(id){
   const p=runtime.p
   emitter.visible=false
-  if(cover.lift>.04||!p.mounts[id]?.rail||p.blade||p.scene||p.consume||p.tool||p.skin||p.reload||p.opening||p.sprint>.45)return
+  if(runtime.iso?.active||cover.lift>.04||!p.mounts[id]?.rail||p.blade||p.scene||p.consume||p.tool||p.skin||p.reload||p.opening||p.sprint>.45)return
   lightRay.origin.copy(cam.position);lightRay.direction.set(0,0,-1).applyQuaternion((runtime.free?.ray(cam)??cam).quaternion)
   const reach=phys.trace(lightRay,62)
   if(reach>=62)return

@@ -61,9 +61,9 @@ export function lodges(scene,kit){
  function solid(x,y,z,w,h,d,c,m){
   box(x,y+h*.5,z,w,h,d,c,m);wall(x,y,z,w,h,d,m)
  }
- function room(x,z,w,d,surface='stone'){
+ function room(x,z,w,d,surface='stone',through=false){
   const p=world(x,0,z),door=world(x,0,z+d/2),corner=world(x+w/2,0,z+d/2)
-  rooms.push({surface,x:p.x,z:p.z,w:2*abs(p.x-corner.x),d:2*abs(p.z-corner.z),name:site.a.name,doorX:door.x,doorZ:door.z})
+  rooms.push({surface,through,x:p.x,z:p.z,w:2*abs(p.x-corner.x),d:2*abs(p.z-corner.z),name:site.a.name,doorX:door.x,doorZ:door.z})
   wall(x,3.44,z,w,.15,d)
  }
  function shadow(x,z,w,d,y=.064){flat(x,y,z,w,d,0x160f0b,shade)}
@@ -348,7 +348,7 @@ export function lodges(scene,kit){
   flat(0,.031,0,w*2,d*2,0xbda183,hall?wood:plaster)
   shadow(0,0,w*2+1,d*2+1,.04)
   shadow(0,0,3,d*2,.045)
-  room(0,0,w*2,d*2,hall?'wood':'stone')
+  room(0,0,w*2,d*2,hall?'wood':'stone',true)
   for(const s of both){
    const f=s*d,u=w*s
    // Translucent breaks between upper planks leave narrow shafts of daylight.
@@ -852,7 +852,7 @@ export function lodges(scene,kit){
    if(i!==3+crop)surface([p(i,-d),p(i+1,-d),p(i+1,d),p(i,d)],0xc9e5d2,film)
    for(let j=-3;j<=3;j++)pipe(p(i,d*j/3),p(i+1,d*j/3),.044,iron,metal,5)
   }
-  room(0,0,5.283,10.728,'dirt')
+  room(0,0,5.283,10.728,'dirt',true)
   for(const s of both){
    solid(w*s,0,0,.093,.396,2*d,bark,wood)
    wall(w*s,.31,0,.073,1.47,d*2,'glass')

@@ -240,7 +240,16 @@ export async function createGame(canvas,cfg,sound,ui,progress){
  const halls=land.rooms.filter(r=>r.name==='The Ninth Horn'||r.name==='Feast Hall')
  const cellView=entries&&hallView(entries,land,bar,emil.root,patrol.broker)
  if(cellView)land.illumination.cellShadows(cellView.shadowPass)
- const displayPatrols=patrolView(scene,[...targets,...patrol.walkers],land.illumination,seated,halls,cellView)
+ const displayPatrols=patrolView(scene,[...targets,...patrol.walkers],land.illumination,seated,halls,cellView,{phys,contact,actors:[...gateActors,...signs.walkers,stories.flight.drone],broker:patrol.broker,emil})
+ const iso=isometric(scene,bar,entries,shadowBody,phys,cam,canvas,land,stories,
+  [...targets,stories.flight.drone,signs.stag].filter(Boolean),displayPatrols.canSee)
+ runtime.iso=iso
+ iso.prepare()
+ function setViewMode(mode){
+  runtime.iso.enabled=mode==='isometric'
+  if(!runtime.iso.enabled&&runtime.iso.active)runtime.iso.step(runtime.p,0,{})
+ }
+ setViewMode(cfg.viewMode)
  const walkers=[targets,contact.staff,patrol.walkers,crossers.travellers,[emil]]
  const wakes=waterContact(land.waterFX,walkers,runtime.strikes.splash)
  land.waterFX.crossing=wakes.sweep
@@ -307,19 +316,9 @@ export async function createGame(canvas,cfg,sound,ui,progress){
  })
  const tablet=weapon.tablet
  const gaze=skyGaze(land,phys,cam,tablet)
- function setViewMode(mode){
-  if(mode==='isometric'){
-   runtime.iso??=isometric(scene,bar,entries,shadowBody,phys,cam,canvas)
-   runtime.iso.enabled=true
-  }else if(runtime.iso){
-   runtime.iso.enabled=false
-   if(runtime.iso.active)runtime.iso.step(runtime.p,0,{})
-  }
- }
- setViewMode(cfg.viewMode)
  function prepareWorld(){
   shadowBody.update(runtime.p,runtime.t,runtime.iso?.active,land.indoors)
-  land.illumination.update(runtime.t,runtime.p,weapon.muzzle,eye)
+  land.illumination.update(runtime.t,runtime.p,weapon.muzzle,eye,!!runtime.iso?.active)
   lightHands(runtime.t,runtime.indoor)
   wakes.update(runtime.t,cam.position)
   sparks.upload()
@@ -514,6 +513,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   stories.doors.update(p,dt,gateActors)
   const oldX=p.x,oldZ=p.z
   move(dt,p.skin?still:input)
+  if(runtime.iso?.active)runtime.iso.sight.track(p)
   p.concealed=stories.doors.concealed(p)
   if(runtime.steppedIn)return
   indexBodies(p)

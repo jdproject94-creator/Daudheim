@@ -118,9 +118,9 @@ export function outposts(scene,k){
  function paper(i,x,y,z,w,d){rect(V(x,y,z),V(w,0,0),V(0,0,-d),0xffffff,mat,...regions[i])}
  function strut(a,b,w,col,m=metal){beam(V(...a),V(...b),w,w,col,m)}
  function solid(x,z,w,h,d,c,m=metal,y=0){box(x,y+h/2,z,w,h,d,c,m);wall(x,y,z,w,h,d,m)}
- function room(name,w,d){
+ function room(name,w,d,sealed){
   const p=world(0,0,0),door=world(0,0,d/2),side=abs(door.x-p.x)>.1
-  rooms.push({surface:'metal',x:p.x,z:p.z,w:side?d:w,d:side?w:d,name,doorX:door.x,doorZ:door.z})
+  rooms.push({surface:'metal',sealed,x:p.x,z:p.z,w:side?d:w,d:side?w:d,name,doorX:door.x,doorZ:door.z})
  }
  function lamp(x,y,z,color=0xffb341){
   pipe(V(x,y-.13,z),V(x,y+.12,z),.076,color,lit,7)
@@ -161,8 +161,8 @@ export function outposts(scene,k){
    wall(0,0,0,.682*count,.98,.46)
   })
  }
- function shell(name,w,d,h,tint,trim,m){
-  room(name,w,d)
+ function shell(name,w,d,h,tint,trim,m,sealed=false){
+  room(name,w,d,sealed)
   flat(0,.017,0,w+2.6,d+2.6,0x121313,shade)
   flat(0,.058,0,w,d,0x817764,metal)
   flat(0,.061,0,w-.25,d-.25,0x1c1a17,shade)
@@ -340,7 +340,7 @@ export function outposts(scene,k){
   wall(12.8,0,-10,2.89,1.8,1.2)
  }
  function bunkhouse(locked){
-  shell(locked?'Foreman’s store':'Woodcutters’ bunkhouse',10.85,3.86,2.87,locked?0x8d4c36:0x8a745a,0x58402e,wood)
+  shell(locked?'Foreman’s store':'Woodcutters’ bunkhouse',10.85,3.86,2.87,locked?0x8d4c36:0x8a745a,0x58402e,wood,locked)
   for(const s of signs){
    rect(V(0,3.74,s*1.19),V(11.99,0,0),V(0,-2.23,2.4*s),0x463d35,tin)
    box(0,2.743,s*2.311,11.8,.139,.178,slat,wood)

@@ -141,7 +141,7 @@ export function torGates(scene,walls,sound){
    const dx=x-p.x
    if(abs(dx)>3.55||abs(p.z)>3.11||direction||p.opening||p.scene||p.skin||p.consume)return
    if(-Math.sin(p.yaw)*Math.sign(dx)<.48||fraction===1&&occupied(p))return
-   p.focus={what:'gate',text:(fraction?'Close ':'Open ')+(side>0?'east':'west')+' gate',use:()=>start(fraction?-1:1)}
+   p.focus={what:'gate',point:{x,z:0},text:(fraction?'Close ':'Open ')+(side>0?'east':'west')+' gate',use:()=>start(fraction?-1:1)}
   }
   return {root,update,reset,focus}
  })

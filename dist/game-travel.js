@@ -59,13 +59,13 @@ export function createTravel({
    }
   }
   if(!p.inMessel&&!p.opening&&!p.scene&&!p.skin&&!p.consume&&p.z>18.25&&p.z<20.33&&abs(p.x-12.45)<1.65&&cos(p.yaw)>.28)
-   p.focus={what:'chat',text:'Talk to Emil',speaker:emil.root.userData.contact}
+   p.focus={what:'chat',point:{x:12.45,z:17.45},text:'Talk to Emil',speaker:emil.root.userData.contact}
   const c=p.contact
   if(!p.inMessel&&c&&!c.hostile&&!c.undr&&!c.drone&&c.distance<3.75&&!p.opening&&!p.skin&&!p.consume&&!p.scene){
    const action=p.focus?.what
    const trading=action==='market'&&(c.place===p.focus.obj?.id&&registry[c.place]?.name===c.name||p.focus.obj?.kind==='patrol'&&c.actor?.s?.id===p.focus.obj.squad)
    if(c.place==='broker')p.focus={what:'contract',text:'Metzger  /  Hunting & trade'}
-   else if(!trading)p.focus={what:'chat',text:'Talk to '+c.name}
+   else if(!trading)p.focus={what:'chat',point:c.actor?{x:c.actor.x,z:c.actor.z}:undefined,text:'Talk to '+c.name}
   }
   if(near&&!p.opening&&!p.skin&&!p.consume&&!p.scene){
    p.focus={what:'stone',text:'Read the Obelisk archive'}

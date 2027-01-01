@@ -1,8 +1,9 @@
-import {Vector3} from './lib/three.module.min.js'
+import {Vector3,Vector4} from './lib/three.module.min.js'
 
 // A material can be shared between views. The viewing renderer supplies the
 // grid only for the world pass. Shadow casters have separate depth shaders.
 const installed=new WeakSet(),grids=new WeakMap()
+const observers=new WeakMap()
 const stable={value:new Vector3(1,1,0)}
 function prepare(m){
  if(!m||installed.has(m)||m.transparent||!m.depthWrite||
@@ -13,6 +14,18 @@ function prepare(m){
  m.onBeforeCompile=function(shader,r){
   before.call(this,shader,r)
   shader.uniforms.retroGrid=grids.get(r)||stable
+  // Atmospheric extinction starts at the operative, independent of the
+  // orthographic boom. Preserve Three's ordinary fog in every other view.
+  if(shader.vertexShader.includes('#include <fog_vertex>')){
+   shader.uniforms.fieldFogOrigin=observers.get(r)
+   shader.vertexShader='uniform vec4 fieldFogOrigin;\n'+shader.vertexShader.replace('#include <fog_vertex>',`
+    #include <fog_vertex>
+    #ifdef USE_FOG
+     if(isOrthographic && fieldFogOrigin.w>0.)
+      vFogDepth=distance(mvPosition.xyz,fieldFogOrigin.xyz);
+    #endif
+   `)
+  }
   // Finish skinning, instancing, wind and projection before rounding XY.
   shader.vertexShader=shader.vertexShader.replace(/void\s+main\s*\(/,'void fieldPosition(')+`
    uniform vec3 retroGrid;
@@ -41,15 +54,44 @@ function prepare(m){
  m.needsUpdate=true
 }
 
+// A small local fill on the operative alone helps the blue uniform read
+// against dark floors. Reuse the exact program/textures and never mutate
+// the shared NPC skin or the shadow material.
+const readable=new WeakMap()
+export function readablePlayerMaterial(source){
+ if(!source?.emissive||!source.depthWrite||source.transparent)return source
+ let m=readable.get(source)
+ if(!m||m.userData.readableVersion!==source.version){
+  m?.dispose()
+  m=source.clone()
+  m.userData.readableVersion=source.version
+  m.onBeforeCompile=source.onBeforeCompile
+  m.customProgramCacheKey=()=>source.customProgramCacheKey()
+  readable.set(source,m)
+  if(!source.userData.readableListener){
+   source.userData.readableListener=true
+   source.addEventListener('dispose',()=>{readable.get(source)?.dispose();readable.delete(source)})
+  }
+ }
+ if(source.color)m.color.copy(source.color)
+ m.map=source.map
+ m.emissive.copy(source.emissive).addScalar(.035)
+ return m
+}
 export function worldGrid(renderer){
  const grid={value:new Vector3(427,240,0)}
+ const origin=new Vector4(0,0,0,0)
+ observers.set(renderer,{value:origin})
  grids.set(renderer,grid)
  const direct=renderer.renderBufferDirect
  let active=null
  // Cover streamed objects and material swaps without scanning the scene
  // every frame. The staging pass installs the same hook before precompiling.
  function submit(camera,scene,geometry,material,object,group){
-  if(camera===active&&object.isMesh)prepare(material)
+  if(camera===active&&object.isMesh){
+   prepare(material)
+   if(camera?.userData?.fieldOverhead&&object.userData.playerReadability)material=readablePlayerMaterial(material)
+  }
   return direct.call(this,camera,scene,geometry,material,object,group)
  }
  if(direct)renderer.renderBufferDirect=submit
@@ -57,13 +99,17 @@ export function worldGrid(renderer){
   prepare,
   draw(scene,camera,enabled){
    active=camera
+   const p=camera.userData?.operatingPoint
+   if(p)origin.set(p.x,p.y,p.z,1).applyMatrix4(camera.matrixWorldInverse)
+   else origin.w=0
    grid.value.set(Math.max(1,Math.round(240*camera.aspect)),240,enabled?.36:0)
    try{renderer.render(scene,camera)}
-   finally{active=null;grid.value.z=0}
+   finally{active=null;grid.value.z=origin.w=0}
   },
   dispose(){
    if(renderer.renderBufferDirect===submit)renderer.renderBufferDirect=direct
    grids.delete(renderer)
+   observers.delete(renderer)
   }
  }
 }

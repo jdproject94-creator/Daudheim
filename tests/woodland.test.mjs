@@ -252,6 +252,30 @@ for(const soft of [false,true])test('continuous leaf coverage approaching, rever
   for(let i=0;i<=80;i++)move(18+Math.abs(i-40)*1.54,0)
   for(let i=0;i<=30;i++)move(74,1-Math.abs(i-15)/15)
  }
+ const focus=shaders[0].uniforms.crownFocus.value
+ assert.equal(focus,shaders[1].uniforms.crownFocus.value)
+ assert.equal(focus.w,0)
+ const overhead=new T.OrthographicCamera(-7,7,4,-4,.18,66)
+ const anchor=overhead.userData.operatingPoint=new T.Vector3(-73,13,99.5)
+ overhead.position.set(-92,37,108)
+ overhead.lookAt(anchor);overhead.updateMatrixWorld()
+ trees.update(anchor.x,anchor.z,1,overhead,.015,1,0)
+ assert.ok(Math.abs(focus.x)<1e-6&&Math.abs(focus.y)<1e-6)
+ assert.ok(focus.z<-20&&focus.w>=3.8&&focus.w<=5.2)
+ const target=overhead.userData.aimOpening=new T.Vector4(anchor.x+8,anchor.y,anchor.z+4,1)
+ trees.update(anchor.x,anchor.z,1,overhead,.015,1.01,0)
+ const opening=shaders[0].uniforms.crownAim.value
+ assert.ok(Math.hypot(opening.x,opening.y)>2&&opening.w===1)
+ assert.ok(Math.hypot(opening.x,opening.y)<=overhead.top*2.4+1e-6)
+ target.w=0;trees.update(anchor.x,anchor.z,1,overhead,.015,1.02,0)
+ assert.equal(opening.w,0)
+ assert.match(shaders[0].fragmentShader,/#ifndef FULL_TREE_SHADOW\s+#ifdef CROWN_SCREEN/)
+ assert.ok(nearby.every(m=>m.material.defines?.CROWN_SCREEN))
+ const trunks=trees.root.children.filter(m=>m.name==='Dornwald • near trunks')
+ assert.ok(trunks.length&&trunks.every(m=>!m.material.defines?.CROWN_SCREEN))
+ trees.update(anchor.x,anchor.z,1,cam,.015,2,0)
+ assert.equal(focus.w,0)
+
 })
 
 test('off-camera crowns beyond the old shadow radius remain in the directional pass',async t=>{

@@ -1,152 +1,125 @@
 import * as T from './lib/three.module.min.js'
 import {ground} from './terrain.js'
-const {sin,cos,PI,atan2,hypot,abs,exp,min,max}=Math
+import {cutaway,reveal} from './interior-cutaway.js'
+import {isoAim} from './iso-aim.js'
+export {cutaway,reveal}
+const {PI,exp,sin,cos,hypot,min,abs,sign,atan2}=Math
+const {clamp,smoothstep}=T.MathUtils
 export const bearing=-PI/4
-const smooth=T.MathUtils.smoothstep
-export function reveal(door,p){
- const r=door.room
- if(abs(p.x-r.x)<r.w/2&&abs(p.z-r.z)<r.d/2)return 1
- return smooth(door.amount,0,.85)*(1-smooth(hypot(p.x-door.x,p.z-door.z),.6,2.55))
-}
-// Village batches mix several addresses. Derive a second index only for
-// batches crossing the Horn. Share the original vertices and materials,
-// including the atlas hooks. Never write into the scenery grid's buffers.
-function slice(mesh,r){
- const g=mesh.geometry,pos=g.attributes.position
- if(!g.index||mesh.isInstancedMesh)return
- const origin=mesh.getWorldPosition(new T.Vector3())
- const dx=origin.x-r.x,dz=origin.z-r.z,w=r.w/2,d=r.d/2
- if(!g.boundingBox)g.computeBoundingBox()
- const {min:lo,max:hi}=g.boundingBox
- if(hi.y+origin.y<.54||hi.x+dx< -w-1.6||lo.x+dx>w+1.6||hi.z+dz< -d-1.6||lo.z+dz>d+1.6)return
- const priority=new Uint8Array(pos.count)
- const source=g.userData.offlineIndex||g.index.array
- let cuts=0
- for(let i=0;i<source.length;i+=3){
-  const a=source[i],b=source[i+1],c=source[i+2]
-  const x=dx+(pos.getX(a)+pos.getX(b)+pos.getX(c))/3
-  const z=dz+(pos.getZ(a)+pos.getZ(b)+pos.getZ(c))/3
-  if(abs(x)>w+1.55||abs(z)>d+1.3)continue
-  const y=origin.y+max(pos.getY(a),pos.getY(b),pos.getY(c))
-  const near=max(-x-w,z-d)>-.5
-  if(y<=(near?.58:2.23))continue
-  // The two triangles of a panel share their first corner. Retreat
-  // from the ridge towards the sill in small, staggered groups.
-  const band=1-smooth(y,.56,r.ridge)
-  priority[a]=1+Math.floor(band*38+((a*17)%23))
-  cuts++
- }
- if(!cuts)return
- const index=new T.BufferAttribute(new source.constructor(source.length),1).setUsage(T.DynamicDrawUsage)
- const clipped=new T.BufferGeometry()
- for(const [name,attribute] of Object.entries(g.attributes))clipped.setAttribute(name,attribute)
- clipped.boundingBox=g.boundingBox;clipped.boundingSphere=g.boundingSphere
- clipped.setIndex(index)
- let version=-1,previous=-1,length=-1
- function show(level){
-  const count=min(g.index.count,g.drawRange.count)
-  if(previous!==level||version!==g.index.version||length!==count){
-   const src=g.index.array,dst=index.array
-   let n=0
-   for(let i=0;i<count;i+=3){
-    const rank=priority[src[i]]
-    if(rank&&rank<=level)continue
-    dst[n++]=src[i];dst[n++]=src[i+1];dst[n++]=src[i+2]
-   }
-   index.clearUpdateRanges()
-   if(n)index.addUpdateRange(0,n)
-   index.needsUpdate=true;clipped.setDrawRange(0,n)
-   previous=level;version=g.index.version;length=count
-  }
-  mesh.geometry=clipped
- }
- return {show,restore(){mesh.geometry=g}}
-}
-export function cutaway(scene,bar,door){
- const parts=[]
- function bind(o){
-  if(o.name!=='Village • masonry and utility lines'&&o.name!=='The Ninth Horn • fittings')return
-  const part=slice(o,door.room)
-  if(part)parts.push(part)
- }
- scene.getObjectByName('The Tor • Oberdorf')?.traverse(bind)
- bar.root.traverse(bind)
- let amount=0,changed=false
- return {step(p,dt){
-  const goal=reveal(door,p)
-  amount+=T.MathUtils.clamp(goal-amount,-dt*1.9,dt*2.5)
-  const level=Math.round(amount*62)
-  if(!level)return
-  changed=true
-  for(const part of parts)part.show(level)
- },end(){
-  if(changed)for(const part of parts)part.restore()
-  changed=false
- }}
-}
-export function isometric(scene,bar,entries,body,phys,cam,canvas){
- const door=entries?.doors.find(d=>d.room.name==='The Ninth Horn')
- const camera=new T.OrthographicCamera(-8,8,5,-5,7,36)
+const elevation=.856
+const edge=x=>sign(x)*smoothstep(abs(x),.53,.98)
+export const idleHeading=(bearing,forward,right)=>bearing+atan2(-right,forward)
+export const cameraSpan={start:10.5,min:4.6,max:24}
+
+// A single orientation drives the frustum, the ground axes and cursor ray.
+// Pan is bounded in screen space, so zooming back in cannot lose the player.
+export function isometric(scene,bar,entries,body,phys,cam,canvas,land,stories,targets=[],canSee){
+ const camera=new T.OrthographicCamera(-8,8,5,-5,.18,66)
+ const anchor=camera.userData.operatingPoint=new T.Vector3()
+ const aimOpening=camera.userData.aimOpening=new T.Vector4()
+ const panOffset=camera.userData.panOffset=new T.Vector2()
+ const aimXY=new T.Vector3(),markPoint=new T.Vector3()
  camera.userData.fieldOverhead=true
- camera.rotation.set(-.856,bearing,0,'YXZ')
- const back=camera.getWorldDirection(new T.Vector3()).multiplyScalar(-22)
- const focus=new T.Vector3(),target=new T.Vector3(),point=new T.Vector3()
- const cursor=new T.Ray(),ray=new T.Ray(),line=new T.Line(new T.BufferGeometry().setFromPoints([point,point]),
-  new T.LineBasicMaterial({color:0xe9ce98,transparent:true,opacity:.6,depthWrite:false}))
- line.visible=false;line.frustumCulled=false;scene.add(line)
- let mask
- let zoom=8,span=8,mx=.5,my=.5,pointing=false,tracked,previousPitch=0
- const api={camera,bearing,cursor,enabled:true,active:false,
+ const focus=new T.Vector3(),back=new T.Vector3(),pan=new T.Vector2(),cursor=new T.Ray()
+ const sight=isoAim(scene,body,phys,cam,targets,canSee)
+ // A muted ground locator remains readable through darkness, while normal
+ // depth ensures it cannot mark the player through a solid floor or wall.
+ const locator=new T.Mesh(new T.RingGeometry(.40,.433,28),new T.MeshBasicMaterial({
+  color:0xc7b78d,transparent:true,opacity:.52,depthWrite:false,side:T.DoubleSide,toneMapped:false
+ }))
+ locator.name='Isometric operative locator';locator.rotation.x=-PI/2
+ locator.visible=false;locator.renderOrder=5;scene.add(locator)
+ let mask,turn=0,zoom=cameraSpan.start,span=zoom,mx=0,my=0,pointing=false,pointerDirty=false,tracked,previousPitch=0,aimWeight=0
+ const api={camera,bearing,cursor,sight,get left(){return (mx+1)*50},get top(){return (1-my)*50},enabled:true,active:false,slow:false,
   pointer(e){
    const rect=canvas.getBoundingClientRect()
-   pointing=true
-   mx=(e.clientX-rect.left)/rect.width;my=(e.clientY-rect.top)/rect.height
+   if(!rect.width||!rect.height)return
+   pointing=pointerDirty=true
+   mx=clamp(2*(e.clientX-rect.left)/rect.width-1,-1,1)
+   my=clamp(1-2*(e.clientY-rect.top)/rect.height,-1,1)
   },
-  zoom(delta){zoom=T.MathUtils.clamp(zoom+delta*.65,7,12)},
+  zoom(delta){zoom=clamp(zoom*Math.pow(1.11,delta),cameraSpan.min,cameraSpan.max)},
   step(p,dt,input){
    api.active=api.enabled&&!p.scene&&!p.opening&&!p.inMessel&&!p.fall&&p.hp>0
    document.body.classList.toggle('overhead',api.active)
    if(!api.active){
     if(tracked===p)p.pitch=previousPitch
-    tracked=null;pointing=false;return
+    mask?.reset();sight.hide();locator.visible=false;tracked=null;pointing=pointerDirty=false;api.slow=false;pan.set(0,0);panOffset.set(0,0);turn=aimWeight=aimOpening.w=0;api.clearFocus();return
    }
-   target.set(p.x,ground(p.x,p.z)+p.y+.78,p.z)
-   if(tracked!==p||focus.distanceToSquared(target)>9){
-    tracked=p;previousPitch=p.pitch;focus.copy(target)
+   anchor.set(p.x,ground(p.x,p.z)+p.y+.83-.31*(p.stance||0),p.z)
+   if(tracked!==p||focus.distanceToSquared(anchor)>16){
+    if(tracked!==p)previousPitch=p.pitch
+    tracked=p;focus.copy(anchor);pan.set(0,0)
    }
-   focus.lerp(target,1-exp(-dt*12))
+   focus.lerp(anchor,1-exp(-dt*10))
+   // Q/E share the remappable lean bindings only while the field view is live.
+   const desired=-(input.lean||0)*1.78
+   const settle=1-exp(-dt*15)
+   api.bearing+=desired*dt+(turn-desired)*settle/15
+   turn+=(desired-turn)*settle
+   camera.rotation.set(-elevation,api.bearing,0,'YXZ')
    span+=(zoom-span)*(1-exp(-dt*9))
    camera.top=span/2;camera.bottom=-camera.top
    camera.aspect=cam.aspect;camera.right=camera.top*cam.aspect;camera.left=-camera.right
+   const aiming=pointing&&input.aim
+   const px=aiming?edge(mx):0,py=aiming?edge(my):0
+   const reach=1/Math.max(1,hypot(px,py)),weight=1-exp(-dt*(aiming?6:8))
+   pan.x+=(px*reach-pan.x)*weight;pan.y+=(py*reach-pan.y)*weight
+   const across=pan.x*min(8,camera.right*.44),ahead=pan.y*min(8,camera.top*.39/sin(elevation))
+   const c=cos(api.bearing),s=sin(api.bearing)
+   camera.getWorldDirection(back).multiplyScalar(-34)
    camera.position.copy(focus).add(back)
+   panOffset.set(c*across-s*ahead,-s*across-c*ahead)
+   camera.position.x+=panOffset.x
+   camera.position.z+=panOffset.y
    camera.updateProjectionMatrix();camera.updateMatrixWorld()
-   point.set(2*mx-1,1-2*my,-1).unproject(camera)
-   cursor.origin.copy(point);camera.getWorldDirection(cursor.direction)
-   point.addScaledVector(back,(target.y+.57-.59*p.stance-point.y)/back.y)
-   const dx=p.x-point.x,dz=p.z-point.z,d=hypot(dx,dz)
-   if(pointing&&d>.18){
-    const a=atan2(dx,dz)-p.yaw
-    const turn=atan2(sin(a),cos(a))
-    p.yaw+=input.aim||input.fire||input.tap?turn:T.MathUtils.clamp(turn,-dt*12,dt*12)
+   cursor.origin.set(mx,my,-1).unproject(camera);camera.getWorldDirection(cursor.direction)
+   const forward=input.forward||0,right=input.right||0
+   const walking=hypot(forward,right)>.06&&!input.aim&&!input.fire&&!input.tap&&!p.bowDraw
+   if(walking){
+    const heading=idleHeading(api.bearing,forward,right)
+    const angle=atan2(sin(heading-p.yaw),cos(heading-p.yaw))
+    p.yaw+=clamp(angle,-dt*10,dt*10)
+    p.pitch+=(0-p.pitch)*(1-exp(-dt*12))
+    sight.step(p,cursor,false,input,dt,mask?.clipped,false)
+   }else sight.step(p,cursor,pointing,input,dt,mask?.clipped,pointerDirty)
+   // The foliage veil trails toward the aimed screen point, not the
+   // whole forest. Its front-depth limit interpolates along that segment.
+   aimWeight+=(Number(!!aiming)-aimWeight)*(1-exp(-dt*9))
+   if(aiming&&sight.point){
+    aimXY.copy(sight.point)
+    aimOpening.x=aimXY.x;aimOpening.y=aimXY.y;aimOpening.z=aimXY.z
    }
-   p.pitch=-atan2(.29,max(d,2))
+   aimOpening.w=aimWeight
+   pointerDirty=false
    api.aim=input.aim
   },
+  prepare(){if(land||entries)mask??=cutaway(scene,bar,entries,land,stories,camera)},
+  clearFocus(){
+   const el=globalThis.document?.getElementById?.('prompt')
+   if(el?.classList){el.classList.remove('iso-focus');el.style?.removeProperty('--focus-x');el.style?.removeProperty('--focus-y')}
+  },
+  markFocus(p){
+   const el=globalThis.document?.getElementById?.('prompt')
+   if(!el?.classList)return
+   const f=p.focus,q=f?.point??f?.obj?.vendor??f?.obj??p.contact?.actor
+   if(!f||!q||!Number.isFinite(q.x)||!Number.isFinite(q.z)||p.ads>.72||p.consume||p.skin){api.clearFocus();return}
+   const range=hypot(q.x-p.x,q.z-p.z)
+   if(range>4.6){api.clearFocus();return}
+   markPoint.set(q.x,ground(q.x,q.z)+(q.y||0)+(f.what==='drop'?.32:f.what==='gate'?1.18:1.05),q.z).project(camera)
+   if(abs(markPoint.x)>1||abs(markPoint.y)>1){api.clearFocus();return}
+   el.style.setProperty('--focus-x',clamp(50+50*markPoint.x,13,87)+'%')
+   el.style.setProperty('--focus-y',clamp(50-50*markPoint.y,15,83)+'%')
+   el.classList.add('iso-focus')
+  },
   begin(p,dt){
-   if(door)mask??=cutaway(scene,bar,door)
+   api.prepare()
    mask?.step(p,dt)
    body.actor.root.visible=true
-   line.visible=!!(api.aim&&body.actor.rifle&&!p.reload)
-   if(!line.visible)return
-   ray.origin.copy(cam.position);cam.getWorldDirection(ray.direction)
-   ray.at(phys.trace(ray,10),point)
-   const muzzle=body.actor.model?.flash
-   if(muzzle)muzzle.getWorldPosition(target)
-   else target.copy(ray.origin)
-   const pos=line.geometry.attributes.position
-   pos.setXYZ(0,target.x,target.y,target.z);pos.setXYZ(1,point.x,point.y,point.z);pos.needsUpdate=true
+   locator.position.set(p.x,ground(p.x,p.z)+(p.y||0)+.065,p.z)
+   locator.visible=!p.vy; sight.draw(p)
   },
-  end(){mask?.end();line.visible=false;if(body.actor.root)body.actor.root.visible=false}
+  end(){mask?.end();sight.hide();locator.visible=false;if(body.actor.root)body.actor.root.visible=false}
  }
  return api
 }

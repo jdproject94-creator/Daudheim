@@ -179,7 +179,9 @@ export function collision(walls,jobs){
   const wall=walls[n/6]
   hit.kind=wall.impactKind??(wall.bridge||wall.panel||wall.remnant==='root'?'wood':'stone')
  }
- function trace(ray,length,hit){
+ // Only the overhead cursor can disregard the cutaway part of a wall.
+ // Sight, rounds, and movement keep the original solid building.
+ function trace(ray,length,hit,clipped){
   if(hit)hit.kind=null
   const {origin:o,direction:d}=ray
   let prev=-1
@@ -220,6 +222,7 @@ export function collision(walls,jobs){
     if(!ray.intersectBox(box,tmp))continue
     const shape=oriented.get(n)
     if(!shape){
+     if(clipped?.(tmp.x,tmp.y,tmp.z))continue
      const stop=tmp.distanceTo(o)
      if(stop<length){length=stop;if(hit)face(hit,n)}
      continue
@@ -231,6 +234,7 @@ export function collision(walls,jobs){
     box.min.set(-w*.5,bounds[n+1],-depth*.5);box.max.set(w*.5,bounds[n+4],depth*.5)
     if(localRay.intersectBox(box,tmp)){
      const stop=tmp.distanceTo(localRay.origin)
+     if(clipped?.(o.x+stop*d.x,o.y+stop*d.y,o.z+stop*d.z))continue
      if(stop<length){length=stop;if(hit)face(hit,n,shape)}
     }
    }

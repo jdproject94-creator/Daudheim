@@ -940,9 +940,15 @@ Only one camp request can be active. Bring one unit of each requested item for 1
 
 Open **Settings → General → View mode** from the title or pause menu. Choose **Isometric (WIP)** or **First person**. The browser remembers this choice separately from character saves. Switching views keeps the same character, location and simulation.
 
-In the field, WASD moves relative to the screen. Point with the mouse to face a direction, hold the right button for a sightline, use the left button for the equipped action and turn the wheel to zoom. Use Interact (default F) to open the Ninth Horn. The roof and near wall clear as you enter and return as you step away.
+**Movement and camera · v290.** WASD moves relative to the screen. The operative faces travel while moving, and follows the cursor while stationary or aiming. Movement eases into walking; stopping remains responsive. The default view is wider, zoom spans 4.6–24 metres, and camera follow, rotation and edge panning ease smoothly. Hold **Q** or **E** to rotate the view. If you reassigned Lean, use those keys instead. Turn the wheel to zoom. Hold right-click and move the pointer toward an edge to look farther in that direction. Release to ease the view back to the character.
 
-The Ninth Horn is the first supported cutaway. Other roofs and foreground objects may block the view. Switch back to first person in Settings if you lose sight of the character. Scripted sequences and Messel Pit retain their existing cameras.
+The ordinary forward walk covers about 2.61 metres per second before travel modifiers. Press **Left Alt** once to slow to 1.32 metres per second and again to resume the ordinary walk. Side steps are shorter. Hold **Shift** to sprint, then release to return to the selected pace. Leaving isometric play clears slow walk. Both walking speeds use the shared NPC stride and foot contacts.
+
+**Sight and fire.** Contacts remain visible at every character heading; physical scenery and the normal view frustum occlude them naturally. Interaction prompts still respect reach and occlusion. The operative has a subtle ground locator and restrained shading lift for readability.
+
+Aim a firearm with right-click. The red beam runs from the equipped weapon to the first obstruction along the aim path, up to 62 metres. Left-click uses the equipped action. Spread, recoil, bullet drop and muzzle clearance still apply. The beam gives a direction and a point of contact, so allow for travel time against a moving target.
+
+**Cover and entrances.** Foreground leaves dissolve in a generous 3.8–5.2 metre pixel-dithered opening that extends toward the cursor while aiming. Foreground walls and large static props also clear locally without changing collision. Trunks remain solid and can still obscure a narrow angle. Use **Interact** (default **F**) at a closed door. As the entrance opens, the roof and near upper walls clear in stages. They return as you leave. A cutaway leaves the actual door, walls, lighting and neighbouring buildings in place. Rain and ash are screened from the exposed room, while outside weather remains visible. Nearby interaction prompts sit on the object when its position is known. Scripted sequences and Messel Pit retain their existing cameras.
 
 ## Desktop controls
 
@@ -956,7 +962,8 @@ The lower-left tutorial buttons are gone from the desktop HUD. Show the assigned
 
 | Action | Default | Action | Default |
 |---|---|---|---|
-| Move / sprint | WASD / either Shift | Lean / jump | Q, E / Space |
+| Move / sprint | WASD / either Shift | Lean in first person / jump | Q, E / Space |
+| Rotate isometric view | Q, E (Lean bindings) | Toggle slow walk in isometric view | Left Alt |
 | Toggle crouch / hold crouch | C / left Ctrl | Look | Arrow keys |
 | Interact / quick first aid | F / G | Flashlight / Echo / binoculars | T / Y / Z |
 | Inventory / Muninn | Tab or I / M | Select hotbar item | 1–9, 0 |
@@ -967,7 +974,7 @@ The lower-left tutorial buttons are gone from the desktop HUD. Show the assigned
 
 The desktop hotbar appears when selecting an item. It stays up while a slot key is held, fades after 1.65 seconds from selection and clears immediately on aim. Touch devices keep all ten targets visible. Long weapons sit diagonally inside the small squares.
 
-In inventory, drag onto any slot or select an item and press its hotbar key. Right-click a slot to clear it. The wheel cycles available items and adjusts zoom while aiming. Item assignments travel with the save.
+In inventory, drag onto any slot or select an item and press its hotbar key. Right-click a slot to clear it. In first person the wheel cycles available items and adjusts zoom while aiming. In isometric play it controls camera zoom. Item assignments travel with the save.
 
 Draw the FM-500 with its assigned key (initially **1**). Left-click for a light attack, hold to chain attacks or right-click for a downward stab. The quick melee shortcut has been removed.
 
@@ -1216,6 +1223,7 @@ The deployed game is a browser-based Three.js r172 application using WebGL2. Jav
 | Title and loading | main.js, main-menus.js, main-deployment.js, title.js, asset-stage.js | Eager imports, a frozen progress screen or a first-encounter shader stall |
 | Hotkeys | main-input.js, main-actions.js, main-inventory.js, hotkeys.js, hotkey-page.js, key-hints.js | A stuck input, duplicate keys or a prompt showing an old binding |
 | World and interiors | sector.js, terrain.js, village.js, hall-doors.js | Broken thresholds, invisible crowds, a hidden cell continuing to draw |
+| Isometric field view | isometric.js, iso-aim.js, field-awareness.js, interior-cutaway.js, forest.js, field-light.js | A shot fired from the camera, contacts visible through cover, an unrelated roof fading or a shadow band after changing view |
 | Field simulation | game.js, game-population.js, game-monsters.js, ecology.js, field-command.js, life-native.js, post-roster.js, field-history.js, mule-trail.js, roaming.js | A second roster, duplicate consequences or divergent fallback logic |
 | Convoy robbery and payment | holdup.js, provisions.js, bounties.js, roadlife.js | A demand transferring through cover, double delivery or payment for a replacement |
 | Muninn FT-12 | tablet.js, pda.js, atlas.js, contract-board.js, ash-print.js | Detached controls, a moving chart, a lost grip after a reload or an invented target |
@@ -1549,3 +1557,8 @@ Camp tin alarm remains a localized physical cue. Its near-field gain is unchange
 **Revision 118 · 1 January 2027.** Build v288 adds an optional isometric field camera to General settings. It uses the shared NPC rig and movement animations. The Ninth Horn cutaway remains a work in progress.
 
 **Revision 117 · 1 January 2027.** Build v287 corrects woodland directional caster coverage and duplicate ground shadow darkening. The tested projections retained 1,954 previously excluded crown samples across six sites and twelve sun directions. Four rendered landscape comparisons passed with no GL errors; 21 automated checks passed. Additional directional depth geometry is required; player-hardware FPS and a full gameplay session remain unverified.
+
+**Revision 119 · 1 January 2027.** Build v289 revises isometric walking, aim, camera controls and directional sight. It adds selective canopy and building cutaways and corrects projection-dependent lighting. Automated checks covered 266 enterable spaces and 274 approaches. Rendered checks sampled the Ninth Horn, Feast Hall, infirmary, lodge and a field tent. A visual inspection of every interior and frame rates on player hardware remain open.
+
+
+**Revision 120 · 1 January 2027.** Build v290 extends isometric camera and visibility polish, removes directional actor hiding, improves interior weather and interaction readability, and reuses overlapping weather-height samples and forest visibility batches. First-person presentation and shared world simulation remain unchanged.

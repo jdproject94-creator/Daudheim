@@ -191,13 +191,25 @@ export function forest(scene,walls,rooms,soft,catalog=false){
  // The band follows the actual eye every frame, including between sector
  // rebuilds. Depth and colour use the same eye even for the sun camera.
  const canopyView={value:new T.Vector4()}
+ // The colour-only opening follows a point on the operative in view
+ // space. It neither erases trunks nor modifies the sun's depth program.
+ const crownFocus={value:new T.Vector4()},crownAim={value:new T.Vector4()},aimPoint=new T.Vector3()
+ for(const material of [spray,profiles])material.defines={...material.defines,CROWN_SCREEN:1}
  for(const material of [wood,spray,profiles]){
   material.onBeforeCompile=shader=>{
    plantClimate(shader,material===wood?'wood':'crown')
    shader.uniforms.vesnaWind=wind
    shader.uniforms.treeFade=treeFade
    shader.uniforms.canopyView=canopyView
-   const vary='varying vec2 groveFade;\n'
+   shader.uniforms.crownFocus=crownFocus
+   shader.uniforms.crownAim=crownAim
+   const vary=`varying vec2 groveFade;
+    #if defined(CROWN_SCREEN) && !defined(FULL_TREE_SHADOW)
+     uniform vec4 crownFocus;
+     uniform vec4 crownAim;
+     varying vec3 crownOffset;
+    #endif
+   `
    shader.vertexShader=vary+'attribute float canopyTier; uniform vec4 canopyView;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
     #include <begin_vertex>
     groveFade=vec2(-1.,0.);
@@ -211,6 +223,25 @@ export function forest(scene,walls,rooms,soft,catalog=false){
    shader.fragmentShader=vary+'uniform vec2 treeFade;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
     #include <clipping_planes_fragment>
     #ifndef FULL_TREE_SHADOW
+    #ifdef CROWN_SCREEN
+    if(isOrthographic && crownFocus.w>0.){
+     // Stable player circle plus a tapered capsule toward the aim point.
+     // Depth follows the inspected point, not the camera's own height.
+     float opening=(1.-smoothstep(.62*crownFocus.w,crownFocus.w,length(crownOffset.xy)))
+         *smoothstep(.02,.45,crownOffset.z);
+     if(crownAim.w>.001){
+      vec2 axis=crownAim.xy;
+      float along=clamp(dot(crownOffset.xy,axis)/max(.001,dot(axis,axis)),0.,1.);
+      float width=mix(crownFocus.w,crownFocus.w*.58,along);
+      float corridor=(1.-smoothstep(width*.62,width,length(crownOffset.xy-axis*along)))
+          *smoothstep(.02,.45,crownOffset.z-crownAim.z*along)*crownAim.w;
+      opening=max(opening,corridor);
+     }
+     // Ordered ranks are stable even as foliage sways or the camera pans.
+     float rank=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
+     if(rank<opening)discard;
+    }
+    #endif
     if(groveFade.y!=0.){
      float split=abs(groveFade.y)-1.;
      float coverage=1.-smoothstep(treeFade.x,treeFade.y,groveFade.x);
@@ -269,7 +300,11 @@ export function forest(scene,walls,rooms,soft,catalog=false){
     mvPosition.xz+=downwind*sway*vesnaWind.y*
       (.64*smoothstep(.11,16.,position.y)+.068*smoothstep(-.01,.59,position.y));
     mvPosition = modelViewMatrix`)
-   shader.vertexShader=(soft?'#define SOFT_BREEZE\n':'')+'uniform vec3 vesnaWind;\n'+shader.vertexShader.replace('#include <project_vertex>',move)
+   shader.vertexShader=(soft?'#define SOFT_BREEZE\n':'')+'uniform vec3 vesnaWind;\n'+shader.vertexShader.replace('#include <project_vertex>',move+`
+    #if defined(CROWN_SCREEN) && !defined(FULL_TREE_SHADOW)
+     crownOffset=mvPosition.xyz-crownFocus.xyz;
+    #endif
+   `)
   }
   material.userData.treeSway=material.onBeforeCompile
  }
@@ -490,11 +525,25 @@ export function forest(scene,walls,rooms,soft,catalog=false){
   return true
  }
  const planes=new T.Frustum(),view=new T.Matrix4(),axis=new T.Quaternion(),bounds=new T.Sphere()
- const sunVolume=sunCasterVolume(),lastKey=new T.Vector3()
+ const sunVolume=sunCasterVolume(),lastKey=new T.Vector3(),lastPan=new T.Vector2()
+ let lastOverhead=false
  let oldX=Infinity,oldY=Infinity,oldZ=Infinity,lastFov=0,lastAspect=0,lastFar=0,lastClose=0
  function update(x,z,day,cam,fog,t,rain,gust=0,pale=0,skyKey){
   wind.value.set(t,.068+.25*gust+.16*rain,pale)
   spray.color.setScalar(.07+.61*day);profiles.color.copy(spray.color)
+  const anchor=cam.userData?.operatingPoint
+  if(cam.isOrthographicCamera&&anchor){
+   crownFocus.value.set(anchor.x,anchor.y,anchor.z,1).applyMatrix4(cam.matrixWorldInverse)
+   crownFocus.value.w=min(5.2,max(3.8,2.7+.31*cam.top))
+   const target=cam.userData.aimOpening
+   if(target?.w>.001){
+    aimPoint.set(target.x,target.y,target.z).applyMatrix4(cam.matrixWorldInverse)
+    aimPoint.x-=crownFocus.value.x;aimPoint.y-=crownFocus.value.y;aimPoint.z-=crownFocus.value.z
+    const span=hypot(aimPoint.x,aimPoint.y),reach=min(15,cam.top*2.4)
+    if(span>reach)aimPoint.multiplyScalar(reach/span)
+    crownAim.value.set(aimPoint.x,aimPoint.y,aimPoint.z,target.w)
+   }else crownAim.value.w=0
+  }else crownFocus.value.w=crownAim.value.w=0
   const zoom=min(1,max(0,cam.position.opticZoom||0))
   const limit=min(258+zoom*(soft?167:239),2.2/fog,(cam.far||384)-8)
   const far=ceil(limit/8)*8
@@ -514,15 +563,20 @@ export function forest(scene,walls,rooms,soft,catalog=false){
   // Use a narrower safety margin and refresh more often under magnification.
   // The zoom cone reaches several hundred metres, so discard entire 32 m
   // sectors first. No new trees, colliders or instances are built on zoom.
-  const turn=zoom>.45?.062:.18
-  const aperture=cam.isOrthographicCamera?cam.top*2:cam.fov
-  if(abs(oldX-x)<2&&abs(oldY-cam.position.y)<2&&abs(oldZ-z)<2&&lastFar===far&&lastClose===close&&lastAspect===cam.aspect&&
+  // The overhead camera pans and zooms continuously. Use a conservative
+  // view margin and an aperture/orbit deadband rather than rebuilding
+  // packed instance lists on each tiny eased zoom step.
+  const overhead=!!cam.isOrthographicCamera,pan=cam.userData?.panOffset
+  const turn=overhead?.29:zoom>.45?.062:.18
+  const aperture=overhead?cam.top*2:cam.fov
+  if(abs(oldX-x)<2&&abs(oldY-cam.position.y)<2&&abs(oldZ-z)<2&&lastFar===far&&lastClose===close&&lastAspect===cam.aspect&&lastOverhead===overhead&&(!overhead||!pan||lastPan.distanceToSquared(pan)<4)&&
     (!hasSun?lastKey.lengthSq()===0:lastKey.distanceToSquared(skyKey)<.000625)&&
-    abs(lastFov-aperture)<(cam.isOrthographicCamera?.15:zoom>.45?.79:2)&&abs(axis.dot(cam.quaternion))>(zoom>.45?.99982:.99756))return
+    abs(lastFov-aperture)<(overhead?.85:zoom>.45?.79:2)&&abs(axis.dot(cam.quaternion))>(overhead?.989:zoom>.45?.99982:.99756))return
   const treeView=walls.treeView??={}
   treeView.x=x;treeView.z=z;treeView.close=close;treeView.far=far;treeView.fadeStart=treeFade.value.x;treeView.fadeEnd=treeFade.value.y
-  oldX=x;oldY=cam.position.y;oldZ=z;lastAspect=cam.aspect;lastFov=aperture;lastFar=far;lastClose=close;axis.copy(cam.quaternion)
-  if(hasSun){lastKey.copy(skyKey);sunVolume.set(cam.position,skyKey)}else lastKey.set(0,0,0)
+  oldX=x;oldY=cam.position.y;oldZ=z;lastAspect=cam.aspect;lastFov=aperture;lastFar=far;lastClose=close;axis.copy(cam.quaternion);lastOverhead=overhead
+  if(pan)lastPan.copy(pan);else lastPan.set(0,0)
+  if(hasSun){lastKey.copy(skyKey);sunVolume.set(anchor||cam.position,skyKey)}else lastKey.set(0,0,0)
   cam.updateMatrixWorld()
   planes.setFromProjectionMatrix(view.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
   cover(x,z,planes,turn)

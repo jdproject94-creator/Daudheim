@@ -26,7 +26,7 @@ export function dispatchDoors({room,root,walls,canvas,light}){
     finish=new T.MeshLambertMaterial({map:canvas(192,384,g=>dispatchOak(g,831+dir),false)})
     light?.coat(finish,true)
    }
-   const mesh=new T.Mesh(geo,finish);mesh.castShadow=mesh.receiveShadow=true;mesh.scale.x=-dir;group.add(mesh)
+   const mesh=new T.Mesh(geo,finish);mesh.userData.doorPanel=true;mesh.castShadow=mesh.receiveShadow=true;mesh.scale.x=-dir;group.add(mesh)
    const wall={x:x+c*dir*half,z:z-s*dir*half,y:0,h:height,w:c?width:.11,d:s?width:.11,impactKind:'wood',panel:{},
     bindSlide(set){this.slide=set;set(this.panel.z,this.panel.d,this.panel.x,this.panel.w)}}
    walls.push(wall)
@@ -57,7 +57,7 @@ export function dispatchDoors({room,root,walls,canvas,light}){
     const dx=x-p.x,dz=z-p.z
     if(t!==goal||!near(p,2.65)||-dx*Math.sin(p.yaw)-dz*Math.cos(p.yaw)<.43*Math.hypot(dx,dz))return
     const busy=t&&near(p,.68)
-    p.focus={what:'gate',text:busy?'Step clear to close':(t?'Close':'Open')+'  /  '+name,use(){if(!busy)goal=1-goal}}
+    p.focus={what:'gate',point:{x,z},text:busy?'Step clear to close':(t?'Close':'Open')+'  /  '+name,use(){if(!busy)goal=1-goal}}
    }})
  }
  return {entries,add,

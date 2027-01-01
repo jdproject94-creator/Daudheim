@@ -15,6 +15,15 @@ export function bindInput({
   bindSlot,action
 }){
  window.addEventListener('keydown',e=>{
+  if(e.code==='AltLeft'&&app.mode==='play'&&app.game?.iso?.active&&!e.metaKey&&!e.ctrlKey&&!e.defaultPrevented){
+   e.preventDefault()
+   if(!e.repeat){
+    const mode=app.game.iso
+    mode.slow=!mode.slow
+    notify(mode.slow?'Slow walk':'Normal walk')
+   }
+   return
+  }
   const k=commandKey(e,cfg.hotkeys,app.mode,app.session,app.p.opening||app.p.swap||app.p.scene)
   if(!k)return
   if(k==='F5'&&app.session){

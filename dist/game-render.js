@@ -112,14 +112,18 @@ export function createRender({
   sound.weather?.(p.climate.rain,covered,p.climate.wind,p.climate.ashfall,p.climate.flurry,p.climate.pale)
   updateHabitat(p,dt,runtime.indoor,covered,entries?.doors)
   updateCampHud(p)
-  ui.draw(p,runtime.lightning*(1-.91*p.climate.blod),aimLeft(view)+(runtime.free?.left||0),readings(p,runtime.indoor),runtime.free?.top)
+  if(runtime.iso?.active)displayPatrols.filterHud(p,view.position)
+  const overhead=runtime.iso?.active&&runtime.iso
+  ui.draw(p,runtime.lightning*(1-.91*p.climate.blod),overhead?overhead.left:aimLeft(view)+(runtime.free?.left||0),
+   readings(p,runtime.indoor),overhead?overhead.top:runtime.free?.top)
+  if(overhead)overhead.markFocus(p)
   prepareWorld()
   metrics?.phase?.('effects and HUD')
   if(p.scene)outgoing.clear()
-  else outgoing.draw(weapon.muzzle,eye,view)
+  else outgoing.draw(weapon.muzzle,eye,view,runtime.iso?.active?runtime.iso.sight.muzzle():null)
   try{
    if(runtime.iso?.active)runtime.iso.begin(p,dt)
-   displayPatrols.begin(runtime.iso?.active?runtime.iso.camera:view,view.position)
+   displayPatrols.begin(runtime.iso?.active?runtime.iso.camera:view,view.position,p,dt)
    packed.begin()
    const reader=weapon.tablet.active&&!p.scene?weapon.tablet.frame(dt,eye):null
    const sweep=dt&&!reader&&!stowing&&p.ads<.1&&!p.reload&&!weapon.transfer.moving?runtime.free?.sweep:null

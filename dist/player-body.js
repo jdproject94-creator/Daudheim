@@ -43,7 +43,10 @@ export function playerBody(scene,cam,ground,stands,footStairs=torStairs,illumina
    gun=m.root.getObjectByName('weapon')
    scene.add(m.root)
   }
-  if(look(p)||last!==p)illumination?.playerRig(m.root)
+  if(look(p)||last!==p){
+   illumination?.playerRig(m.root)
+   m.root.traverse(o=>{if(o.isMesh)o.userData.playerReadability=true})
+  }
   gun.visible=ward||!p.blade&&!p.consume&&!p.tool&&!p.skin&&(rifle==='val'||rifle==='stk47'||rifle==='pm')
   if(last!==p||t<previous||!gun.visible||m.rifle!==rifle)lowerAt=0
   m.rifle=gun.visible?rifle:undefined
