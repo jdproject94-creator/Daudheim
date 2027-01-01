@@ -14,6 +14,7 @@ import {easternRange} from './jotunheim.js'
 import {iceFront} from './niflheim.js'
 import {coronaPlate,riftPlate,solarRadius} from './eclipse.js'
 import {caldera} from './muspelheim.js'
+import {terrainPrint,terrainPigment} from './terrain-print.js'
 import {earthPrint} from './earth-print.js'
 import {shorelife} from './shorelife.js'
 import * as T from './lib/three.module.min.js'
@@ -653,6 +654,7 @@ function valley(U,soft,walls,fields,waterFX,yard){
  soilUniforms.hostPrint={value:hostTexture()}
  soilUniforms.landBelts={value:biomeTexture()}
  soilUniforms.ways={value:wayTexture(T)}
+ soilUniforms.screePrint={value:terrainPrint()}
  soilUniforms.tex={value:earthPrint(U.tex.value)}
  const floor=new T.Mesh(soil,new T.ShaderMaterial({uniforms:soilUniforms,vertexShader:terrainVS,fragmentShader:mudFS}))
  const river=waterFX.surface(flood,'Floodwaters')
@@ -685,7 +687,7 @@ uniform vec3 handOrigin;
 varying vec2 soilMask;
 varying float bankMask;
 uniform float uWaterLevel;
-uniform sampler2D yardLight;
+uniform sampler2D yardLight,screePrint;
 uniform vec4 yardBounds;
 uniform sampler2D pastShade,nextShade,tread,landBelts,ways,hostPrint;
 uniform float powder,scour,totality;
@@ -768,10 +770,10 @@ void main(){
   water=max(water*(1.-dry),level*(1.-smoothstep(fill-.024,fill+.017,rim)));
   fringe=level*(1.-smoothstep(fill,fill+.085,rim));
  }
- float m=max(0.,.09+a*.56+b*.28+c*.38+.30*(grain.g-.5)+.37*(grain.b-.5)-.36*tire+.38*bed);
+ float m=max(0.,.09+a*.56+b*.28+c*.38+.30*(grain.g-.5)+.37*(grain.b-.5)-.36*tire+.13*bed);
  vec3 ground=mix(vec3(.095,.077,.066),vec3(.041,.048,.028),soil)*m*m;
  ground*=1.-.33*tire;
- ground+=vec3(.047,.048,.044)*stones;
+ ground+=vec3(.015,.016,.014)*stones;
  // Contour furrows cut parallel to one another, with mixed stubble
  // and maize-colored straw left on the turned loam. Interleave fallow
  // strips so these pastures read as worked ground, even from a high ridge.
@@ -790,8 +792,9 @@ void main(){
  ground=mix(ground,field,crop);
  float ridge=step(.87,fract(p.y*6.4+sin(p.x*8.7)*.55));
  ground*=1.-.31*ridge*tire;
- ground*=.77+.18*floor(2.3*grain.r);
+ ground*=.79+.21*grain.r;
  ${regionalSoil}
+ ${terrainPigment}
  float highlight=pow(1.-nd,4.)*max(.0,-d.z/dist+.32);
  float glint=pow(max(0.,grain.g*.6+c*.4),5.);
  ground+=vec3(.088,.11,.15)*(glint+highlight*.45*glint)*(1.-soil*.58);
@@ -829,6 +832,8 @@ void main(){
  sandstone=mix(sandstone,gravel,belts.b);
  sandstone=mix(sandstone,fen,belts.a*.76);
  vec3 stone=mix(sandstone,plate,seam)*(.45*grain.r+.64*grit.r+.26*bed+.14);
+ stone=mix(stone,mix(sandstone,plate,seam)*(.68+.35*b),.55*closeInk);
+ stone*=1.+closeInk*(1.83*cut.b+.49*cut.r);
  col=mix(col,stone,max(rock,seam*.92)*(.38+.62*soil));
  // Save the surface pigment before canopy, sky and time-of-day lighting.
  vec3 localPigment=mix(ground,stone,max(rock,seam*.92)*(.38+.62*soil));

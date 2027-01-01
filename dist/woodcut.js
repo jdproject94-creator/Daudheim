@@ -51,43 +51,44 @@ export function barkMap(){
    put(u,v,c)
    if(u===0)put(63,v,c)
   }
-  // Broad folds under the fissures, bent around cambium scars.
+  // Layered cork, pale lenticels and shallow seams on the smooth beech.
+  // Each edge is periodic in both directions, including the moss islands.
   for(let y=0;y<160;y++)for(let x=0;x<63;x++){
-   const a=PI*2*x/63,b=PI*2*y/160,u=a+.04*sin(3*b+2*a)+.03*sin(b+5*a)
-   const fold=.62*sin(4*u+b)+.61*cos(13*u)+.46*sin(21*u+2*b)
-   dot(x,y,(paper?4.47:3.05)+fold*(beech?.4:paper?.48:1)+r(1.18)-.59)
+   const a=PI*2*x/63,b=PI*2*y/160
+   const fold=sin(5*a+sin(b))*.6+cos(11*a+.75*sin(3*b+2*a))*.48
+   dot(x,y,(paper?4.24:beech?3.37:2.8)+fold*(paper?.47:beech?.39:1)+r(.72))
   }
-  for(let j=0;j<(paper?129:beech?68:174);j++){
-   let x=r(63),y=r(160)
-   const size=paper?1+r()**3*15:3+r(19),s=r()>.5?1:-1
-   const tone=paper?r(2.8):beech?1.6+r(1.8):r(2)
-   for(let k=0;k<size;k++){
-    if(paper){
-     if(r()<.68)dot(x,y-1,6)
-     dot(x,y,tone+r());if(size>9&&r()<.6)dot(x,y+1,tone)
-     x++;y+=r()>.84?s:0
-    }else{
-     dot(x,y,tone);if(r()>.18)dot(x+1,y,tone+(beech?1.1:3.65))
-     if(t===1&&k>size-3)x+=s
-     x+=r()<.24?s:r()<.15?-s:0;y++
+  for(let i=0;i<(paper?105:beech?66:121);i++){
+   const x=r(63),y=r(160),width=paper?3+r(15):beech?4+r(9):t===1?3+r(6):1+r(4)
+   const h=paper?1+r(3):beech?2+r(3):t===1?6+r(14):6+r(27)
+   const tone=paper?r(3.1):beech?1.7+r(1.3):1.3+r(2.1)
+   for(let j=0;j<h;j++){
+    const f=j/h,lip=sin(f*PI),start=x+1.3*sin(i+f*3)+(paper?0:2*f)
+    const span=width*(.32+.68*lip)+r(1.1)
+    for(let k=0;k<span;k++){
+     const shade=paper?(j===0?5.6:tone+.5*sin(k)):beech?(j===0?4.3:tone+.11*k):k===0?.64:k<2?4.46:tone+.82*(1-f)
+     dot(start+k,y+j,shade)
     }
    }
   }
-  for(let i=0;i<6;i++){
-   const x=r(63),y=r(160),w=2+r(3),h=paper?w*.59:w*1.45
-   for(let j=0;j<42;j++){
-    const a=j*.15
-    dot(x+w*cos(a),y+h*sin(a),sin(a)>.07?5:1)
-    dot(x+w*cos(a)*.63,y+h*sin(a)*.58,1)
-    dot(x+w*cos(a)*.32,y+h*sin(a)*.31,0)
+  // Healed branch sockets and their compression ridges.
+  for(let i=0;i<4;i++){
+   const x=r(63),y=r(160),w=3+r(3),h=w*(paper?.52:beech?.84:1.73)
+   for(let j=-h;j<h;j++)for(let k=-w;k<w;k++){
+    const d=(k/w)**2+(j/h)**2
+    if(d<1)dot(x+k,y+j,d<.27?.7:d<.52?2:d<.71?4.7:k>0?1.4:3.8)
    }
   }
-  for(let j=0;j<21;j++){
-   const x=r(63),y=r(160)
-   for(let n=0;n<10;n++){
-    const u=x+r(5)+sin(n),v=y+r(9)
-    if(round(u)%63===0||r()<.39)dot(u,v,2)
-    else put(round(u)%63,round(v)%160,[0x494b37,0x67684c,0x878565,0x9a997a][floor(r(4))])
+  const moss=[0x22251e,0x333927,0x515537,0x6c7047,0x85875a]
+  for(let i=0;i<(paper?4:beech?10:7);i++){
+   let x=r(63),y=r(160)
+   for(let j=0;j<16;j++){
+    x+=r(4)-2;y+=r(3)-.8
+    for(let k=0;k<4;k++){
+     const u=(round(x+r(3))%63+63)%63,v=(round(y+r(3))%160+160)%160
+     const col=moss[min(4,floor(r(2)+.75*k))]
+     put(u,v,col);if(!u)put(63,v,col)
+    }
    }
   }
  })
@@ -116,58 +117,62 @@ export function sprayMap(){
    }
   }
   if(t<3){
-   const pine=t===1
-   const spine=x=>48+sin(x*.044)*(pine?-7:6)-x*(pine?.04:.14)
-   for(let j=0;j<85;j++)stroke(j,spine(j),j+1,spine(j+1),2,2)
-   for(const side of [1,-1])for(let j=0;j<21;j++){
-    const x=3+j*3.9+r(4),y=spine(x),length=(.54+.46*sin(x*.038))*(.24+r(.75))
-    const dx=length*min(88-x,9+r(26)),dy=side*length*(side===1?(pine?19:36):pine?25:16)
-    const level=side===1?1:2
+   // Scalloped spruce skirts, separated pine brushes, snapped fir ribs.
+   const pine=t===1,snag=t===2,lean=id<6?1:-1
+   const spine=x=>48+lean*5*sin(x*.05)-x*(pine?.18:.075)
+   for(let x=2;x<91;x++)stroke(x,spine(x),x+1,spine(x+1),2,x<69?2:1)
+   for(let j=0;j<32;j++){
+    const side=j%2?1:-1,x=3+2.58*j+r(2.1),y=spine(x)
+    const gap=snag&&j%5<2,span=(.44+.56*sin(j*.093))*(.5+r(.7))
+    const dx=min(91-x,(pine?26:12+r(11))*span),dy=side*(pine?21:side>0?38:26)*span
     let u=x,v=y
-    for(let m=1;m<=16;m++){
-     const a=m/16,X=x+dx*a,Y=y+dy*a+sin(a*PI)*(pine?3:-3)
-     stroke(u,v,X,Y,level+1,2)
-     for(const sign of [-1,1]){
-      const s=(.5+r())*(1-.54*a)
-      stroke(X,Y,X+s*(sign*5+dx*.18),Y+s*(dy*.26+sign*1.6),level+r(2.45)+a+(sign===1?.5:0),r()>.39?2:1)
+    for(let m=1;m<=12;m++){
+     const f=m/12,a=x+dx*f+lean*2*sin(PI*f),b=y+dy*f+(pine?5:-4)*sin(f*PI)
+     stroke(u,v,a,b,side>0?1.5:2.6,2)
+     if(!gap&&(!pine||m>=3)){
+      for(const k of [-1,1]){
+       const n=(pine?12:8)*(.68+r(.52))*(1-.43*f)
+       const tip=(pine?.76:.46)+.58*k
+       const level=(side>0?1.32:2.3)+1.62*f+r(1.22)
+       stroke(a,b,a+n*tip,b+n*(side*.6+k*.34),level,2)
+       if(m%3===1)stroke(a,b,a+n*(tip+.25),b+n*side,level+.64)
+      }
      }
-     u=X;v=Y
+     u=a;v=b
     }
    }
    return
   }
-  function bunch(x,y,radius){
-   for(let j=0;j<6;j++){
-    const a=j*2.4,d=radius*r(),u=x+cos(a)*d,v=y+sin(a)*d*.82
-    const l=1+r(2.35)-sin(a)*.77
-    for(let n=0;n<14;n++){
-     const X=u+r(14)-7,Y=v+r(12)-6,k=l+(v-Y)*.29+r(1.6)
-     const w=t===4&&n%3===1?2:1
-     stroke(X-w,Y+1,X+w,Y-1,k,2)
-     if(n%3===0)dot(X+1,Y-2,k+1)
-     if(n%4===0)stroke(u+(X-u)*1.6,v+(Y-v)*1.7,u+(X-u)*1.6+1,v+(Y-v)*1.7-1,k)
-    }
+  // Birch sprays break into fine pendent strands. Beech leaves overlap
+  // along broader lateral shoots. Bare birches retain the fork structure.
+  const birch=t===3,lean=id<6?1:-1
+  function leaf(x,y,side,shade){
+   const w=birch?2+r(1.6):3+r(2.4),h=birch?5+r(4):3+r(3)
+   for(let j=0;j<h;j++){
+    const f=j/h,u=x+side*f*(birch?2.4:6),span=w*sin(PI*f)
+    for(let i=-floor(span);i<=span;i++)dot(u+i,y+j,shade+(i<0?.85:-.32)-.86*f+(i===0?1:0))
    }
   }
-  const lean=id<6?9:-7
-  let u=48,v=95
-  for(let j=1;j<=12;j++){
-   const x=48+lean*j/14+sin(j*.91)*3,y=95-j*5.83
-   stroke(u,v,x,y,2,j<8?2:1)
-   if(j>=2){
-    const side=(j%2?1:-1),reach=(9+r(20))*sin(j*.232)
-    const X=x+side*reach,Y=y-7-r(9)
-    stroke(x,y,X,Y,2)
-    for(let n=1;n<=5;n++){
-     const z=n/6,a=x+(X-x)*z,b=y+(Y-y)*z
-     const e=a+side*r(11),f=b+(n%2?-1:1)*r(14)
-     stroke(a,b,e,f,1+r(2))
-     if(bare)stroke(e,f,e+side*r(6),f-r(6),2)
-     else if(n===2||n===5)bunch(48+(e-48)*.89,48+(f-48)*.85,t===4?10:8)
+  let x=48,y=94
+  for(let j=0;j<13;j++){
+   const u=x+r(6)-3+lean*.72,v=y-6.36
+   stroke(x,y,u,v,2,j<9?2:1)
+   const sign=j%2?1:-1,reach=(24+r(18))*sin((j+1)*.221)
+   const a=u+sign*reach,b=v-8-r(14)
+   stroke(u,v,a,b,2,2)
+   for(let k=1;k<=6;k++){
+    const f=k/6,p=u+(a-u)*f,q=v+(b-v)*f
+    const dx=sign*(4+r(8)),dy=bare?-5-r(11):birch?6+r(12):r(18)-12
+    stroke(p,q,p+dx,q+dy,2)
+    if(bare){
+     stroke(p+dx*.51,q+dy*.51,p+dx*.39,q+dy*.51-7,3)
+     if(k%2)stroke(p+dx,q+dy,p+dx+sign*5,q+dy-1,1)
+    }else for(let l=1;l<=4;l++){
+     const s=l%2?1:-1
+     leaf(p+dx*l/4+s*2,q+dy*l/4,s,1.48+(1-q/96)*1.63+r(1.78))
     }
    }
-   u=x;v=y
+   x=u;y=v
   }
-  if(!bare)bunch(u,v,10)
  })
 }

@@ -394,6 +394,18 @@ Keep the enlarged belt of mixed woodland inside the Ouroboros. Its centreline co
 
 **Ouroboros current · v225.** The main channel flows clockwise. Leaves and broken twigs show the faster water through narrows and the slower water along the banks. Foam gathers around rocks and bridge supports. Watch for brief reversals immediately downstream of a pier. Swimmers drift with the flow and can stroke against it. Waders and people on the bridge keep their footing.
 
+## Terrain materials
+
+Use the Ninth Horn courtyard as the reference for contrast and the scale of wear. The road carries compacted mud and loose aggregate along the verge. In Dornwald, broken stems and copper leaves gather in canopy shade. The western ground stays olive beneath the ferns. Fractured stone cuts through the eastern heath, wind lips cross the northern snow and fine ash collects between southern cinders. Preserve the ice markings of the Frozen Host.
+
+Check the same view at standing height and close to the ground, in daylight and by hand lamp. Follow the road across district boundaries during rain and fog. Fine relief fades between 9 and 31 metres while the regional colour, slope and weather remain visible.
+
+## Vegetation and flora
+
+Read the plants against the ground at standing height, then crouch to inspect the roots. Copper bracken and green wood ferns overlap in Dornwald. Briars stand low against the snow in Reifmarke and the exposed slopes of Jötunmarke. Bentgrass thins across the Burn Scar. The wet western woods carry wider fronds under the beeches. Keep the notches in lily pads and the cylindrical seed heads of cattails legible against reflected light.
+
+The six woodland forms share the same branch cuts between nearby growth and distant projections. Compare spruce shelves, the raised elbows of Scots pine, and broken fir tips against fog. Check silver birch, copper beech and bare birch against the changing sky. Preserve distinct silhouettes, trunk contact and open sightlines.
+
 ## Regional field sites
 On the ground, a change of district should be visible before a name appears on the Muninn. The following sequences run from the woodland outwards. Check the intervening country on a diagonal as well as along each main road.
 
@@ -1481,3 +1493,7 @@ Camp tin alarm remains a localized physical cue. Its near-field gain is unchange
 **Revision 108 · 31 December 2026.** Build v279 unifies the Ninth Horn exterior with its doors, sign and taproom. Chapter 12 records the approved views as the #1 architectural reference for Daudheim. Chapters 7 and 14 and the production rules carry that standard into future work.
 
 **Revision 110 · 31 December 2026.** Build v280 corrects the Wardbore-12 firing-hand fit and replaces its flat inventory illustration with a transparent render of the approved game model. The weapon mesh, materials, sights, action timing, ammunition transfers, audio and gameplay remain unchanged. The grip regression checks the final cuff-fitted glove against the actual stock across 26 idle, ADS-transition and handling poses and limits thumb length to the approved B.8 proportions; the icon checks compare the master and lossless runtime pixels. The matching authoritative Library edition preserves the Edition 109 world guides, lore and inventory standard. Reconciliation of the repository's older manual sources remains pending, as recorded in `docs/manual/RECONCILIATION.md`; an unmerged source build must not overwrite those Library additions.
+
+**Revision 111 · 1 January 2027.** Game v281 applies the approved terrain artwork to the shared landscape. Ground height, roads, canopy placement, collision and travel still use the v280 simulation data. The earlier manual reconciliation remains open.
+
+**Revision 112 · 1 January 2027.** Game v282 adopts the approved vegetation artwork for 13 ground and aquatic plant forms and six woodland types. The shared atlas contains 16 plant cutouts. The v281 terrain, root locations, trunk collision profiles and harvesting rules remain unchanged. Earlier Library reconciliation remains open.

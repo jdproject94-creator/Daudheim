@@ -33,106 +33,143 @@ export function herbarium(){
     if(w>2)dot(a-1,b,p,t+1)
    }
   }
-  // Bent blades. Keep the stem dark where the rosette folds into itself.
+  // A folded leaf has a darker underside, a midrib and a torn or rolled lip.
+  function blade(x,y,u,v,w,curl,p,k,teeth=0){
+   const dx=u-x,dy=v-y,len=max(1,hypot(dx,dy)),nx=-dy/len,ny=dx/len
+   for(let j=0;j<=len*1.5;j++){
+    const t=j/(len*1.5),bow=sin(PI*t),d=curl*bow
+    const width=w*bow**.72*(1-teeth*(j%6<2?1:0))
+    const light=k+1.65*t+.6*bow
+    for(let i=-floor(width);i<=width;i++){
+     const lip=i===-floor(width)&&width>2
+     dot(x+t*dx+nx*(d+i),y+t*dy+ny*(d+i),p,light+(lip?.9:i<0?.26:i===0&&width>1?1.2:-.93))
+    }
+   }
+  }
+  function bud(x,y,p,k){
+   stroke(x-1,y,x+1,y,p,k,2);dot(x,y-1,p,k+1);dot(x-1,y,p,k+2)
+  }
+  // Moss cushions and spent leaf sheaths keep the foot dark.
+  function foot(x,y){
+   for(let j=0;j<23;j++){
+    const u=x+R(-11,11),v=y-R(0,4)*(1-abs(x-u)/12)
+    stroke(u-1,v,u+1,v,wax,R(.7,2.5),2)
+    if(j%4===0)dot(u,v-1,olive,4)
+   }
+  }
   if(tile<4||tile===15){
-   const hay=tile===3||tile===15
-   for(let j=0;j<(hay?15:31);j++){
-    const p=[olive,straw,sedge,straw][tile]||straw
-    const x=R(17,47),dx=R(4,60)-x,h=R(18,hay?49:61)-abs(dx)*.28
-    const bend=R(-6,6),light=R(-1.3,1.1),broad=tile===2||j%3===0
-    let u=x,v=61
-    for(let i=1;i<=h;i++){
-     const t=i/h,a=x+dx*t*t+bend*sin(t*PI),b=61-i
-     const k=light+t*4.6+roll()*.65
-     stroke(u,v,a,b,p,k,t<.78&&broad?3:t<.86?2:1)
-     u=a;v=b
+   const rye=tile===3||tile===15,dry=tile===1||rye,wet=tile===2
+   const p=dry?straw:wet?sedge:olive
+   for(let j=0;j<3;j++){
+    const base=20+j*11+R(-3,3)
+    for(let n=0;n<(rye?4:8);n++){
+     const side=n%2?1:-1,x=base+R(-3,3),rise=R(16,wet?57:46)*(n<2?.58:1)
+     const reach=side*R(4,24),y=61-rise
+     blade(x,61,x+reach,y,(wet?2.65:1.65)*R(.64,1.14),-side*R(1,8),n===1?straw:p,R(.9,2.35))
+     if(n<2)stroke(x+reach,y,x+reach+side*6,y+6,p,3)
     }
-    if((hay&&j%2===0)||(tile===1&&j%7===0)){
-     for(let n=0;n<10;n++){
-      const a=u+dx*.012*n,b=v-n
-      stroke(a,b,a+(n%2?1:-1)*(1.9-.13*n),b-R(1,4),p,3+roll()*3)
-      dot(a,b,p,2)
-     }
-    }
-   }
-  }else if(tile<8){
-   const p=[sedge,copper,olive,wax][tile-4]
-   const mid=y=>31+sin(y*.094)*1.6
-   for(let y=60;y>=4;y--){
-    const f=(61-y)/58,x=mid(y)
-    stroke(x,y,mid(y-1),y-1,p,1+4*f,2)
-    if(y>51)continue
-    for(const side of [-1,1]){
-     const width=sin(f*PI)**.78*(tile===6?22:27)
-     if(tile<6){
-      if(y%4!==0)continue
-      const reach=width*R(.8,1.12),sweep=R(5,11)
-      for(let j=1;j<=reach;j++){
-       const a=x+side*j,b=y-j/reach*sweep+sin(j*.39)*.6+side
-       const k=1.1+2.4*f+roll()+j/reach
-       dot(a,b+1,p,k-1);dot(a,b,p,k)
-       if(j%4!==0&&j<reach-1)dot(a,b-1,p,k+1)
-       if(j%4===1)dot(a,b-2,p,k+1)
-      }
-     }else{
-      const n=width*(tile===6?.91+.09*sin(y*.56):.71+.19*sin(y*1.32))
-      for(let j=1;j<n;j++){
-       const vein=(y+floor(j*.6))%8
-       const tone=1.3+f*1.9+side*.55+(vein===0?1.4:vein<3?-.4:0)
-       dot(x+side*j,y,p,tone+roll()+(j>n-2?.84:0))
+    if(!wet){
+     const x=base+R(-9,9),y=R(5,20),lean=tile===15?-1:1
+     stroke(base,61,x-lean*3,32,p,2,2)
+     stroke(x-lean*3,32,x,y+11,p,3)
+     for(let n=0;n<11;n++){
+      const a=x-lean*n*.23,b=y+n,sign=n%2?1:-1
+      if(rye){
+       stroke(a,b,a+2*sign,b-3,straw,sign>0?3:5,2)
+       stroke(a+2*sign,b-3,a+3*sign+lean,b-6,straw,4)
+      }else{
+       stroke(a,b,a,b+1,p,3)
+       if(n%3===1)stroke(a,b,a+sign*R(1,5),b-3,dry?straw:olive,4)
       }
      }
     }
    }
-  }else if(tile<=10){
-   const flower=tile===10,p=flower?olive:wood
-   for(let j=-3;j<=3;j++){
-    const x=31+R(-4,4),u=32+j*7.5+R(-3,3),v=9+abs(j)*4+R(-4,6)
-    let a=x,b=61
-    for(let i=1;i<=6;i++){
-     const t=i/6,c=x+(u-x)*t+R(-2,2),d=61+(v-61)*t
-     stroke(a,b,c,d,p,1+3*t,i<4?2:1)
-     const s=i%2?1:-1
-     stroke(c,d,c+s*R(3,8),d-5,p,3)
-     if(!flower&&i>2)for(let k=-2;k<=2;k++)
-      stroke(c+s*2,d-2,c+s*6+k,d-6+abs(k),olive,R(1,4))
-     a=c;b=d
-    }
-    if(flower)for(let k=-5;k<=5;k++){
-     const y=b-5+abs(k)*.46
-     stroke(a,b,a+k,y,straw,3)
-     dot(a+k,y-1,straw,R(4,7));dot(a+k,y-2,straw,6)
-    }
-    if(tile===9)for(let k=0;k<4;k++){
-     const x=a+R(-5,5),y=b+R(-1,5)
-     for(let i=-1;i<=1;i++)stroke(x+i,y-1,x+i,y+1,red,3-i)
-     dot(x-1,y-1,red,6);dot(x,y+1,red,1)
+   foot(31,60)
+  }else if(tile<=5){
+   const old=tile===5,p=old?copper:sedge
+   const spine=y=>32+sin((61-y)*.077)*(old?-3:2)
+   for(let j=0;j<11;j++)for(const s of [-1,1]){
+    const y=54-j*4.43+s*.62,x=spine(y),w=(old?27:24)*(old?1-.078*j:sin((j+4)*PI/15)**1.3)*R(.82,1.09)
+    const tip=x+s*w,top=y-3-w*(old?.29:.4)
+    blade(x,y,tip,top,old?2.27:1.96,s*1.6,p,1+j*.084+(s<0?.48:0),.4)
+    // Secondary divisions on each pinna.
+    for(let k=1;k<w/3.6;k++){
+     const u=x+s*k*3.46,v=y+(top-y)*k*3.46/w+1
+     stroke(u,v,u+s*2,v-2,p,k%2?3:4)
+     stroke(u,v,u+s*2,v+1,p,2)
     }
    }
-  }else if(tile<=13){
-   for(let j=-1;j<=1;j++){
-    const x=32+j*15+R(-3,3),y=10+abs(j)*R(5,17)
-    stroke(32+j*6,61,x+2,31,olive,2,2);stroke(x+2,31,x,y,olive,4,2)
-    for(let i=0;i<4;i++)stroke(32+j*6,60,x+(i%2?9:-9),R(26,51),olive,2+i*.5,2)
-    if(tile===11){
-     stroke(x,y+9,x,y-5,straw,5)
-     for(let i=-2;i<=2;i++)stroke(x+i,y-2+abs(i),x+i,y+9-abs(i),wood,3-i)
-     for(let i=0;i<18;i++)dot(x+R(-2,2),y+R(-1,9),straw,R(1,5))
+   blade(spine(13),13,spine(3),3,2.6,1,p,3,.35)
+   for(let y=61;y>3;y--)stroke(spine(y),y,spine(y-1),y-1,old?straw:olive,2+(61-y)*.052,y>38?2:1)
+  }else if(tile<=7){
+   const p=tile===6?wax:olive
+   stroke(32,61,31,42,p,3,3)
+   for(let y=48;y>=4;y--){
+    const t=(48-y)/44,x=31+sin(4*t)*4
+    const w=(21+2*sin(y*.78))*sin(PI*t)**.6*(1.26-.63*t)
+    for(let i=-floor(w);i<=w;i++){
+     if(w<.01)continue
+     if(tile===7&&hypot(i+13,y-26)<3)continue
+     const vein=(y+floor(abs(i)*.61))%8===0
+     dot(x+i,y,p,2.3+t*1.55+(i<0?.67:0)+(vein?.86:0)+(abs(i)<1?1.62:0)-.6*abs(i)/w)
+    }
+   }
+   foot(32,60)
+  }else if(tile<=9){
+   const fruit=tile===8
+   for(const dir of [-1,1]){
+    let x=32,y=61
+    for(let j=0;j<8;j++){
+     const a=x+dir*R(-2,6),b=y-R(5,8)
+     stroke(x,y,a,b,wood,2+j*.2,j<4?3:2)
+     const s=j%2?1:-1,u=a+s*R(6,15),v=b-R(1,7)
+     stroke(a,b,u,v,wood,3)
+     stroke(a,b,a-3*s,b-3,straw,3)
+     if(j>0){
+      for(let k=0;k<4;k++)blade(u,v,u+R(-8,8),v+R(-8,4),3.2,.6,k===1?olive:wax,R(1,3))
+      if(fruit&&j%3===1){bud(u,v+2,red,4);bud(u+3,v+3,red,3)}
+     }
+     x=a;y=b
+    }
+   }
+   foot(32,60)
+  }else if(tile===11){
+   for(const side of [-1,1]){
+    const x=32+side*R(5,12),y=R(4,17)
+    stroke(32,61,x,y,sedge,3,2)
+    stroke(x,y,x,y+12,wood,2,3)
+    stroke(x-1,y+1,x-1,y+9,straw,3)
+    stroke(x,y,x,y-5,straw,5)
+    for(let j=0;j<5;j++)blade(32,61,x+side*R(-18,18),R(12,49),1.9,side*R(-6,6),sedge,R(1,2.5))
+   }
+  }else if(tile!==14){
+   const white=[0x302820,0x5d4933,0x8c7453,0xb09768,0xc4b586,0xddd0a4,0xf1e4c4]
+   for(const s of [-1,1]){
+    const x=32+s*R(5,17),y=s<0?R(9,16):R(18,28)
+    stroke(32,61,x,36,sedge,2,2);stroke(x,36,x,y,olive,3)
+    for(let j=0;j<6;j++){
+     const u=x+(32-x)*j/7,v=34+j*4
+     blade(u,v,u+(j%2?1:-1)*R(7,15),v-8,1.65,2,sedge,2,.4)
+    }
+    if(tile===10)for(let i=-3;i<=3;i++){
+     const b=y+abs(i)*.74
+     stroke(x,y+9,x+i*3,b,olive,3)
+     bud(x+i*3,b,white,3+i%2);bud(x+i*3+1,b-2,white,4)
     }else{
-     const p=tile===12?red:blue
-     for(let i=0;i<36;i++){
-      const a=i*PI/18,r=tile===12?5+1.6*cos(a*5):R(3,7)
-      stroke(x,y,x+r*sin(a),y+r*cos(a)*.76,p,3.7-1.6*cos(a)+roll(),2)
+     const poppy=tile===12
+     for(let j=0;j<(poppy?6:12);j++){
+      const a=j*2.4
+      blade(x,y,x+8*cos(a),y+6*sin(a)-2,poppy?4:2,1,poppy?red:blue,2+j%3)
      }
-     stroke(x-1,y,x+1,y,p,0,2);dot(x,y-1,straw,5)
+     bud(x,y,poppy?red:blue,0);dot(x-1,y-1,straw,5)
     }
    }
   }else{
-   for(let y=-29;y<=29;y++)for(let x=-29;x<=29;x++){
-    const a=Math.atan2(x,y),r=hypot(x,y),edge=28+sin(a*7)+cos(a*3)
-    if(r>edge||abs(a)<.21&&y>1)continue
-    const vein=abs(sin(a*7+.05*sin(r*.5)))*r
-    dot(32+x,32+y,r>edge-2&&roll()<.32?straw:wax,2.3+roll()*1.5-x*.029+(vein<1.35?1.4:0)+(r>edge-1?1:0))
+   for(let y=-30;y<=30;y++)for(let x=-30;x<=30;x++){
+    const a=Math.atan2(x,-y),r=hypot(x,y),edge=28+sin(a*5)+1.6*sin(a*3)
+    if(r>edge||abs(a)<.12||hypot(x-18,y-17)<4)continue
+    const vein=abs(sin(a*6+.14*sin(.3*r)))*r<2.4
+    dot(x+32,y+32,r>edge-1?olive:wax,2.20+r*.048-.025*x+(vein?.87:0)+.38*sin(a*12)+.23*cos(x*.82+y*.34))
    }
   }
  }

@@ -102,6 +102,10 @@ The comparison build is v190, commit `cf38af50`. Version 191 uses the recovered 
 
 ### Terrain and planting
 
+- Keep the 16 ground cutouts on the 256 × 256 sheet in `herbarium.js`. Shape regional stands by scaling the existing instances in `ground-cover.js` without consuming extra random draws. Anchor each crown to the sheared root plane. Build distant foliage from the near branch cuts in `boughs.js` and retain the six species in trunk-table order. Run the flora-art, ground-cover and woodland suites after changes.
+
+- Build the shared 512² terrain relief once per valley in `terrain-print.js`. The RGBA channels carry gravel, plant litter, stone and drift edges. Sample in world space at 38 texels per metre before weather and lighting. Keep the pigment separate from the height raster, planting, track masks and water data. Use the same material for streamed cells and distant tiles.
+
 - Use metres, +X east and −Z north. In `hydrology.js` the centreline expands once, by 1.24 on X and 1.21 on Z. Its rounded control polygon encloses 856,649.5 m². Use `trace` for the curved channel. Reserve water, bridge landings and intake space before placing camps or levelling foundations.
 - Preserve the dry bank profile around Wayside Bell before grading. The v190 grid in `tests/tor-fringe.test.mjs` covers X −88…88 and Z −160…87 inclusive at one-metre intervals. It compares bed, walking surface, meadow and mineral masks after site registration. Inspect the north stair, both gates, the burnt pickup, forest transforms and approach lanes separately. The 184 m gate radius in `wayprint.js` keeps the old road paint and Muninn streets through this rectangle.
 - Sample `biome` for continuous weights. The woodland transition runs from roughly 611 to 955 m with local variation. Use the same distribution for terrain, vegetation, air and habitat. Locality names can change abruptly. Materials, wind and sound must blend across diagonal divides. Keep the forecast, costs and hazard clock under simulation control.

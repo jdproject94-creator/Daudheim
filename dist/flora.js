@@ -9,22 +9,30 @@ const {sin,cos,PI}=Math
 // use shallower fans with one plane per spray, rooted in a narrow crown.
 function crown(seed,tiles,width,height,radius,arch){
  const p=[],uv=[],n=[],c=[],ix=[],flex=[],roll=rng(seed)
- function pair(tile,t,x,y,z,w,a,k,bend){
+ function pair(tile,t,x,y,z,w,a,k,bend,flip){
   for(const s of [-1,1]){
    p.push(x+s*w*cos(a),y,z-s*w*sin(a))
-   uv.push((tile%4+.5+s*.48)*.25,((tile>>2)+.02+.96*t)*.25)
+   uv.push((tile%4+.5+s*flip*.48)*.25,((tile>>2)+.02+.96*t)*.25)
    n.push(.36*sin(a),1,.36*cos(a))
    c.push(k,k,k);flex.push(bend)
   }
  }
  for(const [i,tile] of tiles.entries()){
-  const a=i*2.4+.42*roll(),r=radius*(.52+.48*roll())
+  const a=i*2.4+.58*roll(),r=radius*(.56+.44*roll())
+  const rosette=tile>=4&&tile<=7,twig=tile===8||tile===9
+  const rank=sin(seed+3.9*i),flip=i%2?-1:1
   const h=height*(.77+.35*roll()),w=width*(.4+.17*roll())
   const k=.78+.36*roll(),steps=arch?3:1
   for(let j=0;j<=steps;j++){
    const t=j/steps,b=p.length/3
-   const d=r*(.07+.93*t),y=h*(t+arch*sin(PI*t))-.048*(1-t)
-   pair(tile,t,d*sin(a),y,d*cos(a),w*(arch?(.69+.31*sin(PI*t)):(.83+.17*t)),a,k*(.53+.55*t),h*t*t)
+   // Younger shoots sit above spreading older fronds. Briar canes bow
+   // outwards from a narrow stool before turning back towards the light.
+   const bow=sin(PI*t),tip=rosette?1+.18*rank:1+.13*rank
+   const d=r*(.035+.965*t*(2-tip)+(twig?.28*bow:0))
+   const y=h*(t*tip+arch*bow*(1.08-.25*rank))-.051*(1-t)
+   const twist=a+t*(rosette?.32:.24)*rank
+   const spread=rosette?.46+.50*bow+.19*t:twig?.53+.29*bow+.42*t:.69+.38*t
+   pair(tile,t,d*sin(a),y,d*cos(a),w*spread,twist,k*(.48+.62*t),h*t*t,flip)
    if(j)ix.push(b-2,b-1,b,b,b-1,b+1)
   }
  }
@@ -34,7 +42,7 @@ function pad(){
  const p=[0,0,0],uv=[.625,.875],n=[0,1,0],c=[.78,.83,.72],ix=[],flex=[0]
  for(let i=0;i<=12;i++){
   const a=.16+(PI*2-.32)*i/12,x=sin(a),z=cos(a)
-  p.push(.24*x,.012+.006*sin(i*4),.21*z)
+  p.push((.23+.014*sin(i*3))*x,.009+.009*sin(i*4),(.215+.016*cos(i*5))*z)
   uv.push(.625+.122*x,.875-.122*z)
   n.push(-.1*x,1,-.1*z);c.push(1,1,1);flex.push(0)
   if(i)ix.push(0,i,i+1)
@@ -53,10 +61,10 @@ export function flora(soft=false,wind={value:new T.Vector3()}){
  const shapes={
   grass:crown(132,[0,2,0],.69,.39,.29,0),
   bent:crown(378,[1,0,1],.78,.47,.33,0),
-  fern:crown(928,[4,4,4,4,4,4,4],.29,.41,.62,.44),
-  bracken:crown(433,[5,4,5,5,5,5],.33,.45,.65,.54),
+  fern:crown(928,[4,4,4,4,4,4,4],.32,.41,.61,.43),
+  bracken:crown(433,[5,4,5,5,5,5],.34,.43,.64,.48),
   dock:crown(127,[6,7,6,6,7,6],.24,.27,.34,.32),
-  thorn:crown(174,[8,9,8,8,9],.76,.94,.38,.09),
+  thorn:crown(174,[8,9,8,8,9],.86,.92,.41,.14),
   yarrow:crown(516,[10,0,10],.39,.58,.16,0),
   rye:crown(787,[3,15,3,15],.63,.76,.27,0),
   poppy:crown(812,[12,1,12],.35,.59,.17,0),

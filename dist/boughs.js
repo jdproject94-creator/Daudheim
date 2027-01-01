@@ -107,7 +107,9 @@ export function grow(paint,batch,t,rnd=rng(91331+t*7321),x=0,z=0,h=16,town=false
    const span=pine?3.77*sin(PI*(.04+.94*f)):broken?3.69*(1-.58*f):4.1*(1-.95*f)**.75
    const l=stub?R(.26,1.12):span*R(.69,1.14)*(1+(t===0?-.22:.08)*c)
    const lift=stub?R(-.64,.34):l*(pine?R(-.09,.32)+f*.16:broken?R(-.33,.05)+.22*f:R(-.46,-.14)+.32*f)
-   const mid=start.clone().add(V(c*l*.52,lift*.52-.12*l,s*l*.52))
+   // Drooping spruce shelves, raised pine elbows and wind-stripped fir tips.
+   const sweep=(broken?.21:pine?-.14:.09)*sin(j*1.73)
+   const mid=start.clone().add(V(c*l*.52-s*l*sweep,lift*.52-(pine?.04:broken?.22:.16)*l,s*l*.52+c*l*sweep))
    const end=start.clone().add(V(c*l-s*l*.11,lift,s*l+c*l*.11))
    const width=r*(.31-.21*f)
    if(f>.74)mid.lerpVectors(start,end,.52)
@@ -115,10 +117,10 @@ export function grow(paint,batch,t,rnd=rng(91331+t*7321),x=0,z=0,h=16,town=false
    else limb(b,[start,mid,end],[width,width*.61,.009],3,0xe0cfc0,.61)
    if(stub)continue
    const edge=end.clone().sub(start).multiplyScalar(1.11)
-   const spread=(pine?.82:1.17)*l
+   const spread=(pine?.73:broken?.88:1.12)*l*(.92+.14*cos(j*1.7))
    // Lateral, hanging and upturned sprays share the bough's exact origin.
-   fan(start,edge,V(-s*.3*l,-spread,c*.3*l),j%2,.68+f*.51)
-   fan(start,edge,V(-s*spread,.28*l,c*spread),1-j%2,.52+f*.41)
+   fan(start,edge,V(-s*.36*l,-spread,c*.36*l),j%2,.68+f*.51)
+   fan(start,edge,V(-s*spread,(pine?.39:.13)*l,c*spread),1-j%2,.52+f*.41)
    for(const sign of [-1,1]){
     const tip=end.clone().add(V(-.18*l*c-s*l*.34*sign,.12*l,-.18*l*s+c*l*.34*sign))
     // Above the first heavy whorls the fork is painted in the fan.
@@ -174,17 +176,18 @@ export function grow(paint,batch,t,rnd=rng(91331+t*7321),x=0,z=0,h=16,town=false
    if(stub)limb(b,[o,end],[base,base*.29],3,tint,.66)
    else limb(b,[o,p,u,end],[base,base*.7,base*.45,narrow?.026:.009],3,tint,.66)
    if(stub)continue
-   const fork=V(u.x+dz*.57,u.y+len*(.16+.24*sin(j)),u.z-dx*.57)
+   const elbow=pale?.46:.64
+   const fork=V(u.x+dz*elbow,u.y+len*((pale?.26:.09)+.19*sin(j)),u.z-dx*elbow)
    limb(b,[p,fork],[base*.46,narrow?.019:.006],3,tint,.53)
    const size=len*R(.79,1.24),hanging=pale && j<10
    if(x===-9.74)continue
    function twig(point,a,down,flip,scale){
     const bare=t===5||town&&(j<5||point.y<6.1||abs(x)<5.5)
     const length=min(size,h*.235)*scale*(bare?.85:pale?1.17:1.13)
-    const width=length*(pale?1.22:1.39)
+    const width=length*(bare?.97:pale?.91:1.48)
     const across=V(width*cos(a),width*.14*sin(a*4),width*sin(a))
-    const reach=length*(pale?.4:.57+.23*sin(a*4))
-    const fall=V(-reach*cos(ang),length*(down?.91:pale?-.94:-.66+.35*sin(a*3)),-reach*sin(ang))
+    const reach=length*(pale?.32:.69+.21*sin(a*4))
+    const fall=V(-reach*cos(ang),length*(down?1.08:pale?-1.02:-.59+.28*sin(a*3)),-reach*sin(ang))
     fan(point,across,fall,flip,.82+.023*j,bare?5:t)
    }
    twig(end,ang+.32,hanging&&j%2===1,j%2,1)

@@ -97,7 +97,11 @@ export function groundCover(root,plants,rooms,walls,town){
     const growth=(1+(kind==='fern'||kind==='bracken'?.65*oldGrowth:0))*(1-.46*belt.s-.43*belt.n-.45*belt.e)
     const s=growth*(.56+r()*.72)*(.76+.41*swath)*(l&&kind!==type?.71:1)
     const wide=kind==='grass'||kind==='bent'||kind==='rye'
-    plant(kind,u,v,r()*6.283,s*(.87+.32*r())*(wide?1.32:1),s)
+    // Exposed plants hug the heath. The western floor carries wider fans.
+    // Shape only the existing stand, retaining every seed and root position.
+    const low=1-.17*belt.e-.12*belt.n-.14*belt.s
+    const span=1+.09*oldGrowth-.13*belt.s+.05*belt.e
+    plant(kind,u,v,r()*6.283,s*(.87+.32*r())*(wide?1.32:1)*span,s*low)
     // Short straggling tufts connect larger plants without hiding the soil.
     if(!l&&!wet&&!crop&&swath>.32){
      const a=r()*6.283
