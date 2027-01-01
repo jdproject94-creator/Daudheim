@@ -10,7 +10,7 @@ const {min,walkMin}=cameraSpan
 test('the close band eases on both wheel directions and never changes overhead/scenic framing',()=>{
  const ordinary=overviewFraming(walkMin),close=overviewFraming(min)
  assert.equal(ordinary.shoulder,0);assert.equal(ordinary.pitch,.856);assert.equal(ordinary.near,.18)
- assert.equal(close.shoulder,1);assert.ok(Math.abs(close.pitch-.18)<1e-9);assert.equal(close.horizon,0)
+ assert.equal(close.shoulder,1);assert.ok(Math.abs(close.pitch-.105)<1e-9);assert.equal(close.horizon,0)
  assert.ok(close.boom-close.near>3&&close.boom<4)
  assert.ok(Math.abs((close.far-close.boom)-(ordinary.far-ordinary.boom))<1e-9)
  assert.ok(zoomSmoothing(min,walkMin)<zoomSmoothing(6,walkMin)*.6)
@@ -22,7 +22,7 @@ test('the close band eases on both wheel directions and never changes overhead/s
  let prev=close
  for(let i=1;i<=100;i++){
   const f=overviewFraming(min+(walkMin-min)*i/100)
-  assert.ok(f.pitch>prev.pitch&&f.pitch-prev.pitch<.011)
+  assert.ok(f.pitch>prev.pitch&&f.pitch-prev.pitch<.013)
   assert.ok(f.boom>=prev.boom&&f.near===.18)
   assert.ok(Math.abs(f.far-f.boom-32)<1e-9)
   prev=f

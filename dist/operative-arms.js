@@ -4,13 +4,21 @@ import {pattern} from './m01-patterns.mjs'
 import {sleeveCut} from './m01-tailor.js'
 // The first loft of each joint remains the deforming cloth. The mirrored
 // half-wrap puts the long seam along the inner forearm on either side.
-export function operativeSleeves(kit,a,b,s,service=false){
- const panel=(x,v,caps)=>({caps,tailor:g=>pattern(g,x===145?'arm':'fore'),uv:(row,side)=>[x+Math.abs((side+4+2*s)%8-4)*7.5,v[row]]})
+export function operativeSleeves(kit,a,b,s,service=false,player=false){
+ // The moving shoulder exposes the last ring as the rifle comes up.
+ // Close it with the same deforming rim. Bow its UVs across the cloth
+ // island so the cap triangles sample a patch instead of a single line.
+ const crown=[201,202,204,206,207,206,204,202]
+ const panel=(x,v,caps)=>({caps,tailor:g=>pattern(g,x===145?'arm':'fore'),uv:(row,side)=>{
+  const y=player&&caps==='top'&&row===v.length-1?crown[side]:v[row]
+  return [x+Math.abs((side+4+2*s)%8-4)*7.5,y]
+ }})
  kit.drape(a,0xffffff,sleeveCut([
   [-.374,.04,.041,0,0,.01],[-.309,.07,.074,0,-.004,.022],
   [-.224,.079,.082,0,0,.017],[-.134,.083,.086],[-.039,.086,.088],
   service?[.033,.055,.056,-.017*s,0,.009]:[.036,.051,.054]
- ],[null,[383,.016,.019],[367,.021,.024],[359,.016,.009],[343,.012,.005],null]),.96,8,null,null,panel(145,[254,245,235,222,209,201],service?'top':'none'))
+ ],[null,[383,.016,.019],[367,.021,.024],[359,.016,.009],[343,.012,.005],null]),.96,8,null,null,panel(145,[254,245,235,222,209,201],service||player?'top':'none'))
+ if(!b)return
  kit.drape(b,0xffffff,sleeveCut([
   [-.305,.046,.047,0,0,.01],[-.253,.058,.06,0,0,.01],[-.21,.066,.069],
   [-.105,.073,.078],[-.018,.07,.072],[.059,.039,.04]

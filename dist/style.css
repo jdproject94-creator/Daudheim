@@ -367,6 +367,13 @@ orum-coin{display:inline-block;vertical-align:-.16em;width:1.13em;height:1.13em;
 .overhead #world{cursor:crosshair!important}
 .overhead #prompt{top:64%;bottom:auto;height:fit-content}
 
+/* Door locators are projected from the live doorway, not the cursor or
+   a screen-edge arrow. Suppress them outside the overhead field view. */
+#isoDoorLabels{display:none;position:absolute;inset:0;pointer-events:none}
+.overhead #isoDoorLabels{display:block}
+#isoDoorLabels span{position:absolute;transform:translate(-50%,-100%);font:500 clamp(10px,.78vw,13px) IM,monospace;letter-spacing:.045em;color:#e7cf9c;white-space:nowrap;padding:3px 6px 4px;text-shadow:1px 1px #10110e;background:#111512ba;border-bottom:1px solid #b89c66}
+#isoDoorLabels span::after{content:"";position:absolute;top:100%;left:50%;width:3px;height:6px;background:#b89c66;transform:translateX(-50%)}
+#isoDoorLabels span[hidden]{display:none}
 /* A short diegetic tag anchors usable objects. The ordinary HUD remains
    unchanged if no precise object position is available. */
 .overhead #prompt.iso-focus{left:var(--focus-x);top:var(--focus-y);bottom:auto;transform:translate(-50%,-118%);min-width:0;max-width:min(35vw,320px);font-size:.86em;white-space:normal;padding:.32em .65em;border-bottom:1px solid #e0b67d;background:#0d1213d1;box-shadow:0 2px 6px #0006;gap:.45em}

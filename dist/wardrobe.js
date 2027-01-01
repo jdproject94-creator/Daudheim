@@ -361,6 +361,12 @@ export function thighCut(field,name){
  const hips=built('Patrol trousers '+field,fabric(),(batch,root)=>operativeLegs(batch,root,{field}))
  return hips.getObjectByName(name).children.find(o=>o.isMesh).geometry
 }
+// The field camera can look straight down the sleeve. Cache the capped
+// upper cut separately so distant patrol meshes keep their original budget.
+export function playerSleeveCut(side){
+ const arm=built('Player upper '+side,fabric(),(kit,root)=>operativeSleeves(kit,root,null,side,false,true))
+ return arm.children.find(o=>o.isMesh).geometry
+}
 export function uniformParts(row,kit=issued(row)){
  const head=new T.Group(),p=dressFace(head,{...row,neck:false},kit),width=breadth(p)
  const torso=new T.Group(),arms={},fore={}

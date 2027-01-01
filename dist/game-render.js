@@ -129,7 +129,7 @@ export function createRender({
   const overhead=runtime.iso?.active&&runtime.iso
   ui.draw(p,runtime.lightning*(1-.91*p.climate.blod),overhead?overhead.left:aimLeft(view)+(runtime.free?.left||0),
    readings(p,runtime.indoor),overhead?overhead.top:runtime.free?.top)
-  if(overhead)overhead.markFocus(p)
+  if(overhead){overhead.markFocus(p);overhead.markDoors(p,dt)}
   prepareWorld()
   metrics?.phase?.('effects and HUD')
   if(p.scene)outgoing.clear()

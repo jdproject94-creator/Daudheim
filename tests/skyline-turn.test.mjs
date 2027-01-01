@@ -38,14 +38,14 @@ test('turn reversals, repeated samples and the angle seam never add skyline drif
 })
 test('scenic rotation slows the entire camera uniformly while normal and shoulder orbit stay unchanged',()=>{
  for(const s of [cameraSpan.min,cameraSpan.walkMin,cameraSpan.start,cameraSpan.overhead])assert.equal(scenicOrbitScale(s),1)
- assert.equal(scenicOrbitScale(cameraSpan.max),.55)
+ assert.equal(scenicOrbitScale(cameraSpan.scenicMax),.55)
  let prev=1
- for(let s=cameraSpan.overhead;s<=cameraSpan.max;s+=.01){
+ for(let s=cameraSpan.overhead;s<=cameraSpan.scenicMax;s+=.01){
   const a=scenicOrbitScale(s);assert.ok(a<=prev+1e-9&&prev-a<.002);prev=a
  }
 })
 
-test('real camera input rotates proportionally more slowly in panoramic mode for both keyboard and drag',async t=>{
+test('real camera input retains normal orbit response at the new overhead zoom cap',async t=>{
  const T=await import('../dist/lib/three.module.min.js')
  const {isometric}=await import('../dist/isometric.js')
  globalThis.document={body:{classList:{toggle(){}}}};t.after(()=>delete globalThis.document)
@@ -65,5 +65,5 @@ test('real camera input rotates proportionally more slowly in panoramic mode for
  }
  const ratioKey=measure(true,false)/measure(false,false)
  const ratioDrag=measure(true,true)/measure(false,true)
- close(ratioKey,.55,1e-5);close(ratioDrag,.55,1e-5)
+ close(ratioKey,1,1e-5);close(ratioDrag,1,1e-5)
 })

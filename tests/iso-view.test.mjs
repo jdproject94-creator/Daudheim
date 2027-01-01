@@ -159,18 +159,17 @@ test('scenic clearance retains one pitch, world projection and forward ray acros
  }
 })
 
-test('wide scenic zoom needs deliberate additional scroll, approaches smoothly and returns faster',()=>{
+test('outward zoom stops before the experimental skyline band even under repeated wheel input',()=>{
  const close=scrollZoom(10.5,1)-10.5
  assert.ok(Math.abs(close-1.155)<1e-8)
- assert.ok((scrollZoom(24,1)-24)/24<.025)
- assert.ok(scrollZoom(24,-1)<23)
- let value=24,detents=0,lastPitch=overviewFraming(value).pitch
- while(value<cameraSpan.max&&detents<100){
-  value=scrollZoom(value,1);detents++
-  const pitch=overviewFraming(value).pitch
-  assert.ok(lastPitch-pitch<.07);lastPitch=pitch
- }
- assert.ok(detents>=13&&detents<=20)
- assert.ok(zoomSmoothing(24,32)<=3.01)
+ let value=cameraSpan.start
+ for(let i=0;i<500;i++)value=scrollZoom(value,1)
+ assert.equal(value,cameraSpan.max)
+ assert.equal(scrollZoom(value,999),value)
+ assert.equal(overviewFraming(value).horizon,0)
+ assert.equal(overviewFraming(value).pitch,.856)
+ assert.equal(scenicViewSpan(value),value)
+ assert.ok(scrollZoom(value,-1)<value-1)
+ assert.ok(zoomSmoothing(19,value)<=3.01)
  assert.equal(zoomSmoothing(10,12),9)
 })

@@ -6,7 +6,7 @@ import {Group,Vector3} from './lib/three.module.min.js'
 import {sleeveFit} from './human-frame.js'
 import {convoyLoad} from './convoy-pack.js'
 import {sit} from './likeness.js'
-import {houses,issued,thighCut,dressFace,breadth,seatNeck,chestFor,clothFor,layers,kitFor} from './wardrobe.js'
+import {houses,issued,thighCut,playerSleeveCut,dressFace,breadth,seatNeck,chestFor,clothFor,layers,kitFor} from './wardrobe.js'
 
 // Combat, the inventory turntable and the player shadow use the same
 // joints. Keep the arm, hand and ankle sockets alive across wardrobe swaps.
@@ -64,7 +64,7 @@ export function patrolDress(k,head,torso,resetCloth){
    sit(row.name,head)
   }
   const width=breadth(p)
-  const key=[kit.k,kit.body,kit.pack,width,p.gender,p.coat].join('/')
+  const key=[kit.k,kit.body,kit.pack,width,p.gender,p.coat,!!row.player].join('/')
   root.userData.kit=kit
   root.userData.character=row.name
   if(key!==current){
@@ -72,7 +72,8 @@ export function patrolDress(k,head,torso,resetCloth){
    const mat=clothFor(kit,p)
    for(const [o,g,id] of cuts)if(id!=='hand'){
     const field=fitted&&kit.k===3
-    const source=id==='thigh'&&field!==(k===3)?thighCut(field,o.parent.name):g
+    const source=id==='arm'&&row.player?playerSleeveCut(Number(o.parent.name.slice(3))):
+     id==='thigh'&&field!==(k===3)?thighCut(field,o.parent.name):g
     o.geometry=pattern(source,id,p.gender)
    }
    const core=chestFor(kit,false,p)

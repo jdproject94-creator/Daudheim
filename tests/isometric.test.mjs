@@ -94,6 +94,7 @@ test('moving cursor, zoom, wall trace, vertical smoothing and return to the same
 
 import * as T from '../dist/lib/three.module.min.js'
 import {cutaway,portals} from '../dist/interior-cutaway.js'
+import {doorLabelModel} from '../dist/iso-door-labels.js'
 import {regions} from '../dist/sector.js'
 import {ground} from '../dist/terrain.js'
 import {expedition} from '../dist/expedition.js'
@@ -120,6 +121,13 @@ test('Ninth Horn round trip and every active field doorway, rotated cutaways, is
  const p={x:7.32,z:23,y:0,stance:0,yaw:-Math.PI/2}
  entries.reset(p)
  scene.updateMatrixWorld(true)
+ const markerCam=new T.OrthographicCamera(-9,9,5,-5,.18,66)
+ markerCam.position.set(p.x-22,25,p.z+12)
+ markerCam.lookAt(p.x,1,p.z);markerCam.updateProjectionMatrix();markerCam.updateMatrixWorld()
+ const markerModel=doorLabelModel(portals(town,entries,stories),phys.trace)
+ const closedMarkers=markerModel.step(p,markerCam,.016)
+ assert.ok(closedMarkers.some(m=>m.door===door),'actual closed Ninth Horn entry locator')
+
  const camera=new T.OrthographicCamera()
  camera.rotation.set(-.856,-Math.PI/4,0,'YXZ');camera.updateMatrixWorld()
  const mask=cutaway(scene,bar,entries,town,stories,camera),surfaces=[],original=new Map()
@@ -149,6 +157,7 @@ test('Ninth Horn round trip and every active field doorway, rotated cutaways, is
  p.focus.use()
  for(let i=0;i<60;i++)entries.update(p,1/60,[])
  assert.equal(door.amount,1)
+ assert.ok(markerModel.step(p,markerCam,.15).some(m=>m.door===door),'actual open Ninth Horn entry locator')
  function walk(dir,count){
   for(let i=0;i<count;i++){
    phys.player.move(p,dir*.05,0,.315,0,1.77)

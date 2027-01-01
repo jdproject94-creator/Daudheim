@@ -3,13 +3,14 @@ import {ground} from './terrain.js'
 import {cutaway,reveal} from './interior-cutaway.js'
 import {isoAim} from './iso-aim.js'
 import {isoDepth} from './iso-depth.js'
+import {doorLabels} from './iso-door-labels.js'
 export {cutaway,reveal}
 const {PI,exp,sin,cos,hypot,min,max,abs,sign,atan2}=Math
 const {clamp,smoothstep}=T.MathUtils
 export const bearing=-PI/4
 const elevation=.856
 const overviewPitch=.14
-const closePitch=.18,closeLift=.205,closeSide=.37
+const closePitch=.105,closeLift=.205,closeSide=.37
 const edge=x=>sign(x)*smoothstep(abs(x),.53,.98)
 // At shoulder zoom, a slight exploration lead makes the close frame read
 // like an over-the-shoulder camera without steering character heading.
@@ -33,13 +34,13 @@ export function travelTurn(state,current,heading,dt){
  if(abs(delta)>=abs(angle)){delta=angle;state.velocity=0}
  return current+delta
 }
-export const cameraSpan={start:10.5,min:2.4,walkMin:4.6,overhead:24,max:32}
+export const cameraSpan={start:10.5,min:2.4,walkMin:4.6,overhead:24,max:24,scenicMax:32}
 // Extra inward detents enter a close, right-shoulder orthographic composition.
 // Smooth endpoint weights keep the regular overhead band exactly as before.
 export const shoulderWeight=span=>1-smoothstep(span,cameraSpan.min,cameraSpan.walkMin)
-// Resist outward zoom before the horizon opens. A mechanical wheel notch
-// retains its normal response nearby; repeated notches deliberately push
-// through the scenic band. Inward return remains faster for field play.
+// The playable zoom stops before the experimental scenic band. Resist
+// outward zoom toward the cap; additional wheel input cannot open the
+// horizon. Keep the inward response and the full shoulder range.
 export function scrollZoom(span,delta){
  let remaining=clamp(Number.isFinite(delta)?delta:0,-1000,1000)
  while(abs(remaining)>.00001){
@@ -55,17 +56,15 @@ export function scrollZoom(span,delta){
 export function zoomSmoothing(span,goal){
  return 9-max(6*smoothstep(max(span,goal),19,cameraSpan.max),5.4*shoulderWeight(min(span,goal)))
 }
-// The final sightseeing band gently expands the actual scene, rather than
-// clipping woodland at an arbitrary near "horizon". Normal walking zoom
-// (4.6-24m) is unchanged; the last wheel detents raise the view into a
-// wide 54m portrait of the operative's landscape and skyline.
-export function scenicViewSpan(span,horizon=smoothstep(span,cameraSpan.overhead,cameraSpan.max)){
+// Preserve the experimental scenic projection as a dormant helper. The
+// live scroll range is capped at the normal overhead framing.
+export function scenicViewSpan(span,horizon=smoothstep(span,cameraSpan.overhead,cameraSpan.scenicMax)){
  return span+22*horizon
 }
 // Slow the actual camera, not a separate sky layer, in panoramic view.
-export const scenicOrbitScale=span=>1-.45*smoothstep(span,cameraSpan.overhead,cameraSpan.max)
+export const scenicOrbitScale=span=>1-.45*smoothstep(span,cameraSpan.overhead,cameraSpan.scenicMax)
 export function overviewFraming(span){
- const horizon=smoothstep(span,cameraSpan.overhead,cameraSpan.max)
+ const horizon=smoothstep(span,cameraSpan.overhead,cameraSpan.scenicMax)
  const shoulder=shoulderWeight(span)
  return {horizon,shoulder,pitch:elevation+(overviewPitch-elevation)*horizon-(elevation-closePitch)*shoulder,
   // Move the camera along its optical axis to trim remote foreground at
@@ -221,6 +220,7 @@ export function isometric(scene,bar,entries,body,phys,cam,canvas,land,stories,ta
  const focus=new T.Vector3(),back=new T.Vector3(),liftAxis=new T.Vector3(),pan=new T.Vector2(),cursor=new T.Ray()
  const sight=isoAim(scene,body,phys,cam,targets,canSee)
  const depth=isoDepth(scene,land)
+ const doors=doorLabels(land,entries,stories,phys)
  const travelPivot={velocity:0}
  let shoulderSide=1,shoulderGoal=1
  let mask,orbitPending=0,turn=0,zoom=cameraSpan.start,span=zoom,mx=0,my=0,pointing=false,pointerDirty=false,cursorInside=false,tracked,previousPitch=0,aimWeight=0,clearanceExtra=0,shoulderPitchExtra=0
@@ -253,7 +253,7 @@ export function isometric(scene,bar,entries,body,phys,cam,canvas,land,stories,ta
     if(tracked)api.motionVersion++
     travelPivot.velocity=0;api.cancelOrbit()
     if(tracked===p)p.pitch=previousPitch
-    mask?.reset();sight.hide();depth.end();tracked=null;pointing=pointerDirty=cursorInside=false;api.slow=false;pan.set(0,0);panOffset.set(0,0);turn=aimWeight=aimOpening.w=foliageAim.w=foliageLook.w=camera.userData.horizonWeight=camera.userData.shoulderWeight=clearanceExtra=shoulderPitchExtra=0;api.clearFocus();return
+    mask?.reset();sight.hide();depth.end();tracked=null;pointing=pointerDirty=cursorInside=false;api.slow=false;pan.set(0,0);panOffset.set(0,0);turn=aimWeight=aimOpening.w=foliageAim.w=foliageLook.w=camera.userData.horizonWeight=camera.userData.shoulderWeight=clearanceExtra=shoulderPitchExtra=0;api.clearFocus();doors.clear();return
    }
    anchor.set(p.x,ground(p.x,p.z)+p.y+.83-.31*(p.stance||0),p.z)
    if(tracked!==p||focus.distanceToSquared(anchor)>16){
@@ -375,6 +375,7 @@ export function isometric(scene,bar,entries,body,phys,cam,canvas,land,stories,ta
    const el=globalThis.document?.getElementById?.('prompt')
    if(el?.classList){el.classList.remove('iso-focus');el.style?.removeProperty('--focus-x');el.style?.removeProperty('--focus-y')}
   },
+  markDoors(p,dt){doors.draw(p,camera,dt,api.active&&!api.aim&&!p.consume&&!p.skin)},
   markFocus(p){
    const el=globalThis.document?.getElementById?.('prompt')
    if(!el?.classList)return
