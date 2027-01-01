@@ -10,69 +10,10 @@ const mirror=b=>b+group('translate(100 0) scale(-1 1)',b)
 const ink='16191b',coal='303537',steel='78807c',silver='bac2b9',linen='c5b797',nylon='756d52',olive='545542',rubber='242727',gold='ffc75a',orange='da6921'
 const rivet=(x,y)=>dot(x,y,2,ink)+dot(x-.35,y-.45,1.14,silver)
 const buckle=(x,y)=>group('translate('+x+' '+y+')',rect(-5,-4,10,9,ink,1.5)+rect(-4,-3,8,6,steel,1)+rect(-2.6,-2,5.2,4,ink)+rect(-1,-1.6,2,6,nylon))
-// Left elevation, using the same coordinates as the playable Talon.
-// The open stock, curved transverse magazine ribs and swept guard still
-// separate at the small size used by a loot row.
-const talon=group('scale(.49 .447) translate(-47 -193)',
- // Hinge, two through-cuts and the rubber butt.
- path('M577 234H615Q634 247 660 247H800V343H768L643 285L577 280ZM658 266L658 279L688 292L694 286V266L688 261H663ZM705 266L719 307L764 329L780 317L782 266L777 261H710Z','363b40',ink,4)+
- line('M615 237Q630 249 661 249H793M642 282L765 340M656 277L687 293L694 289M705 264L719 308L764 330L779 319',steel,3)+
- rect(793,246,18,98,rubber,4)+line('M796 250V337M807 251L805 311L808 338',steel,2)+
- rect(586,235,22,44,coal,4)+line('M590 236V274M600 256L602 268',steel,4)+
- // Pistol grip, trigger and paddle release.
- path('M529 280H581L573 304Q595 340 601 365L559 382L553 378L555 365L546 351L545 341L537 333V322L529 314Z',coal,ink,4)+
- path('M540 301L565 298L592 361L565 371L554 340Z','312e2c')+
- line('M575 349L555 311M564 378L595 365M481 279V310H529V280M512 280Q520 293 504 305M472 308L476 325',steel,5)+
- // Swept magazine and pressed transverse ribs.
- path('M406 272L465 299Q454 359 437 411L376 390Q398 344 406 272Z','22272b',ink,5)+
- rep(8,i=>group('translate('+(408-1.4*i-.18*i*i)+' '+(300+10.7*i)+') rotate('+(9+1.4*i)+')',
-   rect(0,0,46,6,ink,2)+line('M0 0H45',steel,2.6)))+
- line('M417 293Q414 344 392 390M381 384L435 404M457 314L449 351',steel,3)+
- // Suppressor sleeve and hood.
- rect(55,233,190,36,'3f4449',8)+rect(56,254,180,11,coal,2)+
- rect(87,234,6,33,'625247')+rect(190,234,6,33,'564b40')+
- rect(94,233,96,34,'27282a',2)+rep(16,i=>line('M'+(95+i*6)+' 237l-5 22','383b3c',2.5))+
- line('M60 236H226M64 237V262M192 236V264M226 236V264',steel,4)+
- path('M65 232L69 203H82L87 232Z',coal,ink,3)+line('M68 229V205H79M68 219H83',silver,3)+dot(76,226,3,steel)+
- // Polymer fore-end and slide.
- rect(233,216,180,21,'505356',5)+line('M253 220H341',ink,6)+
- path('M234 229H399V284L328 274H236Z',coal,ink,4)+
- rep(23,i=>line('M'+(240+i*7)+' 231v'+(39+Math.max(0,i-12)),i%2?'43484a':'3a4044',4))+
- line('M238 230H395M237 220H260M343 217H395',steel,4)+
- rect(271,211,20,15,ink,2)+line('M273 213L289 215',silver,3)+rect(304,231,15,7,ink,3)+
- // Stamped steel cover, rear drum and selector.
- path('M400 217H575L586 227V278H569L558 291H529V279H473L466 309L400 284Z','42474a',ink,4)+
- path('M401 251H586V278H568L558 289H529V278H474L466 308L401 284Z','242a30')+
- path('M402 220H574L585 231V234H402Z','565e60')+
- rect(401,244,184,5,coal)+
- path('M541 216V204L559 198L575 207V217Z',rubber,ink,3)+
- line('M542 205L558 200L569 206M401 219H574L585 231M401 250H585M404 284L465 306',silver,3)+
- rep(4,i=>group('translate('+(418+40*i)+' 216)',rect(-3,0,8,30,rubber,3)+line('M-3 0V26',steel,3)))+
- line('M481 272L492 257H518',steel,4)+rivet(561,210)+
- line('M538 273L550 262L559 261',ink,9)+line('M538 270L550 260L558 259',steel,4)+
- dot(541,268,6,ink)+line('M539 270L543 266','a19980',2.5)+dot(564,259,3.4,'a44f39')+
- '<text x="420" y="272" fill="#d5d5cc" font-size="11" font-family="monospace">SP-TALON</text>')
-// Project the KBP-9 left elevation into the shared sidearm viewBox.
-const pm=group('translate(27 3) scale(.307) translate(-68 -289)',
- path('M173 381L187 438Q189 451 203 451H290L310 445M252 393Q274 429 233 439',null,ink,10)+
- line('M181 391L192 439Q194 446 204 446H290M256 397Q268 427 240 437',steel,3)+
- path('M76 354H426L441 394Q394 397 403 428L439 553V567L331 572Q332 537 323 506L291 403Q288 393 274 393H76Z',coal,ink,5)+
- path('M303 404Q353 386 391 448L421 546L344 550L304 421Z',rubber,ink,3)+
- rep(13,i=>line('M'+(316+i*3.4)+' '+(423+i*9)+'l'+(i<4?42+i*6:61)+' -2','404548',2.7))+
- path('M327 558H412L418 572L320 592L315 581L326 576Z',coal,ink,5)+
- line('M327 584L411 569M76 365H207M95 378H190',steel,4)+
- path('M76 408H90L93 390H139L146 400H168L172 411H182V433H171L169 446H94V440H76Z',coal,ink,6)+
- line('M78 410H92L96 392H136L141 406H166L168 416M119 412L135 417V441',steel,4)+
- rect(76,411,12,27,'464b50',2)+dot(114,400,8,ink)+line('M109 394L118 405',silver,2)+
- path('M408 341L429 316L440 325L426 343M83 303L88 290H104L109 302M372 306L378 290H393L398 306',coal,ink,4)+
- path('M70 309L77 301H203L206 308H258L262 301H413L431 358H79L70 351Z','50575b',ink,5)+
- path('M74 311L79 304H201L204 311H259L264 304H411L415 317H74Z',steel)+
- line('M79 304H201M265 304H410M74 344H259L269 338',silver,3)+
- path('M75 316H253L266 322V337L258 342H75Z',coal)+
- '<text x="89" y="337" fill="#181d21" font-family="monospace" font-weight="bold" font-size="21">KBP-9<tspan x="201" font-size="14">9x19mm</tspan></text>'+
- rep(8,i=>line('M'+(327+i*10)+' 319l12 38',ink,6)+line('M'+(331+i*10)+' 319l12 38',steel,2))+
- path('M220 365H324L322 376L233 385L222 380ZM350 369L403 361L413 380H352Z','505658',ink,4)+
- line('M232 366L318 369M357 371L399 365',steel,3)+dot(234,375,5,steel)+dot(405,371,3,'b78a73'))
+// Rasterise the base weapon in the model viewer's profile pose. Keep the
+// original socket coordinates for runtime combinations of attachments.
+const talon='<title>SP-TALON</title><image x="-17" y="-2" width="414" height="106" preserveAspectRatio="none" href="val-portrait.png"/>'
+const pm='<title>KBP-9 · 9x19mm</title><image x="19" y="0" width="132" height="100" href="pm-portrait.png"/>'
 // The Falcon and Metzger share the older, wood-grip profile.
 const serviceBase=
  path('M65 33L67 63Q81 71 107 66L112 42M90 42Q85 55 92 58',null,steel,5)+
@@ -227,25 +168,19 @@ function rifle(id,bare=false){
 const falcon=group('translate(0 15) scale(1 .85)',serviceBase)+rect(106,19,13,7,coal,1)+rect(30,18,5,9,steel)+rect(23,28,84,12,'96937e',2)+rect(32,38,67,6,coal)
 // Rotate the bow into the long-gun slot. The open limb and crossed
 // cables remain readable in the small market thumbnail.
-const halfBow=path('M92 31L68 14L52 16L25 32L12 47L18 51L39 33L56 26L67 26L83 41Z',olive,ink,2)+
- line('M20 42L46 24L64 21L86 34',silver,2)+line('M42 25L47 31M46 23L51 29',orange,3)+
- dot(16,52,14,ink)+dot(16,52,11,steel)+dot(16,52,8,ink)+line('M9 51L23 53M16 45V59',nylon,2)+dot(16,52,3,gold)
-const bow=line('M16 62H194M16 52L194 41M16 41L194 52',silver,1.6)+
- halfBow+group('translate(210 0) scale(-1 1)',halfBow)+
- path('M74 24H86L97 32H115L126 25H138L120 43H92Z',coal,ink,2)+
- rect(94,30,22,15,'72422b',3)+rep(4,i=>line('M'+(96+5*i)+' 34l3 9',nylon,2))+
- line('M91 16V60',silver,2)+path('M86 16L91 4L96 16Z',steel,ink,1)+rect(88,52,6,8,orange,1)
+const bow='<image width="210" height="92" href="bow-portrait.png"/>'
 const arrows=rep(3,i=>group('translate('+(i*11-10)+' 0) rotate(32 50 50)',
  line('M50 7V97',steel,4)+line('M49 7V97',silver)+path('M42 17L50 0L58 17Z',silver,ink)+
  path('M46 76L50 69L54 76V93H46Z',i===1?orange:olive,ink)))
 const items={bow,arrows,val:talon,pm,ammo,rounds,kit,box,water,ration,coffee,stew,tusk,dogHide,gland,scrap,spark,heart,lens,relic,shells,nato,warsaw,m43,long,falcon}
 for(const id in arms)items[id]=rifle(id)
 function illustration(id,m,w){
- // Generated by tools/stk-icon.mjs and tools/fm500-icon.mjs. The HUD and traders share the transparent
+ // Generated by the weapon portrait tools. The HUD and traders share the transparent
  // sprite. Only the inventory tile paints a grid and the equipment labels.
+ if(id==='zweihander')return ['0 0 380 100','<image width="380" height="100" href="zweihander-profile.webp"/>']
  if(id==='knife')return ['0 0 380 100','<image width="380" height="100" href="fm500-profile.webp"/>']
  if(id==='stk47')return ['0 0 380 100','<image width="380" height="100" href="stk-'+(m?.optic==='holo1'?'holo':'iron')+'.webp"/>']
- if(id==='bow')return ['0 0 210 69',bow]
+ if(id==='bow')return ['0 0 210 92',bow]
  if(!m||!Object.keys(m).length)return ['0 0 '+w+' 100',items[id]||'']
  const pistol=w===170,kbp=id==='pm',isTalon=id==='val',parts=arms[id],small=m.optic==='arc1'||m.optic==='holo1'
  const factory=parts&&m.optic?rifle(id,true):items[id]
@@ -288,6 +223,7 @@ export function equipmentPrint(id,dye=1){
  return '<svg viewBox="0 0 96 96" aria-hidden="true" style="overflow:hidden"><image x="'+(-96*(i%6))+'" y="'+(-96*Math.floor(i/6))+'" width="576" height="576" style="image-rendering:pixelated" href="quartermaster69.webp"/></svg>'
 }
 export function icon(id,mounts){
+ if(id==='wardbore')return '<svg viewBox="0 0 380 100" aria-hidden="true"><path fill="#727575" d="M4 20h155v14H4zM14 37h145v13H14zM9 14h10v7H9z"/><path fill="#67584a" stroke="#2d2826" stroke-width="3" d="M56 33h72v23H56zM244 26l42 12 15-6 74 7-5 55-68-25-18 6-18-18-25-7z"/><path fill="#555a5c" stroke="#9b9d99" stroke-width="2" d="M158 16h67l24 10-6 26h-85z"/><path fill="none" stroke="#414447" stroke-width="4" d="M201 53q26 30 35-1M365 40l-4 49M61 39v17m8-17v17m8-17v17m8-17v17m8-17v17m8-17v17m8-17v17m8-17v17"/></svg>'
  if(id!=='cap'&&plateIds.includes(id))return equipmentPrint(id)
  const width=id==='val'||id==='knife'||arms[id]?380:id==='pm'||id==='falcon'||id==='kestrel'?170:100
  const [view,art]=illustration(id,mounts,width)
@@ -314,6 +250,8 @@ Object.assign(items,{
  battery:rect(33,9,34,10,steel)+rect(28,15,44,72,olive,5)+rect(28,15,44,21,orange,2)+line('M43 26H57M50 19V33M43 76H57',linen,3),tobacco:shade(ration,'sepia(.9)'),bolts:scrap,
  sample:rect(31,14,38,73,'92a2ac',7)+rect(30,11,40,12,coal)+rect(34,42,32,40,'764982',5)+rect(39,28,4,50,linen),
  deerAntlers:mirror(path('M46 90L41 75L18 56L9 31L9 9L14 27L22 38L24 15L28 29L26 46L39 59L36 35L41 25L41 43L48 57L47 74L51 84Z','896644',ink,2)+line('M47 82L44 67L23 50L13 30M24 48L26 22M44 62L39 43',linen,3)+line('M42 89L51 85','dac392',5)),
+ smallGameMeat:path('M62 30L78 16L76 9L86 6L93 13L90 21L84 21L70 41Z','d3c4a3',ink,3)+path('M11 59L25 42L54 26L71 30L76 44L66 66L46 85L20 84L9 73Z','803d34',ink,4)+path('M13 59L27 43L54 28L67 31L49 43L34 60L26 77L16 72Z','bd6651')+line('M20 58L42 41L50 39M38 72L47 55L67 43','e3b997',4),
+ hareHide:path('M10 17L21 9L40 25L59 25L79 9L90 17L72 43L74 65L89 81L80 92L59 77L50 91L41 77L20 92L10 81L25 65L28 43Z','b7a991',ink,4)+path('M22 22L45 32L62 28L75 22L64 47L69 69L57 63L50 74L38 64L29 71L36 49Z','62574e')+line('M43 38L40 51M56 42L53 58M46 75L50 84L55 74','d4c6b0',5),
  deerHide:path('M18 9L36 21L49 15L63 21L82 7L90 20L75 41L77 62L91 80L76 92L62 79L49 87L37 80L21 94L10 81L24 62L26 40L12 21Z','a56d4b',ink,3)+path('M24 20L41 29L49 21L66 30L79 20L64 46L71 70L58 64L49 81L39 63L26 73L35 48Z','76492f')+path('M31 71L45 62L49 78L55 62L69 71L63 78L49 85L37 78Z','c6ab81'),
  antler:mirror(line('M47 82L22 55L11 12M23 56L29 19M37 72L39 36',linen,7)),fins:shade(tusk,'hue-rotate(145deg)'),pelt:shade(dogHide,'brightness(1.45)'),coil:spark,mist:shade(gland,'hue-rotate(80deg)'),eye:shade(relic,'hue-rotate(-114deg)')
 })

@@ -121,7 +121,7 @@ function depart(L,s,route,id){
  Object.assign(d,{id,site:route.site,label:route.label,phase:'outbound',at:0,progress:0,steps:0,travelled:0,
   lost:false,searched:false,escorting:false})
  d.due=L.at+2*route.length/surveySpeed+3*reading+hourSeconds
- rested(s,L.at-(d.home??L.at))
+
 }
 function home(p,s){
  const L=p.life,d=s.mimir
@@ -157,6 +157,13 @@ function recover(p,s){
   }
  }
 }
+export function awaitingRescue(s,at){
+ const d=s.mimir
+ return d?.phase==='stranded'&&at<rescueDeadline(d)
+}
+function rescueDeadline(d){
+ return d.due+routes.get(d.site).length/searchSpeed+2*hourSeconds
+}
 function surveyStep(L,s,other,dt,route){
  const d=s.mimir,r=other.mimir
  if(d.phase==='rescue'){
@@ -166,7 +173,7 @@ function surveyStep(L,s,other,dt,route){
  if(!d.escorting&&!s.members[0].hp&&!s.members[1].hp){
   // Wait for a physical rendezvous. Try to get home independently
   // if even the relief detail fails to make contact.
-  if(L.at<d.due+route.length/searchSpeed+2*hourSeconds){d.phase='stranded';return}
+  if(L.at<rescueDeadline(d)){d.phase='stranded';return}
   d.phase='return'
  }
  if(d.lost||!s.members[2].hp&&!s.members[3]?.hp)d.phase='return'
@@ -216,6 +223,7 @@ export function advanceDuty(p,s,dt,urgent,report){
  s.brake=max(0,s.brake-dt)
  if(s.brake||s.combat>L.at)return
  if(d.phase==='rest'){
+  if(!s.hungry&&!s.thirsty)rested(s,dt)
   if(!urgent)launch(p,s,other,report)
  }else{
   const route=routes.get(d.site),search=d.kind==='search'

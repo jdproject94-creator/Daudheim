@@ -1,4 +1,6 @@
+import {calendarAt,daySeconds} from './world-clock.js'
 import {hint as keyHint} from './key-hints.js'
+import {muleTutorial} from './mule-tutorial.js'
 import {capture} from './recorder.js'
 import {bindDrops,stashUnits} from './drop.js'
 import {cartridge} from './survey-cartridge.js'
@@ -15,7 +17,7 @@ import {orum,finances,rep,xp,units} from './orders.js'
 
 const {abs,max,min,floor,round,hypot,sin,cos,PI}=Math
 const pick=(list,r)=>list[floor(r()*list.length)]
-const dyes={Rogues:0x494846,'Black Toll':0xb88634,'Sun Choir':0xa8afac,Wolfshead:0xbac7ca,Remnant:0x9c4237,Merc:0x59734c,Scientist:0x499aa5,Seeker:0xb58237}
+const dyes={Rogues:0x494846,'Black Toll':0xb88634,'Sun Choir':0xa8afac,Wulfshead:0xbac7ca,Wolfshead:0xbac7ca,Remnant:0x9c4237,Merc:0x59734c,Scientist:0x499aa5,Seeker:0xb58237}
 const seed=(x,z)=>Math.imul(round(x*90),3911)+Math.imul(round(z*90),10527)
 const near=(x,z,q,d)=>abs(q.x-x)<d&&abs(q.z-z)<d&&hypot(q.x-x,q.z-z)<d
 const roadkill=new WeakMap()
@@ -157,7 +159,7 @@ export function caches(scene,land,phys,sound,ui){
    const angle=a.z*.73,X=x+cos(angle)*u,Z=z-sin(angle)*u
    if(!findSpot(X,Z,.61,.23))continue
    const stow=a.seats?{x:a.x-3.12,z:a.z+2.73,angle:.35}:null
-   register({x:X,z:Z,kind:'locker',stow,name:publicFaction(a.faction)+' field supplies',angle,faction:a.faction,home:a.id,hostile:true,elite:a.team===2})
+   register({x:X,z:Z,kind:'locker',stow,name:a.name+' · Field supplies',angle,faction:a.faction,home:a.id,hostile:true,elite:a.team===2})
    break
   }
   const r=rng(seed(a.x,a.z))
@@ -198,9 +200,10 @@ export function caches(scene,land,phys,sound,ui){
  }
  // Absence and a new change of guard are both required to replenish a post.
  // Search records, pending deliveries and current drop live in the save.
- function reset(p){
+ function reset(p,muleRead=false){
   const state=p.cacheState??={}
-  if(state.air&&!state.air.claimedBy)state.air.manifest??=roll(state.air,floor(p.elapsed/2880),false)
+  tutorial.reset(p,muleRead)
+  if(state.air&&!state.air.claimedBy)state.air.manifest??=roll(state.air,floor(calendarAt(p)/daySeconds),false)
   bindDrops(p,placeStash)
   state.ledger??={};state.stashes??=[];state.seq??=0;state.storm??=stormIndex(p.elapsed)
   state.nextDrop??=p.elapsed+68;state.turn??=0
@@ -333,7 +336,7 @@ export function caches(scene,land,phys,sound,ui){
     refresh(p);return null
    }
    const damp=(o.kind==='truck'||o.kind==='burnt'||o.kind==='den'||o.kind==='nest')&&(water(o.x,o.z)>.06||wetClock(p.elapsed)-wetClock(state.started)>85)
-   rec.list=o.kind==='archive'?readArchive(p,o,ui,sound):o.manifest??roll(o,floor(p.elapsed/2880),damp);rec.damp=damp
+   rec.list=o.kind==='archive'?readArchive(p,o,ui,sound):o.manifest??roll(o,floor(calendarAt(p)/daySeconds),damp);rec.damp=damp
    if(o.manifest)delete o.manifest
    if(o.kind==='archive')capture(p,'log',o.i)
    if(o.trap){capture(p,'tripwire');sound.cue('click',.36);ui.notify('Tripwire disarmed');rec.list.push(['wire',1])}
@@ -443,9 +446,9 @@ export function caches(scene,land,phys,sound,ui){
   if(state.husk)delete state.ledger[state.husk.id]
   state.husk=null
   state.air={...chosen,faction,kind:'air',id:'air-'+(++state.turn),name:'Mule Drop',desc,until:p.elapsed+210}
-  state.air.manifest=roll(state.air,floor(p.elapsed/2880),false)
+  state.air.manifest=roll(state.air,floor(calendarAt(p)/daySeconds),false)
   state.nextDrop=p.elapsed+330+floor(r()*156)
-  bulletin(p,state.air.name,'Red flare   ·   '+round(dist(p,chosen))+' m   ·   '+keyHint('KeyM')+'  Journal')
+  bulletin(p,state.air.name,'Red flare   ·   '+round(dist(p,chosen))+' m')
   sound.cue('threshold',.43,.78,0,state.air)
   refresh(p)
  }
@@ -481,12 +484,12 @@ export function caches(scene,land,phys,sound,ui){
   return true
  }
  function resupply(p){
-  const state=p.cacheState,shift=floor(max(0,p.elapsed-20)/2880)
+  const state=p.cacheState,shift=floor(max(0,calendarAt(p)-20)/daySeconds)
   for(const o of stock){
    const rec=stateOf(p,o)
    if(!rec||rec.list.length>0)continue
    if(!rec.away){if(!near(p.x,p.z,o,61))rec.away=true;continue}
-   if(floor(max(0,rec.at-20)/2880)>=shift)continue
+   if(floor(max(0,calendarAt(p,rec.at)-20)/daySeconds)>=shift)continue
    // Camp changes at dawn. Traders use this same daily supply round, but
    // a stolen patrol cache stays empty until a living guard revisits it.
    if(o.kind==='patrol'||o.hostile){
@@ -513,6 +516,7 @@ export function caches(scene,land,phys,sound,ui){
  dots.setAttribute('position',pos)
  smoke.frustumCulled=flare.visible=false
  flare.add(smoke,glow);scene.add(flare)
+ const tutorial=muleTutorial(phys,flare,models)
  function update(p,t,hostiles){
   if(!p.cacheState?.ledger)reset(p)
   if(p.opening)return
@@ -549,5 +553,5 @@ export function caches(scene,land,phys,sound,ui){
   }
   pos.needsUpdate=true
  }
- return {reset,update,focus,open,changed,deposit,courier}
+ return {reset,update,focus,open,changed,deposit,courier,tutorial}
 }

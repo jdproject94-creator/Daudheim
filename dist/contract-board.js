@@ -1,3 +1,4 @@
+import {calendarAt} from './world-clock.js'
 import {formatClock} from './display-units.js'
 import {closedBounties} from './bounties.js'
 import {crest} from './contacts.js'
@@ -11,7 +12,7 @@ const action={kill:'Killed',robbery:'Robbed',loot:'Looted'}
 const state={paid:'Paid',dead:'Target dead',expired:'Withdrawn'}
 const number=b=>'#'+b.id.slice(6)
 const age=(p,t)=>{
- const minutes=Math.floor((p.elapsed-t)*60/hourSeconds)
+ const minutes=Math.floor((calendarAt(p)-calendarAt(p,t))*60/hourSeconds)
  return minutes<1?'Just now':minutes<60?minutes+' min ago':minutes<1440?Math.floor(minutes/60)+' h ago':Math.floor(minutes/1440)+' d ago'
 }
 const range=(p,b)=>Math.round(Math.hypot(b.x-p.x,b.z-p.z)).toLocaleString('en-US')+' m'
@@ -28,7 +29,7 @@ function report(p,b){
  const counts=[b.kills+' killed',b.robberies+' robbed',b.loots+' looted']
  const tracked=p.chosen===b.id
  const evidence=b.incidents.map(i=>{
-  const {clock,date}=conditions(i.at)
+  const {clock,date}=conditions(calendarAt(p,i.at),i.at)
   return '<li><time title="'+date+'">'+formatClock(clock)+'</time><div>'+action[i.crime]+' <b>'+text(i.victim)+'</b>'+
    '<small>'+role[i.victimTeam]+' · '+text(locality(i))+(i.cargo?' · '+text(i.cargo):'')+'</small></div></li>'
  }).join('')
@@ -46,7 +47,7 @@ function report(p,b){
 
 function standby(){
  return '<div class="standby"><div class="badges">'+[0,1,7].map(team=>crest('enemy',{actor:{team}})).join('')+'</div>'+
-  '<small>Rogues &nbsp; / &nbsp; Black Toll &nbsp; / &nbsp; Wolfshead</small><h3>No open bounties</h3>'+
+  '<small>Rogues &nbsp; / &nbsp; Black Toll &nbsp; / &nbsp; Wulfshead</small><h3>No open bounties</h3>'+
   '<p>'+brief+'</p><p>'+rules+'</p><button data-tab="radio">Check radio reports</button></div>'
 }
 

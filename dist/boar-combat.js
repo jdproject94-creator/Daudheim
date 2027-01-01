@@ -1,3 +1,4 @@
+import {intercept} from './sword-guard.js'
 import {safe} from './sector.js'
 import {clamp,dist,meleeHeight} from './movement.js'
 
@@ -93,7 +94,7 @@ function strike(m,p,sound){
  const gore=m.boarAttack==='gore'
  if(m.boarTarget!==p){
   m.retaliate.hurt(gore?26:32)
- }else if(p.hurt<.34){
+ }else if(p.hurt<.34&&!intercept(p,m,sound)){
   const before=p.hp
   p.hp=max(0,p.hp-round((gore?25:32)*(1-p.armor/100)))
   p.hurt=.7

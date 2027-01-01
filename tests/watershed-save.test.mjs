@@ -176,3 +176,50 @@ test('a displaced field and den keep harvest, wound and respawn ledgers',()=>{
  assert.ok(p.known.has(f))
  assert.ok(Math.abs(p.boltFinds[i].x-f.x-4)<1e-6)
 })
+
+test('a Messel save restores a moving cage and later the observation deck',async()=>{
+ const {board,ride,restoreLift,rimPhysics}=await import('../dist/messel-route.js')
+ const p=play(),runtime={p,pitClock:4,pit:{rim:rimPhysics([])},pitPhys:{blocked:()=>true}}
+ Object.assign(p,{inMessel:true,rim:false,x:9.74,z:-14.3,y:0})
+ board(runtime)
+ ride(p,p.pitTime=28)
+ function resume(){
+  const saved=JSON.parse(JSON.stringify(snapshot(p,land,0)))
+  const restored={...runtime,p:load(saved),pitClock:0}
+  restoreLift(restored)
+  assert.equal(restored.pitClock,p.pitTime)
+  for(const key of ['rim','x','y','z','hoist'])assert.deepEqual(restored.p[key],p[key])
+ }
+ resume()
+ ride(p,p.pitTime=51)
+ Object.assign(p,{x:4,z:-128})
+ resume()
+})
+
+test('saved Wolfshead display labels migrate to Wulfshead without changing crew or bounty identity',()=>{
+ const p=play();startLife(p)
+ const save=JSON.parse(JSON.stringify(snapshot(p,land,0)))
+ save.data.life.news=[{faction:'Wolfshead',desc:'Pale Hounds reported',unit:'Wolfshead crew'}]
+ save.data.life.bounties=[{id:'bounty987',team:7,faction:'Wolfshead',unit:'Wolfshead crew',incidents:[]}]
+ save.data.life.closedBounties=[{id:'bounty986',team:7,faction:'Pale Hounds',unit:'Wolfshead crew',incidents:[]}]
+ const q=play();restore(q,save,land,0,()=>{})
+ assert.equal(q.life.news[0].faction,'Wulfshead')
+ assert.equal(q.life.news[0].desc,'Wulfshead reported')
+ assert.equal(q.life.bounties[0].faction,'Wulfshead')
+ assert.equal(q.life.bounties[0].id,'bounty987')
+ assert.equal(q.life.bounties[0].team,7)
+ assert.equal(q.life.closedBounties[0].faction,'Wulfshead')
+ assert.equal(q.life.closedBounties[0].id,'bounty986')
+})
+
+test('Retired Ward pins and plate entries are cleared without losing unrelated records',()=>{
+ for(const [x,z] of [[-12,32],[-5,38]]){
+  const s=oldSave()
+  s.data.pin={name:'The Ward',x,z}
+  s.data.lore=[{id:'ward',title:'The Ward'},{id:'route',title:'South road'}]
+  const p=load(s)
+  assert.equal(p.pin,null)
+  assert.deepEqual(p.lore.map(e=>e.id),['route'])
+  assert.equal(s.data.lore.length,2)
+ }
+})

@@ -1,3 +1,4 @@
+import {approach} from './camp-approach.js'
 import {person} from './individuals.js'
 import {hideouts} from './camp-sites.js'
 import {dist} from './sector.js'
@@ -18,11 +19,17 @@ export function postRecord(p,h,i,spot,now){
 export function staffPosts(p,spot,sleeping=false){
  const t=p.life.at
  for(const h of hideouts){
-  if(p.life.bases?.[h.id]?.taken)continue
+  const b=p.life.bases?.[h.id]
+  if(b?.taken||b?.withdraw)continue
   for(let i=0;i<h.count;i++){
    const q=p.factions.states[h.id+'-'+i]
    if(q&&!q.hp&&(t<q.until||!sleeping&&dist(p,h)<27))continue
-   if(q?.born==null||!q.hp)postRecord(p,h,i,spot,t)
+   if(q&&!q.hp&&b){
+    if(b.cut>t||b.jam>t||b.nextGuard>t)continue
+    const pt=approach(p,h,false,sleeping,i+Math.floor(t/6))
+    b.nextGuard=t+6
+    if(pt)postRecord(p,h,i,()=>pt,t)
+   }else if(q?.born==null||!q.hp)postRecord(p,h,i,spot,t)
   }
  }
 }

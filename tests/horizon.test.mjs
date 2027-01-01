@@ -1,9 +1,39 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {conditions,crossesBoom,boomDelay,frontPeriod} from '../dist/sector.js'
-import {highlands} from '../dist/highlands.js'
+import {Vector4} from '../dist/lib/three.module.min.js'
+import {LIMIT,conditions,crossesBoom,boomDelay,frontPeriod} from '../dist/sector.js'
+import {highlands,landmarkRanges} from '../dist/highlands.js'
 import {iceFront} from '../dist/niflheim.js'
+
+test('the Tor keeps its framing and each horizon grows gradually on approach',()=>{
+ const out=new Vector4()
+ for(const [x,z] of [[0,0],[0,-146],[-66,76],[150,0]]){
+  assert.equal(landmarkRanges(out,{x,z}),out)
+  assert.deepEqual(out.toArray(),[1,1,1,1])
+ }
+ for(const [i,[dx,dz]] of [[0,-1],[1,0],[0,1],[-1,0]].entries()){
+  let previous=0
+  for(let d=-LIMIT;d<=LIMIT;d++){
+   landmarkRanges(out,{x:d*dx,z:d*dz})
+   const size=1/out.getComponent(i)
+   assert.ok(size>=previous)
+   if(previous)assert.ok(size-previous<.0003)
+   else assert.ok(size>.85&&size<.86)
+   previous=size
+  }
+  assert.ok(previous>1.20&&previous<1.21)
+ }
+})
+
+test('diagonal travel changes both facing plates and accounts for lateral distance',()=>{
+ const out=new Vector4()
+ const dueNorth=landmarkRanges(out,{x:0,z:-LIMIT}).x
+ const [north,east,south,west]=landmarkRanges(out,{x:LIMIT,z:-LIMIT}).toArray()
+ assert.equal(north,east)
+ assert.equal(south,west)
+ assert.ok(dueNorth<north&&north<1&&south>1&&1/south>.84)
+})
 
 test('each ash front has one opening flash and one delayed warning across the forecast wrap',()=>{
  const cycle=frontPeriod*4
@@ -73,4 +103,39 @@ test('west skyline preserves scale and clears the eclipse at 15:36',async()=>{
  const u=1080-1220*.77715*Math.sin(a)/depth
  const v=538-1220*(alt*Math.cos(.35)-west*Math.sin(.35))/depth
  assert.ok(u>420&&u<540&&v>220&&v<340,'sun must stay in the open saddle')
+})
+
+test('both terrain resolutions join the ice, scree and terraced outlet to the valley',()=>{
+ for(const soft of [true,false]){
+  const {width,height,data}=highlands(soft).image
+  function section(bearing,radius){
+   let samples=0,snow=0,cliffs=0,columns=0,crest=0
+   for(let x=0;x<width;x++){
+    const d=(360*x/width-bearing+540)%360-180
+    if(Math.abs(d)>radius)continue
+    let y=height-1
+    while(y>0&&!data[4*(x+width*y)+3])y--
+    columns++
+    crest+=y*.75/height
+    for(;y>0;y--){
+     const k=4*(x+width*y)
+     assert.ok(data[k+3]>0,'no exposed sky below the ridge')
+     if(data[k+1]<60)cliffs++
+     snow+=data[k+2]/255
+     samples++
+    }
+   }
+   return {height:crest/columns,snow:snow/samples,cliffs:cliffs/samples}
+  }
+  const ice=section(0,9),rock=section(90,23),banks=section(270,23)
+  assert.ok(ice.snow>.65&&ice.snow>section(21,3).snow)
+  assert.ok(rock.snow<.04&&banks.snow<.04)
+  assert.ok(banks.cliffs>rock.cliffs&&rock.cliffs>ice.cliffs)
+  for(const side of [-1,1]){
+   assert.ok(section(90,4).height+.035<section(90+side*19,4).height)
+   assert.ok(section(270,4).height+.045<section(270+side*19,4).height)
+  }
+  // The central falls should open into water below the 0.13 slope line.
+  assert.ok(section(270,4).height<.1)
+ }
 })

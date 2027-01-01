@@ -117,44 +117,60 @@ export function crown(body,map){
   }
   face(vx,vy,0,width,power)
   face(-vy*dz/n,vx*dz/n,q/n,width,power)
-  face(vx,vy,0,width*4,.071*power)
-  face(-vy*dz/n,vx*dz/n,q/n,width*4,.071*power)
+  face(vx,vy,0,width*4,.054*power)
+  face(-vy*dz/n,vx*dz/n,q/n,width*4,.054*power)
  }
- const head={}
- function discharge(c,t,near){
-  const s=t+c.key*.47,steps=near?19:11
-  const {x:ox,y:top,z:oz}=stormHead(c,t,head)
-  for(let i=0;i<(near?3:2);i++){
-   // An irregular leader holds its path through a dim afterimage and
-   // one short return flash. Only local filaments vary in brightness.
-   const tick=s*(3.13+.24*i)+i*.38,age=frac(tick),seed=floor(tick)*71+119*i
-   const phase=noise(seed)*TAU,reach=1.08+2.5*noise(seed+2)
-   const dx=cos(phase)*reach,dz=sin(phase)*reach
-   const ground=surface(c.x+dx,c.z+dz)-c.y+.055
-   const flash=.22+1.12*(1-age)**4+.78*Math.max(0,1-Math.abs(age-.43)*8)
-   let x=ox,y=top,z=oz
-   for(let j=1;j<=steps;j++){
-    const u=j/steps,id=seed+j*151,wave=sin(u*PI)
-    const sway=wave*(.83*sin(u*8+phase)+.97*(noise(id)-.5))
-    const X=ox+(dx-ox)*u+sway+wave*.45*(noise(id+2)-.5)
-    const Y=top+(ground-top)*u+wave*.66*(noise(id+1)-.5)
-    const Z=oz+(dz-oz)*u+wave*(.64*cos(u*9+phase)+1.17*(noise(id+4)-.5))
-    // The channel emerges through the base of the cloud. Suppress the
-    // hard bright cap where all three crossed ribbons used to meet.
-    const exposed=ease(.018,.158,(top-Y)/c.height)
-    bolt(x,y,z,X,Y,Z,(i?.032:.057)*(1-.48*u),exposed*flash*(i?1.28:2.65))
-    if(j%5===2&&u<.8){
-     const a=phase+j*2.4,L=(1.04+1.44*noise(id+7))*(1-u*.64)
-     let A=X,B=Y,D=Z
-     for(let m=1;m<=5;m++){
-      const v=m*.2,H=X+v*L*cos(a)+.42*(noise(id+12+m)-.5)
-      const J=Y-v*Math.min(1.35*L,(Y-ground)*.85),K=Z+v*L*sin(a)+.41*(noise(id+18+m)-.5)
-      bolt(A,B,D,H,J,K,.035*(1-.79*v),exposed*flash*(1-v*.76))
-      A=H;B=J;D=K
-     }
+ // Midpoint displacement keeps the large bends when distant detail
+ // drops out. A fork starts at an actual node on its parent channel.
+ const head={},spine=new Float32Array(99),fork=new Float32Array(51),twig=new Float32Array(15)
+ function leader(path,n,x,y,z,X,Y,Z,seed,rough){
+  path[0]=x;path[1]=y;path[2]=z
+  path[3*n]=X;path[3*n+1]=Y;path[3*n+2]=Z
+  for(let h=n/2;h>=1;h/=2,rough*=.61){
+   const step=3*h
+   for(let i=step;i<n*3;i+=2*step){
+    for(let a=0;a<3;a++){
+     const k=i+a
+     path[k]=(path[k-step]+path[k+step])*.5+rough*(noise(seed+k)-.5)*(a===1?.47:1)
     }
-    x=X;y=Y;z=Z
    }
+  }
+ }
+ function channel(path,n,stride,width,strength,main=false){
+  for(let i=0;i<3*n;i+=3*stride){
+   const u=i/(3*n),j=i+stride*3
+   const scale=main?.92+.18*cos(i):1-.75*u
+   const glow=main?ease(.07,.22,u+stride/n):1-u*.79
+   bolt(path[i],path[i+1],path[i+2],path[j],path[j+1],path[j+2],
+    width*scale,strength*glow)
+  }
+ }
+ function discharge(c,t,near){
+  const {x,y,z,seed,dx,dz,flash,heat,sheet}=stormHead(c,t,head)
+  const ground=(head.yGround??surface(c.x+dx,c.z+dz))-c.y
+  const stride=near?1:2
+  leader(spine,32,x,y,z,dx,ground,dz,seed,2.28)
+  const power=flash*3.84+heat*.46
+  channel(spine,32,stride,near?.044:.072,power,true)
+  for(let j=0;j<6;j++){
+   const i=3*(6+4*j),X=spine[i],Y=spine[i+1],Z=spine[i+2]
+   const key=seed+j*151+423,a=key*2.4
+   const span=(1.78+1.8*noise(key))*(1-.081*j)
+   const drop=Math.min((Y-ground)*.84,span*(.54+.89*noise(key+7)))
+   leader(fork,16,X,Y,Z,X+span*cos(a),Y-drop,Z+span*sin(a),key,span*.48)
+   channel(fork,16,stride,near?.033:.051,flash*1.73+heat*.14)
+   if(near)for(let q=0;q<2;q++){
+    const k=12+q*15,angle=a+(q?1.28:-1.14)
+    leader(twig,4,fork[k],fork[k+1],fork[k+2],
+     fork[k]+span*.35*cos(angle),fork[k+1]-.28*drop,fork[k+2]+span*.35*sin(angle),key+q*83,.46)
+    channel(twig,4,1,.022,flash*.9)
+   }
+  }
+  // Dim lateral crawlers light the underside even before ground contact.
+  for(let side=-1;side<=1;side+=2){
+   const a=seed*.31+side*1.38
+   leader(fork,16,x,y-.64,z,x+cos(a)*3.86,y-.61+.52*cos(a),z+sin(a)*3.86,seed+side*77,2.38)
+   channel(fork,16,stride,.032,sheet*.64+.019)
   }
  }
  function blaze(c,t,near){
@@ -179,7 +195,7 @@ export function crown(body,map){
  return function shape(c,t,d,weather,world){
   const fade=1-ease(112,148,d)
   skinFX.update(c,t,fade,weather,world)
-  if(c===anchor&&t>=last&&(d>60?t-last<.061:d>30&&t-last<.031))return
+  if(c.kind!==0&&c===anchor&&t>=last&&(d>60?t-last<.061:d>30&&t-last<.031))return
   anchor=c;last=t
   const k=c.kind,unit=c.crownScale,h=c.height/unit,r=c.peak,a=c.angle,p=c.pulse
   rock.begin(k===2?0x494557:0x46535f)
@@ -272,8 +288,8 @@ export function crown(body,map){
   skinFX.focusY.value=focus*c.height
   if(k===0)light.position.set(head.x,head.y-.92,head.z)
   else light.position.set(0,skinFX.focusY.value,0)
-  light.scale.setScalar(c.height*(k===0?.36:.451))
-  light.material.color.copy(fire.rgb);light.material.opacity=fade*(k===0?.075+.38*head.flash:(.09+.12*p+.14*c.warn)*(k===2?.33:1))
+  light.scale.setScalar(c.height*(k===0?.68:.451))
+  light.material.color.copy(fire.rgb);light.material.opacity=fade*(k===0?.045+.83*head.flash+.22*head.sheet:(.09+.12*p+.14*c.warn)*(k===2?.33:1))
   rock.end(c.height,r*1.53,fade);fire.end(c.height,r*1.53,fade)
  }
 }

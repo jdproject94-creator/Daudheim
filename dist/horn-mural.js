@@ -86,22 +86,38 @@ export function hornMural(g,w,h,x0=0,y0=0){
   const a=max(0,1-u*u-v*v)
   dab(x,y,[229,170,105],.87*a)
  }
- // The obelisk. A chipped western bevel is the only bright edge.
- shape([33,31,29],[186,92,190,32,197,19,203,33,207,91])
- shape([74,55,44],[186,92,190,32,197,19,195,34,193,91])
- shape([117,78,53],[190,32,197,19,195,34])
- shape([22,24,23],[195,34,203,33,207,91,193,91])
- line(197,19,190,32,gold,.82)
- line(190,32,187,80,ochre,.75)
- line(195,34,194,70,ochre,.3)
- for(let i=0;i<60;i++){
-  const y=32+rand()*54,x=190-(y-32)*.067+rand()*4
-  line(x,y,x,y+rand()*6,rand()<.55?ochre:soot,.18)
+ // The actual Messel Blade silhouette: flared foot and shoulder, then a
+ // long taper into its narrow crown. Retain the painted landscape and pigments.
+ // Widths are based on the monument mesh's section profile, viewed from the
+ // gateway face. The arched threshold is small compared to the 51 m blade.
+ const cx=197,foot=93,tip=9,scale=(foot-tip)/51
+ const profile=[[0,3.18],[5.55,3.67],[7.45,4.06],[8.74,4.02],[16,3.73],
+  [26,3.27],[36,2.75],[41,2.41],[44.5,2.13],[46,1.83],[47.7,1.44],
+  [48.9,1.06],[50,.62],[50.75,.21],[51,0]]
+ const side=(hand,fraction=1)=>profile.map(([y,r])=>[round(cx+hand*r*scale*fraction),round(foot-y*scale)])
+ const rimL=side(-1),rimR=side(1),midL=side(-1,.7),midR=side(1,.7)
+ const face=(a,b,c)=>shape(c,[...a,...b.slice().reverse()].flat())
+ face(rimL,rimR,[27,28,28])
+ face(rimL,midL,[83,65,51]);face(midR,rimR,[19,20,21])
+ face(midL,midR,[35,34,33])
+ for(let i=1;i<rimL.length;i++){
+  line(...rimL[i-1],...rimL[i],ochre,.62)
+  line(...midR[i-1],...midR[i],[100,78,58],.31)
  }
- for(const y of [42,64,69,80]){
-  line(190,y,195,y+1,ink,.82)
-  line(195,y+1,202,y-1,ochre,.15)
+ // The shallow central fuller and carved side banks catch muted reflected light.
+ for(let y=34;y<82;y++){
+  const f=(y-34)/48
+  dab(cx,y,ink,.45)
+  if(y%4===0){
+   dab(cx-2-round(f),y,ochre,.32)
+   dab(cx+2+round(f),y-1,[99,80,64],.42)
+  }
  }
+ // Recessed doorway, concentric arch, dark interior, and horizontal foot courses.
+ shape([109,83,61],[193,92,193,87,194,84,196,82,198,82,200,84,201,87,201,92])
+ shape(ink,[195,92,195,87,196,85,198,85,199,87,199,92])
+ line(193,91,193,87,ochre,.65);line(194,85,196,83,ochre,.65)
+ for(const y of [90,92])line(192,y,202,y,ochre,.26)
  shape(soot,[165,94,174,88,179,88,182,82,190,86,204,83,212,87,216,85,227,94])
  shape([48,43,37],[0,95,76,96,118,91,158,93,188,90,247,91,320,85,320,144,0,144])
  shape([174,121,79],[186,92,160,96,169,98,148,103,133,104,103,121,128,124,148,109,159,105,178,99,167,96])

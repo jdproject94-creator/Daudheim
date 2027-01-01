@@ -1,5 +1,6 @@
 // Author each installation once. Stonework and trade equipment go through
 // the same physical wall + art builder as the original service counters.
+import {profile} from './camp-profile.js'
 import {biome} from './biomes.js'
 import {installProp} from './expedition-kit.js'
 import {marketIndustry} from './market-industry.js'
@@ -29,9 +30,13 @@ export function tradeShelter(kit,a){
   else add('steamLine',0,0)
   add(station.rig,-6.3,-6.6)
   add(station.collector,6.57,-5.65)
- }else add('tent',0,-3.27)
+ }else{
+  const n=Number(a.id.split('-')[1])
+  const role=(a.id.startsWith('rim-')?[2,0,3,2,7,0,2,4,6,3,4]:[0,2,4,7,6,2,4,4,6,0,2,0,3])[n]??8
+  add('patrol/'+district(a)+'/'+role+'/'+n%3,0,-3.78)
+ }
  if(traderWorks(a.id,add))return
- // The inner Dornwald camps keep the v192 layouts.
+ // Stack workshop stock along the outer edge of the clearing.
  if(a.id==='camp-3'){
   add('woodFence',4.98,1.03,-Q)
   add('cargo',5.98,-1.84,-Q)
@@ -64,10 +69,10 @@ export function marketWorks(kit,site){
 // This is a record of construction. Camp capture only changes the living
 // standard and crew. Duty follows the equipment that shares the clearing.
 export function patrolKind(site,i,reserve=false){
- const duty=reserve?'rest':i%3===0?'freight':i%3===2?'ledger':'stores'
- const weights=biome(site.x,site.z)
- const exposure=Math.round(4*Math.max(weights.n,weights.e,weights.s,weights.w))
- return ['patrol',district(site),site.team,i,duty,exposure].join('/')
+ const {region,role}=profile(site)
+ // Regional canvas, duty and cut. Identical designs share one mesh.
+ const cut=(i*7+Math.floor(i/3))%3
+ return ['patrol',region,reserve?8:role,cut].join('/')
 }
 
 export function fortification(site,i,put){
@@ -79,14 +84,11 @@ export function fortification(site,i,put){
   return
  }
  // Keep the centre, seated patrols, banner, cached supplies and exit lanes free.
- const screen=region==='n'?'snowFence':region==='s'?'ashFence':'woodFence'
+ if(region==='mid')return
  const side=i%2?1:-1
- // Keep the original flank for the support. Set each screen towards
- // the yard so that its fittings stay within reach behind the parapet.
- put(region==='mid'?screen:'watch/'+region+'/'+site.team+'/'+i,7.52*side,-3.66,-Q*side)
- if(region==='e')put('cairn',-side*7.03,-4.26)
- else if(region==='w')put('broken',-side*7.67,-4.25,side*Q)
- else put(i%3?'cargo':screen,-side*7.39,-4.61,side*Q)
+ const role=profile(site).role
+ const work=role===1?'barrier':[3,4,6].includes(role)?'optics':'freight'
+ put('watch/'+region+'/'+work+'/'+i,7.52*side,-3.66,-Q*side)
 }
 
 // The trees and old blast trunks are part of the recorded clearings.

@@ -97,9 +97,9 @@ test('temperature combines with sprint, Fieldcraft, wind and rain without compou
   p.thermal.value=v;p.sprint=1;p.skills.survival=10
   const {hunger,thirst,sleep}=p
   survive(p,10,{})
-  close(hunger-p.hunger,.092*9*(1+Math.max(0,-v)))
-  close(thirst-p.thirst,.126*9*(1+Math.max(0,v)))
-  close(sleep-p.sleep,.071*9)
+  close(hunger-p.hunger,11.04/300*9*(1+Math.max(0,-v)))
+  close(thirst-p.thirst,15.12/300*9*(1+Math.max(0,v)))
+  close(sleep-p.sleep,8.52/300*9)
   for(const sprint of [false,true])for(let j=0;j<8;j++){
    const step=travelStep(p,open,1,0,4,sprint,{})
    close(step.speed,4*.95*(1-.25*Math.max(v,0)))
@@ -136,7 +136,7 @@ test('heat reaches −25% speed and doubles rest drain only after sustained maxi
  thermalRelief(p,'water');close(p.thermal.value,.88);close(p.thermal.seconds,0)
  spin(p,14.4+exposureLimit);assert.ok(p.thermal.exhausted)
  const sleep=p.sleep
- survive(p,10,{});close(sleep-p.sleep,.061*2*10)
+ survive(p,10,{});close(sleep-p.sleep,7.32/300*2*10)
  assert.equal(p.hp,100)
  for(let i=0;i<2;i++)thermalRelief(p,'water')
  assert.equal(sleepRate(p),2)
@@ -218,4 +218,30 @@ test('boot-height water and raised footing keep clothes dry while wading is slow
  p.immersion=.75;spin(p,4);close(p.thermal.wet,.5)
  p.immersion=1.28;spin(p,2);close(p.thermal.wet,1)
  p.immersion=0;p.afloat=1;spin(p,90);close(p.thermal.wet,.5)
+})
+
+test('Gjallarhorn heat starts at rupture, stops at cover and respects starting temperature',()=>{
+ for(const hz of [10,60,144]){
+  const p=player()
+  p.climate={}
+  p.emission={left:17,sheltered:false}
+  thermalStep(p,2,0,0)
+  close(p.thermal.value,0)
+  p.emission.left=16
+  for(let i=0;i<5*hz;i++)thermalStep(p,1/hz,1,0,false,null,null,0,true)
+  close(p.thermal.value,1)
+  close(p.thermal.seconds,0)
+  assert.equal(p.thermal.exhausted,false)
+  assert.equal(p.hp,100)
+  p.emission.sheltered=true
+  thermalStep(p,1,0,0,true)
+  close(p.thermal.value,1-1/45)
+  p.emission.sheltered=false
+  p.thermal=newThermal({value:-1})
+  thermalStep(p,5,1,0)
+  close(p.thermal.value,0)
+  p.emission=null
+  thermalStep(p,1,0,0)
+  close(p.thermal.value,0)
+ }
 })

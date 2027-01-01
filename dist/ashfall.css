@@ -1,7 +1,4 @@
 :root{--ora:#f88941;--paper:#e8e5d7;--line:#91979745}
-#menu{background-position:70% 27%}
-#menu:before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(to right,rgba(3,8,13,.47),transparent 51%),linear-gradient(0deg,#070d14b0,transparent 16%)}
-.home{width:min(38.8vw,79vh,925px);top:49.4%}
 .chapter{gap:.78em;color:#fd984e;font-size:clamp(13px,1.05vw,17px);letter-spacing:.27em;white-space:nowrap}
 .chapter img{width:1.7em;image-rendering:pixelated}
 .chapter span{color:#c7cfcb;letter-spacing:.22em}
@@ -16,10 +13,7 @@
 #menu nav .primary:before{opacity:.35}
 h1{margin:clamp(12px,2.35vh,35px) 0 clamp(27px,6.2vh,94px)}
 #quick button{background:#0b1119ad}
-#logo{image-rendering:pixelated}
 @media(max-aspect-ratio:1/1){
- #menu{background-position:73% 30%}
- .home{width:81vw;top:auto;bottom:12.2%;transform:none}
  .chapter{font-size:clamp(11px,2.5vw,16px);gap:.52em}
  #menu nav{width:min(65vw,290px)}
  #menu nav button{height:clamp(38px,6vh,54px)}
@@ -30,7 +24,6 @@ h1{margin:clamp(12px,2.35vh,35px) 0 clamp(27px,6.2vh,94px)}
  #menu nav{width:51vh}
  .chapter{font-size:2.35vh}
  h1{margin:1.6vh 0 4vh}
- .home{top:47%;bottom:auto;width:min(38vw,72vh);transform:translateY(-50%)}
 }
 #world{image-rendering:auto}
 #world.pixelPrint{image-rendering:pixelated}

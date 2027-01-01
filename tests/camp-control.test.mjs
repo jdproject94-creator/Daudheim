@@ -37,9 +37,10 @@ test('defenders contest, interrupted personal wait restarts, save preserves a si
  startLife(saved);tick(saved,1)
  const [crew]=pairs(saved)
  assert.equal(crew.team,3);assert.equal(crew.members.length,2)
+ assert.ok(Math.hypot(crew.x-h.x,crew.z-h.z)>20)
  tick(saved,90)
  assert.equal(pairs(saved).length,1)
- assert.ok(Math.hypot(crew.x-h.x,crew.z-h.z)>10)
+ assert.ok(Math.hypot(crew.x-h.x,crew.z-h.z)<10)
 })
 test('a truce protects a vacant camp, then its new owner gets two reinforcements at 120s',()=>{
  const p=world(),L=p.life,b=L.bases[h.id]
@@ -54,7 +55,7 @@ test('a truce protects a vacant camp, then its new owner gets two reinforcements
  const [q]=pairs(p)
  assert.equal(q.team,1);assert.equal(q.members.length,2);assert.ok(!q.sortie.rest)
 })
-test('both operatives sit down in the streamed scene, get up and leave the seats',()=>{
+test('relief walks in from outside the clearing and stays on guard',()=>{
  const scene=new Scene(),phys=collision([]),sound={cue(){}}
  const land={fields:[],walls:[],features:[],indoors:()=>false,shadow:()=>new Group()}
  const enemies=factions(scene,land,phys,sound,{notify(){}})
@@ -66,9 +67,9 @@ test('both operatives sit down in the streamed scene, get up and leave the seats
  assert.equal(live.length,2)
  function run(n){for(let i=0;i<n*30;i++){p.elapsed+=1/30;road.update(p,1/30,p.elapsed,[])}}
  run(3)
- assert.ok(live.every(m=>m.rest===1&&m.seat))
- run(15)
- assert.ok(live.every(m=>!m.rest&&!m.seat&&Math.hypot(m.x-h.x,m.z-h.z)>3))
+ assert.ok(live.every(m=>!m.rest&&!m.seat&&Math.hypot(m.x-h.x,m.z-h.z)>10))
+ run(58)
+ assert.ok(live.every(m=>m.rest===1&&m.seat),JSON.stringify(live.map(m=>[m.x,m.z,m.s.x,m.s.z,m.rest,m.s.sortie?.kind])))
 })
 test('every baked exit clears water, avoids outlaw entry into sanctuaries and joins its road',()=>{
  for(const home of campSites){
@@ -104,7 +105,7 @@ test('depleted convoys hire one new person at a time out of sight at road stops'
  injury(p,s,1,500,1);injury(p,s,2,500,1)
  s.wait=1;tick(p,1)
  assert.equal(s.members[2],dead)
- p.life.at=p.elapsed=246
+ p.life.at=p.elapsed=s.hireAt+6
  p.x=s.x;p.z=s.z;s.wait=1;tick(p,1)
  assert.equal(s.members[2],dead)
  p.x+=500;s.wait=1;advanceLife(p,2,true)

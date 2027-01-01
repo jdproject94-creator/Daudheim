@@ -125,3 +125,41 @@
  #overlay.handheld .terminal header{font-size:.84em}
 }
 @media(prefers-reduced-motion:reduce){#overlay.handheld .terminal .screen{animation:none}}
+
+/* Keep the flight record off the chart and its selectable symbols. */
+#overlay.handheld .terminal footer .flight{
+ margin-inline:auto;white-space:pre;letter-spacing:.07em;color:#c6c7a9;font-size:.93em
+}
+#overlay.handheld .terminal footer .flight+button{margin-left:0}
+#overlay.handheld .chart #scale{min-width:0;white-space:nowrap;text-shadow:0 1px 3px #000,1px 0 2px #000}
+@container terminal (max-width: 590px){
+ #overlay.handheld .terminal footer .flight{display:none}
+ #overlay.handheld .terminal footer .flight+button{margin-left:auto}
+}
+#overlay.handheld .terminal .telemetry h3{font:500 1.27em/1.15 IM,monospace;letter-spacing:.035em}
+#overlay.handheld .terminal .telemetry .intel b{font:500 .96em/1.25 IM,monospace;text-transform:uppercase}
+/* Field index follows the map window, independently of the GPS header. */
+.sectorIndex{margin-top:.84em;border-block:1px solid #99b0a24a;padding:.58em 0}
+.sectorIndex small{display:block;letter-spacing:.055em;text-transform:uppercase}
+.sectorIndex div{max-height:6.45em;overflow:auto;scrollbar-width:thin;scrollbar-color:#6c817a #14211e}
+.sectorIndex button{
+ display:block;width:100%;text-align:left;text-transform:uppercase;letter-spacing:.015em;
+ color:#e4e6d4;font:500 .88em/2.3 IM,monospace;white-space:nowrap;text-overflow:ellipsis;overflow:hidden
+}
+.sectorIndex button:before{content:'+';color:#98c3b7;padding-right:.65em}
+.sectorIndex button:hover,.sectorIndex button:focus-visible{background:#263e39;color:#fcd393}
+@container terminal (width < 640px) or (height < 335px){
+ .sectorIndex{display:none}
+}
+
+/* Use the status bar so a warning never covers map controls or closes Radio. */
+#overlay .terminal header:has(.hornStrip:not([hidden])){background:#171516;border-color:#90402c}
+#overlay .terminal header:has(.hornStrip:not([hidden]))>:is(img,b,span,time){display:none}
+#overlay .terminal .hornStrip{
+ background:linear-gradient(90deg,transparent 40px,#171516 40px),url(alert-grain.svg) left center/230px 100% no-repeat;padding:.55em .65em .55em 48px;white-space:pre-line;color:#e6c795;font:normal max(12px,1em)/1.25 var(--muninn);font-synthesis:none;
+ text-transform:uppercase;letter-spacing:.02em;flex:1
+}
+@container terminal (width < 440px){
+ #overlay .terminal .hornStrip{font:normal 12px/1.15 var(--muninn)}
+}
+#overlay.handheld .terminal nav sup,#overlay.handheld .terminal [data-order]{font:normal 12px/1.25 var(--muninn);letter-spacing:0}

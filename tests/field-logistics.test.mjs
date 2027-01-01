@@ -70,7 +70,7 @@ test('patrol food and water run down, treatment costs a kit and casualties relea
  const p=player(),L=p.life,s=L.squads[0],q=s.members[0]
  q.hp-=58;q.mind.hurt=0
  const start={...s.pack}
- L.at=320;upkeep(L,s)
+ L.at=Math.max(s.meal,s.drink);upkeep(L,s)
  assert.equal(q.hp,q.mind.health-18)
  assert.equal(s.pack.kit,start.kit-1)
  assert.equal(s.pack.ration,start.ration-2);assert.equal(s.pack.water,start.water-2)

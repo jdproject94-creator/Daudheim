@@ -1,3 +1,4 @@
+import {interruptRoutine} from './decision-watch.js'
 import {bindField,patrolContact} from './field-history.js'
 import {staffPosts} from './post-roster.js'
 import {campSeat} from './camp-control.js'
@@ -19,7 +20,10 @@ import {searchPose} from './search-pose.js'
 import {feud} from './allegiances.js'
 import {liveRange,releaseRange} from './ranging.js'
 import * as T from './lib/three.module.min.js'
+import {prepareHeads} from './cast-face.js'
+import {profile,issued,sealed} from './wardrobe.js'
 import {takePatrol} from './patrol-warmup.js'
+import {advanceRest} from './hearthside.js'
 import {banners,roadRole,roadKey,startLife,catchUp,advanceLife,injury,locate,rivals,terminalName} from './roadlife.js'
 import {water,ground} from './terrain.js'
 import {safe} from './sector.js'
@@ -28,10 +32,11 @@ import {sentryPosts,watchState,guardOrder} from './watch.js'
 const {abs,max,min,sin,cos,atan2,hypot}=Math
 
 import {sit} from './likeness.js'
-export function ecology(scene,land,phys,sound,hostiles,world,wild){
+export function ecology(scene,land,phys,sound,hostiles,world,wild,stats,takeCover){
  const list=[],followers=new Map(),posts=sentryPosts(land,phys)
  const combat=hostiles.combat
- let next=0
+ const plan=prepareHeads(stats)
+ let next=0,forecast=0,plannedX=NaN,plannedZ=NaN
  // game.js takes a snapshot of this list for hits and identification.
  // Keep guard slots separate so a crowded gate never evicts a road crew.
  for(let i=0;i<76;i++){
@@ -40,6 +45,7 @@ export function ecology(scene,land,phys,sound,hostiles,world,wild){
   list.push({root,shadow,human:true,road:true,guard:i>=50,phase:i*1.343,active:false,hp:0,team:-1})
  }
  function clear(m){
+  m.model?.clearHands?.()
   followers.delete(m.key)
   m.root.visible=m.shadow.visible=m.active=false;m.searchProgress=0;m.s=m.target=m.battle=m.hunt=m.record=null
  }
@@ -47,7 +53,7 @@ export function ecology(scene,land,phys,sound,hostiles,world,wild){
   const key=guard?s.id:roadKey(s,i)
   if(followers.has(key))return
   const q=guard?watchState(p,s):s.members[i]
-  if(!q?.hp||guard&&dist(p,q)>liveRange+6)return
+  if(!q?.hp||q.crossedAt!=null||guard&&dist(p,q)>liveRange+6)return
   // Keep an existing loadout and its private animation buffers where possible.
   const free=o=>!o.arrival&&!o.active&&o.guard===guard
   const team=roadTeam(s,i)
@@ -65,7 +71,7 @@ export function ecology(scene,land,phys,sound,hostiles,world,wild){
    info:{name,faction,role:guard?s.wire?'Perimeter guard':s.camp?'Lookout':'Gate sentry':roadRole(s,i),hostile:!s.ally},
    suspect:0,down:0,angle:0,hit:0,death:0,attack:0,walk:0,stride:i,run:0,travelX:0,travelZ:0,reloadWindow:0,volleys:0,duckPhase:0,duck:0,recoil:0,ready:0,dir:i?1:-1,
    burst:0,pitch:0,cover:0,cool:guard?.68:1.35+i*.37,think:i*.09,target:null,chase:false,
-   seat:guard?null:campSeat(s,i),rest:0,station:guard?s:locate(s,i),stepX:0,stepZ:0,stuck:0,move:0,holdFire:false,battle:null,last:null,hunt:null,impact:null})
+   seat:guard?null:campSeat(s,i),rest:0,restPhase:0,pausePhase:0,pause:0,station:guard?s:locate(s,i),stepX:0,stepZ:0,stuck:0,move:0,holdFire:false,battle:null,last:null,hunt:null,impact:null})
   // Keep the field coat and respirator readable beside the blue escorts.
   // An unrelated road crew member with the same name can wear civilian kit.
   if(s.mimir)m.info.group='Mimir expeditions'
@@ -115,7 +121,51 @@ export function ecology(scene,land,phys,sound,hostiles,world,wild){
   }
   destination(m,q,1.87,t)
  }
+ // Cache only the generated appearance for the current name and assignment.
+ // A player reversal or a roster replacement must change the priority.
+ const forecasts=new WeakMap(),candidates=[],profiles=[]
+ function forecastFor(s,i,guard){
+  const name=guard?s.name:s.members[i].name
+  if(!name)return
+  const team=roadTeam(s,i)
+  const group=guard?'Watch':s.mimir?'Mimir expeditions':s.shift&&team===3?'Relief pool':'Road crews'
+  const detail=guard?s.wire?'Perimeter guard':s.camp?'Lookout':'Gate sentry':roadRole(s,i)
+  const owner=guard?s:s.members[i]
+  let entry=forecasts.get(owner)
+  if(!entry||entry.name!==name||entry.team!==team||entry.group!==group||entry.detail!==detail){
+   const row={name,team,group,detail}
+   entry={...row,face:sealed(issued(row).helmet)?null:profile(row),range:0}
+   forecasts.set(owner,entry)
+  }
+  return entry.face?entry:null
+ }
+ // Anticipate nearby crews without
+ // touching their roster, visibility, random stream or encounter times.
+ function predict(p){
+  const dx=p.x-plannedX,dz=p.z-plannedZ,d=hypot(dx,dz)
+  const lead=d>.02&&d<6?Math.min(8,d*6)/d:0
+  const x=lead?p.x+dx*lead:p.x,z=lead?p.z+dz*lead:p.z
+  plannedX=p.x;plannedZ=p.z
+  candidates.length=profiles.length=0
+  function include(s,i,guard){
+   if(followers.has(guard?s.id:roadKey(s,i)))return
+   if(!guard&&(!s.members[i]?.hp||s.members[i].crossedAt!=null))return
+   const entry=forecastFor(s,i,guard)
+   if(!entry)return
+   entry.range=Math.min(dist(p,s),hypot(x-s.x,z-s.z))
+   candidates.push(entry)
+  }
+  const edge=liveRange+18
+  for(const s of p.life.squads)if(s.hp&&abs(p.x-s.x)<edge&&dist(p,s)<edge){
+   for(let i=0;i<s.members.length;i++)include(s,i,false)
+  }
+  for(const s of posts)if(abs(p.x-s.x)<edge&&dist(p,s)<edge)include(s,s.index,true)
+  candidates.sort((a,b)=>a.range-b.range)
+  for(const entry of candidates)profiles.push(entry.face)
+  plan(profiles)
+ }
  function stream(p){
+  forecast=p.elapsed+.06
   next=p.elapsed+.24
   for(const m of list)if(m.active&&(dist(p,m)>releaseRange||!m.hp&&p.elapsed-m.down>4.1))clear(m)
   for(const s of p.life.squads)if(s.hp&&abs(p.x-s.x)<liveRange&&dist(p,s)<liveRange){
@@ -132,7 +182,9 @@ export function ecology(scene,land,phys,sound,hostiles,world,wild){
    const q=watchState(p,post)
    if(q)person(q,'guard/'+post.id+'/'+q.at,post.tor?245:post.camp?126:156,p.life.camSeed)
   }
+  plannedX=plannedZ=NaN
   catchUp(p);stream(p)
+  if(plan)predict(p)
  }
  function pose(m,t,p){
   poseState(m,p,ground,land.footStairs)
@@ -158,7 +210,7 @@ export function ecology(scene,land,phys,sound,hostiles,world,wild){
    m.s.brake=1.1
   }
   m.hp=m.record.hp
-  if(!m.hp){m.down=p.elapsed;m.death=1;m.target=null;m.chase=false}
+  if(!m.hp){m.model?.clearHands?.();m.down=p.elapsed;m.death=1;m.target=null;m.chase=false}
   return !m.hp
  }
  function alert(p,range){
@@ -183,7 +235,7 @@ export function ecology(scene,land,phys,sound,hostiles,world,wild){
    const wake=s.red>p.elapsed
    const vision=(m.elite?38:31)*sight*(1-.42*p.stance)*(p.lit?1.21:((p.noise??1)*(1-(p.climate?.effects?.stealth||0)*.01)))
    const facing=sin(m.facing)*(p.x-m.x)+cos(m.facing)*(p.z-m.z)
-   const hears=d<(2+(4+9*p.sprint)*p.walk)*(1-.72*p.stance)*((p.noise??1)*(1-(p.climate?.effects?.stealth||0)*.01))
+   const hears=(!p.concealed||p.walk>.12)&&d<(2+(4+9*p.sprint)*p.walk)*(1-.72*p.stance)*((p.noise??1)*(1-(p.climate?.effects?.stealth||0)*.01))
    const sees=d<(wake?38:vision)&&(wake||facing>-.05*d||d<3||hears)&&canSee(m,p,p)
    m.suspect=clamp(m.suspect+(sees?(wake?1:.27):hears?.08:-.12),0,1)
    m.chase=m.suspect>=.9
@@ -223,6 +275,14 @@ export function ecology(scene,land,phys,sound,hostiles,world,wild){
   m.target=q;m.personal=false
   if(q===p&&!m.ally&&!m.guard&&!m.arrival)patrolContact(p,s)
   if(!m.arrival)observe(m.record.mind,q,p.elapsed)
+  const refuge=p.emission&&!m.arrival&&!lastContact(m)&&takeCover?.(m,p)
+  if(refuge){
+   if(m.record.mind?.intent)interruptRoutine(m)
+   m.personal=true
+   if(!m.guard)s.brake=max(.65,s.brake)
+   destination(m,refuge,3.2,t)
+   return
+  }
   if(m.searching&&!q&&!m.chase&&!m.battle?.plan&&!s.order?.until)return
   if(m.guard){
    const order=guardOrder(m,q,t,p.elapsed)
@@ -236,9 +296,11 @@ export function ecology(scene,land,phys,sound,hostiles,world,wild){
   if(!q&&!point&&s.heldBy!=null){m.personal=true;m.move=0;return}
   // The two sentries cover opposite approaches. Personal searches and
   // ordinary travel resume when the assignment ends.
-  const idle=!point&&!q&&!lastContact(m)&&!m.arrival&&p.contact?.actor!==m
+  const idle=!point&&!q&&!lastContact(m)&&!m.arrival
   const posted=idle&&(m.seat||s.order?.until>p.elapsed)
-  const goal=posted?m.station:idle&&s.sortie?.kind!=='mule'&&!s.mimir&&!s.holdup&&intention(m,p.elapsed,combat.open)
+  const routine=idle&&!s.homeward&&!posted&&!s.sortie&&!s.mimir&&!s.holdup&&!(s.escape>p.elapsed)
+  if(!routine&&m.record.mind?.intent)interruptRoutine(m)
+  const goal=posted?m.station:routine&&intention(m,p.elapsed,combat.open)
   if(goal){
    m.personal=true
    if(dist(m,goal)>.26)destination(m,goal,1.45,t)
@@ -255,7 +317,6 @@ export function ecology(scene,land,phys,sound,hostiles,world,wild){
    if(dist(m,m.station)>3.1)s.brake=max(.48,s.brake)
    destination(m,m.station,2.55,t)
   }else m.move=0
-  if(m.ally&&!q&&d<3.6&&p.contact?.actor===m){s.brake=max(.44,s.brake);s.met=true}
   if(!m.ally&&d<25&&canSee(m,p,p))s.met=true
  }
  function handover(p,s,i,q,j){
@@ -267,6 +328,9 @@ export function ecology(scene,land,phys,sound,hostiles,world,wild){
  }
  function update(p,dt,t,animals){
   if(p.elapsed>=next)stream(p)
+  else if(plan&&(p.elapsed>=forecast||abs(plannedX-p.x)>6||abs(plannedZ-p.z)>6)){
+   forecast=Infinity;predict(p)
+  }
   advanceLife(p,dt,false,handover)
   for(const m of list){
    if(!m.active)continue
@@ -277,7 +341,10 @@ export function ecology(scene,land,phys,sound,hostiles,world,wild){
     continue
    }
    const s=m.s
-   if(!m.guard&&!m.arrival)m.hp=m.record.hp
+   if(!m.guard&&!m.arrival){
+    if(m.record.crossedAt!=null||m.record!==s.members[m.index]){clear(m);continue}
+    m.hp=m.record.hp
+   }
    if(m.rifle&&m.cool<=dt&&m.record.loaded===0)reloadIssue(m.record,m.rifle)
    m.cool=max(0,m.cool-dt);m.hit=max(0,m.hit-4*dt);m.cover=max(0,m.cover-dt);m.recoil=max(0,m.recoil-7.7*dt)
    if(!m.guard&&!m.arrival){
@@ -288,15 +355,17 @@ export function ecology(scene,land,phys,sound,hostiles,world,wild){
    // The expedition keeps its formation and its assigned observation
    // points. Its search is a mission, separate from opportunistic looting.
    const holding=s.holdup||s.heldBy!=null
-   const searching=!holding&&!s.mimir&&scavenge(m,p,dt,phys,combat,sound,t)
-   if(s.mimir||holding)m.searchProgress=0
-   if(holding)m.searching=false
+   const searching=!s.homeward&&!holding&&!s.mimir&&scavenge(m,p,dt,phys,combat,sound,t)
+   if(s.homeward||s.mimir||holding)m.searchProgress=0
+   if(s.homeward||holding)m.searching=false
    const ox=m.x,oz=m.z
    const calm=!searching&&!m.target&&!m.battle?.plan&&!lastContact(m)
    const seated=m.seat&&calm&&dist(m,m.seat)<.12&&!(s.combat>p.elapsed)
-   m.rest=clamp((m.rest||0)+(seated?1.9:-2.7)*dt,0,1)
+   const halt=!seated&&!m.guard&&!holding&&calm&&!m.move&&m.ready<.04&&!s.mimir&&
+    (s.wait>0||m.record.mind?.intent?.kind==='rest')&&!(s.combat>p.elapsed)
+   advanceRest(m,seated,dt,halt)
    if(m.rest&&!seated)m.move=0
-   else if((!m.personal||m.seat)&&calm&&!m.guard&&!m.arrival&&dist(m,m.station)<.68){
+   else if((!m.personal||m.seat&&!p.emission)&&calm&&!m.guard&&!m.arrival&&dist(m,m.station)<.68){
     // Follow the continuous route between decisions. Never snap to a
     // station while a separate intent owns movement.
     const dx=m.station.x-m.x,dz=m.station.z-m.z
@@ -324,7 +393,7 @@ export function ecology(scene,land,phys,sound,hostiles,world,wild){
     if(m.team===3&&(s.mimir.phase==='study'||s.mimir.phase==='rescue')&&!m.searchProgress)
      m.angle=m.station.angle+.46*sin(t*.67+m.phase)
    }
-   if(!searching&&!m.searchProgress&&look)m.angle=atan2(look.x-m.x,look.z-m.z)
+   if(!searching&&!m.searchProgress&&look&&!seated)m.angle=atan2(look.x-m.x,look.z-m.z)
    turnTowards(m,dt,!!q)
    const record=m.record
    if(record.cargo&&m.model.cargo)m.model.cargo.visible=true
@@ -335,7 +404,7 @@ export function ecology(scene,land,phys,sound,hostiles,world,wild){
     +(q===p?.61*p.stance:q.human?postureDrop(q.duck,q.walk):.48),max(1,dist(m,q))),-.35,.5):0)-m.pitch)*min(1,dt*8)
    pose(m,t,p)
    if(speed>.47&&d<14)sound.npcStep?.(m,previousStride)
-   if(m.rest||!q||m.holdFire||m.cool||m.ready<.8||cos(m.angle-m.facing)<.98||!hostiles.sees(m,q,p))continue
+   if(m.rest||m.pause||!q||m.holdFire||m.cool||m.ready<.8||cos(m.angle-m.facing)<.98||!hostiles.sees(m,q,p))continue
    if(q===p&&safe(p.x,p.z))continue
    hostiles.fire(m,q,p,t,world.drop)
   }

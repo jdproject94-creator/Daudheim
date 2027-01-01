@@ -1,3 +1,4 @@
+import {strike} from './blitz.js'
 // Closed-form motion keeps the same path after a time skip or a change
 // of pooled renderer. No particles or rigid bodies join the simulation.
 import {ease} from './sector.js'
@@ -5,35 +6,39 @@ import {position,surface} from './anomaly-fields.js'
 const {sin,cos,PI,min,max,floor}=Math
 const tau=2*PI,fract=x=>x-floor(x)
 
-// The lightning and the billows share an origin, including at distant LODs.
+// Persistent central soot, rolls of lighter smoke forming a crest, then
+// torn wisps curling under the shelf and drawing out along the wind.
 export function stormHead(c,t,out){
  const s=t+c.key*.47
- out.x=.44*sin(s*1.16)
- out.z=.53*cos(s*.97)
- out.y=c.height*(.744+.032*sin(s*2.31))
- const age=fract(s*3.13)
- out.flash=(1-age)**5+.55*max(0,1-Math.abs(age-.43)*8)
+ if(c.blitz?.time===t)Object.assign(out,c.blitz)
+ else {strike(c,t,out);out.yGround=surface(c.x+out.dx,c.z+out.dz)}
+ out.x=.57*sin(s*.94)
+ out.z=.54*cos(s*1.05)
+ out.y=c.height*(.741+.027*sin(s*1.84))
  return out
 }
-
-// Alternate persistent knots of soot with smaller, wind-torn rolls. Even
-// a distant field keeps the opaque centre and its illuminated lower lip.
 export function thundercloud(head,j,t,wind,r,put){
  const phase=r[j+80]*tau,seed=r[j+43]
- const core=j<3,lip=j%4===3
- const age=fract(t*(.127+.119*r[j+87])+r[j])
- const curl=sin(t*(.73+seed*.33)+phase)
- const a=phase+.31*curl+.21*sin(t*.47+j)
- const radius=core?.32*j:(.52+1.68*r[j+143])*(.68+.51*age)
- const shear=core?0:age*wind*1.1
- const x=head.x+radius*cos(a)+shear,z=head.z+radius*sin(a)-.33*shear
- const y=head.y+(core?.27*j+.08*curl:lip?-.46+.23*curl:1.29*age+.19*curl-.19)
- const width=core?2.48-.25*j:1.48+seed*.86+age*.55
- const depth=core?1.28:lip?.62+seed*.32:.82+.45*seed+.32*age
- const alpha=core?.99:(lip?.74:.95)*ease(0,.19,age)*(1-ease(.64,1,age))
- const lit=lip?(.021+.17*head.flash)*(.49+.51*seed):core?.003:seed*.012
- put(x,y,z,width,depth,.21*curl+(core?0:.42*(seed-.5)),
-  .003+.32*lit,.005+.56*lit,.008+lit,alpha)
+ const core=j<3,scud=j%4===3,cap=j%4===1
+ const age=fract(t*(.109+.098*r[j+87])+r[j])
+ const curl=sin(t*(.72+seed*.38)+phase)
+ const a=j*2.4+.27*curl+.22*sin(t*.47+j)
+ const radius=core?.42*j:(1.05+2.1*r[j+143])*(.72+.7*age)
+ const shear=core?0:age*age*wind*(cap?2.6:1.45)
+ const x=radius*cos(a)+shear,z=radius*sin(a)-.33*shear
+ const y=core?.37*j+.07*curl:scud?-1.38+.41*curl+.78*age:
+  cap?.59+1.36*age+.38*curl:-.44+1.36*age+.51*curl
+ const width=core?3.27-.21*j:(scud?1.26:1.87)+seed*.94+age*.66
+ const depth=core?1.74:scud?.51+seed*.52:1.04+.57*seed+.35*age
+ const alpha=core?.99:(scud?.71:.98)*ease(0,.17,age)*(1-ease(.64,1,age))
+ // Keep the crest dark against the flare. The lower scraps catch the
+ // most light on the side where the new channel emerges.
+ const side=1/(1+.27*((x-head.dx*.56)**2+(z-head.dz*.56)**2))
+ const lit=core?.002:(.18+.82*side)*(.49+.51*seed)*
+  ((scud?.59:cap?.033:.21)*head.flash+.094*head.sheet)
+ const soot=core?.003:(cap?.036:scud?.019:.009)*(.32+1.55*seed)
+ put(head.x+x,head.y+y,head.z+z,width,depth,.34*curl+(core?0:.72*(seed-.5)),
+  soot+.41*lit,soot*1.15+.61*lit,soot*1.36+lit,alpha)
 }
 
 // The upward drag on light fragments is sustained inside Wirbel. Heavy

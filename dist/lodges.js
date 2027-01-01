@@ -59,7 +59,7 @@ export function lodges(scene,kit){
   }
  }
  function solid(x,y,z,w,h,d,c,m){
-  box(x,y+h*.5,z,w,h,d,c,m);wall(x,y,z,w,h,d)
+  box(x,y+h*.5,z,w,h,d,c,m);wall(x,y,z,w,h,d,m)
  }
  function room(x,z,w,d,surface='stone'){
   const p=world(x,0,z),door=world(x,0,z+d/2),corner=world(x+w/2,0,z+d/2)
@@ -100,7 +100,7 @@ export function lodges(scene,kit){
    riser(x,0,z,h,.355,0x97512c,metal,14)
    for(const y of [.08,.32,h-.02])riser(x,y,z,.032,.367,iron,metal,14)
    for(let j=0;j<16;j++)local(x,z,j*PI/8,()=>face(0,.42,.359,.087,.029,gold,lit))
-   wall(x,0,z,.67,h,.67)
+   wall(x,0,z,.67,h,.67,metal)
   }
   local(x,z,0,()=>fireBed(kit,barrel))
   if(!barrel){
@@ -437,7 +437,7 @@ export function lodges(scene,kit){
      if(n!==25)line('#1a0f0a',12,360+n%3*14,y+11,378+n%3*14,y-11)
     }
    },85)
-   sign('SKADI’S MILL','THE REMNANT',0,3.23,7.109,2.26,.51,'#572418')
+   sign('SKADI’S MILL','DAUDFOLK',0,3.23,7.109,2.26,.51,'#572418')
    for(const x of [-4.81,3.42]){
     for(const dx of [.075,1.137])box(x+dx,3.785,7.216,.055,.062,.337,iron)
     kit.pennant('Remnant',x,3.33,7.356,1.53,.91)
@@ -855,7 +855,7 @@ export function lodges(scene,kit){
   room(0,0,5.283,10.728,'dirt')
   for(const s of both){
    solid(w*s,0,0,.093,.396,2*d,bark,wood)
-   wall(w*s,.31,0,.073,1.47,d*2)
+   wall(w*s,.31,0,.073,1.47,d*2,'glass')
    for(let i=1;i<=3;i++)pipe(p(i*s+(s<0?n:0),-d),p(i*s+(s<0?n:0),d),.03,steel)
    solid(s*1.369,0,0,1.01,.106,d*2-.821,bark,wood)
    for(let i=-4;i<=4;i++)planter(s*1.369,i*1.024,(crop+(s>0?1:0))%3)
@@ -868,7 +868,7 @@ export function lodges(scene,kit){
    }
    for(const v of [d,-d]){
     solid(1.073*s,0,v,.095,3.042,.105,green,metal)
-    wall(s*1.879,0,v,1.56,1.641,.076)
+    wall(s*1.879,0,v,1.56,1.641,.076,'glass')
    }
    box(0,2.739,s*d,2.313,.128,.156,iron,metal)
    jar(0,2.578,s*d,3.239,0xe2be67)
@@ -881,7 +881,7 @@ export function lodges(scene,kit){
   const r=2.058
   riser(0,0,0,10.345,r,0x9b9c85,tin,20)
   riser(0,10.342,0,1.443,2.183,0x63392c,metal,20,.243)
-  wall(0,0,0,3.848,11.676,3.849)
+  wall(0,0,0,3.848,11.676,3.849,metal)
   for(let y=1;y<=10;y+=1.5)riser(0,y,0,.107,r+.042,iron,metal,20)
   for(let i=0;i<20;i++)local(0,0,i*PI/10,()=>{
    box(0,8.953,2.473,.792,.094,.936,iron,tin)

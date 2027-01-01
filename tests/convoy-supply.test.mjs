@@ -49,7 +49,7 @@ test('a captured camp receives only physical, useful freight, consumes it and st
  assert.equal(stores(L,home.id).m43,0)
  s.cargo.water=4
  assert.equal(supplyCamp(L,s,home),0)
- L.at=360
+ L.at=900
  assert.ok(supplyNeed(L,home,s)>0)
  assert.equal(stores(L,home.id).water,1)
  b.owner=1
@@ -58,7 +58,7 @@ test('a captured camp receives only physical, useful freight, consumes it and st
  assert.equal(supplyCamp(L,s,home),3)
  assert.equal(s.cargo.water,1)
  assert.equal(stores(L,home.id).water,4)
- L.at=920
+ L.at=2300
  b.taken=false
  assert.equal(supplyNeed(L,home,s),0)
 })
@@ -66,7 +66,7 @@ test('the whole escort eats, drinks and receives treatment without spending carg
  const {L,s}=expedition()
  s.cargo={kit:1}
  s.members[3].hp=79
- L.at=360
+ L.at=900
  upkeep(L,s)
  assert.equal(s.hp,3*137+119)
  assert.deepEqual([s.pack.water,s.pack.ration,s.pack.kit],[8,4,3])
@@ -79,7 +79,7 @@ test('regular imports leave room for deliveries and convoys respect local reserv
  const {L,s}=expedition()
  const d=stores(L,s.from)
  stores(L,s.to)
- L.at+=10*24*120
+ L.at+=10*24*300
  stores(L,s.from)
  assert.ok(d.m43<200&&d.ammo<200&&d.coffee<16&&d.stew<18)
  d.water=10

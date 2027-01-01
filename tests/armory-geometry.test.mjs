@@ -86,7 +86,7 @@ test('first-person armory geometry, attachments, gloves and sleeves',async t=>{
      if(!m.isMesh)return
      const box=new Box3().setFromObject(m,true)
      const extent=box.getSize(new Vector3()).length()
-     assert.ok(extent>0&&extent<1.55,label+' invalid dimensions for '+m.name)
+     assert.ok(extent>0&&extent<(m.name==='Zweihänder'?2.15:1.55),label+' invalid dimensions for '+m.name)
      bounds.set(m.name,box)
     })
     assert.ok(bounds.size,label+' missing model')
@@ -100,7 +100,7 @@ test('first-person armory geometry, attachments, gloves and sleeves',async t=>{
 
 test('B.8 support thumbs taper from the leather web to the pad across reload poses',async t=>{
  localRig(t)
- for(const id of ['stk47','pm','val']){
+ for(const id of ['stk47','pm','val','wardbore']){
   const rig=await arms.find(a=>a.id==='gun-'+id).create()
   for(const clip of ['Held','Aim','Reload','Empty reload']){
    const duration=rig.clips[clip]
@@ -125,9 +125,9 @@ test('B.8 support thumbs taper from the leather web to the pad across reload pos
 
 test('Current grips use B.8 in gameplay clips with fixed wrist reach and stable buffers',async t=>{
  localRig(t)
- const current=/^gun-(stk47|pm|val|knife|bow)$|^gear-(echo|tablet|kit|bolt|water|coffee|ale|stew|porridge|roast|ration|binoculars)$/
+ const current=/^gun-(stk47|pm|val|knife|bow|zweihander)$|^gear-(echo|tablet|kit|bolt|water|coffee|ale|stew|porridge|roast|ration|binoculars)$/
  const entries=arms.filter(a=>current.test(a.id))
- assert.equal(entries.length,17)
+ assert.equal(entries.length,18)
  const hands=new Map(),armsBySide=new Map()
  assert.ok(!arms.some(a=>a.id==='gear-watch'))
  for(const entry of [...entries,entries[0]]){

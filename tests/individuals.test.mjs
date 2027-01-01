@@ -60,9 +60,15 @@ test('a wounded flanker yields the role, can fall back on open ground and cannot
   else assert.ok(point.retreat&&point.z<0&&a.holdFire)
  }
 })
-test('every Tor gate and perimeter guard keeps watch, responds locally, returns and ignores salvage',()=>{
+test('each staffed Tor gate and perimeter guard keeps watch, responds locally, returns and ignores salvage',()=>{
  const posts=sentryPosts({...regions(),indoors:()=>false},{blocked:()=>false}).filter(s=>s.tor)
- assert.equal(posts.length,12)
+ assert.equal(posts.length,11)
+ assert.deepEqual(posts.filter(q=>!q.wire).map(q=>[q.id,q.name]),[[1000,'Rost'],[1001,'Veles'],[999,'Grom']])
+ assert.ok(!posts.some(q=>q.name==='Sleet'||q.id===1002))
+ const p=play()
+ p.life.watch={1002:{hp:245},999:{hp:100}}
+ startLife(p)
+ assert.deepEqual(p.life.watch,{999:{hp:100}})
  for(const s of posts){
   const m={...actor(),guard:true,road:true,s,x:s.x,z:s.z,phase:0}
   m.record.mind.fatigue=1

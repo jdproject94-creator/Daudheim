@@ -17,6 +17,13 @@ export function caldera(){
 
 export const ventGLSL=`
 uniform float eruption,ventFlash;
+uniform vec4 zoneRange;
+// Scale both axes about the buried foot of each plate. The west plate
+// projects that same foot into its own tilted picture plane.
+const float ridgeFoot=.145;
+vec2 rangePlane(vec2 plane,float ratio,float foot){
+ return plane*ratio+vec2(0.,foot*(1.-ratio));
+}
 float ventTransmission(){
  return (.86-.41*cloud)*(1.-.57*rainfall)*(1.-.52*pale)*(1.-.68*blod);
 }
@@ -24,11 +31,34 @@ float ventTransmission(){
 const vec2 ventBearing=${ventAxisGLSL};
 const float ventDistance=36500.;
 const float ventSlope=${ventSlope};
+vec2 ventPlane(vec3 line,float depth){
+ vec2 slope=vec2(dot(line.xz,vec2(-ventBearing.y,ventBearing.x)),line.y)/depth;
+ return rangePlane(slope,zoneRange.z,ridgeFoot);
+}
+// Sample in the original picture plane, not on the screen. The grid
+// travels with the distant landscape; fog and motion retain their clocks.
+vec2 realmPixel(vec2 uv,vec2 cells){
+ vec2 coord=uv*cells;
+ vec2 phase=fract(coord);
+ // Keep the central 72% of each cell flat. Ease only the narrow
+ // transition at each border, so silhouettes do not look knife-cut.
+ vec2 edge=smoothstep(vec2(0.),vec2(.14),phase)+smoothstep(vec2(.86),vec2(1.),phase)-1.;
+ return (floor(coord)+.5+.5*edge)/cells;
+}
+vec3 realmPigment(vec3 color){
+ return floor(clamp(color,0.,1.)*31.+.5)/31.;
+}
 float ventPulse(float phase){return pow(.5+.5*sin(.39*phase+.53*sin(phase*.31)),4.);}
 `
 export const eruptionGLSL=ventGLSL+/* glsl */`
 uniform sampler2D caldera;
 uniform vec4 localDust;
+// Foreground horizon belts share the same atmospheric obscuration.
+// Combine rather than add the envelopes so mixed fronts stay bounded.
+float ridgeWeatherVeil(float mist){
+ return 1.-(1.-.24*clamp(air.x,0.,1.))*(1.-.31*rainfall)
+   *(1.-.16*clamp(pale,0.,1.))*(1.-.19*blod)*(1.-.62*mist);
+}
 float vapour(vec2 uv){return textureLod(tex,uv,0.).r;}
 float sprayHash(float k){return fract(52.982*fract(k*.06711));}
 
@@ -45,8 +75,8 @@ float lavaFountain(vec2 p,float power){
   float height=(.048+.184*sprayHash(seed+14.))*(.48+.52*power);
   float travel=(.055+.148*sprayHash(seed+7.))*(i%2==0?-1.:1.);
   vec2 point=vec2(travel*age,4.*height*age*(1.-age)-.047*age*age);
-  vec2 delta=p-point;
-  float spark=exp2(-dot(delta,delta)*103000.);
+  vec2 delta=(p-point)/vec2(1.5/144.,1./96.);
+  float spark=1.-smoothstep(.23,1.20,max(abs(delta.x),abs(delta.y)));
   float train=p.x/travel;
   float path=4.*height*train*(1.-train)-.047*train*train;
   float dy=p.y-path;
@@ -60,16 +90,16 @@ float lavaFountain(vec2 p,float power){
 // Project independently of the nearer range. Rock stays stationary.
 // Ash, falling fragments, light and the vertical jet have separate clocks.
 vec3 muspelheim(vec3 sky,vec3 ray,float mist){
- const vec2 bearing=ventBearing;
  vec3 dir=normalize(ray+cameraPosition/ventDistance);
- float depth=dot(dir.xz,bearing);
+ float depth=dot(dir.xz,ventBearing);
  if(eruption<0. || depth<.55||dir.y<.04)return sky;
- vec2 plane=vec2(dot(dir.xz,vec2(-bearing.y,bearing.x)),dir.y)/depth;
+ vec2 plane=ventPlane(dir,depth);
  vec2 uv=vec2(.497,.383)+(plane-vec2(0.,ventSlope))/vec2(.91,.615);
  if(abs(uv.x-.5)>.5||uv.y>1.)return sky;
- vec3 paint=textureLod(caldera,uv,1.49).rgb;
+ vec2 pixel=realmPixel(uv,vec2(144.,96.));
+ vec3 paint=realmPigment(textureLod(caldera,pixel,1.48).rgb);
  float border=smoothstep(0.,.102,min(uv.x,1.-uv.x))*smoothstep(0.,.11,1.-uv.y);
- vec2 p=(uv-vec2(.497,.383))*vec2(1.5,1.);
+ vec2 p=(pixel-vec2(.497,.383))*vec2(1.5,1.);
  // The dark foot of the massif must occlude dawn and stars even
  // where its painted shadow has the same value as empty sky.
  float rockLine=p.y+.523*abs(p.x)-.044;
@@ -176,7 +206,29 @@ vec3 muspelheim(vec3 sky,vec3 ray,float mist){
  basalt+=vec3(.17,.026,.004)*smoothstep(.64,.98,paint.r);
  c=mix(c,basalt,relief*(1.-power));
  c=mix(c,haze*vec3(.35,.41,.47),.85*apron);
+ // Cold flows spreading from the split rim. Narrow incisions near
+ // the summit open into broad channels on the lower ash plain.
+ float runout=smoothstep(.025,.197,-p.y)*mountain;
+ if(runout>0.){
+  float down=max(.03,-p.y);
+  float crossSlope=(p.x+.033)/(down+.048);
+  float gully=crossSlope+.17*vapour(p*4.5)+.042*vapour(p*16.);
+  float flutes=vapour(vec2(gully*1.23,down*.8))+.49*vapour(vec2(gully*4.7,down*1.6));
+  float strata=floor(6.*flutes)/6.;
+  float ash=smoothstep(.49,1.09,strata+.19*vapour(p*17.));
+  vec3 crust=mix(vec3(.017,.014,.014),vec3(.147,.126,.107),ash);
+  crust*=.12+.87*day;
+  crust+=heat*vec3(.088,.022,.004)*ash;
+  c=mix(c,crust,.86*runout);
+  distanceVeil=mix(distanceVeil,.21+.16*day+.2*cloud+.46*mist+.39*rainfall+.26*pale,runout);
+ }
  // Intervening weather carries the local sky colour across the ash.
+ // The same passing fronts light and obscure the cold rock and crater,
+ // not just the smoke column. The vent's own ignition clocks are untouched.
+ distanceVeil+=.11*clamp(air.x,0.,1.);
+ c=mix(c,dot(c,vec3(.213,.715,.072))*vec3(.82,1.,1.12),.46*pale);
+ c*=1.-blod*vec3(.05,.44,.49);
+ c+=flash*vec3(.11,.14,.18)*mountain*(1.-.55*blod);
  vec3 airLight=mix(haze,sky,.18+.34*cloud);
  c=mix(c,airLight,clamp(distanceVeil,0.,.97));
  c=mix(c,sky,.31*cloud*smoothstep(.25,.69,soot));

@@ -1,3 +1,7 @@
+import {inkPortrait} from './portrait-ink.js'
+import {uniformParts,issued,kitFor} from './wardrobe.js'
+import {frame} from './human-frame.js'
+import {banners} from './allegiances.js'
 import {registerStudio} from './faces.js'
 import * as T from './lib/three.module.min.js'
 // Shared studio. The player turntable and once-per-character prints share a
@@ -9,7 +13,7 @@ export function sit(name,head){
   heads.delete(head.userData.printName)
  }
  head.userData.printName=name
- heads.set(name,head);prints.delete(name)
+ heads.set(name,head)
 }
 let studio
 export function easel(){
@@ -20,12 +24,18 @@ export function easel(){
  // Rotate portrait lights with the camera, so each turn reveals
  // comparable planes without flattening the shaded side.
  const stand=new T.Group()
- s.add(stand,new T.HemisphereLight(0xf3f4ff,0xe0cec1,.89))
+ const sky=new T.HemisphereLight(0xf3f4ff,0xe0cec1,.89)
+ s.add(stand,sky)
  for(const [color,p,x,y,z] of [[0xffe8d0,2.28,-3,3.5,5],[0xdbe5f2,.89,4,.8,3],[0x99b9df,2.28,3,3,-3]]){
   const a=new T.DirectionalLight(color,p);a.position.set(x,y,z);stand.add(a)
  }
  const cam=new T.OrthographicCamera()
- return studio=(object,y,h,canvas,yaw=0,tilt=0)=>{
+ const still=[4.65,.54,4.2],normal=stand.children.map(a=>a.intensity)
+ return studio=(object,y,h,canvas,yaw=0,tilt=0,portrait=false)=>{
+  sky.intensity=portrait?.85:.89
+  stand.children.forEach((a,i)=>a.intensity=(portrait?still:normal)[i])
+  stand.children[0].position.set(portrait?-5.9:-3,3.5,5)
+  stand.children[2].position.set(portrait?4.5:3,portrait?2:3,portrait?-1.75:-3)
   const w=canvas.width,d=canvas.height,ratio=w/d
   if(r.domElement.width!==w||r.domElement.height!==d)r.setSize(w,d,false)
   Object.assign(cam,{left:-h*.5*ratio,right:h*.5*ratio,top:h*.5,bottom:-h*.5,near:.01,far:20})
@@ -33,7 +43,7 @@ export function easel(){
   cam.position.set(4*Math.sin(yaw),y+tilt,4*Math.cos(yaw))
   cam.lookAt(0,y,0);cam.updateProjectionMatrix()
   s.add(object);r.render(s,cam);s.remove(object)
-  const g=canvas.getContext('2d')
+  const g=canvas.getContext('2d',portrait?{willReadFrequently:true}:undefined)
   g.clearRect(0,0,w,d);g.drawImage(r.domElement,0,0)
  }
 }
@@ -67,54 +77,63 @@ function bust(head){
  return {root,box}
 }
 
-const tints={Merc:[26,53,71],enemy:[72,33,28],Scientist:[22,62,66],Seeker:[51,62,43],Remnant:[84,50,32],Draugr:[52,53,49]}
-const dither=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5]
-export function woodcut(head,team,emil=false){
+export function woodcut(head,team){
  const subject=bust(head)
  if(!subject)return ''
  const {root,box}=subject
- const height=Math.max(.415,Math.min(.595,(box.max.y-box.min.y)*1.255),emil?.535:0)
- const aim=box.max.y-height*.428
- const C=document.createElement('canvas');C.width=C.height=144
+ // The eye joint is the origin. A gas mask bib extends into the coat
+ // and must not push the eyes out of the top third of the frame.
+ const height=Math.max(.313,Math.min(.41,box.max.y+.212))
+ const aim=box.max.y+.018-height*.5
+ const C=document.createElement('canvas');C.width=C.height=72
  const g=C.getContext('2d',{willReadFrequently:true})
- easel()(root,aim,height,C,-.305,.132)
- const px=g.getImageData(0,0,C.width,C.height),a=px.data
- const base=tints[team]||tints.Draugr
- for(let y=0;y<C.height;y++)for(let x=0;x<C.width;x++){
-  const i=(x+144*y)*4,grain=(dither[(x&3)+4*(y&3)]-7.5)*.47
-  const glow=Math.max(0,1.19-Math.hypot(x-100,y-45)/110)
-  const opacity=a[i+3]/255
-  const gray=.25*a[i]+.65*a[i+1]+.1*a[i+2]
-  for(let k=0;k<3;k++){
-   const bg=base[k]*(.48+glow)+(x+y)%9*.48
-   const fg=gray+.88*(a[i+k]-gray)+.044*(gray-105)+2
-   const value=bg+(fg-bg)*opacity
-   a[i+k]=Math.round((value+grain)/8)*8
-  }
-  a[i+3]=255
- }
+ easel()(root,aim,height,C,-.48,.16,true)
+ const px=g.getImageData(0,0,C.width,C.height)
+ inkPortrait(px,team)
  g.putImageData(px,0,0)
  return C.toDataURL()
 }
+
+// Distant optics use a silhouette. Reconstruct that member's uniform
+// and face without adding a second live actor or registering a sitting.
+function standIn(row){
+ let kit=row.convoy?kitFor(4,1,row.index<2?1:2,0):issued(row)
+ if(row.rest)kit={...kit,helmet:null,pack:null}
+ const {head,torso}=uniformParts(row,kit)
+ const group=new T.Group()
+ torso.position.y=frame.hip
+ head.position.set(0,frame.eye,.026)
+ group.add(torso,head)
+ return head
+}
 export function actorPrint(c){
  if(!c||typeof document==='undefined')return ''
- const target=c.actor?.model?.head||c.actor?.head||heads.get(c.name)
- if(!target)return ''
- // One still per actor. Skipping the render on a hover keeps the frame
- // stable when turning between a squad, a vendor and an open conversation.
- // A pooled camp rig can later return under the same callsign in a respirator.
- const id=c.actor?'unit'+c.actor.team+'-'+c.name+'-'+target.uuid+'-'+target.children[0]?.geometry?.id:c.name
+ const actor=c.actor,name=c.name
+ const direct=actor?.model?.head||actor?.head
+ const registered=heads.get(name)
+ const target=direct||(registered?.userData.printName===name?registered:null)
+ const team=actor?.team??(c.faction==='Draugr'?8:banners.indexOf(c.faction))
+ const k=target?.userData.kit?.k??team
+ const tint=c.hostile||[0,1,2,7].includes(k)?'enemy':banners[k]||c.faction||'Draugr'
+ // A rig may be dressed again under the same callsign, with the same
+ // geometry but different hair, headgear or clothing.
+ if(!target&&!name)return ''
+ const s=actor?.s
+ const row=target?null:{name,team:team>=0?team:undefined,gender:c.gender,face:c.face,
+  group:actor?.guard?'Watch':s?s.shift&&team===3?'Relief pool':'Road crews':typeof actor?.key==='string'?'Hideouts':undefined,
+  detail:team>=0?c.role||'':'',rest:actor?.rest>.5,index:actor?.index,
+  convoy:!actor?.guard&&s?.team===4&&s.origin==null&&s.members?.length===4}
+ const id=target?[name,tint,target.uuid,target.children[0]?.uuid].join('/'):JSON.stringify([tint,row])
  if(!prints.has(id)){
-  const pic=woodcut(target,c.hostile?'enemy':c.faction,c.name==='Emil')
+  const pic=woodcut(target||standIn(row),tint)
   if(!pic)return ''
-  if(prints.size>145)prints.delete(prints.keys().next().value)
+  if(prints.size>=144)prints.delete(prints.keys().next().value)
   prints.set(id,pic)
  }
  return prints.get(id)
 }
 export function identityStyle(c){
  const photo=actorPrint(c)
- return photo?'--film:url('+photo+');--enlarge:100%;--cut:50% 50%;--print:none;image-rendering:auto;':''
+ return photo?'--film:url('+photo+');--enlarge:100%;--cut:50% 50%;--print:none;image-rendering:pixelated;':''
 }
-
 registerStudio(identityStyle)

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {readFile} from 'node:fs/promises'
-import {PerspectiveCamera,Scene,Vector3} from '../dist/lib/three.module.min.js'
+import {PerspectiveCamera,Quaternion,Scene,Vector3} from '../dist/lib/three.module.min.js'
 import {prepareArmory} from '../dist/forge-rig.js'
 import {makeWeapon} from '../dist/weapon.js'
 import {barHand} from '../dist/hands9.js'
@@ -12,7 +12,7 @@ import {READY} from '../dist/sector.js'
 import {pullRifle,boltShut} from '../dist/rifle-clock.js'
 import {welcomeView,serveBottle,welcomeCues,drawRifle,aisle} from '../dist/homecoming.js'
 
-test('the Eighth Horn starts directly on the rifle check and cues each action once, even on long frames',()=>{
+test('the Ninth Horn starts directly on the rifle check and cues each action once, even on long frames',()=>{
  const collect=(step,weapon)=>{
   const track=[]
   const sound={cue:(key,level)=>track.push({key,level})}
@@ -69,7 +69,14 @@ test('the loaded issue rifle still performs the authored inspection in the aisle
  }
  sample(boltShut)
  assert.equal(bolt.position.z,0)
- sample(READY)
+ // An exact endpoint alone would miss a snap one frame before control.
+ const previousPose=bolt.getWorldQuaternion(new Quaternion()),nextPose=new Quaternion()
+ for(let i=1;i<=100;i++){
+  sample(boltShut+(READY-boltShut)*i/100)
+  bolt.getWorldQuaternion(nextPose)
+  assert.ok(previousPose.angleTo(nextPose)<Math.PI/180,'rifle jumped during the return at sample '+i)
+  previousPose.copy(nextPose)
+ }
  const end=bolt.matrixWorld.clone()
  sample(READY,false)
  assert.ok(end.equals(bolt.matrixWorld),'rifle snapped as control returned')

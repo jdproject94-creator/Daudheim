@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {loopBounds} from '../dist/field-bank.js'
+import {loopBounds,strikeMs} from '../dist/field-bank.js'
 import {soundscape,combatClips} from '../dist/sound.js'
 
 function clip(length,rate,channels=1){
@@ -27,14 +27,25 @@ function node(){
 
 test('field audio graph routes real contact events, gains, calls, stops and location changes',async t=>{
  const fired=[],downloads=[]
+ let clock
  const old={AudioContext:globalThis.AudioContext,fetch:globalThis.fetch}
  t.after(()=>{Object.assign(globalThis,old)})
  class Context{
+  constructor(){clock=this}
   state='running';currentTime=10
   resume(){}
   createGain=node;createDelay=node;createBiquadFilter=node;createStereoPanner=node;createDynamicsCompressor=node
   createBuffer(n,len,rate){return clip(len,rate,n)}
   async decodeAudioData(name){
+   if(name==='strikes.wav'){
+    const strip=clip(Object.values(strikeMs).reduce((a,b)=>a+b*3,0),1000)
+    let ms=0,id=100
+    for(const length of Object.values(strikeMs))for(let i=0;i<3;i++){
+     strip.getChannelData(0)[ms]=id++
+     ms+=length
+    }
+    return strip
+   }
    if(name!=='steps.wav')return {...clip(5000,1000,2),name}
    const strip=clip(30000,1000)
    for(let i=0;i<50;i++)strip.getChannelData(0)[600*i]=i
@@ -57,10 +68,21 @@ test('field audio graph routes real contact events, gains, calls, stops and loca
  s.scene('audition')
  s.unlock()
  assert.equal(downloads.length,0)
+ s.impact({x:1,y:1,z:2},'metal')
+ assert.equal(fired.length,0,'no substituted footsteps before the recording loads')
  await s.primeCrow()
  assert.deepEqual(downloads,['steps.wav'])
  await Promise.all([s.primeField(),s.primeField()])
- assert.equal(downloads.length,8)
+ assert.equal(downloads.length,9)
+ assert.equal(downloads.filter(name=>name==='strikes.wav').length,1)
+ const spot={x:1,y:1,z:2}
+ s.impact(spot,'metal');s.impact(spot,'metal');s.impact(spot,'wood')
+ assert.equal(fired.length,2)
+ assert.ok(fired[0].slot>=106&&fired[0].slot<109&&fired[1].slot>=100&&fired[1].slot<103)
+ s.impact({...spot,x:7},'metal')
+ assert.notEqual(fired[2].slot,fired[0].slot)
+ fired.length=0
+ assert.equal(s.kill,undefined)
  assert.equal(downloads.filter(name=>name==='tin-wire.wav').length,1)
  s.cue('tinAlarm',.46)
  assert.equal(fired.pop().buffer.name,'tin-wire.wav')
@@ -97,15 +119,45 @@ test('field audio graph routes real contact events, gains, calls, stops and loca
  s.listen({climate:{}},camera,false,0,null,{},()=> 'metal')
  s.scene('play')
  fired.length=0
+ s.impact({x:0,y:1.6,z:-34.3},'stone')
+ assert.equal(fired.length,1)
+ assert.ok(Math.abs(fired[0].at-clock.currentTime-.1)<1e-6)
+ assert.ok(Math.abs(fired[0].playbackRate.value-1)<=.012)
+ const impactBus=fired[0].target.target.target.target
+ fired.length=0
  const npc={x:1,z:2,stride:1.7}
  s.npcStep(npc,1.7)
  s.npcStep({...npc,z:25},1)
  assert.equal(fired.length,0)
  s.npcStep(npc,1)
  assert.ok(fired.length===1&&fired[0].slot>=10&&fired[0].slot<15)
+ s.habitat({wind:.65,rain:.44})
+ const wind=fired.find(o=>o.loop&&o.buffer.name==='wind.mp3')
+ const rain=fired.find(o=>o.loop&&o.buffer.name==='rain.mp3')
+ const world=rain.target.target
+ assert.equal(impactBus,world)
+ assert.equal(wind.target.target.target,world)
+ const before=[wind.target.gain.value,rain.target.gain.value,world.gain.value]
+ s.scene('radio')
+ await new Promise(resolve=>setImmediate(resolve))
+ assert.ok(fired.some(o=>o.buffer.name==='muninn-radio.mp3'))
+ assert.deepEqual([wind.target.gain.value,rain.target.gain.value,world.gain.value],before)
+ assert.equal(wind.stopAt,undefined);assert.equal(rain.stopAt,undefined)
+ fired.length=0
+ clock.currentTime+=.2
+ s.npcStep({...npc,x:2},1)
+ assert.ok(fired.some(o=>o.slot>=10&&o.slot<15),'a new patrol step during a transmission')
+ s.cue('tinAlarm',.46,1,0,{x:1,z:2})
+ assert.equal(fired.at(-1).buffer.name,'tin-wire.wav')
+ const count=fired.length
+ s.cue('pm',.4,1,0,{x:4,z:4,rifle:'rifle'})
+ assert.ok(fired.length>count,'a nearby shot still starts on the effects bus')
+ s.scene('play')
+ assert.equal(wind.stopAt,undefined);assert.equal(rain.stopAt,undefined)
+ fired.length=0
  s.scene('pause')
  s.step(false,0,false,false,'stone')
- assert.equal(fired.length,1)
+ assert.equal(fired.length,0)
 })
 
 test('deployment batches synthesis, reuses existing cues and never starts an idle queue',async t=>{
@@ -145,7 +197,10 @@ test('deployment batches synthesis, reuses existing cues and never starts an idl
  assert.equal(progress[0],0)
  assert.equal(progress.at(-1),1)
  const warmed=buffers
- assert.equal(warmed-title,combatClips.length+34) // Two Tor samples arrive during the first yield.
+ // Of the combat clips, only gateRoll is decoded during the first yield.
+ // The four door clips also arrive decoded. Each Wunder adds two synth buffers.
+ const synthesized=combatClips.filter(key=>key!=='gateRoll').length
+ assert.equal(warmed-title,synthesized+20+2*wunderNames.length)
  for(const key of combatClips)s.cue(key)
  for(const rifle of ['stk47','pm','val','eiger','grom','wraith'])s.shot(rifle)
  s.hurt();s.stab();s.slash();s.slash(true);s.empty();s.death()
@@ -328,6 +383,25 @@ test('distant Wunders track the nearest two cores, swap in decoded audio and gat
  assert.ok(Math.abs(fired.at(-1).target.gain.value-.24*.794)<1e-6)
  tick([c,b])
  assert.ok(loops[0].stopAt&&!loops[1].stopAt)
+ // A Blitz swaps from the fallback on arrival. Suppress the retrace and
+ // fade both the storm bed and the still audible thunder on departure.
+ ctx.decodeAudioData=async name=>name.endsWith('/blitz.wav')?clip(920,100):clip(100,100)
+ const storm=field(0,18)
+ storm.core.pulse=1
+ storm.core.blitz={id:33,seed:5,age:.01,power:1,dx:-2,dz:1,yGround:4}
+ tick([storm])
+ const fallback=fired.at(-1)
+ await new Promise(resolve=>setImmediate(resolve))
+ tick([storm],true)
+ const [bed,report]=fired.slice(-2)
+ assert.ok(fallback.stopAt&&bed.loop)
+ assert.equal(report.buffer.duration,.8)
+ assert.ok(Math.abs(report.target.gain.value-.54*wunderGain(18)*.62)<1e-6)
+ assert.deepEqual(report.target.target.target.xyz,[16,5.75-cam.position.y,1])
+ tick([storm])
+ assert.equal(fired.at(-1),report)
+ tick([])
+ assert.ok(bed.stopAt&&report.stopAt)
  s.scene('pause')
  assert.ok(fired.filter(x=>x.loop).every(x=>x.stopAt))
  assert.equal(wunderGain(60),0)
@@ -428,4 +502,153 @@ test('Player reactions stay on the effects bus, respect mute and pause, and foll
  assert.equal(voices.length,4)
  assert.ok(voices[3].offset>=9.059&&voices[3].offset<10.207)
  assert.equal(requests,1)
+})
+
+test('Coffee contacts alternate only when heard, independently of the canteen',async t=>{
+ const old={AudioContext:globalThis.AudioContext,fetch:globalThis.fetch,setInterval:globalThis.setInterval}
+ t.after(()=>Object.assign(globalThis,old))
+ const records=[],downloads=[]
+ globalThis.setInterval=()=>0
+ globalThis.fetch=async url=>{
+  if(!/\/(coffee|canteen)\.wav$/.test(url.pathname))return new Promise(()=>{})
+  const wav=readFileSync(url)
+  assert.equal(wav.readUInt32LE(24),48000)
+  assert.equal(wav.readUInt16LE(22),1)
+  assert.equal(wav.readUInt16LE(34),16)
+  const offset=wav.indexOf('data',36)+8
+  const data=Float32Array.from({length:(wav.length-offset)/2},(_,i)=>wav.readInt16LE(offset+2*i)/32768)
+  downloads.push(url.pathname)
+  return {ok:true,arrayBuffer:async()=>({sampleRate:48000,getChannelData:()=>data})}
+ }
+ globalThis.AudioContext=class{
+  state='running';currentTime=10
+  resume(){}
+  createGain=node;createDelay=node;createBiquadFilter=node;createStereoPanner=node;createDynamicsCompressor=node
+  createBuffer(n,len,rate){return clip(len,rate,n)}
+  createOscillator(){return this.createBufferSource()}
+  createBufferSource(){return {...node(),start(){records.push(this.buffer)},stop(){}}}
+  async decodeAudioData(data){return data}
+ }
+ const sound=soundscape()
+ sound.unlock();sound.scene('play')
+ const play=(id='coffee',phase=1,previous=0)=>{
+  records.length=0
+  sound.consume(id,phase,previous)
+  return records.slice()
+ }
+ assert.equal(play().length,6) // Cold start, still decoding.
+ await new Promise(resolve=>setImmediate(resolve))
+ assert.equal(downloads.length,2)
+ const partial=play('coffee',.32)
+ assert.equal(partial.length,2)
+ assert.equal(play('coffee',.32,.32).length,0)
+ const first=play(),water=play('water'),second=play()
+ assert.equal(first.length,6)
+ assert.equal(new Set([...first,...second,...water]).size,12+water.length)
+ for(let i=0;i<2;i++)assert.equal(partial[i],second[i])
+ for(let i=0;i<6;i++){
+  assert.notDeepEqual(first[i].getChannelData(0),second[i].getChannelData(0))
+  for(const take of [first[i],second[i]]){
+   const data=take.getChannelData(0)
+   assert.equal(data[0],0);assert.equal(data.at(-1),0)
+   let peak=0
+   for(let j=1;j<data.length;j++)if(Math.abs(data[j])>Math.abs(data[peak]))peak=j
+   assert.ok(Math.abs(data[peak])>.6&&Math.abs(data[peak])<.94)
+   if(i===1)assert.ok(Math.abs(peak/take.sampleRate-.18)<.012)
+  }
+ }
+ const third=play()
+ first.forEach((b,i)=>assert.equal(b,third[i]))
+})
+
+test('positional woodland phrases fade on alarm, mute and pause, and never queue while hidden',async t=>{
+ const old={AudioContext:globalThis.AudioContext,fetch:globalThis.fetch,setInterval:globalThis.setInterval}
+ const original=Object.getOwnPropertyDescriptor(globalThis,'document')
+ t.after(()=>{
+  Object.assign(globalThis,old)
+  if(original)Object.defineProperty(globalThis,'document',original)
+  else delete globalThis.document
+ })
+ const recording={...clip(38050,1000),duration:38.05},starts=[]
+ let requests=0
+ globalThis.document={hidden:false}
+ globalThis.setInterval=()=>0
+ globalThis.fetch=async url=>{
+  if(!url.pathname?.endsWith('/field/chatter.mp3'))return new Promise(()=>{})
+  requests++
+  return {ok:true,arrayBuffer:async()=>recording}
+ }
+ globalThis.AudioContext=class{
+  state='running';currentTime=5
+  resume(){}
+  createGain=node;createDelay=node;createBiquadFilter=node;createStereoPanner=node;createDynamicsCompressor=node
+  createBuffer(n,len,rate){return clip(len,rate,n)}
+  createOscillator(){return this.createBufferSource()}
+  createBufferSource(){
+   return {...node(),start(at,offset,duration){
+    if(this.buffer===recording)starts.push({source:this,offset,duration})
+   },stop(t){this.stopAt=t}}
+  }
+  async decodeAudioData(value){return value}
+ }
+ const sound=soundscape()
+ sound.unlock()
+ assert.equal(requests,0)
+ sound.scene('play')
+ await import('../dist/field-bank.js')
+ await new Promise(resolve=>setImmediate(resolve))
+ sound.listen({x:-320,z:384,climate:{}},{position:{x:-320,y:1.67,z:384},rotation:{x:0,y:0,z:0}})
+ const play=()=>sound.chatter({x:-296,y:8,z:384},.17)
+ play()
+ assert.equal(starts.length,1)
+ const first=starts[0].source
+ assert.equal(first.loop,false)
+ assert.ok(first.target.target.target.pan.value>.9)
+ sound.cue('crow',.52)
+ assert.ok(first.stopAt>5&&first.stopAt<5.4)
+ play()
+ first.onended()
+ sound.volume(0)
+ assert.ok(starts[1].source.stopAt>5)
+ play();sound.volume(.6);play()
+ sound.scene('pause')
+ assert.ok(starts[2].source.stopAt>5)
+ play();sound.scene('play')
+ globalThis.document.hidden=true;play()
+ await new Promise(resolve=>setImmediate(resolve))
+ assert.equal(starts.length,3)
+ assert.equal(requests,1)
+})
+
+test('wind retains its position across a doorway and the canopy fades independently',async t=>{
+ const {loadField}=await import('../dist/field-bank.js')
+ const old=globalThis.fetch,started=[]
+ t.after(()=>{globalThis.fetch=old})
+ globalThis.fetch=async url=>({ok:true,arrayBuffer:async()=>url.pathname.split('/').at(-1)})
+ const ctx={currentTime:1,createGain:node,createBiquadFilter:node,
+  createBuffer:(n,len,r)=>clip(len,r,n),
+  async decodeAudioData(name){
+   return name==='steps.wav'?clip(30000,1000):{...clip(5000,1000,2),name}
+  },
+  createBufferSource(){
+   return {...node(),start(){started.push(this)},stop(at){this.end=at}}
+  }}
+ const out=node(),field=await loadField(ctx,new Map(),out)
+ field.set({wind:.6,forest:.7},false,false)
+ const wind=started.find(n=>n.buffer.name==='wind.mp3')
+ const trees=started.find(n=>n.buffer.name==='forest.mp3')
+ const filter=wind.target.target,level=wind.target.gain.value
+ assert.equal(filter.type,'lowpass')
+ assert.equal(filter.target,out)
+ assert.equal(trees.target.target,out)
+ assert.ok(wind.loop&&trees.loop&&filter.frequency.value>8000)
+ ctx.currentTime=5
+ field.set({wind:.12},false,true)
+ assert.ok(filter.frequency.value<800&&wind.target.gain.value<level)
+ assert.ok(trees.end>5&&!wind.end)
+ field.set({wind:.12},false,false)
+ assert.ok(filter.frequency.value>8000)
+ assert.equal(started.length,2)
+ field.set({},false)
+ assert.ok(wind.end>5)
 })

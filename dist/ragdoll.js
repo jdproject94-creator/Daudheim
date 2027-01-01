@@ -55,7 +55,7 @@ function template(d,root,cache=true){
  root.traverse(o=>{
   if(o.isSkinnedMesh){
    names.push(...o.skeleton.bones.map(b=>b.name))
-   geometry=o.geometry;material=d.type==='deer'?o.material:o.material.userData.patterns?fallenHide:skinMat
+   geometry=o.geometry;material=d.type==='deer'||d.type==='hare'?o.material:o.material.userData.patterns?fallenHide:skinMat
   }else if(d.human&&o.name==='mask'){
    // Named heads use different materials and a second set of UVs. Keep
    // their socket in the packed pose, dress the individual under it below.
@@ -441,6 +441,16 @@ function solver(d,proto,bones,phys,land){
    join(butt,chest,.173);join(mag,chest,.214);join(muzzle,chest,.216)
    drive(['weapon'],butt,muzzle,mag)
   }
+ }else if(type==='hare'){
+  // Small prey roll on the ribs. Keep the skull, ears and four folded
+  // limbs with the body instead of applying the large quadruped impulses.
+  chest=node('body',[0,0,.12],.088,1,.85,.12*sign)
+  belly=node('body',[0,0,-.14],.092,1,.41)
+  const flank=node('body',[sign*.082,0,0],.036,1,.43,-.2*sign)
+  flank.old.y+=STEP*1.6
+  head=node('head',null,.062,1,imp.head?1.45:.5)
+  rigid(chest,belly,flank,head)
+  drive(proto.names,chest,belly,flank)
  }else{
   const scale=parts.body.bone.scale.x
   const roll=sign*(huge?1.76:1.34)
@@ -578,7 +588,7 @@ function solver(d,proto,bones,phys,land){
    attach('thigh'+s,'knee'+s)
    attach('knee'+s,'foot'+s)
   }
- }else{
+ }else if(type!=='hare'){
   attach('body','tail')
   if(deer){
    attach('body','neck');attach('neck','head')

@@ -17,7 +17,7 @@ export function protection(m,part){
 // A short, bounded projectile pool. Drag and gravity run on the same substeps
 // as character physics. Each sweep tests current hit volumes against scenery.
 export function magazine(phys,targets,shot,test,impact,damage,sweep){
- const head=new T.Vector3(),body=new T.Vector3()
+ const head=new T.Vector3(),body=new T.Vector3(),contact={normal:new T.Vector3()}
  const pool=Array.from({length:60},()=>({active:false,pos:new T.Vector3(),vel:new T.Vector3()}))
  let cursor=0
  function fire(g,spread,cam,salvo={}){
@@ -32,7 +32,7 @@ export function magazine(phys,targets,shot,test,impact,damage,sweep){
    shot.origin.copy(pos);shot.direction.copy(vel);shot.direction.y-=4.905*dt
    const len=min(141-b.d,shot.direction.length()*dt)
    shot.direction.normalize()
-   let near=phys.trace(shot,len),victim=null,part=''
+   let near=phys.trace(shot,len,contact),victim=null,part=''
    for(const m of targets){
     if(!m.active||m.ally||m.hp<=0||!m.root.visible||Math.abs(m.x-pos.x)>len+3||Math.abs(m.z-pos.z)>len+3)continue
     // Non-character targets compete with walls and actors for the same
@@ -51,6 +51,21 @@ export function magazine(phys,targets,shot,test,impact,damage,sweep){
       const h=min(test(hip.localToWorld(body.set(0,-.16,-.045*f)),.132),
        test(knee.getWorldPosition(body),.081),test(knee.localToWorld(body.set(0,-.149,f*.046)),.077),
        test(knee.localToWorld(body.fromArray(knee.userData.to)),.078))
+      if(h<d){d=h;zone='limbs'}
+     }
+     if(d<=near){near=d;victim=m;part=zone}
+     continue
+    }
+    if(m.type==='hare'){
+     let d=test(m.head.getWorldPosition(head),.073),zone='head'
+     for(const z of [-.15,-.055,.044,.127]){
+      const h=test(m.body.localToWorld(body.set(0,.009,z)),.094)
+      if(h<d){d=h;zone='chest'}
+     }
+     const neck=test(m.head.localToWorld(body.set(0,-.022,-.057)),.058)
+     if(neck<d){d=neck;zone='chest'}
+     for(const hip of m.haunches){
+      const h=test(hip.localToWorld(body.set(0,-.068,0)),.055)
       if(h<d){d=h;zone='limbs'}
      }
      if(d<=near){near=d;victim=m;part=zone}
@@ -126,7 +141,11 @@ export function magazine(phys,targets,shot,test,impact,damage,sweep){
     const retain=exp(-(b.d+near)*g.drag)
     const plate=victim?protection(victim,part):0
     const pass=throughPlate(g.pen*retain,plate)
-    impact(near,!!victim&&!victim.drone&&pass>.36,part==='head')
+    if(victim){
+     contact.kind=victim.drone?'metal':pass>=.42?'flesh':'plate'
+     contact.normal.copy(shot.direction).negate()
+    }
+    impact(near,contact.kind==='flesh',part==='head',contact,g)
     if(victim){
      const critical=part==='head'
      const scale=critical?(victim.elite?2.6:victim.type==='behemoth'?1.75:3.3):part==='limbs'?.68:1

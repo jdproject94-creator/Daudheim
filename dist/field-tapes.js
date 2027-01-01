@@ -1,3 +1,4 @@
+import {spriteImage} from './item-sprite.js'
 // Serialized stacks use stable tape IDs. The depot's old audio cassette
 // ('tape') is a different item and stays usable for Pasha's requisition.
 const catalogue=[
@@ -16,7 +17,7 @@ const catalogue=[
  ['11','wire',1,130,'Change of Watch','Dawn at the south gate. A sentry pours the last of his coffee into the cupped steel lid of his relief’s flask.'],
  ['12','wire',1,155,'Low Wire','A boot pins the loose mesh down. Two fresh sets of prints lead from the trees to the gap under the fence.'],
  ['13','wire',2,320,'The Breach','Three shapes race past a wounded sentry. All three keep their eyes on the black stone above the roofs.'],
- ['14','wire',3,710,'Between Pulses','For two beats the Ward falls silent. Every loose nail in the gate climbs an inch out of the wood.'],
+ ['14','wire',3,710,'Between Pulses','A loose nail rises from a board beyond the south fence, hangs for two beats, then drops.'],
  ['15','wire',4,1540,'Roll Call','The sentry counts six people in line for the Obelisk. In the wet stone there are seven reflections. The seventh waves.'],
  // A fresh arrival has footage from the Messel side of the passage.
  ['16','lift',1,135,'On the Way Down','Through the lift mesh, rows of floodlights drift upward. Someone uses a coat sleeve to wipe rain off the lens.'],
@@ -75,30 +76,11 @@ export function tapeIcon(id){
  if(!tape)return ''
  if(icons[id])return icons[id]
  const tag=tape.code.slice(-2),light=['','#9ac6c7','#bfdb7a','#80caff','#ebb1ff'][tape.tier]
- let barcode='',contacts=''
- for(let i=0;i<13;i++){
-  const w=(+tag*31+i*17+i*i*3)%7<3?1.8:.85
-  barcode+='M'+(30+i*2.5)+' 48h'+w+'v7h-'+w+'z'
- }
- for(let i=0;i<6;i++)contacts+='<path fill="#ad713b" d="M75 '+(36+i*5)+'h12v3H75z"/><path fill="#fbd982" d="M80 '+(36+i*5)+'h7v2h-7z"/>'
- return icons[id]=`<svg class="fieldTape" aria-hidden="true" viewBox="0 0 100 100">
- <g transform="rotate(-12 50 50)" stroke="none">
-  <path fill="#0b1012" d="M7 27l7-8h58l20 18v37l-7 7H14l-7-7z"/>
-  <path fill="#222d30" d="M10 55h79v18l-5 5H16l-6-5z"/>
-  <path fill="#506366" d="M12 71h70v3H15z"/>
-  <path fill="#99a5a0" d="M8 27l7-7h56l19 17v30l-6 6H14l-6-6z"/>
-  <path fill="#344449" d="M9 29l7-7h54l19 17v27l-6 6H15l-6-6z"/>
-  <path fill="#151e22" d="M12 31l6-6h50l18 16v23l-5 5H18l-6-6z"/>
-  <path fill="#d66b23" d="M14 21h9v51h-8l-4-5V26z"/>
-  <path fill="#ffb055" d="M15 21h8v3h-7v42l-4-3V26z"/>
-  <path fill="#47291d" d="M14 50l7-5v4l-7 5zm0 8l7-5v4l-7 5z"/>
-  <path fill="#ebe5c9" d="M26 28h38l4 4v26H26z"/>
-  <path fill="#b7b394" d="M26 55h42v4H26z"/>
-  <path fill="#283234" d="M29 43l4-10h2l4 10h-3l-2-6-2 6z${serial(tag)}${barcode}"/>
-  <path fill="#dd712e" d="M58 33h6v10h-6z"/>
-  <path fill="#080f11" d="M72 34h16v31H72z"/>
-  ${contacts}
-  <path fill="${light}" d="M27 63h${tape.tier*6}v3H27z"/>
-  <path fill="#849394" d="M57 63h10v3H57zM15 31h5v3h-5z"/>
+ return icons[id]=`<svg class="fieldTape" aria-hidden="true" viewBox="0 0 64 64">
+ ${spriteImage('fieldTape')}
+ <g transform="translate(0 0) scale(.64)" stroke="none">
+ <path fill="#ded4af" d="M36 31h22v14H36z"/>
+ <path fill="#231c14" d="${serial(tag)}"/>
+ <path fill="${light}" d="M27 69h${tape.tier*6}v3H27z"/>
  </g></svg>`
 }

@@ -49,7 +49,7 @@ test('a damaged road stamp can be surrendered once, survives save and changes a 
  advanceLife(p,2,true)
  assert.ok(!p.life.trace)
  assert.equal(p.life.foundCrew,crew.unit)
- assert.equal(p.life.prices.hall.until-p.life.at,360)
+ assert.equal(p.life.prices.hall.until-p.life.at,900)
  assert.match(marketNews(p,hall),/search party/)
 })
 test('crystal bids react to a recovery, respect type and expire',()=>{
@@ -64,7 +64,7 @@ test('crystal bids react to a recovery, respect type and expire',()=>{
  retrieval(p,'spark','field')
  assert.ok(bid('spark')>base)
  assert.match(marketNews(p,a,String),/12%/)
- p.elapsed+=480;assert.equal(bid('spark'),base)
+ p.elapsed+=1200;assert.equal(bid('spark'),base)
 })
 test('the selected specimen is the reserved, quoted and consumed item',()=>{
  let p=play()
@@ -87,9 +87,9 @@ test('map bearings are optional and the archive pin points at the case',()=>{
  assert.ok(!leads(p,game).some(o=>o.name==='Rook Down'))
 })
 test('F5 consumes repeats without extra checkpoints or browser refresh during menus',()=>{
- const js=readFileSync(new URL('../dist/main.js',import.meta.url),'utf8')
- const part=js.slice(js.indexOf('const k=commandKey(',js.indexOf("window.addEventListener('keydown'")),js.indexOf("if(mode==='play'&&!e.ctrlKey"))
- const handler=new Function('commandKey','cfg','mode','e','session','p','checkpoint',part).bind(null,commandKey,{hotkeys:normalizeHotkeys()})
+ const js=readFileSync(new URL('../dist/main-input.js',import.meta.url),'utf8')
+ const part=js.slice(js.indexOf('const k=commandKey(',js.indexOf("window.addEventListener('keydown'")),js.indexOf("if(app.mode==='play'&&!e.ctrlKey"))
+ const handler=new Function('commandKey','cfg','mode','e','session','p','checkpoint','const app={mode,session,p};'+part).bind(null,commandKey,{hotkeys:normalizeHotkeys()})
  let n=0,blocks=0
  const key={code:'F5',preventDefault:()=>blocks++}
  for(const mode of ['play','pause','gear','pda']){

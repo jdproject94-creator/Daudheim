@@ -35,7 +35,7 @@ export function playPointer({canvas,stick,joystick,game,input,player,playing,loc
  }
  function aim(){
   const p=player()
-  if(!p.tool&&p.gun==='knife')input.heavy=true
+  if(!p.tool&&p.gun==='knife'&&p.gear?.knife!=='zweihander')input.heavy=true
   else input.aim=mouseAim=true
  }
  function fire(){
@@ -44,6 +44,11 @@ export function playPointer({canvas,stick,joystick,game,input,player,playing,loc
  doc.addEventListener('pointerdown',e=>{
   if(!available(e))return
   const b=e.target.closest?.('button'),id=e.pointerId
+  if(b?.dataset.do==='ads'&&player().gun==='knife'&&player().gear?.knife==='zweihander'&&!player().tool){
+   pointer.set(id,{type:'block'});aim()
+   b.setPointerCapture?.(id)
+   return
+  }
   if(b&&b.dataset.do!=='attack')return
   sound.unlock()
   if(e.pointerType==='touch'||b||stick.contains(e.target)){
@@ -119,6 +124,7 @@ export function playPointer({canvas,stick,joystick,game,input,player,playing,loc
   if(e.button===0&&(e.pointerType!=='touch'||m?.type==='fire'))input.fire=false
   if(e.button===2)input.aim=mouseAim=false
   if(m?.type==='fire')input.fire=false
+  if(m?.type==='block')input.aim=mouseAim=false
   pointer.delete(e.pointerId)
  }
  function cancel(e){

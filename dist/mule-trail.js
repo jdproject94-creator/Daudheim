@@ -1,4 +1,4 @@
-import {dist} from './sector.js'
+import {dist,publicFaction} from './sector.js'
 import {outlaws,banners,callsign,postLifetime} from './allegiances.js'
 import {campSites,campsById} from './camp-sites.js'
 import {branch} from './field-path.js'
@@ -31,7 +31,7 @@ function recruit(p,air){
  }
  if(count>=3)return
  for(const h of campSites){
-  if(L.bases[h.id]?.taken||L.bases[h.id]?.contested||dist(h,air)>205)continue
+  if(L.bases[h.id]?.withdraw||L.bases[h.id]?.taken||L.bases[h.id]?.contested||dist(h,air)>205)continue
   const seats=[]
   for(let i=0;i<h.count;i++){
    const id=h.id+'-'+i,q=p.factions.states[id]
@@ -144,7 +144,7 @@ export function advanceMule(p,dt,asleep,locate,injure){
  if(air.contender!==looter.id){
   air.hold=0;air.contender=looter.id
   if(!asleep&&dist(p,air)<75&&!(air.warned>L.at)){
-   world?.notify?.(banners[looter.team]+'  /  Taking the Mule Drop')
+   world?.notify?.(publicFaction(banners[looter.team])+'  /  Taking the Mule Drop')
    air.warned=L.at+20
   }
  }

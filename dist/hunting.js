@@ -43,7 +43,7 @@ function model(site,land){
  const timber=()=>wood[floor(r()*wood.length)]
  const bed=(x,z)=>ground(x+X,z+Z)-Y
  function wall(x,y,z,w,h,d){
-  land.walls.push({x:x+X,z:z+Z,y:y-bed(x,z),w,h,d})
+  land.walls.push({impactKind:"wood",x:x+X,z:z+Z,y:y-bed(x,z),w,h,d})
  }
  function beam(a,b,w,c=timber(),d=w){
   const v=new T.Vector3(...a),q=new T.Vector3(...b),l=v.distanceTo(q)

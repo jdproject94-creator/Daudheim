@@ -2,10 +2,11 @@ import {sit} from './likeness.js'
 // Messel runs on the pit clock. Paths, cage, reader and both sets of hands
 // can be evaluated at any instant, including while pausing at the threshold.
 import * as T from './lib/three.module.min.js'
-import {liftState} from './messel-depths.js'
+import {liftState,pitDepth} from './messel-route.js'
 import {scanTime} from './intake-trailer.js'
 import {tapeSwap} from './tape-swap.js'
 import {fieldTape,tabPos} from './field-hardware.js'
+import {throughGate,gateStairs,steps,gateTime} from './gate-walk.js'
 import {crossing} from './transit.js'
 import {uniformParts} from './wardrobe.js'
 import {shoulderSpan,shoulderY,eyeY} from './human-frame.js'
@@ -27,7 +28,7 @@ const hold=(a,b,c,d,t)=>ease(a,b,t)*(1-ease(c,d,t))
 const wrap=(v,n)=>v-n*Math.floor(v/n)
 const east=PI/2,west=-PI/2,north=PI
 const clerkX=14.48,floor=.045
-const outgoing=['Kurt Behr','Elke Kern','Peter Roth','Maren Haag']
+const outgoing=['Kurt Behr','Elke Kern','Peter Roth','Maren Haag','Lotte Maurer','Otto Stern','Ina Beck','Rolf Koch']
 const returning=['Anja Wolf','Hanno Vogt','Lars Weber','Petra Dietz','Milan Graf','Nora Brandt','Hugo Weiss','Sven Hirsch']
 
 // Round each corner over adjacent strides. Braking and acceleration only
@@ -56,9 +57,27 @@ function route(points){
   return {x,z,yaw:atan2(dx,dz),walk:min(1,hypot(dx,dz)*.73),stride:(2*PI/1.3)*(a.length+hypot(x-a.x,z-a.z))}
  }
 }
+// One group is already walking the span while the previous one rides.
+// Negative times are relative to the next lower landing's cycle.
+function fromCoach(i,x,z){
+ const order=3-i, start=-126+order*1.32, board=-31+order*1.33
+ const queue=-21-order*1.65
+ const path=route([[start,17.13,-202],[start+.89,15.67,-202],
+  [start+2.5,13,-200],[start+24,12.8,-157],[start+82,12.8,-41],
+  [-36+order*.55,12.8,queue],[board,12.8,queue],
+  [board+1.64+order*.57,12.77,-17.96],[board+2.8+order*.57,10.55,-17.91],
+  [board+4.34+order*.57,10.53,z],[board+6.1+order*.57,x,z]])
+ return t=>{
+  const p=path(t)
+  if(t>=board+6.1+order*.57)p.yaw=west
+  else if(t>=-36+order*.55&&t<=board)p.yaw=0
+  return {...p,transfer:-1,activity:'Bound for Daudheim',hidden:t<start}
+ }
+}
 function deployment(i){
  const row=i>>1,col=i%2,offset=row*.05
  const x=12.44+1.41*row,z=col?-13.64:-14.94,s=6.6+offset
+ const approach=fromCoach(i,x,z)
  const lane=col?3.47:1.68,arrival=19.06+i*2.97
  const corner=3.56+col*(1.39+row*.56)
  // Two lines leave the lift. Stop behind the stripe until the person
@@ -71,6 +90,7 @@ function deployment(i){
   [arrival-3.18,lane-.29,-8.71],[arrival-1.63,lane*.37,-6.27],[arrival-.61,.073,-4.64],[arrival,0,-4.04]])
  return t=>{
   const p=at(t)
+  if(t< -17)return approach(t)
   if(t<=s)p.yaw=west
   if(t>=arrival)p.yaw=0
   return {...p,transfer:t-arrival,activity:t<s?'Bound for Daudheim':t<arrival?'Approaching the Threshold':'Crossing into Daudheim'}
@@ -81,15 +101,24 @@ function clearance(i){
  // lift. The last pair file behind them. Everyone faces the doors.
  const row=i>>1,col=i%2,standX=7.83+col*1.29,standZ=-12.74+row*1.18
  const aboard=91-22*i,lane=col?-13.64:-14.94,end=14.09-1.43*row
+ const off=aboard+42.25+(3-i)*1.28
+ const exit=route([[off,end,lane],[off+1.69,10.52,lane],[off+3.35,10.54,-17.92],
+  [off+5.11,14.06,-17.96],[off+9,14.07,-25.68],[off+10.18,16.48,-26]])
  const leave=aboard+10.37+row*.19,finish=aboard+14.61+row*.21
- const path=route([[-16.34,4.08,0],[-15.76,4.58,0],[-12.04,10.19,0],[-10.79,11.49,0],
+ // Returnees leave the south arch and clear the rail before turning
+ // towards intake. Meet the original appointment at the desk.
+ const path=route([[-17.49,0,4.32],[-16.72,.78,4.87],[-14.74,4.79,4.69],
+  [-12.04,10.19,0],[-10.79,11.49,0],
   [-1.58,11.49,0],[0,12.99,0],[11,12.99,0],[11.52,12.927,-.47],[12.66,12.724,-2.01],
   [14.01,11.75,-3.42],[16.91,11.75,-7.72],[18.34,10.35,-9.08],[19.68,standX,-10.47],
   [21.97-row*.89,standX,standZ],[leave,standX,standZ],
   [aboard+11.64+row*.76,standX+.62,lane],[finish-.51,end-.5,lane],[finish,end,lane]])
  return t=>{
   const p=path(t)
-  if(t<=11)p.yaw=east+.22*ease(10.46,11,t)
+  if(t>=off)return {...exit(t),transfer:t+20,activity:"Leaving the lift",hidden:t>off+10.18}
+  if(t< -16.72)p.yaw*=ease(-17.49,-16.86,t)
+  if(t>=-12.04&&t< -10.79)p.yaw=mix(p.yaw,east,ease(-12.04,-10.83,t))
+  if(t>=-10.79&&t<=11)p.yaw=east+.22*ease(10.46,11,t)
   if(t>=11&&t<11.55)p.yaw=mix(east+.22,north,ease(11,11.55,t))
   const turnAt=21.97-row*.89
   if(t>=turnAt-.75&&t<=turnAt){
@@ -372,10 +401,13 @@ function inSight(walls,p,x,z,y){
 }
 export function pitActors(scene,walls,handMats){
  const registrar=clerk(),team=[]
+ const footStairs=gateStairs(0,0)
+ const floorAt=()=>0
+ const wakes={south:0,north:0}
  scene.add(registrar.root)
  function enroll(name,i,gender,home){
   const a=worker(name,gender,home)
-  a.slot=i%4;a.path=home?clearance(a.slot):deployment(i)
+  a.slot=i%4;a.path=home?clearance(a.slot):deployment(a.slot)
   a.index=i;team.push(a);scene.add(a.root)
   if(home)scene.add(a.work.camera)
  }
@@ -383,9 +415,27 @@ export function pitActors(scene,walls,handMats){
  returning.forEach((name,i)=>enroll(name,i,[0,3,5].includes(i)?1:0,true))
  // Hidden until the exchange. Upload both gloves during the first crossing.
  const swapScene=handMats?tapeSwap(scene,handMats):null
+ function shiftAge(t,a){
+  return a.home?wrap(t+91-22*a.index+20,176)-20:wrap(t-88*(a.index>>2)+130,176)-130
+ }
+ // Reserve the return lane before anyone emerges from the smoke.
+ // In the outbound queue the player may follow one metre behind.
+ function gateBusy(t,side){
+  return team.some(a=>{
+   if((side===1)!==a.home)return false
+   const age=shiftAge(t,a)
+   if(a.home)return age>=156-gateTime||age< -16.72
+   const step=a.path(age)
+   return !step.hidden&&step.z>=-4.85&&step.transfer<.95
+  })
+ }
+ let lastClock
  function update(t,cam,swap,sound){
+  const dt=t-lastClock
+  lastClock=t
+  wakes.south=wakes.north=0
   const exchange=swapScene?.pose(cam,swap,sound)
-  const lift=liftState(t),departure=lift.phase>55?lift.phase-88:lift.phase
+  const lift=liftState(t)
   // Skip filing when the transaction overlaps the pickup. Derive this
   // from both clocks so seeking to a frame gives the same result.
   const start=exchange?scanTime(t)-exchange.age:-Infinity
@@ -393,19 +443,58 @@ export function pitActors(scene,walls,handMats){
   registrar.activity=registrar.pose(t,exchange,occupied,!cam?.position||registrar.root.position.distanceToSquared(cam.position)<fingerRadius*fingerRadius)
   for(const a of team){
    // Two alternating groups allow an uninterrupted queue while the previous
-   // batch ascends. Switch cohorts only behind the landing at the shaft rim.
-   const age=a.home?wrap(t+91-22*a.index+20,176)-20:departure
+   // batch ascends. Deployment cohorts alternate inside the coach.
+   const age=shiftAge(t,a)
    const boarding=age-91+22*a.slot
    const step=a.path(age)
-   const active=a.home?boarding<54:step.transfer<3.6
+   // Fire only on a continuous approach. A clock seek, save restore or
+   // returning to the lift must not replay the queue's earlier crossings.
+   // Returnees wrap from 176 to zero at the south gate.
+   const cueAt=a.home?.08:.62
+   if(dt>0&&dt<.4&&step.transfer>=cueAt&&step.transfer-dt<cueAt&&cam?.position){
+    const {x,y,z}=cam.position,point={x:0,y:1.95,z:a.home?2.3:-2.3}
+    const d=hypot(x,y-point.y,z-point.z)
+    if(d<32)sound?.cue?.(a.home?'hazeOut':'hazeIn',min(.27,5/(d+3)),.97+.02*a.slot,0,point)
+   }
+   let route
+   const last=a.lastContact
+   a.lastContact=null
+   if(!step.hidden&&step.transfer>=0&&step.transfer<3.6){
+    const start=a.home?4.32:4.04
+    const v=throughGate(start,step.transfer,a.home)
+    const face=a.home?'south':'north'
+    wakes[face]=max(wakes[face],v.wake)
+    if(v.hidden)step.hidden=true
+    else if(!a.home||step.transfer<=2.51){
+     step.x=0;step.z=a.home?v.d:-v.d;step.yaw=0
+     step.walk=v.walk;step.stride+=v.travel*(2*PI/1.3)
+     route={gate:true,seek:true,footGround:floorAt,footStairs,start:a.index,
+      x:step.x,z:step.z,angle:0,travelX:0,travelZ:1,lift:v.lift}
+    }
+   }
+   const active=!step.hidden&&(a.home||step.transfer<3.6)
    a.root.visible=active
    if(!active){if(a.work)a.work.camera.visible=false;continue}
+   const upstairs=a.home?boarding>=41:age< -17
    const onDeck=a.home?boarding>=14.9:age<6.6
-   const y=onDeck?lift.deck:a.home?floor*ease(8.7,9.28,step.x)*ease(-7.47,-7.07,step.z):0
-   a.root.position.set(step.x,y,step.z)
+   const y=upstairs?pitDepth:onDeck?lift.deck:a.home?floor*ease(8.7,9.28,step.x)*ease(-7.47,-7.07,step.z):0
+   if(cam?.position&&abs(cam.position.y-y)>170){
+    a.root.visible=false
+    if(a.work)a.work.camera.visible=false
+    continue
+   }
+   a.root.position.set(step.x,y+(route?.lift||0),step.z)
+   if(route){
+    const stride=PI*(a.home?-1:1)*(steps.edge-abs(step.z))/steps.run
+    if(last!=null&&stride>last&&stride-last<PI){
+     a.x=step.x;a.z=step.z
+     sound?.npcStep?.(a,last,stride)
+    }
+    a.lastContact=stride
+   }
    a.root.rotation.y=step.yaw
    a.activity=step.activity
-   a.set(t+a.index*.19,step.walk,step.stride,step.transfer,a.home)
+   a.set(t+a.index*.19,step.walk,step.stride,-1,a.home,route)
    if(a.work)a.work.pose(age,step,t,occupied,!cam?.position||a.root.position.distanceToSquared(cam.position)<fingerRadius*fingerRadius)
    a.model.head.rotation.y+=.12*sin(t*1.37+a.index*2.62)*(1-step.walk)
   }
@@ -425,5 +514,5 @@ export function pitActors(scene,walls,handMats){
   for(const a of team)look(a,a.info.name+'  /  Field Operative')
   return label
  }
- return {update,inspect}
+ return {update,inspect,wakes,gateBusy}
 }

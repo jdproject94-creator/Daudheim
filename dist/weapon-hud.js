@@ -6,7 +6,7 @@ export function frameAim(cam,p,fov){
  const reach=p.inMessel?0:p.viewZoom||0
  cam.position.opticZoom=reach
  cam.fov=cameraFov(p,fov)
- cam.far=p.inMessel?420:192+344*reach
+ cam.far=p.inMessel?420:384+152*reach
  cam.updateProjectionMatrix()
 }
 

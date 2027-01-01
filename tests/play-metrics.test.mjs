@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {playMetrics} from '../dist/play-metrics.js'
+import {playMetrics,paceWindow} from '../dist/play-metrics.js'
 
 test('frame metrics capture actual presentation gaps without counting menu or hidden time',()=>{
  const m=playMetrics()
@@ -55,4 +55,78 @@ test('bounded buffers retain recent events and session totals',()=>{
  assert.equal(r.stalls.length,80)
  assert.equal(r.over100,2999)
  assert.equal(r.framesMs.p95,150)
+})
+
+test('a minute of game time uses nearest rank, keeps slow frames and ages them out',()=>{
+ const window=paceWindow()
+ for(let i=1;i<=3600;i++)window.add(i,1000/60,4)
+ for(let i=3601;i<=3636;i++)window.add(i,30,8)
+ const r=window.read()
+ assert.ok(r.complete)
+ assert.equal(r.overBudget,36)
+ assert.equal(r.over25,36)
+ assert.equal(r.pass,false) // 36 of ~3572 is more than one percent
+ assert.equal(r.p99,30)
+ for(let i=0;i<3601;i++)window.add(3637+i,16.67,6)
+ assert.equal(window.read().pass,true)
+ assert.equal(window.read().overBudget,0)
+ assert.equal(window.read().max,16.67)
+ assert.equal(window.read().samples,undefined)
+})
+
+test('minute excludes pauses, links preceding work, and restarts without a synthetic interval',()=>{
+ let t=0
+ const m=playMetrics(()=>t)
+ m.frame(0,true)
+ m.begin();t+=7;m.end()
+ m.frame(19,true);m.frame(24,false)
+ m.frame(70000,true)
+ m.begin();t+=3;m.end()
+ m.frame(70016,true)
+ const r=m.report(true).pace
+ assert.equal(r.durationMs,35)
+ assert.equal(r.pass,null)
+ assert.equal(r.gpuP99,null)
+ assert.deepEqual(r.samples,[[1,19,7,NaN],[2,16,3,NaN]])
+ m.resetMinute()
+ m.frame(999999,true)
+ assert.equal(m.report().pace.count,0)
+ assert.equal(m.report().slowFrames.length,0)
+ assert.equal(m.report().framesMs.count,2)
+})
+
+test('delayed GPU queries stay on their original frame across skips and resets',()=>{
+ const w=paceWindow()
+ w.add(1,18,4);w.reset();w.add(4,17,3)
+ w.resolve(1,17);w.resolve(4,9)
+ w.add(5,20,5)
+ const r=JSON.parse(JSON.stringify(w.read(true)))
+ assert.deepEqual(r.samples,[[4,17,3,9],[5,20,5,null]])
+ assert.equal(r.gpuSamples,1)
+ assert.equal(r.gpuP99,9)
+})
+
+test('exactly one percent over budget passes, a single additional miss fails',()=>{
+ const measure=late=>{
+  const w=paceWindow()
+  // Exactly 4000 intervals spanning one minute. The 30 ms spikes replace
+  // an equal amount of time in the faster frames at the end.
+  for(let i=0;i<4000;i++)w.add(i+1,i<late?30:i>=4000-3*late?10:15,5)
+  return w.read()
+ }
+ const atLimit=measure(40)
+ assert.equal(atLimit.count,4000)
+ assert.equal(atLimit.durationMs,60000)
+ assert.equal(atLimit.pass,true)
+ assert.equal(atLimit.p99,15)
+ assert.equal(measure(41).pass,false)
+})
+
+test('timer backlog can skip queries for more than eight intervals',()=>{
+ const w=paceWindow()
+ for(let i=1;i<=20;i++)w.add(i,17,2)
+ w.resolve(2,11)
+ const r=w.read(true)
+ assert.equal(r.samples[1][3],11)
+ assert.equal(r.gpuSamples,1)
 })

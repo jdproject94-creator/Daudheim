@@ -27,7 +27,7 @@ test('bindings stay unique after swaps, sparse saves, bad entries and a round tr
 })
 
 // Exercise the shipped listeners and the same frame probe as camera-input.
-const main=readFileSync(new URL('../dist/main.js',import.meta.url),'utf8')
+const main=['main','main-input'].map(file=>readFileSync(new URL('../dist/'+file+'.js',import.meta.url),'utf8')).join('\n')
 function slice(start,end){
  const i=main.indexOf(start),j=main.indexOf(end,i)
  assert.ok(i>=0&&j>i)
@@ -42,11 +42,11 @@ function driver(raw){
   listSaves:()=>[{slot:'manual'}],deploy:()=>action('load'),interact:()=>action('interact'),
   sound:{unlock(){}},lootKeys:action,joystick:{x:0,y:0}}
  const init=new Function(...Object.keys(env),`
-  let mode='play',altFire=false
+  const app={mode:'play',altFire:false,p,session,game,lootKeys}
   ${slice("window.addEventListener('keydown'","window.addEventListener('pagehide'")}
-  return {mode:v=>mode=v,probe(){
+  return {mode:v=>app.mode=v,probe(){
    ${slice('const has=k=>keys.has(k)','if(coarse.matches)input.aim')}
-   return {...input,altFire}
+   return {...input,altFire:app.altFire}
   }}
  `)(...Object.values(env))
  function press(code,extra={},type='keydown'){

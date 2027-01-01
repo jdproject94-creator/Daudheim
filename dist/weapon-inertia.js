@@ -1,5 +1,6 @@
+import {commit} from './sword-timing.js'
 import {inertiaMode,inertiaPresets} from './inertia-presets.js'
-import {Group,Vector3,Euler} from './lib/three.module.min.js'
+import {Group,Vector3,Euler,Quaternion} from './lib/three.module.min.js'
 import {aimWalk} from './aim-walk.js'
 import {contacts} from './weapon-contacts.js'
 
@@ -36,6 +37,10 @@ class Spring{
 // sight calculations remain in their original centimetre coordinate system.
 export function weaponInertia(root,cfg={}){
  let preset=inertiaPresets[inertiaMode(cfg.inertia)]
+ const inverseAim=new Quaternion()
+ const swing=new Quaternion(),partial=new Quaternion()
+ const swingAngles=new Euler(0,0,0,'YXZ')
+ let aimOffset
  const mount=new Group(),pivot=new Vector3(0,-.175,-.085)
  mount.name='Weapon inertia'
  root.parent.add(mount)
@@ -58,7 +63,7 @@ export function weaponInertia(root,cfg={}){
  let turn,up,forward,right,age,low,foot,duck,aim,lean,mass,free
  let headY,headZ,tilt,roll
  function reset(){
-  clearAction()
+  clearAction();swing.identity()
   lateral.reset();walkFrame=gait=stride=stance=0
   fore.reset();side.reset();pan.reset();nod.reset();bank.reset();pitch.reset()
   for(const track of tracks)track.time=Infinity
@@ -105,9 +110,14 @@ export function weaponInertia(root,cfg={}){
    age=forward>.2?age+h:0
    low+=(smooth((age-.6)/.95)-low)*(1-exp(-h/.48))
   }
+  // Only the turn springs follow a live cut. Keep step, gait and
+  // breathing out of the damage direction. No persistent aim offset.
+  const gain=.48*preset.hands*mass
+  swing.setFromEuler(swingAngles.set(-.046*nod.x*gain,-.071*pan.x*gain,.04*pan.x*gain))
   for(const track of tracks)track.time+=dt
  }
  function pose(p,cover,dt,knifeTail){
+  aimOffset=cover?.free
   if(p.scene||p.fall||p.inMessel||p.opening||p.tool||p.consume||p.skin||!p.gun||p.afloat>=.5){
    reset();return 1
   }
@@ -115,13 +125,17 @@ export function weaponInertia(root,cfg={}){
   // Advance only on resolved ground motion. Blend down in place on a stop.
   walkFrame=(walkFrame+30*dt*min(1,Math.hypot(forward,right))*(1-.25*stance))%28
   // Give priority to physical clearance and authored action contacts.
-  if(cover.blocked||p.blade||knifeTail)free=0
+  const sword=p.blade?.sword
+  if(cover.blocked||p.blade&&!sword||knifeTail)free=0
   else free+=(1-free)*(1-exp(-dt/.09))
   const room=1-smooth(max(cover.proximity||0,cover.lift/.12,abs(cover.side)/.22,(p.afloat||0)*2))
   actionGain=cover.blocked||p.blade||knifeTail?0:room*preset.hands*mass
   const phase=p.reload&&p.reloadTime?1-p.reload/p.reloadTime:0
   const working=p.reload?(p.reloadTime?smooth(phase/.1)*smooth((1-phase)/.15):1):0
-  const blend=free*room*(1-working)*(1-smooth(((p.ads||0)-.02)/.9))*(1-smooth((p.bowDraw||0)*4))
+  // Blend from carry to the cut during the gather. The thrust is
+  // centred, so fade out turn lag as it branches away from the cuts.
+  const carry=sword?1-smooth(p.blade.phase/commit)+smooth((p.blade.phase-.87)/.13):1
+  const blend=carry*free*room*(1-working)*(1-smooth(((p.ads||0)-.02)/.9))*(1-smooth((p.bowDraw||0)*4))
   const lock=preset.camera*blend,body=preset.hands*blend*mass*(1+p.sprint*.37)
   let y=0,x=0,z=0
   for(const track of tracks){
@@ -142,6 +156,10 @@ export function weaponInertia(root,cfg={}){
   mount.position.x+=(-.033*drag+.014*pan.x+.006*p.lean)*body
   mount.position.y+=(-.010*push-.011*nod.x-.005*low-.34*y)*body
   mount.position.z+=(.043*push-.008*nod.x)*body
+  if(sword){
+   const thrust=p.blade.heavy?smooth((p.blade.phase-commit)/.13):0
+   mount.quaternion.multiply(partial.identity().slerp(swing,(1-carry)*(1-thrust)))
+  }
   return 1-.18*blend
  }
  // Read the authored magazine and receiver after IK. Apply the response to
@@ -183,13 +201,17 @@ export function weaponInertia(root,cfg={}){
    mount.rotation.z+=gain*(.048*turn+.018*pull)
    shoulder.reset();sight.depth=sight.roll=0
   }else{
-   // Only axial travel and roll survive the raise. Both points on the
-   // sight line still project to the centre, including during tracking.
+   // Axial travel and roll follow the actual sight line during tracking.
    for(let i=0;i<n;i++)shoulder.follow(ads,h,3.85/mass,.69)
    const gain=actionGain*ads,lag=ads-shoulder.x
    mount.position.z+=gain*(.014*lag-.0006*fore.x)
    mount.rotation.z+=gain*(-.03*lag+.002*pan.x+.0015*side.x+.0008*sin(1.47*time))
    aimWalk(mount,sight,dt,walkFrame,gain*gait*(.7-.2*stance),gain*lateral.x)
+   if(aimOffset&&(aimOffset.x||aimOffset.y)){
+    const q=ads>.9999?gun.receiver.quaternion:aimOffset.rig
+    mount.position.applyQuaternion(q)
+    mount.quaternion.premultiply(q).multiply(inverseAim.copy(q).invert())
+   }
    exchange.reset();cant.reset()
   }
  }
@@ -205,5 +227,5 @@ export function weaponInertia(root,cfg={}){
   cam.position.copy(pos);cam.rotation.copy(angles);cam.updateMatrixWorld()
  }
  reset()
- return {mount,reset,look,travel,advance,pose,handling,applyView,restoreView}
+ return {mount,swing,reset,look,travel,advance,pose,handling,applyView,restoreView}
 }

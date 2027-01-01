@@ -33,6 +33,7 @@ function readout(life,home,base,inside){
   const wait=Math.max(0,Math.ceil(60-base.waiting))
   const early=base.player&&inside&&wait<hold
   const left=early?wait:hold
+  if(!left)return ['Relief delayed','Stand by',null,ally?'held':'danger']
   return [early?'Stay for 2 operatives':'2 reinforcements',clock(left),
    Math.floor(100*(1-left/(early?60:120))),ally?'held':'danger']
  }
@@ -43,6 +44,11 @@ function readout(life,home,base,inside){
   const depot=life.stores?.[home.id]
   if(depot?.nextRun>life.at&&depot.nextRun>base.changed+360)return ['Supplies received','Secured',null,'held']
  }
+ if(base.withdraw&&!base.taken)return ['Withdrawing','Enter to capture',null,'claim']
+ const shift=life.squads?.find(s=>s.hp&&s.sortie?.home===home.id&&s.sortie.kind==='relief')
+ if(shift)return ['Relief squad',Math.ceil(Math.sqrt(range2(shift,home)))+' m',null,ally?'held':'danger']
+ if(base.taken&&base.men===0)return ['Awaiting guard','Radio',null,ally?'held':'danger']
+ if(base.taken&&base.men!=null)return [['Occupied','Established','Fortified','Operational'][base.stage||0],base.men+' · Radio',null,ally?'held':'danger']
  if(base.taken)return ['2 deployed',ally?'Secured':'Hostile',null,ally?'held':'danger']
  if(ally)return ['Secured','Allied',null,'held']
  return [inside?'Clear camp to capture':'Enter to capture','Hostile',null,'danger']
@@ -76,9 +82,10 @@ export function updateCampHud(p){
  }
  if(lastCamp!==home){
   lastCamp=home
-  camp.textContent='Camp '+String(Number(home.id.slice(5))+1).padStart(2,'0')
+  camp.textContent=home.name
  }
- const [label,amount,pct,tone]=readout(life,home,base,range2(p,home)<=campRadius**2)
+ const [label,amount,pct,tone]=p.concealed&&!base.contested&&base.attacker==null?
+  ['Concealed','Flap closed',null,'held']:readout(life,home,base,!p.concealed&&range2(p,home)<=campRadius**2)
  if(action.textContent!==label)action.textContent=label
  if(value.textContent!==amount)value.textContent=amount
  if(panel.dataset.tone!==tone)panel.dataset.tone=tone

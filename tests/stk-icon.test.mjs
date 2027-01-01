@@ -29,7 +29,7 @@ test('StK-47 iron and holo profiles are complete, transparent sprites for the HU
   images.push(data)
  }
  assert.ok(!images[0].equals(images[1]),'missing fitted optic')
- assert.match(itemIcon('m43'),/<path/)
+ assert.match(itemIcon('m43'),/<image .*href="field-sprites.png"/)
  assert.notEqual(itemIcon('m43'),itemIcon('warsaw'))
 })
 

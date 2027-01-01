@@ -1,7 +1,8 @@
+import {swordKg} from './sword-timing.js'
 // The clearance probe is built from the *unraised* fitted bore. Probing the
 // animated muzzle would make the gun clear the wall and drop every other tick.
 import {Ray,Vector3,Euler} from './lib/three.module.min.js'
-import {carryFor,viewFov,ironDepth} from './viewmodel.js'
+import {converge,hipZero,carryFor,viewFov,ironDepth} from './viewmodel.js'
 import {worldSocket} from './weapon-hud.js'
 import {base} from './rig.js'
 import {guns} from './arsenal.js'
@@ -11,11 +12,11 @@ function smooth(x){
  x=min(1,max(0,x))
  return x*x*(3-2*x)
 }
-export function coverTilt(cam,eye,weapon,phys,sound){
+export function coverTilt(cam,eye,weapon,phys,sound,free){
  const ray=new Ray(),heel=new Vector3(),tip=new Vector3(),right=new Vector3()
- const rotation=new Euler(0,0,0,'YXZ')
+ const targetPoint=new Vector3(0,0,-hipZero),rotation=new Euler(0,0,0,'YXZ')
  let active,velocity=0,release=0,latched=false,quiet=0
- const state={kg:1.6,proximity:0,lift:0,side:0,sideGoal:0,blocked:false,manual:false,reset,update,ready}
+ const state={free,kg:1.6,proximity:0,lift:0,side:0,sideGoal:0,blocked:false,manual:false,reset,update,ready}
  function reset(){
   state.kg=1.6;state.proximity=0
   active=null;velocity=release=quiet=state.side=state.lift=0
@@ -39,7 +40,9 @@ export function coverTilt(cam,eye,weapon,phys,sound){
   const z=profile.lens&&profile.relief!=null?-profile.relief:ironDepth(id)
   heel.set(P.x*hip,P.y+(-profile.H-P.y)*ads**3,P.z*hip+z*ads)
   rotation.set(R.x*hip,R.y*hip,R.z*hip)
+  converge(rotation,heel,targetPoint,ads)
   tip.set(0,profile.bore||0,profile.tip).applyEuler(rotation).add(heel)
+  if(free&&(free.x||free.y)){heel.applyQuaternion(free.rig);tip.applyQuaternion(free.rig)}
   worldSocket(cam,eye,heel,focal).multiplyScalar(.01).applyQuaternion(cam.quaternion)
   worldSocket(cam,eye,tip,focal).multiplyScalar(.01).applyQuaternion(cam.quaternion)
   ray.origin.copy(cam.position)
@@ -76,7 +79,9 @@ export function coverTilt(cam,eye,weapon,phys,sound){
  function update(dt,p,input){
   const held=p.gear[p.gun],id=base(held),g=guns[id]
   if(!g||g.ammo==='arrows'||p.blade||p.consume||p.skin||p.tool||p.opening||p.scene||p.inMessel||p.fall){
-   reset();return
+   reset()
+   if(held==='zweihander')state.kg=swordKg
+   return
   }
   if(active!==held){reset();active=held}
   quiet=max(0,quiet-dt)

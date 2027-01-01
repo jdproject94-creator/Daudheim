@@ -146,6 +146,7 @@ const camps=['Birch','Sava','Foma','Bulat','Rook','Yuri','Czech','Pike','Wren','
 const rim=['Yasha','Owl','Troika','Nestor','Borya','Valka','Nail','Sasha','Lev','Crow','Lock']
 
 export const cast=[
+ entry('Wardbore-12','M01 · Field Operative',async()=>(await import('./ward-carrier.js')).wardOperative()),
  entry('Obelisk crossing','A Field Operative crosses the threshold.',async()=>(await import('./transit.js')).crossingPreview()),
  ...[4,0,1,2,3].map(villageGuard),
  ...banners.map((name,i)=>patrol(publicFaction(name),i)),

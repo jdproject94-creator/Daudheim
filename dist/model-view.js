@@ -30,7 +30,7 @@ const serial=entry=>String(catalog.indexOf(entry)+1).padStart(3,'0')
 const normalize=s=>s.toLowerCase().normalize('NFD').replace(/ø/g,'o').replace(/[^a-z0-9]/g,'')
 function markup(){
  return `<div class="mv-top">
-  <div class="mv-brand"><img src="mark.svg" alt="">Model viewer</div>
+  <div class="mv-brand"><img src="mark.svg?v=blade2" alt="">Model viewer</div>
   <div id="mv-groups" aria-label="Model categories">${groups.map(g=>'<button data-group="'+g+'">'+g+'</button>').join('')}</div>
   ${button('exit','menu','Main menu','Main menu <kbd>Esc</kbd>')}
  </div>
@@ -110,14 +110,14 @@ export function openViewer(host,back,initial,sound){
   sound.unlock()
   const sidearm=selected?.id==='gun-pm'
   const crowPlaying=selected?.id==='crow'&&playing
-  const loaded=sidearm?sound.primeKbp():selected?.id==='gun-val'?sound.primeTalon():selected?.id==='gun-bow'?null:animal?animal[1]():undead?sound.primeBarrow():sound.primeStK()
+  const loaded=selected?.id==='gun-wardbore'?sound.primeWard():sidearm?sound.primeKbp():selected?.id==='gun-val'?sound.primeTalon():selected?.id==='gun-bow'?null:animal?animal[1]():undead?sound.primeBarrow():sound.primeStK()
   Promise.resolve(loaded).then(()=>{
    if(dead||revision!==audioRevision)return
    ready=true
    if(crowPlaying&&!playing)return
    if(duration){
     seek(0)
-    if(animal||undead||sidearm||selected?.id==='gun-val')play(true)
+    if(animal||undead||sidearm||selected?.id==='gun-val'||selected?.id==='gun-wardbore')play(true)
    }
   }).catch(()=>{
    if(dead||revision!==audioRevision)return
@@ -242,7 +242,7 @@ export function openViewer(host,back,initial,sound){
   const rev=++ticket
   selected=entry
   host.classList.toggle('mv-stray',!!faunaAudio[entry.id]||entry.id.startsWith('barrow-'))
-  $('sound').hidden=!sound||entry.id!=='gun-val'&&entry.id!=='gun-pm'&&entry.id!=='gun-stk47'&&entry.id!=='gun-bow'&&!faunaAudio[entry.id]&&!entry.id.startsWith('barrow-')
+  $('sound').hidden=!sound||entry.id!=='gun-val'&&entry.id!=='gun-pm'&&entry.id!=='gun-stk47'&&entry.id!=='gun-wardbore'&&entry.id!=='gun-bow'&&!faunaAudio[entry.id]&&!entry.id.startsWith('barrow-')
   previewAudio(false)
   $('sound').disabled=true
   for(const b of $('list').querySelectorAll('[data-index]')){

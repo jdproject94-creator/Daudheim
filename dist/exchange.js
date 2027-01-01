@@ -1,3 +1,5 @@
+import {sprite} from './item-sprite.js'
+import {calendarAt,minuteSeconds} from './world-clock.js'
 import {fieldHistory} from './field-history.js'
 import {formatClock} from './display-units.js'
 import {hint as keyHint,itemHelp} from './key-hints.js'
@@ -13,7 +15,7 @@ import {personalTape,damagedPercent} from './field-tapes.js'
 import {artifacts,junk,reserved,reservedCount,borrowed} from './salvage-types.js'
 import {vendorPhoto,seller,conversation,response} from './contacts.js'
 import {fittingNames,fittings,compatible} from './rig.js'
-import {items,canConsume,itemIcon,tiers,modText,skills,xpNext,canteenCapacity,canteenLevel} from './gear.js'
+import {items,canConsume,itemIcon,kitImage,tiers,modText,skills,xpNext,canteenCapacity,canteenLevel} from './gear.js'
 import {guns} from './arsenal.js'
 import {publicFaction,conditions,places,rover} from './sector.js'
 import {orum,restPlan,restMeals,finances,food,units,repairBill,stock,recipes,quote,lots,owns,offers,ready,payee,needed,byId,label} from './orders.js'
@@ -26,25 +28,27 @@ function hours(p){
   const plan=restPlan(p,n),h=plan.hours
   if(!h||shown.has(h))return ''
   shown.add(h)
-  const a=conditions(plan.elapsed,plan.elapsed,p),expires=p.elapsed<deadline&&plan.elapsed>=deadline
+  const a=conditions(plan.elapsed,plan.elapsed,p),expires=p.identity?.faction!=='Draugr'&&calendarAt(p)<deadline&&calendarAt(p,plan.elapsed)>=deadline
   return '<button data-hours="'+n+'"><span>'+h+' h'+(h<n?' · limit':'')+'</span><b>'+formatClock(a.clock)+'</b><small>'+a.date.replace(', 2042','')+'</small><em>'+a.weather+'</em><small>Food '+Math.ceil(plan.hunger)+'%<br>Water '+Math.ceil(plan.thirst)+'%</small>'+(expires?'<em>Becomes Draugr</em>':'')+'</button>'
  }).join('')+'</div>'
 }
 function registration(p){
  if(p.identity?.faction==='Draugr')return 'Draugr · Messel pays '+rate+'% for recordings.'
- return 'Registration · '+timeRemaining(p)+' left in Daudheim. After eight full days Altland declares you legally dead and seizes your assets there. Time in Messel pauses the count.'
+ return 'Registration · '+timeRemaining(p)+' left in Daudheim. After nine full days Altland declares you legally dead and seizes your assets there. Time in Messel pauses the count.'
 }
 export function sleepView(p,site=false){
  const fmt=n=>Math.ceil(n)+'%'
- const plan=restPlan(p,12),expires=p.elapsed<deadline&&plan.elapsed>=deadline
+ const plan=restPlan(p,12),expires=p.identity?.faction!=='Draugr'&&calendarAt(p)<deadline&&calendarAt(p,plan.elapsed)>=deadline
  const meals=restMeals.filter(id=>canConsume(p,id))
+ const tent=!site&&p.focus?.tent
  const content='<div class="bunk"><div class="night"><small>Wake at</small><h2>Sleep & save</h2><div>Now &nbsp; '+p.climate.date+' · '+formatClock(p.climate.clock)+' · '+p.climate.phase+'</div></div>'+
  '<div class="restDetails"><div class="condition"><span>Rest &nbsp;'+fmt(p.sleep)+'</span><span>Food &nbsp;'+fmt(p.hunger)+'</span><span>Water &nbsp;'+fmt(p.thirst)+'</span></div>'+
  (expires?'<div class="risk">'+registration(p)+' Marked rests cross the deadline. Messel will then pay '+rate+'%.</div>':'')+
  hours(p)+(plan.hours<12?'<div class="risk">'+(plan.hours?'You’ll wake early if supplies run low.':'Too hungry or thirsty to rest.')+' Eat or drink first.</div>':'')+
  (meals.length?'<p>From your pack</p><div class="hours">'+meals.map(id=>'<button data-meal="'+id+'"><span>'+label(id)+' ×'+p[id]+'</span><small>'+items[id][3]+'</small></button>').join('')+'</div>':plan.hours<12?'<p>Buy provisions at a camp or the Feast Hall.</p>':'')+
- '<p>Each hour restores 12 rest. Sleep saves a checkpoint, clears fallen bodies and ends temporary signals.</p></div></div>'
- return site?content:'<section class="panel sleeper"><header><img src="mark.svg" alt=""><h2>Draugr lodging</h2>'+close+'</header>'+content+'</section>'
+ (tent?.site?'<p>The tins will wake you if a hostile patrol trips the wire. The corners are open. Keep the flap shut to stay hidden.</p>':
+ '<p>Each hour restores 12 rest. Sleep saves a checkpoint, clears fallen bodies and ends temporary signals.</p>')+'</div></div>'
+ return site?content:'<section class="panel sleeper"><header><img src="mark.svg?v=blade2" alt=""><h2>'+(tent?.room.name||'Draugr lodging')+'</h2>'+close+'</header>'+content+'</section>'
 }
 function offer(id,title,desc,cta,cost='',disabled=false){
  return '<button class="job" data-work="'+id+'" '+(disabled?'disabled':'')+'><b>'+title+'</b><em>'+cost+'</em><p>'+desc+'</p><span>'+cta+'</span></button>'
@@ -72,8 +76,8 @@ function vendorItem(p,a,id,tab){
  const effect=held?held+' reserved for '+(p.side.name||'active job'):scan?(p.detector===1?'62 m range · Live identification':'88 m range · Core warnings'):items[id][3]
  const desc=water?'One drink of filtered water · '+canteenLevel(p)+' held':scan?'Extends your detector coverage. Press '+keyHint('KeyY')+' to scan.':itemHelp(items[id][2])
  const bid=water&&count>=canteenCapacity?'Full':poor?'Low funds':!q.amount?'Sold out':held&&lock?'Held':owned&&!sell?'Owned':orum(q.cost)
- const emblem=scan?'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="5"/><path d="M12 12L19 4"/><circle cx="5" cy="10" r="1"/></svg>':itemIcon(id,sell?p.mounts[id]:null)
- return '<button class="product tier'+(tier||0)+'" '+(held&&lock?'data-held':'data-trade')+'="'+id+'" '+(lock?'disabled':'')+' title="'+desc+'"><i>'+emblem+'</i><div><b>'+title+(q.amount>1?' × '+q.amount:'')+'</b>'+
+ const emblem=scan?sprite('echo'):kitImage(id,sell?p.mounts[id]:null,sell?'sell-':'buy-')
+ return '<button class="product tier'+(tier||0)+'" '+(held&&lock?'data-held':'data-trade')+'="'+id+'" '+(lock?'disabled':'')+' title="'+(sell?'Sell':'Buy')+' · '+effect+' · '+desc+'"><i'+(spec?' class="weaponArt"':'')+'>'+emblem+'</i><div><b>'+title+(q.amount>1?' × '+q.amount:'')+'</b>'+
  tag((spec?spec.bloc+' • ':tier?'T'+tier+' • ':'')+effect)+
  '<span>'+(spec&&sell?fittingNames(p.mounts[id])+' · Parts & ammo returned':fittings[id]?(['val','second','pm'].filter(k=>compatible(p.gear[k],id)).map(k=>label(p.gear[k])).join('  /  ')||'No compatible gun equipped'):spec?spec.desc.split(' · ')[1]||'':!tier?desc:sell?modText(p,id):'')+'</span></div><div class="bid"><em>'+bid+'</em><small>'+(available!=null?available+' in stock':water?'Per drink':poor?'Patrol':sell?(lock?'Job item':count>q.amount?'Sell · '+count+' in pack':'Sell'):owned?'':count?'Have '+count:'Buy')+'</small></div></button>'
 }
@@ -118,9 +122,9 @@ function saleCatalog(p,a,group){
  const jobs=[],goods=[],materials=[],equipment=[],supplies=[]
  for(const id of group){
   if(junk(p,id))continue
-  const bucket=reserved(p,id)?jobs:units[id]||food.includes(id)||id==='kit'?supplies:
+  const bucket=reserved(p,id)?jobs:units[id]||food.includes(id)||['kit','shells','cigarettes','lighter'].includes(id)?supplies:
    id==='scrap'||['spark','heart','lens','relic'].includes(id)?materials:
-   guns[id]||fittings[id]||tiers[id]||id==='knife'?equipment:goods
+   guns[id]||fittings[id]||tiers[id]||id==='knife'||id==='zweihander'?equipment:goods
   bucket.push(id)
  }
  const section=(ids,title)=>ids.length?'<div class="stockDivider">'+title+'</div>'+ids.map(id=>vendorItem(p,a,id,'sell')).join(''):''
@@ -130,7 +134,7 @@ function saleCatalog(p,a,group){
   (count?'<div class="trashStock">'+tray+'</div>':'')+'</section>'+
   section(jobs,'Job supplies')+section(goods,'Research & trophies')+section(materials,'Artifacts & workshop parts')+
   section(equipment,'Equipment & attachments')+section(supplies,'Ammunition & supplies')+
-  (!group.length?'<p class="tip">No meat or frogs in your pack.</p>':'')
+  (!group.length?'<p class="tip">No items available for sale.</p>':'')
 }
 function workshop(p,a){
  const damaged=Object.values(p.gear).filter(id=>id&&p.condition?.[id]<100)
@@ -189,12 +193,12 @@ export function market(p,a,tab,game,note){
    }else if(crew?.mimir&&a.orders)intro=a.orders+'.'
    brief(p.life,crew)
    const r=crew?.reports?.danger
-   if(confidence(r,p.elapsed)>.18)intro+=' '+(r.kind==='remains'?'Bodies reported':'Last contact')+' near '+r.x+', '+r.z+' · '+Math.max(0,Math.round((p.elapsed-r.at)/2))+' min ago.'
+   if(confidence(r,p.elapsed)>.18)intro+=' '+(r.kind==='remains'?'Bodies reported':'Last contact')+' near '+r.x+', '+r.z+' · '+Math.max(0,Math.round((calendarAt(p)-calendarAt(p,r.at))/minuteSeconds))+' min ago.'
   }
   if(search)hint=['What should I do with a survey cartridge?','Give it to us or take it to any Mimir lab. You’ll get forty Orum for each reading we can use.']
   else if(road)hint=['How can I keep up with your patrol?','Check your map if you want to follow us. You can track our position while we’re on the road.']
   else if(a.faction==='Scientist')hint=['How do I find an artifact?','Press '+keyHint('KeyY')+' to raise your Echo. Walk around the edge of a Wunder and watch the distance reading. Press '+keyHint('KeyF')+' to take the artifact. Stay clear of the center.']
-  else if(a.faction==='Remnant')hint=['Do the Draugr ever go home?','Some go back to rebuild what they lost. Most make a life here. For some it’s the thrill. Others have no family waiting for them back home.']
+  else if(a.faction==='Remnant')hint=['Are the Daudfolk all Draugr?','Many of us are recorded as deceased in Altland, but that isn’t what makes us Daudfolk. We came to establish homes and farms of our own.']
   else if(a.faction==='Seeker')hint=['What’s a Mule Drop?','It’s a supply crate from Messel. Look for a red flare. Other patrols can see it too.']
   else hint=['How do I reach Messel Pit?','Take the north steps in The Tor and walk into the Obelisk. You’ll arrive at Messel Pit. The return trip drops you somewhere outside The Tor.']
   if(!cut&&!road){
@@ -207,19 +211,37 @@ export function market(p,a,tab,game,note){
   const role=search?'Mimir search party':who.role||(road?'Patrol':'Trader')
   return conversation(p,{...who,role},road?'On patrol':a.name,note||(!crew?.mimir&&marketNews(p,a,label))||intro,options,...hint)
  }
+ const paired=!['work','rest','mods'].includes(tab)
+ if(tab==='sell')tab=labels.find(id=>['supply','guns','armor','fittings'].includes(id))
  const group=stock(p,a,tab)
- return '<section class="exchange"><header><button class="resumeTalk" data-store="talk" aria-label="Return to conversation">'+vendorPhoto(p,a,game)+'<span>Talk</span></button><div>'+tag((a.id==='broker'?'Draugr':a.faction==='Remnant'?'The Remnant':publicFaction(a.faction))+' · '+(a.id==='broker'?'Feast Hall':road?'Road patrol':a.kind==='camp'?'Field camp':'Trading post')+' · Rep '+rep)+'<h2>'+a.name+'</h2></div><strong class="field-balance"><small>Your funds</small><span>'+orum(p.credits)+'</span></strong>'+close+'</header>'+
+ const products=(ids,side)=>ids.map(id=>vendorItem(p,a,id,side)).join('')||'<p class="tip">Nothing available.</p>'
+ function counters(){
+  const pack=stock(p,a,'sell')
+  const left=a.id==='broker'&&tab==='guns'?huntingGear(p,a):products(group,tab)
+  const right=a.id==='broker'?products(pack,'sell'):saleCatalog(p,a,pack)
+  const grid=(name,contents)=>'<div class="catalog" aria-label="'+name+'">'+contents+'</div>'
+  return '<div class="tradePair"><section class="tradeSide" data-counter="'+tab+'"><header>'+vendor+'</header>'+
+   actions+'<h3>Trader stock<b>Buy</b></h3>'+grid('Trader stock',left)+'</section>'+
+   '<section class="tradeSide" data-counter="sell"><header><img src="mark.svg?v=blade2" alt=""><h2>Inventory</h2>'+balance+close+'</header>'+
+   '<h3>Your pack<b>Sell</b></h3>'+grid('Your pack',right)+receipt+'</section></div>'
+ }
+ const vendor='<button class="resumeTalk" data-store="talk" aria-label="Return to conversation">'+vendorPhoto(p,a,game)+'<span>Talk</span></button><div>'+tag((a.id==='broker'?'Draugr':a.faction==='Remnant'?'Daudfolk':publicFaction(a.faction))+' · '+(a.id==='broker'?'Feast Hall':road?'Road patrol':a.kind==='camp'?'Field camp':'Trading post')+' · Rep '+rep)+'<h2>'+a.name+'</h2></div>'
+ const balance='<strong class="field-balance"><small>Your funds</small><span>'+orum(p.credits)+'</span></strong>'
+ const receipt='<footer>'+(note||pitch)+'</footer>'
+ const actions=
  (road?'<button class="urgent" data-follow="'+a.squad+'">Track this patrol   /   '+a.stop+(merchant(p,a)?' · Funds '+orum(merchant(p,a).orum):'')+'</button>':'')+
  (p.cacheState?.parcel?.goal===a.id?'<button class="urgent" data-work="parcel">Delivery   /   Hand over the sealed parcel</button>':'')+
  (aid?'<button class="urgent" data-work="aid">Collect donated supplies</button>':'')+
- '<nav>'+labels.map(id=>'<button data-store="'+id+'" aria-pressed="'+(id===tab)+'">'+tabs[id]+'</button>').join('')+'</nav>'+
- (['work','rest','mods'].includes(tab)?'':'<div class="trade-columns"><span>'+(tab==='sell'?'Your carried stock':'Merchant stock')+'</span><span>'+(tab==='sell'?'Sale value':'Price / availability')+'</span></div>')+
- '<section class="catalog">'+(a.id==='broker'&&tab==='guns'?huntingGear(p,a):tab==='sell'&&a.id!=='broker'?saleCatalog(p,a,group):tab==='mods'?workshop(p,a):tab==='rest'?sleepView(p,true):tab==='work'?jobs(p,a,game):group.length?group.map(id=>vendorItem(p,a,id,tab)).join(''):'<p>No meat or frogs in your pack.</p>')+'</section><footer>'+ (note||pitch)+'</footer></section>'
+ '<nav>'+labels.filter(id=>!paired||id!=='sell').map(id=>'<button data-store="'+id+'" aria-pressed="'+(id===tab)+'">'+tabs[id]+'</button>').join('')+'</nav>'
+ const service=()=>'<header>'+vendor+balance+close+'</header>'+actions+
+  '<section class="catalog">'+(tab==='mods'?workshop(p,a):tab==='rest'?sleepView(p,true):jobs(p,a,game))+'</section>'+receipt
+ return '<section class="exchange">'+(paired?counters():service())+'</section>'
 }
+const skillArt={stealth:'bracken',survival:'water',barter:'wallet',hunter:'deerAntlers',science:'echo',vitality:'kit',agility:'coffee',marksman:'longmag'}
 export function skillView(p){
  const next=xpNext(p)
  return '<div class="page"><div class="lineTitle"><div><small>Level '+p.level+' &nbsp; / &nbsp; '+p.xp+' of '+next+' XP</small><h3>Field training</h3></div><b>'+p.points+(p.points===1?' point':' points')+'</b></div><div class="training">'+
- Object.entries(skills).map(([id,s])=>'<button class="skill" data-skill="'+id+'" '+(!p.points||p.skills[id]>=20?'disabled':'')+'><strong>'+({stealth:'◈',survival:'❖',barter:'',hunter:'⌖',science:'◎',vitality:'✚',agility:'»',marksman:'✥'})[id]+'</strong><b>'+s.name+'</b><em>'+(p.skills[id]===20?'MAX  ·  ':'')+p.skills[id]+'%</em><p>'+s.desc+'</p></button>').join('')+'</div><p class="tip">You earn two points each time you level up. Pick a skill to spend one point and gain the bonus shown.</p></div>'
+ Object.entries(skills).map(([id,s])=>'<button class="skill" data-skill="'+id+'" '+(!p.points||p.skills[id]>=20?'disabled':'')+'><strong>'+(sprite(skillArt[id])||itemIcon(skillArt[id]))+'</strong><b>'+s.name+'</b><em>'+(p.skills[id]===20?'MAX  ·  ':'')+p.skills[id]+'%</em><p>'+s.desc+'</p></button>').join('')+'</div><p class="tip">You earn two points each time you level up. Pick a skill to spend one point and gain the bonus shown.</p></div>'
 }
 function tapeLog(p){
  if(p.firstTape!==2||!p.recorder)return ''
@@ -229,7 +251,7 @@ function tapeLog(p){
   (rows.length?'<details class="camLog"><summary>Review footage · '+orum(payout(p,p.recorder.total))+'</summary>'+rows.map(c=>'<p class="tip">'+c.title+' × '+c.n+' &nbsp; · &nbsp; '+orum(c.value)+'</p>').join('')+'</details>':'')
 }
 export function journal(p,game){
- const list=Object.entries(p.objectives||{}).map(([id,o])=>'<button class="record" data-goal="'+id+'">'+tag(o.kind+(o.pay?'   /   '+orum(o.pay):'')+(p.nav===o?'   /   Tracking':'')+(id==='event'?'   /   '+Math.ceil((p.event.until-p.elapsed)/2)+' min left':''))+
+ const list=Object.entries(p.objectives||{}).map(([id,o])=>'<button class="record" data-goal="'+id+'">'+tag(o.kind+(o.pay?'   /   '+orum(o.pay):'')+(p.nav===o?'   /   Tracking':'')+(id==='event'?'   /   '+Math.ceil((p.event.until-p.elapsed)/minuteSeconds)+' min left':''))+
  '<b>'+o.name+'</b><p>'+o.desc+'</p><em>'+(p.nav===o?'Show map':'Track')+'</em></button>').join('')
  const contacts=[...places,rover].filter(a=>p.known.has(a)).map(a=>{
   const who=game?.registry?.[a.id],name=who?.name,where=a.vendor||a
@@ -242,7 +264,7 @@ export function journal(p,game){
  (p.pin?'<button class="unpin" data-pin="clear">Remove waypoint</button>':'')+
  (!p.job&&!p.side?'<p class="tip">Looking for work? Metzger offers hunts at the Feast Hall. Traders at camps and settlements offer deliveries, recovery jobs and other work.</p>':'')+
  fieldHistory(p)+tapeLog(p)+
- (p.identity?.faction==='Draugr'?'<button class="contactCard" data-pin="hall"><span><b>Skadi’s Mill · Missing patrol</b><small>'+(p.life?.trace?'Awaiting the next delivery.':'The Remnant buy damaged road patrol tapes instead of Messel. Take one to the mill to help a supply crew search.')+'</small></span></button>':'')+
+ (p.identity?.faction==='Draugr'?'<button class="contactCard" data-pin="hall"><span><b>Skadi’s Mill · Missing patrol</b><small>'+(p.life?.trace?'Awaiting the next delivery.':'Daudfolk buy damaged road patrol tapes instead of Messel. Take one to the mill to help a supply crew search.')+'</small></span></button>':'')+
  (borrowed(p,'bow')?'<p class="tip"><b>Metzger’s bow</b> · Return it under Hunting gear in the Feast Hall for '+orum(p.work.brokerBow)+'.'+(p.work.brokerClean?'':' Bring two clean cuts for a one-time '+orum(deliveryPay)+' payment. Firearm wounds spoil the meat.')+'</p>':'')+
  (p.firstTape===0?'<p class="tip"><b>Camera on standby</b> · Take the north steps to the Obelisk. Marta at Messel Pit pays '+orum(payout(p,personalTape.price))+' for the loaded recording and issues a blank reel. New footage earns nothing until you exchange it.</p>':'')+
  (p.firstTape===1?'<p class="tip"><b>First recording</b> · Turn in your Field Tape at the Field Cam Intake trailer in Messel Pit for '+orum(payout(p,personalTape.price))+'.</p>':'')+
@@ -252,7 +274,7 @@ export function journal(p,game){
  '<p class="tip"><b>Salvage</b> · Press '+keyHint('KeyF')+' to search a body or open a cache. Scroll to an item and press '+keyHint('KeyF')+' to take it, or '+keyHint('KeyR')+' to take everything.</p>'+
  (p.firstTape>0?'<p class="tip"><b>Field Tapes</b> · Check the chest cameras of fallen Field Operatives. The intake trailer in Messel Pit values damaged tapes at '+damagedPercent+'% of catalogue price before any Draugr reduction. You can sell them together with yours.</p>':'')+
  '<p class="tip"><b>Recorders</b> · Search amber cases for recordings. A green light means you can open the reserve compartment.</p>'+
- '<p class="tip"><b>Trade</b> · Press '+keyHint('KeyF')+' to skin a kill. Trossmen and the Remnant pay more for creature parts. Mimir pays a premium for artifacts. Stall 04 at Lindenmarkt offers cheaper armor repairs.</p>'+
+ '<p class="tip"><b>Trade</b> · Press '+keyHint('KeyF')+' to skin a kill. Trossmen and the Daudfolk pay more for creature parts. Mimir pays a premium for artifacts. Stall 04 at Lindenmarkt offers cheaper armor repairs.</p>'+
  '<p class="tip"><b>Rest</b> · Crouch with '+keyHint('KeyC')+' beside a campfire and stay still to heal. Sleep at a camp or in Draugr lodging, west of the Feast Hall, to save a checkpoint.</p>'+
  fieldReport(p.life,true)+
  (p.life?.news?.length?'<h4>Patrol reports</h4>'+p.life.news.map(o=>'<p class="tip">'+o.date+' · '+formatClock(o.clock)+'   /   '+o.unit+' · '+o.desc+'</p>').join(''):'')+

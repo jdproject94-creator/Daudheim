@@ -1,3 +1,4 @@
+import {steps} from './gate-walk.js'
 import {monument,gapToStone} from './monument.js'
 import {sanctuary} from './tor-profile.js'
 import {ground,water} from './terrain.js'
@@ -11,15 +12,15 @@ export function atStone(p){
  const gap=gapToStone(dx,dz)
  return {near:gap<3.8,approaching:gap<16,strength:max(0,min(1,(33-gap)/32))}
 }
-// Test a moving player against the same padded footprint used by each
-// collision system, before a wall can cancel the step. Standing beside the
-// stone, reading the archive or moving parallel to a face cannot cross.
+// The survey frame still blocks the four sides. Only commit at the two
+// stair mouths, on an inward ground contact, before collision cancels it.
 export function entersStone(p,dx,dz,r=.315){
- if(!(dx||dz)||p.hp<=0||p.opening||p.scene||p.skin||p.consume||p.fall)return false
+ if(!dz||p.hp<=0||p.opening||p.scene||p.skin||p.consume||p.fall||p.swap||
+    p.rim||p.hoist||p.y>0||p.vy)return false
  const x=p.x-stone.x,z=p.z-(p.inMessel?0:stone.z)
- const gap=p.inMessel?(a,b)=>max(abs(a),abs(b))-monument.apron:gapToStone
- const end=gap(x+dx,z+dz)
- return end<=r+.0001&&end<gap(x,z)
+ if(z*dz>=0||abs(z)<steps.edge||abs(z+dz)>steps.edge+r+.0001)return false
+ const u=max(0,min(1,(abs(z)-steps.edge-r)/abs(dz)))
+ return abs(x+dx*u)<=steps.width-r
 }
 // The pit is a separate cordon. Never query Daudheim's walls, water or AI here.
 export function perimeter(walls){
@@ -51,7 +52,7 @@ function drySpot(q,phys,fields,r=.49,visible=false){
 }
 export function relocate(p,phys,legacy,fields=[]){
  if(gapToStone(p.x,p.z-stone.z)<.35)Object.assign(p,{x:0,z:stone.z+monument.entry+.4,y:0,yaw:0,pitch:.24})
- const unsafe=legacy&&(water(p.x,p.z)>.03||fields.some(f=>f.previous&&hypot(p.x-f.x,p.z-f.z)<(f.reach||f.r||4)+.5))
+ const unsafe=legacy&&(water(p.x,p.z)>.03||fields.some(f=>f.previous&&hypot(p.x-f.x,p.z-f.z)<(f.reach||f.r||4)+.5))||fields.some(f=>f.torBoundaryPrevious&&hypot(p.x-f.x,p.z-f.z)<(f.reach||f.r||4)+.5)
  // A fitting newly occupying a saved position can be closer to an
  // exterior wall than to the aisle. Stay on the same side of the wall.
  const world=phys.worldBlocked||phys.blocked

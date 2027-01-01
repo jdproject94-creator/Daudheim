@@ -39,7 +39,7 @@ test('reports require a public witness, fold confirmations into the story and ke
  assert.match(broadcast(p),/Mimir Station road changes hands/)
  L.at=p.elapsed=500
  assert.match(broadcast(p),/Unconfirmed/)
- L.at=p.elapsed=1600
+ L.at=p.elapsed=3700
  assert.equal(stories(L).length,0)
 })
 test('calls, lost freight and later deliveries tell a connected story without naming an unobserved killer',()=>{

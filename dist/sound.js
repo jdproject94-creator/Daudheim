@@ -1,6 +1,9 @@
+import {loadWard,wardPlayback} from './ward-audio.js'
+import {loadSmoking} from './smoking-audio.js'
+import {gjallarhorn} from './gjallarhorn.js'
 import {ventX,ventZ,ventSlope} from './ash-wind.js'
 import {playerHurt} from './player-hurt.js'
-import {loadWunders,wunderRange,wunderGain} from './wunder-audio.js'
+import {loadBlitz,thunderStrike,loadWunders,wunderRange,wunderGain} from './wunder-audio.js'
 import {wunderNames} from './wunder-names.js'
 // Daudheim • original procedural audio. Reuse short PCM clips so even a
 // sustained burst creates only a single source and a gain node per shot.
@@ -13,13 +16,21 @@ import {inNiflheim,inMuspelheim} from './biomes.js'
 import {nearFire} from './records.js'
 import {makePlaylist} from './music.js'
 import {muninnReceiver} from './muninn-receiver.js'
+import {loadCoffee,coffeePan} from './coffee-audio.js'
 import {loadMeals,mealPan} from './meal-audio.js'
 import {loadCanteen} from './canteen-audio.js'
 import {reports,eating,fieldClip} from './field-audio.js'
-const stkLevels={reach:.082,pouch:.158,release:.27,scrape:.15,seat:.348,slap:.36,pull:.327,snap:.422}
+const stkLevels={reach:.034,pouch:.098,release:.19,scrape:.106,seat:.235,slap:.22,pull:.22,snap:.26}
 const TAU=Math.PI*2, SR=24000
 const unit=x=>Math.max(0,Math.min(1,x))
 const rand=(a,b)=>a+Math.random()*(b-a)
+// Tin wire alarms are local camp Foley, not a map-wide warning.
+// Retain the close rattle, ease its tail all the way to silence at 30 m.
+export const tinAlarmRange=30
+export function tinAlarmGain(distance){
+ const tail=unit((tinAlarmRange-distance)/(tinAlarmRange-4))
+ return tail*tail*(3-2*tail)
+}
 function printClip(ctx,length,render,overlap=0){
  const size=Math.ceil(SR*length),seam=Math.round(SR*overlap)
  const buf=ctx.createBuffer(1,size,SR)
@@ -85,9 +96,9 @@ export const combatClips=[
  ...['lift','down','open','shut','wind','slap','shell','hull'].map(k=>'action-'+k),
  ...['wood','stone','gravel','grit','pine','mud'].flatMap(kind=>[0,1,2,3].map(i=>'boot:'+kind+i)),
  'ready','clip','reload','empty','drawKnife','bladeWall','slash','lunge','stab','bowDraw','loose','nock',
- 'flesh','chip','crack','ricochet','hurt','spill','fall','death','strap','boltDrop','click',
+ 'flesh','hurt','death','strap','boltDrop','click',
  'lungeInhale',
- 'pound','smash','val','pm','ward','horn','tinAlarm','luchs','meshPacket','flyover','gateRoll'
+ 'pound','smash','val','pm','horn','tinAlarm','luchs','meshPacket','flyover','gateRoll'
 ]
 function clip(ctx,key){
  if(key==='loose')return printClip(ctx,.52,(tone,noise)=>{
@@ -401,14 +412,15 @@ function landscape(ctx,music,rain){
   const data=bed.getChannelData(j)
   for(let i=0;i<data.length;i++)data[i]=(Math.random()-.5)*1.6
  }
- const wind=ctx.createBufferSource()
+ const wind=ctx.createBufferSource(),fallback=ctx.createGain()
+ fallback.connect(rain)
  wind.buffer=bed;wind.loop=true
  for(const [mode,f,q,amp,drift,speed] of [['lowpass',3950,.38,.078,511,.052],['bandpass',188,.78,.171,41,.041],['bandpass',561,.92,.029,101,.036]]){
   const filter=ctx.createBiquadFilter(),g=ctx.createGain()
   filter.type=mode;filter.frequency.value=f;filter.Q.value=q;g.gain.value=amp
   wave('sine',speed,filter.frequency,drift)
   wave('sine',speed*.57,g.gain,amp*(q>1?.9:.29))
-  wind.connect(filter).connect(g).connect(rain)
+  wind.connect(filter).connect(g).connect(fallback)
  }
  const air=ctx.createBiquadFilter(),level=ctx.createGain()
  air.type='lowpass';air.frequency.value=270;level.gain.value=.194
@@ -447,13 +459,19 @@ function landscape(ctx,music,rain){
  const patter=ctx.createGain()
  drizzle.buffer=drops;drizzle.loop=true
  drizzle.connect(patter).connect(rain);drizzle.start(now)
- return [patter.gain,rush.gain]
+ return [patter.gain,rush.gain,fallback.gain]
 }
 
 export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
- let patter,gale,droplets=0,windMix=0,playlist,musicLevel=.7,receiver,rainMix=.135
- let ctx,bus,weather,score,world,fx,mode='menu',gain=.82,side=1
+ let patter,gale,fallbackWind,droplets=0,windMix=0,playlist,musicLevel=.7,receiver,rainMix=.135
+ let horn,ctx,bus,weather,score,world,fx,mode='menu',radio=false,gain=.82,side=1
  const bank=new Map(),live=new Set(),last=new Map()
+ const ward=wardPlayback(bank,play)
+ let wardReady
+ function primeWard(){
+  if(!ctx?.decodeAudioData)return
+  return wardReady??=loadWard(ctx,bank,archive)
+ }
  const ramp=(param,v,dt)=>param.setTargetAtTime(v,ctx.currentTime,dt)
  // Panners use camera space. This keeps Web Audio's listener at the origin
  // even when the world or camera is reset, and includes lean, roll and pitch.
@@ -477,7 +495,7 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
   if(duck!==trim){duck=trim;setScore(trim===1?1.7:.22)}
  }
  function setScore(seconds){
-  const base=mode==='audition'?0:mode==='menu'?.94:mode==='play'?.56*duck:mode==='intro'?.20:.31
+  const base=radio||mode==='audition'?0:mode==='menu'?.94:mode==='play'?.56*duck:mode==='intro'?.20:.31
   ramp(score.gain,musicLevel*base,seconds)
  }
  let nextLeaves=0,nextStorm=0,nextVoice=0,nextStep=0
@@ -501,8 +519,8 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
   const d=Math.hypot(dx,dz)
   // Skip terrain traces on distant ambience and sounds above the rooftops.
   const blocked=v.sky?room:d>1.2&&d<(v.wunder?wunderRange:56)&&visibility?.clear?.(o,s)===false
-  set(filter.frequency,blocked?(v.sky?716:1370):v.wunder?Math.max(2550,11700-165*d):Math.max(3780,12500-138*d))
-  const target=v.gain*(blocked?(v.sky?.54:.43):1)
+  set(filter.frequency,blocked?(v.sky?716:1370):v.softHit?2450:v.contact?Math.max(4200,18000-194*d):v.wunder?Math.max(2550,11700-165*d):Math.max(3780,12500-138*d))
+  const target=v.gain*(blocked?(v.sky?.54:.43):1)*(v.tinAlarm?tinAlarmGain(d):1)
   if(v.loop)ramp(level.gain,target,.069)
   else set(level.gain,target)
  }
@@ -522,12 +540,13 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
   }
   for(const v of voices)position(v)
   if(mode!=='play'||!gain)return
+  horn?.update(player)
   trackWorld(player,t)
   fire(player,t)
   depth=waterDepth
   if(t>nextLeaves){
    nextLeaves=t+rand(8,17)
-   if(!room&&habitatMix.forest>.22)play('canopy',rand(.022,.041),rand(.72,1.13),0,false,0,atPoint(rand(4,13),rand(2,6)),true)
+   if(!ambience?.forest&&!room&&habitatMix.forest>.22)play('canopy',rand(.022,.041),rand(.72,1.13),0,false,0,atPoint(rand(4,13),rand(2,6)),true)
   }
   if(wet>.18&&room&&t>nextStorm){
    nextStorm=t+rand(2.4,5.1)
@@ -537,13 +556,15 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
  function habitat(next){
   habitatMix=next
   const enabled=gain&&(mode==='play'||archive&&mode==='audition')
-  ambience?.set(enabled?next:{},archive)
+  ambience?.set(enabled?next:{},archive,!!room&&!archive)
  }
  function syncField(){
   if(!ambience)return
   habitat(habitatMix)
-  // Keep a little of the procedural weather for the Pale Gale and ash.
-  ramp(weatherFloor.gain,mode==='play'&&ambience.weather?.12:1,.42)
+  // Hand off the broadband noise to the field recording independently
+  // of the rain. The Pale Gale pressure and droplets keep their own paths.
+  if(fallbackWind)ramp(fallbackWind,mode==='play'&&ambience.wind?0:1,.42)
+  ramp(weatherFloor.gain,mode==='play'&&ambience.rain?.12:1,.42)
  }
  async function primeCrow(){
   if(!ctx?.decodeAudioData)throw Error('Audio unavailable')
@@ -556,8 +577,12 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
    if(archive)return Promise.reject(Error('Audio unavailable'))
    return
   }
-  return fieldRequest??=import('./field-bank.js').then(async({loadField})=>{
+  return fieldRequest??=import('./field-bank.js').then(async({loadField,loadChatter,loadStrikes})=>{
+   const impacts=loadStrikes(ctx,bank).catch(()=>console.warn('Missing material impacts'))
+   // This optional recording must never hold up footsteps or the weather.
+   if(!archive)loadChatter(ctx,bank).catch(error=>console.warn('Using single canopy calls',error))
    ambience=await loadField(ctx,bank,world)
+   await impacts
    syncField()
    if(archive&&!ambience.complete)throw Error('Incomplete archive')
   }).catch(error=>{
@@ -571,15 +596,11 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
   // An opened menu tab can play before it gets focus. Hidden gameplay
   // still pauses and goes silent.
   const hidden=globalThis.document?.hidden
+  if(hidden||!gain||mode!=='play'){stopChatter();horn?.stop()}
   ramp(bus.gain,mode!=='menu'&&hidden?0:gain,.027)
   syncField()
-  receiver(mode==='radio'&&gain>0&&!hidden)
-  if(mode==='radio'){
-   score.gain.cancelScheduledValues(ctx.currentTime)
-   for(const layer of [score,weather,world])ramp(layer.gain,0,.015)
-   return
-  }
-  setScore(.16)
+  receiver(radio&&gain>0&&!hidden)
+  setScore(radio?.015:.16)
   ramp(weather.gain,mode==='audition'?0:mode==='play'?rainMix:mode==='menu'?.51:.19,.36)
   ramp(world.gain,mode==='pause'?.19:1,.046)
  }
@@ -641,6 +662,20 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
    .then(r=>r.arrayBuffer()).then(bytes=>ctx.decodeAudioData(bytes))
    .then(buffer=>bank.set('ventBoom',buffer)).catch(()=>{ventLoad=null})
  }
+ // Load the four half-second sweeps only when the sword is drawn.
+ let swordLoad
+ function primeSword(){
+  if(!ctx?.decodeAudioData)return
+  if(swordLoad)return swordLoad
+  const url=new URL('./zweihander.wav',import.meta.url)
+  url.search=new URL(import.meta.url).search
+  swordLoad=fetch(url).then(r=>{
+   if(!r.ok)throw Error('Sword sample unavailable')
+   return r.arrayBuffer()
+  }).then(bytes=>ctx.decodeAudioData(bytes)).then(buffer=>bank.set('greatsword',buffer))
+   .catch(()=>{}) // Retain the local blade cues offline without retrying every frame.
+  return swordLoad
+ }
  let stormLoad
  function primeStorm(){
   if(!ctx?.decodeAudioData)return
@@ -651,7 +686,7 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
  function primePlay(){
   if(!archive&&ctx?.decodeAudioData){
    reactions.prime(ctx)
-   primeStorm();primeVent();primeRelay();primeStK();primeTalon().catch(()=>{});primeKbp().catch(()=>{})
+   primeWard();primeStorm();primeVent();primeRelay();primeStK();primeTalon().catch(()=>{});primeKbp().catch(()=>{})
    primeBoar().catch(error=>console.warn('Using fallback boar sounds',error))
    primeDeer().catch(error=>console.warn('Deer audio unavailable',error))
    primeBarrow().catch(error=>console.warn('Barrow sound unavailable',error))
@@ -722,9 +757,11 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
    if(!archive&&ctx.decodeAudioData){
     loadCanteen(ctx,bank).catch(()=>{})
     loadMeals(ctx,bank).catch(()=>{})
+    loadCoffee(ctx,bank).catch(()=>{})
+    loadSmoking(ctx,bank).catch(()=>{})
    }
    if(!archive&&ctx.decodeAudioData)loadWunders(ctx,bank).then(()=>{wundersReady=true}).catch(()=>{})
-   if(!archive&&ctx.decodeAudioData)for(const key of ['ward','gateRoll',...doorSamples]){
+   if(!archive&&ctx.decodeAudioData)for(const key of ['gateRoll','hazeIn','hazeOut','hazeField',...doorSamples]){
     const url=new URL('./tor-'+key+'.wav',import.meta.url)
     url.search=new URL(import.meta.url).search
     fetch(url).then(r=>{
@@ -745,6 +782,7 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
    roof=ctx.createBiquadFilter()
    roof.type='lowpass';roof.frequency.value=9200;roof.Q.value=.51;roof.connect(limiter)
    weatherFloor=node(roof);weather=node(weatherFloor,0);score=node(limiter,0);world=node(limiter);fx=node(world)
+   if(!archive)horn=gjallarhorn(ctx,roof,()=>bank.get('horn')||clip(ctx,'horn'))
    // Staggered damped reflections on each side, with short feedback tails.
    for(const early of [false,true])for(const side of [-1,1]){
     const echo=ctx.createDelay(.38),damp=ctx.createBiquadFilter()
@@ -763,7 +801,7 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
    if(archive){mix();return}
    if(mode==='play')primePlay()
    const bed=node(score)
-   ;[patter,gale]=landscape(ctx,bed,weather)
+   ;[patter,gale,fallbackWind]=landscape(ctx,bed,weather)
    patter.value=mode==='play'?droplets:1;gale.value=mode==='play'?windMix:0
    playlist=makePlaylist(ctx,score,bed,announce,mode==='menu')
    mix()
@@ -771,6 +809,8 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
  }
  function play(key,level,pitch=1,pan=0,ui=false,interval=0,point=null,sky=false,loop=false,delay=0,take=null){
   if(!ctx||!gain||ctx.state==='closed'||!ui&&mode==='pause'||key==='breath'||level<=.0001)return
+  // No distant tin source: even the stereo-only fallback remains local.
+  if(key==='tinAlarm'&&point&&(!listener||tinAlarmGain(Math.hypot(point.x-listener.position.x,point.z-listener.position.z))===0))return
   const t=ctx.currentTime
   if(interval&&t-(last.get(key)??-100)<interval)return
   // One audible warning per pack, with a quiet gap for footsteps and weapons.
@@ -784,8 +824,12 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
   else if(key.startsWith('wunderHit:'))level*=.794
   if(!bank.has(key)){
    let fallback=key.startsWith('wunderHit:')?'disrupt':key
+   if(key==='hazeIn'||key==='hazeOut'||key==='hazeField')fallback='threshold'
    if(key.startsWith('report:stk'))fallback='report:rifle'+key.at(-1)
-   if(key.startsWith('stk-'))fallback=key==='stk-slap'?'action-slap':key==='stk-scrape'?'mechanism-release':'mechanism-'+key.slice(4)
+   if(key==='stk-selector')fallback='click'
+   else if(key==='stk-dry')fallback='empty'
+   else if(key==='stk-equip')fallback='mechanism-reach'
+   else if(key.startsWith('stk-'))fallback=key==='stk-slap'?'action-slap':key==='stk-scrape'?'mechanism-release':'mechanism-'+key.slice(4)
    const b=bank.get(fallback)||clip(ctx,fallback)
    if(!b)return
    bank.set(key,b)
@@ -794,7 +838,9 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
   // Keep the existing warning gate and fallback synthesis RNG unchanged.
   if(key==='dog'&&point?.type==='dog'&&strayBank)return stray('bark',point)
   const source=ctx.createBufferSource(),g=ctx.createGain()
-  const route=ui?bus:fx
+  // The material takes already include their local reflections.
+  const contact=key==='flesh'||key.startsWith('strike:')
+  const route=ui?bus:contact?world:fx
   source.buffer=bank.get(key);source.playbackRate.value=pitch
   source.loop=loop;g.gain.value=loop?0:level
   source.connect(g)
@@ -810,7 +856,7 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
    const filter=ctx.createBiquadFilter()
    filter.type='lowpass';filter.Q.value=.53
    g.connect(filter).connect(panner).connect(route)
-   voice={point,panner,filter,level:g,gain:level,check:0,sky,loop,wunder}
+   voice={point,panner,filter,contact,softHit:key==='flesh',level:g,gain:level,check:0,sky,loop,wunder,tinAlarm:key==='tinAlarm'}
    position(voice,true)
    voices.add(voice)
   }else if(pan&&ctx.createStereoPanner){
@@ -837,8 +883,10 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
   if(take||key==='gateRoll'||key==='hallSlide'||key==='hallReturn')return ()=>{
    if(!live.has(source))return
    if(voice)voices.delete(voice)
-   ramp(g.gain,0,take?.009:.018)
-   source.stop(take?Math.min(t+take.duration,ctx.currentTime+.048):ctx.currentTime+.09)
+   const fade=take?.fadeSeconds
+   ramp(g.gain,0,fade??(take?.009:.018))
+   const release=fade?fade*5.4:take?.048:.09
+   source.stop(take&&!fade?Math.min(t+take.duration,ctx.currentTime+release):ctx.currentTime+release)
   }
  }
 
@@ -866,9 +914,10 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
   if(air)ramp(air.g.gain,.055*near**4.1,.145)
  }
  const emitters=new Map()
- let nextField=0
+ let nextField=0,blitzLoad
  function fade(c,e){
   emitters.delete(c)
+  if(e.tails)for(const take of e.tails)take.stop()
   if(e.voice)voices.delete(e.voice)
   ramp(e.g.gain,0,.048)
   e.source.stop(ctx.currentTime+.3)
@@ -914,10 +963,13 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
   const c=f.core,kind=c.kind
   const near=wunderGain(f.range)*(scan?.62:1)
   const strength=near*(.33+.67*c.pulse+.32*(c.warn||0))
-  const key='drone:'+kind
+  if(kind===0&&!blitzLoad&&ctx.decodeAudioData)
+   blitzLoad=loadBlitz(ctx,bank).catch(()=>false)
+  const thunder=kind===0&&bank.has('drone:blitz')
+  const key=thunder?'drone:blitz':'drone:'+kind
   // Leave space for footsteps and the detector. Keep the onset of a
   // pulsed hazard more prominent than the continuous field.
-  const gain=(wundersReady?.112:.059)*strength
+  const gain=(thunder?.19:wundersReady?.112:.059)*strength
   let e=emitters.get(c)
   if(!e||e.source.buffer!==bank.get(key)){
    // Crossfade an already audible fallback when its recording arrives.
@@ -931,6 +983,7 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
   }
   if(e.voice)e.voice.gain=gain
   else ramp(e.g.gain,gain,.069)
+  if(thunder){thunderStrike(e,c,f.range,near,play);return}
   // Vented hazards announce the actual onset of danger. Continuous hazards
   // sputter irregularly, leaving clear gaps for the detector signal.
   const charged=c.pulse>.42
@@ -963,6 +1016,7 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
   play('report:'+family+take,level,pitch*rand(.962,1.036),pan,false,0,point)
  }
  function shot(gun='val',mounts){
+  if(gun==='wardbore'&&!mounts?.muzzle&&ward.report())return
   if(gun==='pm'&&kbp.shot(mounts?.muzzle))return
   if(gun==='val'&&talonBank){
    const p=currentPlayer
@@ -976,39 +1030,66 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
   else if(muzzle==='prong')report(family,level*.95,pitch*.94)
   else report(family,level,pitch)
  }
- let nextHard=0,nextFlesh=0
- function impact(point,blood,head=false){
-  if(!ctx||!point)return
-  // A cluster of pellets striking a surface should sound like one impact.
-  const t=ctx.currentTime
-  if(t<(blood?nextFlesh:nextHard))return
-  if(blood)nextFlesh=t+.04
-  else nextHard=t+.04
-  const key=blood?(head?'crack':'flesh'):(Math.random()<.22?'ricochet':'chip')
-  const {x,y,z}=point
-  play(key,blood?(head?.62:.47):.31,rand(.86,1.17),0,false,0,{x,y,z})
+ // Coalesce a pellet cluster at its point of contact, without silencing
+ // another target or the far side of the same firefight.
+ const strikes=new Map()
+ const levels={wood:.55,stone:.52,metal:.45,plate:.38,earth:.34,mud:.34,gravel:.39,water:.42,powder:.21,ice:.40,glass:.37,cloth:.18,flesh:.175}
+ function impact(point,kind,power=1){
+  if(!ctx||!point||!levels[kind])return
+  const {x,y,z}=point,t=ctx.currentTime,last=strikes.get(kind)
+  if(last&&t-last.t<.042&&(x-last.x)**2+(y-last.y)**2+(z-last.z)**2<2.25)return
+  const i=last?(last.i+1+Math.floor(Math.random()*2))%3:Math.floor(Math.random()*3)
+  const key=kind==='flesh'?'flesh':'strike:'+kind+i
+  if(kind!=='flesh'&&!bank.has(key))return
+  strikes.set(kind,{x,y,z,t,i})
+  // Projectile flight is already simulated. Only delay the return sound.
+  const ear=listener?.position
+  const delay=ear?Math.hypot(x-ear.x,(y??ear.y)-ear.y,z-ear.z)/343:0
+  play(key,levels[kind]*power,rand(.988,1.012),0,false,0,{x,y,z},false,false,delay)
  }
  // Rotate each gesture independently. Interrupting an action does not
  // advance takes that never played. The old cues cover a cold audio bank.
  const takes=new Map()
  const mealFallback={sleeve:'cloth',fold:'packet',rip:'tear',slide:'packet',rye:'bite',roll:'bite',rim:'tab',broth:'slice',oats:'slice',taste:'gulp',finish:'gulp'}
- const substitute={grip:'cloth',loosen:'cap',tilt:'pop',sip:'glug',gulp:'glug',lower:'cloth',seal:'cap',dip:'glug'}
+ const canteenFallback={grip:'cloth',loosen:'cap',tilt:'pop',sip:'glug',gulp:'glug',lower:'cloth',seal:'cap',dip:'glug'}
+ const canteenPan={loosen:-.09,seal:-.09,tilt:.13}
+ const coffeeFallback={grip:'cloth',pull:'tab',tilt:'glug',sip:'glug',gulp:'glug',lower:'cloth'}
  function consume(id,phase,previous=0){
   if(!eating[id])return
+  const water=id==='water'||id==='refill',coffee=id==='coffee'
+  const prefix=coffee?'coffee:':water?'canteen:':'meals:'
+  const pan=coffee?coffeePan:water?canteenPan:mealPan
+  const fallback=coffee?coffeeFallback:water?canteenFallback:mealFallback
   for(const [at,key,level,pitch=1] of eating[id]){
    if(previous>=at||phase<at)continue
-   const meal=mealFallback[key]
-   if(!meal&&id!=='water'&&id!=='refill'){
+   if(!fallback[key]){
     play(key,level,pitch*rand(.96,1.04),at<.5?.104:0)
     continue
    }
-   const take=takes.get(key)||0,asset=(meal?'meals:':'canteen:')+key+take
+   const contact=prefix+key,take=takes.get(contact)||0,asset=contact+take
    if(bank.has(asset)){
-    const pan=meal?(mealPan[key]??0):key==='loosen'||key==='seal'?-.09:key==='tilt'?.13:0
-    play(asset,level,rand(.988,1.012),pan)
-    takes.set(key,1-take)
-   }else play(meal||substitute[key],level*.77,pitch)
+    play(asset,level,rand(.988,1.012),pan[key]??0)
+    takes.set(contact,1-take)
+   }else play(fallback[key],level*.77,pitch)
   }
+ }
+ let exchange=null
+ function stopChatter(){
+  exchange?.()
+  exchange=null
+ }
+ function chatter(point,level){
+  if(!gain||mode!=='play'||ctx?.state!=='running'||globalThis.document?.hidden)return
+  const take=bank.get('takes:chatter')
+  if(!take)return crow(point,level)
+  stopChatter()
+  const phrase=take()
+  // Use one fixed real perch for both birds. The short return and distance
+  // loss come from the same outdoor effects path as the single calls.
+  const stop=play('chatter',level*.56,rand(.975,1.015),0,false,0,point,true,false,0,{
+   ...phrase,fadeSeconds:.063,ended(){if(exchange===stop)exchange=null}
+  })
+  exchange=stop
  }
  const crowPreview=new Set()
  function stopCrow(){
@@ -1016,6 +1097,7 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
   crowPreview.clear()
  }
  function crow(point,level=.5,rate=1,alarm=false){
+  if(alarm)stopChatter()
   const take=bank.get('takes:crow')
   if(!take)return play('crow',level,rate,0,false,0,point,true)
   // A quiet bird stays on its perch. Only the wildlife alarm scatters
@@ -1038,7 +1120,7 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
   play(key,level*.58,rate,pan,false,0,point)
  }
  return {
-  unlock,prepareClips,primeStorm,primeStK,primeTalon,stopTalon,talonReload,primeKbp,stopKbp:kbp.stop,kbpReload:kbp.reload,primeField,primeCrow,primeStray,stray,stopStray,primeBoar,boar,stopBoar,primeDeer,deer,stopDeer,primeBarrow,barrow,stopBarrow,habitat,crow,stopCrow,listen,fields,obelisk,relay,shot,impact,consume,
+  unlock,primeWard,prepareClips,primeSword,primeStorm,primeStK,primeTalon,stopTalon,talonReload,primeKbp,stopKbp:kbp.stop,kbpReload:kbp.reload,primeField,primeCrow,primeStray,stray,stopStray,primeBoar,boar,stopBoar,primeDeer,deer,stopDeer,primeBarrow,barrow,stopBarrow,habitat,chatter,stopChatter,crow,stopCrow,listen,fields,obelisk,relay,shot,impact,consume,
   running:()=>ctx?.state==='running',
   music(v){if(Number.isFinite(v)){musicLevel=unit(v);mix()}return musicLevel},
   chooseMusic(id){playlist?.choose(id)},
@@ -1062,10 +1144,16 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
    if(ctx&&mode==='play')ramp(weather.gain,next,.34)
   },
   scene(m){
-   if(m===mode)return
+   // The receiver overlays a running simulation. Keep loops, tails,
+   // contact triggers and positional sources alive across tab changes.
+   const listening=m==='radio'
+   if(listening)m='play'
+   if(m===mode&&radio===listening)return
+   radio=listening
+   if(m===mode){mix();return}
    mode=m
    stopCrow();stopStray();stopBoar();stopTalon();kbp.stop()
-   if(mode==='play')primePlay()
+   if(mode==='play'&&!archive)primePlay()
    if(patter)ramp(patter,m==='play'?droplets:1,.28)
    if(gale)ramp(gale,m==='play'?windMix:0,.31)
    if(m!=='play'){reactions.reset();clearFields()}
@@ -1081,6 +1169,8 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
    mix()
   },
   cue(key,level=.31,rate=1,pan=0,point){
+   if(key.startsWith('ward:'))return ward.contact(key)
+   if(key.startsWith('smoking:'))return bank.has(key)&&play(key,level,rate,pan)
    if(key==='kbp-shot')return shot('pm')
    if(key.startsWith('talon-'))return talon(key.slice(6),rate)
    if(key==='crow')return crow(point,level,rate,true)
@@ -1095,12 +1185,20 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
     // Freeze the position at discharge. The echo stays at the firing point
     // even when a shooter sprints or a patrol model is returned to its pool.
     const {x,z}=point,y=point.y??((point.root?.position?.y??point.base??0)+1.36)
+    if(point.rifle==='wardbore'&&ward.report(level,rate,pan,{x,y,z}))return
     if(point.rifle==='pm'&&kbp.shot(null,level,rate,pan,{x,y,z}))return
     if(point.rifle==='val'&&talonBank?.cue('shot',{actor:point,point:{x,y,z},level,pitch:rate,pan,indoor:!!worldLand?.indoors?.(x,z)}))return
     const profile=reports[point.rifle]
     if(profile)report(profile[0],level*profile[2],rate*profile[1],pan,{x,y,z})
     else report(point.elite?'heavy':'rifle',level*1.13,rate,pan,{x,y,z})
    }else return play(key,key==='transfer'?level*.67:level,rate,pan,false,0,point)
+  },
+  hareStep({x,z,base},run){
+   if(!ctx||!listener||!gain||mode!=='play'||!currentPlayer)return
+   const d=Math.hypot(x-listener.position.x,z-listener.position.z)
+   if(d>=8)return
+   const surface=classify?.(worldLand,x,z,currentPlayer.climate,0,false)
+   footfall(surface??'grass',(run?.047:.026)*(1-d/8),rand(1.38,1.56),0,{x,y:base+.04,z})
   },
   npcStep(actor,from,to=actor.stride){
    // The two soles plant a quarter and three quarters through a stride.
@@ -1129,6 +1227,18 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
    if(!stroke&&(landing||sprinting&&side===1))play('strap',landing?.081:.055,rand(.9,1.12),-.26,false,.28)
   },
   drawKnife(){play('drawKnife',.39,rand(.95,1.04),.16,false,.13)},
+  cleave(heavy,cut=0){
+   if(bank.has('greatsword')){
+    // The vertical cut uses the first sweep, lower and centred.
+    const overhead=!heavy&&cut===3
+    const duration=.52,at=(heavy?3:overhead?0:cut)*duration
+    const pan=heavy?.04:overhead?0:cut===0?-.11:.11
+    play('greatsword',.83,overhead?rand(.91,.94):rand(.966,1.018),pan,false,0,null,false,false,0,{at,duration,ended(){}})
+    return
+   }
+   play('slash',heavy?.65:.57,rand(.69,.74),.08)
+   play('lunge',heavy?.61:.44,rand(.78,.85),-.09,false,0,null,false,false,.045)
+  },
   slash(heavy=false){play(heavy?'lunge':'slash',heavy?.68:.54,rand(.94,1.06),.07)},
   stab(wall=false){play(wall?'bladeWall':'stab',wall?.48:.69,rand(.91,1.07))},
   // Crossings use simulation time, including handling bonuses and interruptions.
@@ -1164,13 +1274,6 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
    if(ctx?.state==='running'&&gain&&mode==='play')reactions.hit(ctx.currentTime,player,damage,kind)
   },
   creature(distance=5,angle=0,point){play('creature',.58*unit(13/(3+distance)),rand(.78,1.13),angle,false,1.36,point)},
-  kill(m){
-   if(!m||!listener||m.type==='shambler')return
-   const {x,z}=m,dist=Math.hypot(listener.position.x-x,listener.position.z-z)
-   if(dist>21)return
-   const y=(m.root?.position?.y??m.base??listener.position.y-1.6)+.15
-   play(m.human?'spill':'fall',.36*unit(1-dist/22),rand(.83,1.1),0,false,0,{x,y,z})
-  },
   pickup(item){
    if(item==='water'&&bank.has('canteen:pour0'))play('canteen:pour0',.256,rand(.98,1.03),0,true)
    else play('pickup',.24,rand(.95,1.04))
@@ -1191,6 +1294,6 @@ export function soundscape(announce=()=>{},stateChanged=()=>{},archive=false){
   click(){play('click',.094,rand(.93,1.14),0,true,.04)},
   win(){play('win',.37,1,0,true)},
   death(){play('death',.48,1,0,true)},
-  empty(){play('empty',.29,1,0,false,.12)}
+  empty(id){play(id==='stk47'?'stk-dry':'empty',.29,1,0,false,.12)}
  }
 }

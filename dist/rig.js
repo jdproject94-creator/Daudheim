@@ -1,3 +1,4 @@
+import {sprite} from './item-sprite.js'
 import {kbpTactical} from './kbp-cycle.js'
 import {talonTactical} from './talon-cycle.js'
 import {stkMode} from './stk-cycle.js'
@@ -21,14 +22,14 @@ export const fittings={
 }
 export function compatible(id,part){
  const key=base(id),g=guns[key],s=fittings[part]?.[0]
- if(!s||!g||key==='bow')return false
+ if(!s||!g||key==='bow'||key==='wardbore')return false
  if(key==='stk47')return part==='holo1'
  if(s==='muzzle'&&key==='val')return false
  if(g.slot==='pm')return part==='arc1'||['muzzle','mag','rail'].includes(s)
  return true
 }
 export const fittingNames=m=>Object.values(m||{}).map(k=>fittings[k]?.[2]).filter(Boolean).join(' · ')||'Factory issue'
-export const partIcon=i=>'<span aria-hidden="true" class="part9" style="background-position:'+i%4*100/3+'% '+Math.floor(i/4)*100/3+'%"></span>'
+export const partIcon=i=>sprite(['binoculars','echo','bolt'][i-12]||Object.keys(fittings)[i])
 export function spec(p,id){
  const g=guns[id],m=p.mounts?.[id]
  // The inventory and simulation share the duration, including modifiers.

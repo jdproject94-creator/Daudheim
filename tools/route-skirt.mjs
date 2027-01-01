@@ -4,7 +4,8 @@ import {staticClearance} from './road-clearance.mjs'
 import {water} from '../dist/terrain.js'
 import {safe,LIMIT} from '../dist/sector.js'
 const {min,max,hypot,ceil,round,abs}=Math
-const phys=staticClearance()
+const phys=staticClearance({vegetation:process.argv.includes('--trees')})
+export {phys}
 function free(x,z,avoid){
  return abs(x)<LIMIT&&abs(z)<LIMIT&&water(x,z)<.026&&!(avoid&&safe(x,z))&&!phys.blocked(x,z,.44)
 }

@@ -9,7 +9,7 @@ const smokeCount=43,ashCount=352,stoneCount=23
 
 // Two independent noise fields make up the hanging veils of smoke.
 // No per-frame canvas or GPU noise loops.
-function cloudTexture(seed){
+function cloudTexture(seed,soot=false){
  const random=rng(seed),noise=Float32Array.from({length:65536},()=>random())
  const at=(x,y)=>noise[(x&255)+((y&255)<<8)]
  function smooth(x,y){
@@ -22,8 +22,16 @@ function cloudTexture(seed){
   const w=smooth(u*2.3,v*2.3),s=smooth(5*u+w,5*v-w)
   const m=.34*w+.32*s+.17*smooth(u*13+s,v*13+w)+.11*smooth(u*38,v*38)+.06*random()
   const r=hypot(u,v),edge=1-ease(.27,1.02,r+.57*(.5-m))
-  const tone=.17+.83*ease(.27,.68,m)
+  const tone=soot?.15+.85*ease(.29,.71,m+.09*(s-w)):.17+.83*ease(.27,.68,m)
   const alpha=edge*ease(.065,.62,m)*.94*(1-ease(.91,1,max(abs(u),abs(v))))
+  if(soot){
+   // Eroded edges with a denser heart. Keep four visible bands in the folds.
+   const density=(1-ease(.45,.98,r+.77*(.5-m)))*ease(.18,.57,m)
+   const value=45+42*floor(5*tone)
+   data[k++]=value;data[k++]=value;data[k++]=value
+   data[k++]=255*density*(1-ease(.88,1,max(abs(u),abs(v))))
+   continue
+  }
   data[k++]=255*tone;data[k++]=255*tone;data[k++]=255*tone;data[k++]=255*alpha
  }
  const map=new T.DataTexture(data,n,n)
@@ -77,7 +85,7 @@ export function materialKit(){
  for(const [radius,tone] of [[0,'#fff'],[.085,'#ffffffcf'],[.25,'#ffffff4c'],[.53,'#ffffff1f'],[1,'#ffffff00']])d.addColorStop(radius,tone)
  g.fillStyle=d;g.fillRect(0,0,128,128)
  const random=rng(73198)
- return {glow:new T.CanvasTexture(canvas),dust:cloudTexture(7865),
+ return {glow:new T.CanvasTexture(canvas),dust:cloudTexture(7865),soot:cloudTexture(23198,true),
   pebble:rubble(),seeds:Float32Array.from({length:768},()=>random())}
 }
 export function disturbance(scene,kit){
@@ -128,6 +136,7 @@ export function disturbance(scene,kit){
  let lastField,lastMist=-1
  function draw(f,t,distance,weather,world){
   const {core:c}=f,{kind:k,pulse:p,x,y,z}=c
+  smoke.material.map=k===0?kit.soot:dust
   const y0=surface(f.x,f.z),near=distance<38
   const electric=k===0||k===6,heat=k===1,wind=k===5,gas=k===4,orb=k===2,web=k===3,shock=k===7
   const s=t+f.phase*11,b=sin(s*3.28),spin=s*(wind?-1.22:1.84)
@@ -146,21 +155,26 @@ export function disturbance(scene,kit){
   const swell=(.82+.13*b+.05*sin(s*9.7))*(.46+.54*p)
   sprite.material.opacity=.69*swell
   sprite.scale.setScalar(size*(.87+.26*swell))
-  sprite.position.y=height
+  sprite.position.set(0,height,0)
   // Reuse distant smoke attributes between beats. Collision, the moving
   // core and material uniforms have already advanced.
-  if(f===lastField&&t>=lastMist&&distance>87&&t-lastMist<.06)return
+  if(k!==0&&f===lastField&&t>=lastMist&&distance>87&&t-lastMist<.06)return
   lastField=f;lastMist=t
   const count=near?smokeCount:distance<86?28:15
   const hazeFade=1-ease(100,148,distance),nearFade=1-ease(28,38,distance),midFade=1-ease(72,86,distance)
   plume=0
   smoke.geometry.setDrawRange(0,6*count)
-  if(k===0)stormHead(c,t,head)
+  if(k===0){
+   stormHead(c,t,head)
+   sprite.position.set(head.dx,head.yGround-y+.14,head.dz)
+   sprite.scale.setScalar(1.9+2.4*head.heat)
+   sprite.material.opacity=.98*head.flash+.31*head.heat
+  }
   const rate=gas?.096:web?.126:heat?.38:wind?.31:.21
   const dustLift=shock?ease(.42,.61,c.beat)*(1-ease(.76,1,c.beat)):0
   for(let j=0;j<count;j++){
    attenuation=hazeFade*(j>=28?nearFade:j>=15?midFade:1)
-   if(k===0&&!(j&1)){thundercloud(head,j/2,s,gust,r,put);continue}
+   if(k===0&&j%5!==4){thundercloud(head,j-floor(j/5),s,gust,r,put);continue}
    const speed=rate*(.63+.82*r[j+63]),u=fract(s*speed+r[j]),age=u/speed
    const phase=r[j+111]*tau,soil=j%5===1,drifting=j%4===3&&!soil
    const roll=sin(phase+3.81*u+.67*s),eddy=cos(s*.49-4.32*u+phase)
@@ -223,7 +237,7 @@ export function disturbance(scene,kit){
   const rateAsh=gas?.22:wind?.41:heat?.69:k===6?1.19:web?.27:.44
   const span=shock?.76+2.34*dustLift:gas?3.32:web?1.97:heat?1.81:2.86
   const visibility=1-ease(62,76,distance)
-  const strength=wind?.24:shock?.39+.48*dustLift+.39*c.warn:.36+.64*p
+  const strength=k===0?.14+.38*head.heat:wind?.24:shock?.39+.48*dustLift+.39*c.warn:.36+.64*p
   for(let j=0;j<countAsh;j++){
    const seed=r[j+160],speed=rateAsh*(.55+.96*seed),u=fract(s*speed+r[j])
    const phase=tau*r[j+94],rise=j%3===0

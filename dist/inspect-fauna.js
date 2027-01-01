@@ -1,3 +1,4 @@
+import {hareEntry} from './inspect-hare.js'
 import {inspectBoar} from './inspect-boar.js'
 import {reviewStray} from './inspect-stray.js'
 import {stairClips,stageGait} from './patrol-clips.js'
@@ -183,3 +184,5 @@ fauna.push({id:'red-deer',name:'Red Deer',group:'Wildlife',keywords:'Rothirsch s
   }
  }
 })
+
+fauna.push(hareEntry)

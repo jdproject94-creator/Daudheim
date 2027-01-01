@@ -1,6 +1,7 @@
 import {outlaws,friendly} from './allegiances.js'
 import {prices} from './gear.js'
 import {dry} from './provisions.js'
+import {supplyInterest} from './npc-needs.js'
 import {dist,safe} from './sector.js'
 import {ground,underCanopy,water} from './terrain.js'
 const {min,max,abs,sin,cos}=Math
@@ -68,7 +69,8 @@ function margin(L,s,q,d){
  const committed=s.ambush!=null&&s.ambush===q.id
  // Roughly three full crates pay for one extra guard's worth of risk.
  // Bound that premium so a rich load never overrides impossible odds.
- return available-escort+min(1.35,haul/280)+cover+grade-max(0,d-24)*.005+(committed?.24:0)
+ const guard=L.escorts?.some(h=>dist(h,q)<105)?1.65:0
+ return available-escort-guard+min(1.35,haul/280)+cover+grade-max(0,d-24)*.005+(committed?.24:0)+supplyInterest(s,q.cargo)
 }
 
 export function chooseAmbush(L,s){
@@ -88,6 +90,13 @@ export function chooseAmbush(L,s){
 }
 
 export function avoidConvoy(L,actor,target){
+ const first=squad(actor),second=squad(target)
+ if(first.holdup&&first.holdup.target===second.id||second.holdup&&second.holdup.target===first.id)return true
+ const ambusher=first.sortie?.block?first:second.sortie?.block?second:null
+ if(ambusher){
+  const passer=ambusher===first?second:first
+  if(passer.ally&&(safe(passer.x,passer.z)||passer.escape>L.at))return true
+ }
  const reverse=actor.team===4
  const raider=reverse?target:actor,merchantActor=reverse?actor:target
  if(!outlaws.includes(raider.team))return false

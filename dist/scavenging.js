@@ -52,7 +52,7 @@ function search(m,p,dt,phys,combat,sound,t){
     !j.taken&&(!d.list.some(eligible)||record.salvage?.length>=8)){
   jobs.shift();m.think=0;return false
  }
- if(m.hit||m.chase||m.target?.hp>0||m.battle?.plan||m.home?.gate||m.s?.order?.until>p.elapsed||waitToSearch(record.mind,p.elapsed)){
+ if(p.emission||m.hit||m.chase||m.target?.hp>0||m.battle?.plan||m.home?.gate||m.s?.order?.until>p.elapsed||waitToSearch(record.mind,p.elapsed)){
   if(j.taken)jobs.shift()
   j.progress=0;j.last=p.elapsed;return false
  }

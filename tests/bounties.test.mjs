@@ -87,10 +87,10 @@ test('A live post shooter earns one increase only after loot transfers, and a pl
  assert.equal(order.robberies,0)
  assert.equal(order.pay,325)
  assert.deepEqual(order.incidents.map(i=>i.crime),['loot','kill'])
- const code=readFileSync(new URL('../dist/game.js',import.meta.url),'utf8')
- const source=code.slice(code.indexOf('function damage(m,'),code.indexOf('function startKnife('))
+ const code=readFileSync(new URL('../dist/game-combat.js',import.meta.url),'utf8')
+ const source=code.slice(code.indexOf('function damage(m,'),code.indexOf('return {select,equipPacked'))
  const noop=()=>{}
- const env={p,claimBounty,finances,hostiles:h,life,ui,sound,clamp,shot:{direction:{x:1,y:0,z:0}},
+ const env={runtime:{p},claimBounty,finances,hostiles:h,life,ui,sound,clamp,shot:{direction:{x:1,y:0,z:0}},
   capture:noop,xp:noop,populate:noop,random:Math.random,world:{drop:noop}}
  const damage=new Function(...Object.keys(env),source+'return damage')(...Object.values(env))
  const credits=p.credits,awards=[]

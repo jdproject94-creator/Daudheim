@@ -18,3 +18,8 @@
 #loadTrack:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#fff7cd73,transparent);width:20%;animation:passLight 2.4s linear infinite}
 @keyframes passLight{from{transform:translateX(-100%)}to{transform:translateX(500%)}}
 @media(prefers-reduced-motion:reduce){#loadTrack:after{animation:none;display:none}#loadBar{transition:none}}
+
+/* The first crossing may need to build the pit. Leave only the progress
+   strip in the dark until the terrain and actors are ready. */
+#loading.passage{background:#050607;justify-content:flex-end}
+#loading.passage header,#loading.passage article{display:none}

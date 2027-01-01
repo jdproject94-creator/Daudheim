@@ -77,17 +77,19 @@ export function recognition(scene,phys,cam,actors,fields=[]){
   if(c.place&&!registry[c.place])registry[c.place]=c
  })
  const v=new T.Vector3(),ray=new T.Ray()
- function identify(p){
+ function identify(p,aim){
   const zoom=clamp(p.viewZoom??p.opticZoom??0,0,1)
   if(p.opening||p.skin||p.scene){p.contact=null;return}
   const density=scene.fog?.density||((p.climate?.fog||.011)/(1+2.2*zoom))
   const limit=min((cam.far||Infinity)-2,idRange(zoom,density))
   let best=limit,label=null
-  cam.getWorldDirection(ray.direction);ray.origin.copy(cam.position)
+  if(aim&&aim!==cam)ray.direction.set(0,0,-1).applyQuaternion(aim.quaternion)
+  else cam.getWorldDirection(ray.direction)
+  ray.origin.copy(cam.position)
   const f=ray.direction,h=f.x*f.x+f.z*f.z
   function consider(at,c,m){
    const dx=at.x-ray.origin.x,dz=at.z-ray.origin.z,along=(dx*f.x+dz*f.z)/max(.002,h)
-   if(along<=0||along>=best)return
+   if(along<=0||along>=best&&!(m?.arrival&&label?.arrival&&Math.abs(best-along)<.2))return
    const rise=ray.origin.y+along*f.y-at.y
    const drop=postureDrop(m?.duck,m?.walk)+.43*(m?.rest||0)+searchHeight(m?.searchProgress)
    const edge=clamp(rise,.19,c.seated?.799:1.58-drop)
@@ -100,6 +102,7 @@ export function recognition(scene,phys,cam,actors,fields=[]){
    label={...c,range:Math.round(along),distance:Math.hypot(dx,dz),actor:m}
   }
   for(const obj of staff){
+   if(obj.userData.contact.asleep)continue
    let link=obj
    while(link?.visible)link=link.parent
    if(link)continue

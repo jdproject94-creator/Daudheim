@@ -20,10 +20,13 @@ export const districts={
  s:['Aschenmarke','Ashwood','The Burn Scar','Cinder Flats','Sulfur Fields','Volcanic Foothills'],
  w:['Eichenmarke','Hirschhain','Erlenbruch','The Drowned Acres','Goldweide','Neunfälle']
 }
+export function districtAt(x,z,b=biome(x,z)){
+ if(b.r<640)return 'mid'
+ return b.n+b.s>b.w+b.e?z<0?'n':'s':x<0?'w':'e'
+}
 export function localityAt(x,z){
- const b=biome(x,z)
- if(b.r<640)return 'Dornwald'
- const key=b.n+b.s>b.w+b.e?z<0?'n':'s':x<0?'w':'e'
+ const b=biome(x,z),key=districtAt(x,z,b)
+ if(key==='mid')return 'Dornwald'
  const i=1+(b.r>765)+(b.r>973)+(b.r>1140)+(b.r>1330)
  return districts[key][i]
 }

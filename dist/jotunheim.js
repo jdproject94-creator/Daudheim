@@ -13,13 +13,15 @@ vec3 jotunheim(vec3 sky,vec3 ray,float mist){
  // The formation is behind the local spurs and moves less on traversal.
  vec3 line=ray+cameraPosition/34300.;
  if(line.x<.48||line.y<.06)return sky;
- vec2 slope=line.zy/line.x;
+ vec2 slope=rangePlane(line.zy/line.x,zoneRange.y,ridgeFoot);
  vec2 uv=(slope-vec2(0.,.012))/vec2(1.90,.715)+vec2(.537,0.);
  if(uv.x<=0.||uv.x>=1.||uv.y>=1.)return sky;
  // Hold each fracture in rock space. The moving cloud layer below is
  // separate, so even the limb of the silhouette stays absolutely still.
+ uv=realmPixel(uv,vec2(224.,80.));
  float chips=vapour(uv*vec2(17.,4.6));
- vec4 ridge=textureLod(giants,uv,.72);
+ vec4 ridge=textureLod(giants,uv,1.7);
+ ridge.rgb=realmPigment(ridge.rgb);
  if(ridge.a<.005)return sky;
  float edge=smoothstep(0.,.107,min(uv.x,1.-uv.x));
  float screen=edge*ridge.a*smoothstep(.055,.115,slope.y);
@@ -39,7 +41,7 @@ vec3 jotunheim(vec3 sky,vec3 ray,float mist){
  // Use the same five snow steps and shaded ice palette as the nearer
  // highlands. The baked highlights follow upward-facing ledges, so the
  // steep cuts stay bare, including the split below the brow.
- float height=line.y/length(line.xz);
+ float height=slope.y*inversesqrt(1.+slope.x*slope.x);
  float bed=smoothstep(.272,.430,height+.090*(chips-.5)+.15*(luma-.36));
  float shelf=smoothstep(.52,.78,luma+.05*(chips-.5));
  float snow=floor(5.*bed*shelf+.5)/5.;

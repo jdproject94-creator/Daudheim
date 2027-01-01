@@ -1,3 +1,4 @@
+import {daySeconds} from './world-clock.js'
 import {biome,frozenHost} from './biomes.js'
 import {bridgeAt} from './hydrology.js'
 import {flora} from './flora.js'
@@ -69,7 +70,7 @@ export function shoal(x,z){
  }
  return {id,xCell:x,zCell:z,pads,reeds,offset:r()*20,period:3+r()*4}
 }
-function bob({x,z,depth},t){
+export function bob({x,z,depth},t){
  const k=Math.min(1,depth/.63)
  return waterline+.016+k*k*(3-2*k)*(.021*sin(x*.42+z*.32-t*.78)+.012*sin(-x*.69+z*.26+t*.93)+.008*sin(x*.17-z*.81+t*.64))
 }
@@ -135,7 +136,7 @@ export function shorelife(scene,fx,plants=flora()){
   const q=focus(p)?.obj
   if(!q||p.focus.obj!==q)return false
   const caught=(p.wildlife??={}).caught??={}
-  caught[q.id]=p.elapsed+2880;q.active=false;fx.ripple(q.x,q.z,.52)
+  caught[q.id]=p.elapsed+daySeconds;q.active=false;fx.ripple(q.x,q.z,.52)
   return true
  }}
 }

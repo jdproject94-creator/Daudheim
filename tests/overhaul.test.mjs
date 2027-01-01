@@ -25,14 +25,14 @@ function player(){
 }
 
 test('clock, midnight, leap day, exact death threshold and sleeping across it',()=>{
- assert.equal(conditions(120).clock,'06:40')
- assert.equal(conditions(2199.99).day,0)
- assert.equal(conditions(2200).date,'Oct 18, 2042')
+ assert.equal(conditions(300).clock,'06:40')
+ assert.equal(conditions(5499.99).day,0)
+ assert.equal(conditions(5500).date,'Oct 18, 2042')
  assert.equal(conditions(500*daySeconds).date,'Feb 29, 2044')
- assert.equal(deadline,23040)
+ assert.equal(deadline,64800)
  for(const sleep of [false,true]){
   const p=player()
-  p.firstTape=1;p.elapsed=deadline-(sleep?120:.01);registerTime(p)
+  p.firstTape=1;p.elapsed=deadline-(sleep?300:.01);registerTime(p)
   assert.equal(status(p),'Field Operative')
   assert.equal(holdings(p).total,900)
   if(sleep)sleepFor(p,1)

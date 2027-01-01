@@ -18,7 +18,7 @@ const {sin,cos,abs,min,max,hypot,PI}=Math
 const cloth=[
  [0x73403a,0xe83c2e,0x3b4549,0x655539],[0x292b2f,0xefba45,0x33342e,0x463b30],
  [0x302e37,0x78c4d7,0x31323c,0x343137],[0x35425b,0xbab9a9,0x303d54,0x414239],
- [0x92633e,0xf1be5a,0x4a4a43,0x83633c],[0xbec5b9,0xa1dcd2,0x9aa8a1,0x478b98],
+ [0x92633e,0xf1be5a,0x4a4a43,0x83633c],[0x546c80,0xc9ccc7,0x34393f,0x514f49],
  [0x59483b,0xf7c579,0x443c37,0x734234],
  [0xbac5c6,0xdddccb,0xb1bbbc,0x57574f]
 ]
@@ -69,11 +69,24 @@ function silhouette(team){
   })
  }
  garment(coat,distantCut.coat)
+ if(team===5){
+  add(box,band,0,.457,0,.38,.116,.253)
+  add(box,pack,0,.319,-.185,.32,.39,.19)
+  add(box,dark,0,.136,.004,.355,.067,.274)
+  add(oval,0xb08a75,0,.721,.05,.09,.133,.106)
+  add(oval,0xe0ddd1,0,.809,.047,.111,.082,.135)
+  add(box,0x334352,0,.77,.072,.2,.026,.22)
+  add(box,band,0,.802,.181,.063,.035,.024)
+  add(box,band,0,.34,.15,.175,.113,.05)
+  add(box,dark,-.035,.34,.18,.09,.065,.01)
+  for(const s of [-1,1])add(box,pack,s*.104,.43,.135,.034,.217,.025,0,0,-s*.35)
+ }else{
  add(box,dark,0,.29,.066,.338,.38,.25)
  add(box,pack,0,.386,-.174,.354,.49,.229,-.05)
  add(box,0x373933,0,.04,.012,.389,.105,.282)
  add(oval,coat,0,.728,.068,distantCut.head,.156,distantCut.profile)
  add(oval,team===2?0x94a5a0:team===5||team===7?coat:dark,0,.805,.059,.143,.117,.157)
+ }
  if(team===7){
   // Keep the wolf's paired eye sockets and sloping muzzle at scope LOD.
   add(oval,coat,0,.556,0,.192,.085,.16)
@@ -82,7 +95,7 @@ function silhouette(team){
   for(const s of [-1,1])add(oval,0x15191b,s*.05,.75,.217,.039,.025,.018,0,0,s*.34)
   add(oval,band,0,.707,.234,.044,.036,.083,.65)
   add(oval,dark,0,.677,.296,.018,.015,.01,.4)
- }else{
+ }else if(team!==5){
   add(box,team===2?band:dark,0,.746,.178,.202,.055,.045)
   if(!friendly(team)||team===5)add(oval,dark,0,.665,.188,.075,.077,.083)
  }
@@ -90,14 +103,14 @@ function silhouette(team){
  for(const s of [-1,1]){
   add(oval,coat,s*.237,.398,.112,distantCut.upper,.204,.088,-.46)
   if(team===3)add(box,pack,s*.306,.402,.11,.022,.111,.093,-.46)
-  else if(team!==7)add(box,band,s*.236,.401,.112,.171,.05,.171,-.46)
+  else if(team!==7&&team!==5)add(box,band,s*.236,.401,.112,.171,.05,.171,-.46)
   // Build the sleeve between elbow and grip once per silhouette. The
   // rear wrist is higher when the muzzle points down across the vest.
   const hx=-.008+s*.128,hy=.266-s*.053,hz=.297
   const dx=hx-s*.237,dy=hy-.225,dz=hz-.193,length=hypot(dx,dy,dz)
   add(oval,coat,hx-dx/2,hy-dy/2,hz-dz/2,distantCut.fore,.081,length/2+.038,-Math.atan2(dy,dz),Math.asin(dx/length))
   add(oval,dark,hx,hy,hz,.061,.06,.067)
-  add(box,pack,s*.096,.251,.206,.132,.187,.08)
+  if(team!==5)add(box,pack,s*.096,.251,.206,.132,.187,.08)
  }
  // Match the near rig across the change in detail.
  const barrel=(c,x,y,z,w,h,d)=>{
@@ -234,7 +247,10 @@ export function scouting(scene,land,cam,actors=[],posts=[],hostiles){
   m.root.rotation.y=heading
   const progress=s.combat>elapsed?0:workProgress(s,i)
   m.duck=takingCover(s,i)?1:min(1,progress*4,(1-progress)*4)
-  animate(m,time,time*6.45+m.phase,min(1,speed*.72),m.duck,s.seats&&hypot(s.seats[i].x-x,s.seats[i].z-z)<.11?1:0)
+  m.walk=min(1,speed*.72)
+  m.rest=s.seats&&hypot(s.seats[i].x-x,s.seats[i].z-z)<.11?1:0
+  m.searchProgress=progress
+  animate(m,time,time*6.45+m.phase,m.walk,m.duck,m.rest)
   active.push(m)
  }
  return (p,t)=>{
@@ -261,7 +277,7 @@ export function scouting(scene,land,cam,actors=[],posts=[],hostiles){
    if(!s.hp||abs(s.x-x0)>range+18||abs(s.z-z0)>range+18)continue
    for(let i=0;i<s.members.length;i++){
     const q=s.members[i],id=roadKey(s,i)
-    if(!q.hp||live.has(id))continue
+    if(!q.hp||q.crossedAt!=null||live.has(id))continue
     locate(s,i,position)
     const heading=position.angle,speed=s.sortie?.rest||s.order?.until||s.wait||s.brake||s.mimir&&s.combat>elapsed?0:
      s.mimir?dutySpeed(s):s.team===5?1.12:s.ally?1.46:1.54

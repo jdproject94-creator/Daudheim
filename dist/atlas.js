@@ -2,18 +2,18 @@ import {hint as keyHint} from './key-hints.js'
 import {monument} from './monument.js'
 import {sanctuary} from './tor-profile.js'
 import {inTor,LIMIT,GRID,broker,places,roadX,roadZ,ease} from './sector.js'
-import {seams,bed,waterline,dryBed} from './terrain.js'
-import {biome,localityAt,districts,frozenHost} from './biomes.js'
+import {seams} from './terrain.js'
+import {localityAt,districts,frozenHost} from './biomes.js'
 import {bridgeAt,bridges,ring} from './hydrology.js'
 import {freightLines,gateRadius} from './wayprint.js'
 import {myths} from './myths.js'
-import {finishSteps} from './loading-steps.js'
+import {drawTerrain} from './drone-chart.js'
+export {prepareChart} from './drone-chart.js'
 
-const {PI,hypot,round,min,max,floor}=Math
+const {PI,hypot,round,min,max}=Math
 export const threshold={name:'Messel Obelisk',x:0,z:sanctuary.z,openZ:sanctuary.z+monument.entry,detail:'Climb the north steps and walk into the Obelisk to reach Messel Pit. The return trip drops you somewhere outside The Tor.'}
 export const tor={name:'The Tor',x:0,z:0,detail:'The Tor is home to many of the Draugr. Metzger offers hunting jobs at the Feast Hall.'}
-export const ward={name:'The Ward',ink:'#8feadf',x:-5,z:38,openX:-3,openZ:38,get detail(){return 'The Ward keeps Wunders out of The Tor. Find it on the west shoulder of the south road and press '+keyHint('KeyF')+' to read how it works.'}}
-const keyNames=[threshold,tor,broker,ward]
+const keyNames=[threshold,tor,broker]
 const witnessed=p=>[...(p.known||[])].filter(o=>o.id?.startsWith('witness-'))
 export function destinations(p){
  const bases=places.filter(site=>site.kind!=='camp'||p.known.has(site))
@@ -42,56 +42,8 @@ export function locality(p){
  return bridgeAt(p.x,p.z)?.name||localityAt(p.x,p.z)
 }
 
-// Prepare the chart during equipment loading so the first draw of the
-// Muninn doesn't have to sample a million elevations on the input frame.
-let raster
-function* relief(){
- const n=1000,d=2*LIMIT/n
- const sheet=document.createElement('canvas')
- sheet.width=sheet.height=n
- const ctx=sheet.getContext('2d'),im=ctx.createImageData(n,n)
- const heights=new Float32Array(n*n)
- // The terrain shader samples the climate field every 16 metres. A row of
- // 15 m colour swatches is enough. Keep actual shorelines at full scale.
- const swatches=Array.from({length:n/5},()=>({}))
- for(let i=0;i<n;i++){
-  if(i%32===0)yield i/(2*n)
-  for(let j=0;j<n;j++)heights[i*n+j]=bed((j+.5)*d-LIMIT,(i+.5)*d-LIMIT)
- }
- for(let i=0;i<n;i++)for(let j=0;j<n;j++){
-  if(!j&&i%32===0)yield .5+i/(2*n)
-  const k=i*n+j,h=heights[k],left=j?heights[k-1]:h,up=i?heights[k-n]:h
-  const wet=h<waterline
-  const contour=floor(left/5)!==floor(h/5)||floor(up/5)!==floor(h/5)
-  const slope=min(13,max(-10,7*(h-left+h-up)))
-  const noise=((i*13^j*7^k*379)&7)*.53
-  const a=slope+noise+(contour?11:0)+min(12,h*.23)
-  // Preserve the printed hypsometry under the survey hatching. The dry wash
-  // is ochre and the solid northern ice is distinct from open water.
-  const x=(j+.5)*d-LIMIT,z=(i+.5)*d-LIMIT
-  const b=swatches[floor(j/5)]
-  if(!(i%5||j%5))biome(x+2*d,z+2*d,b)
-  const pan=dryBed(x,z)*b.s,ice=frozenHost(x,z)?1:0
-  im.data[4*k]=(wet?17:25+22*b.n+19*b.e+29*b.s+11*b.w+22*pan+12*ice)+a
-  im.data[4*k+1]=(wet?70:42+20*b.n+2*b.e-7*b.s+8*b.w+22*pan+26*ice)+a
-  im.data[4*k+2]=(wet?91:45+27*b.n+3*b.e-13*b.s-10*b.w+11*pan+24*ice)+.6*a
-  im.data[4*k+3]=255
- }
- ctx.putImageData(im,0,0)
- return raster=sheet
-}
-
-export async function prepareChart(progress){
- if(raster)return
- let deadline=performance.now()+24
- for(const fraction of relief()){
-  if(performance.now()<deadline)continue
-  await progress(fraction)
-  deadline=performance.now()+24
- }
-}
-export function landscape(c,s){
- c.drawImage(raster??finishSteps(relief()),-LIMIT,-LIMIT,LIMIT*2,LIMIT*2)
+export function landscape(c,s,left,right,top,bottom){
+ drawTerrain(c,s,left,right,top,bottom)
  // Ringed Wunders are radio sightings. The solid chart is still earned on foot.
  for(const {x,z,r,ink} of seams){
   const radius=max(12/s,r),a=c.createRadialGradient(x,z,0,x,z,radius*1.45)
@@ -158,11 +110,11 @@ export function chartRoads(c,s){
 // Printed regions are common knowledge. They are never selectable targets
 // and cannot expose unknown camps, archive entries or patrols.
 export function chartNames(p,zoom,s,label,activeSpot){
- if(zoom<=1){
+ if(zoom===0){
   const [x,z]=ring.reduce((a,b)=>a[1]>b[1]?a:b)
-  label('OUROBOROS',x,z,0,'#95ced9')
+  label('OUROBOROS',x,z,0,'#a7e1ef','region')
   for(const [k,u,v,ink] of [['n',0,-1,'#aed2db'],['s',0,1,'#dbab8b'],['w',-1,0,'#bcc68e'],['e',1,0,'#c9bfb5']]){
-   label(districts[k][0].toUpperCase(),u*1145,v*1145,0,ink)
+   label(districts[k][0].toUpperCase(),u*1145,v*1145,0,ink,'district')
   }
  }
  if(zoom>=2)for(const b of bridges){
@@ -208,9 +160,7 @@ export function waymarks(c,p,zoom,s,label,activeSpot){
    if(!known)c.setLineDash([3,3])
    c.beginPath();c.arc(0,0,r,0,PI*2);c.fill();c.stroke()
    c.setLineDash([])
-   if(marker===ward){
-    c.beginPath();c.moveTo(-8,0);c.lineTo(-4,0);c.lineTo(-2,-6);c.lineTo(1,6);c.lineTo(4,-2);c.lineTo(5,0);c.lineTo(8,0);c.stroke()
-   }else if(type==='myth'){
+   if(type==='myth'){
     c.scale(r/11,r/11);rune(c,marker.id)
    }else{
     c.rotate(PI*.25);c.strokeRect(-r*.4,-r*.4,r*.8,r*.8)
@@ -228,16 +178,12 @@ export function waymarks(c,p,zoom,s,label,activeSpot){
   c.beginPath();c.moveTo(x,z);c.lineTo(site.x,site.z)
   c.lineWidth=1/s;c.strokeStyle='#b0f3fc';c.stroke()
  }
- if(!near||p.nav?.name!==threshold.name)label(near?threshold.name:'The Tor · Obelisk',site.x+(occupied&&p.x>site.x?-9:9)/s,site.z,occupied&&p.x>site.x?-1:1,'#c8f7ff',true)
+ if(!near||p.nav?.name!==threshold.name)label(near?threshold.name:'The Tor · Obelisk',site.x,site.z,occupied&&p.x>site.x?-1:1,'#c8f7ff','major')
  targets.push({...threshold,x:site.x,z:site.z,openX:threshold.x,openZ:threshold.openZ})
- if(near){
-  targets.push(ward)
-  if(!activeSpot(ward.x,ward.z))label(ward.name,ward.x-7/s,ward.z,-1,'#8feadf')
- }
  for(const o of [...seams,...myths,...(zoom>=2?witnessed(p):[])]){
   if(zoom===0&&hypot(o.x-site.x,o.z-site.z)*s<23)continue
   const color=o.ink||'#eac781'
-  if(!activeSpot(o.x,o.z))label(o.name,o.x+(zoom===0?3:7)/s,o.z,1,color)
+  if(zoom>=1&&!activeSpot(o.x,o.z))label(o.name,o.x,o.z,1,color)
   targets.push(o)
  }
  for(let i=targets.length-1;i>0;i--){

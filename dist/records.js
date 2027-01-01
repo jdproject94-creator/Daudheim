@@ -19,7 +19,7 @@ export const stories=[
  ['digger',215,152,10,'Second cut','I recognize that dent in the cab. I saw this excavator at Messel Pit.'],
  ['zipped',168,-312,7,'One berth','The tent is zipped shut from the inside. I heard someone move, but nobody answered when I called.'],
  ['rope',-583,694,7,'The other end','Someone scratched a set of initials off the brass inspection tag. Two other sets are still legible.'],
- ['parking',-274,-18,10,'The holding yard','The keys are sorted by owner. After eight days, the clerk sends them back to Messel.'],
+ ['parking',-274,-18,10,'The holding yard','The keys are sorted by owner. After nine days, the clerk sends them back to Messel.'],
  ['weir',-1160,475,26,'The Orchard Weir','The lower arches have water marks on both faces. A second line of roofs continues under the channel.'],
  ['ashVillage',-361,1055,23,'Unterbrand','The drill log gives the depth of the market square as 4.6 metres. The crew struck the clock mechanism first.'],
  ['spur',1109,16,16,'Spur Camp','The survey cable is still on the drum. They cut the line at the camp end and took the brake with them.'],
@@ -33,8 +33,8 @@ export const fieldNote={
  generator:['Field generator','The service card lists four names, all written in the same hand.'],
  charger:['Solar charger','The instructions show how to angle the panels toward the sun. Someone drew the eclipse over every diagram.'],
  zipped:['Sealed shelter','The tent is zipped shut from inside. A pair of heels presses against the far end.'],
- notices:['Eighth-day notice','A seizure order covers part of a recruitment poster. Altland can take the property of anyone still missing after eight full days.'],
- scratches:['Eight marks','Someone counted off eight days on the wall. There’s a seizure order for a house in Aldebrück below the marks.']
+ notices:['Ninth-day notice','A seizure order covers part of a recruitment poster. Altland can take the property of anyone still missing after nine full days.'],
+ scratches:['Nine marks','Someone counted off nine days on the wall. There’s a seizure order for a house in Aldebrück below the marks.']
 }
 const depot=post('depot')
 export const stalls=[{...depot,vendor:null,x:depot.x-6,id:'depot-ammo',name:'Stall 12 · Ammunition'},{...depot,vendor:null,x:depot.x+6,id:'depot-repair',name:'Stall 04 · Repairs'}]

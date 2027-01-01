@@ -1,3 +1,4 @@
+import {minuteSeconds,calendarAt} from './world-clock.js'
 import {scanContacts} from './contact-choice.js'
 import {monument} from './monument.js'
 import {sanctuary} from './tor-profile.js'
@@ -12,13 +13,13 @@ const {abs,sin,cos,atan2,floor,min,max,PI}=Math
 const roads=[['South',0,52,0],['East',42,0,PI/2],['West',-42,0,-PI/2]]
 export function nightPlan(night,seed){
  const roll=rng((seed^Math.imul(night+1,0x9e3779b9))>>>0)
- const dusk=2*(night*1440+1220-firstLight)
+ const dusk=minuteSeconds*(night*1440+1220-firstLight)
  const waves=[]
  // Keep the old chance of an outlaw raid in addition to the nightly packs.
  let outlaw=roll()<.165
  for(let at=15+floor(roll()*64);at<453;at+=122+floor(roll()*81)){
   const team=outlaw&&waves.length===1?outlaws[floor(roll()*3)]:null
-  waves.push({night,start:dusk+2*at,end:dusk+2*at+113,attack:true,gate:floor(roll()*3),team,seed:floor(roll()*2147483647)})
+  waves.push({night,start:dusk+minuteSeconds*at,end:dusk+minuteSeconds*at+113,attack:true,gate:floor(roll()*3),team,seed:floor(roll()*2147483647)})
  }
  return {...waves.shift(),waves}
 }
@@ -53,11 +54,16 @@ export function nightWatch(land,phys,life,hostiles,wild,world,enemies,spawn,dism
   }
  }
  function invasion(p){
-  const night=floor((p.elapsed/2+firstLight-720)/1440)
+  const now=calendarAt(p),night=floor((now/minuteSeconds+firstLight-720)/1440)
   if(night<0)return
   const f=p.factions
   if(f.watchSeed==null)f.watchSeed=p.life.seed
-  if(f.watchNight?.night!==night)f.watchNight=nightPlan(night,f.watchSeed)
+  if(f.watchNight?.night!==night){
+   const plan=f.watchNight=nightPlan(night,f.watchSeed)
+   for(const wave of [plan,...plan.waves]){
+    wave.start-=now-p.elapsed;wave.end-=now-p.elapsed
+   }
+  }
   let n=f.watchNight
   while(n.waves?.length&&p.elapsed>=n.end){
    const {waves}=n

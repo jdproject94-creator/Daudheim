@@ -1,333 +1,207 @@
-// The same regulation groundsheet and pair of bedrolls survive inside
-// very different field repairs. +Z faces the fire. +U faces the open yard.
-import {rng} from './sector.js'
-import {watchPattern} from './watch-works.js'
-import {patrolFittings} from './patrol-fittings.js'
-
-const sides=[-1,1],tar=0x292827,iron=0x555759,wood=0x946f4b,rope=0xb09a71,
-      brass=0xd0a158,bone=0xd5cfb5,rust=0x964534,coal=0x383330,ice=0xe4eff0
-// Interior cross section of the fly, from the far rail to the yard rail.
-// The raised strip at a collection desk admits light through a louvre.
-// Hunters can strike their ridge without dismantling the end trestles.
-function profile({reserve,wolf,toll,ledger,north,west,east,south,depth,wear,signal}){
- const lift=north?.14+depth*.07:west?.14:east?-.04:south?.05:0
- const H=.51+lift+.14*wear
- if(reserve){
-  if(toll)return [[-1.24,0],[-.82,H*.62],[.82,H*.62],[1.24,0]]
-  return [[-1.24,0],[-.86,H*.51],[0,H*.78],[.86,H*.51],[1.24,0]]
- }
- if(wolf){
-  const x=east?-.41:west?.24:(wear-.5)*.68
-  return [[-1.24,0],[x,H+(east?.19:.24)+.214*wear+.119*signal],[1.24,0]]
- }
- if(toll){
-  if(ledger)return [[-1.24,0],[-.5+.55*wear,H*.38],[-.5+.55*wear,H+.18],[1.24,.11]]
-  return [[-1.24,0],[-1.24,H*.69],[1.24,.09]]
- }
- // A cut-down freight fly. One side is a full sheet. A shorter piece
- // reaches from the high pole down to the nearest rail.
- if(ledger)return [[-1.24,.08],[-.35-wear*.64,H+.31],[.83,H*.48],[1.24,0]]
- return [[-1.24,0],[.38+wear*.56,H+.17],[1.24,.045]]
+import {furnish} from './camp-interior.js'
+// All dimensions are local metres. +Z faces the yard. The same opening
+// and ridge sections feed the shell, moving canvas, room and movement grid.
+const both=[-1,1],tar=0x2b2d2b,cord=0xb69f72,iron=0x545555,wood=0x876039,bone=0xdccfae
+export const pitch={w:3.8,d:4.16,mouth:1.64,head:2.09}
+const designs=[
+ // wall, skirt, fly, trim, name, stencil
+ [0xa68453,0x4e4731,0x776238,0xb97842,'Hunter’s ridge tent','hide'],
+ [0x72775f,0x353c35,0x555945,0xdb8b37,'Inspection tent','halt'],
+ [0x9d886b,0x574535,0x756146,0xdaab57,'Stores tent','cargo'],
+ [0x797866,0x3f443a,0x525b50,0xd1974c,'Signal tent','radio'],
+ [0xc7c9bc,0x334d5a,0x7c9494,0xcea458,'Mimir research shelter','suite'],
+ [0xc5bca2,0x594e40,0x888775,0x9b3b2f,'Treatment tent','aid'],
+ [0x87885f,0x3c4736,0x626b47,0xd68e36,'Field Operative pop-up','field'],
+ [0x957457,0x433c33,0x676664,0xb25030,'Workshop fly','repair'],
+ [0x93845f,0x4a4636,0x6b684c,0x936b48,'Sleeping tent','bunk']
+]
+export function canvasSpec(kind){
+ const [,region,r,v]=kind.split('/'),role=+r,cut=+v
+ const [cloth,skirt,fly,trim,name,plate]=designs[role]
+ return {...pitch,region,role,cut,cloth,skirt,fly,trim,name,plate}
 }
-
+function silhouette(role,v){
+ // Each section runs from eave to crown. The roof always clears
+ // the upright zipper tracks, including the lowest side of the tarp.
+ const frame=role===8?[0,6,2][v]:role
+ const p=.12*(v-1)
+ switch(frame){
+  case 0:return [[-2,1.06],[-1.08,2.14],[-.13+p,3.36],[1.08,2.24],[2,1.12]]
+  case 1:return [[-2,1.48],[-1.72,2.31],[-.8,2.57],[.9,2.57],[1.72,2.31],[2,1.48]]
+  case 2:return [[-2,1.77],[-1.94,2.17],[0,2.91+p],[1.94,2.17],[2,1.77]]
+  case 3:return [[-2,1.22],[-1.28,2.32],[.72,2.96+p],[1.36,2.45],[2,1.21]]
+  case 4:return [[-2,1.2],[-1.89,1.99],[-1.39,2.63],[-.66,2.94],[.66,2.94],[1.39,2.63],[1.89,1.99],[2,1.2]]
+  case 5:return [[-2,1.55],[-1.81,2.26],[-1.29,2.66],[0,2.88],[1.29,2.66],[1.81,2.26],[2,1.55]]
+  case 6:return [[-2,1.13],[-1.68,1.97],[-1.06,2.45],[0,2.77+p],[1.06,2.45],[1.68,1.97],[2,1.13]]
+  default:return [[-2,1.29],[-1.33,2.49],[-1,2.98+p],[1.27,2.24],[2,1.34]]
+ }
+}
 export function patrolShelter(kind,k){
- const [,region,crew,post,task,band]=kind.split('/')
- const team=+crew,depth=+band,reserve=task==='rest',ledger=task==='ledger'
- const wolf=team===7,toll=team===1
- const north=region==='n',west=region==='w',east=region==='e',south=region==='s'
- const roll=rng(19427*(+post+11)+(reserve?30479:0))
- const hand=reserve||+post%2===0?1:-1
- const wear=roll(),eave=2.025+roll()*.092
- const {run,box,quad,front}=k
- const trim=wolf?bone:toll?brass:rust
- const wall=wolf?(north?0xadb6ae:west?0x7e8568:0x948566):toll?0x9a886e:0x6d6e70
- const fly=west?0x75835c:east?0x9f9175:north?0xa3afb9:south?0xa47650:0x837952
- const base=toll?0x584539:wolf?0x504e3e:0x373739
- const frame=toll?wood:wolf?0x6b543d:iron
- const mark=toll?'planks':'web'
- const point=(u,y,z)=>[hand*u,y,z]
- const rod=(a,b,r,c=frame)=>run(c,a,b,r,r,4,true)
- const bar=(u,y,z,w,h,d,c=frame,skin='cedar')=>box(c,u*hand,y,z,w,h,d,skin)
- const signal=wolf&&region!=='mid'?watchPattern(post).v:0
- const cut=profile({reserve,wolf,toll,ledger,north,west,east,south,depth,wear,signal})
- const face=1.574,over=reserve?.12:west?.62:toll?.51:wolf?.31:.22+.18*wear
- const tip=face+over,tail=-face-(north?.19:.11)
- const hood=west?.19:reserve?.04:.08
- const edge=([u,v],z)=>point(u,eave+v-Math.max(0,z-face)*hood,z)
- const hem=([u,v],z)=>point(u,eave-.024,z)
- const side=(s,y,z)=>point(1.24*s,y,z)
- const course=south?.66:west?.79:.51
- // Sewn ends, timber corner posts, a reinforced skirt and a rolled door.
- front(0,eave/2,-face,2.48,eave,wall,mark)
- for(const s of sides){
-  const x=s*hand
-  front(.962*x,eave/2,face,.556,eave,wall,mark)
-  front(.961*x,course/2,face+.003,.551,course,base,mark)
-  for(const z of [-face,face]){
-   bar(1.241*s,eave/2,z,.108,eave+.14,.106,frame)
-   bar(1.241*s,.29,z,.137,.27,.139,iron,'case')
-   bar(1.241*s,eave-.27,z,.119,.072,.121,trim,'web')
-  }
-  for(const [lo,hi,c,skin] of [[0,course,base,west?'lichen':mark],[course,eave,wall,mark]])
-   quad(c,[side(s,lo,-face),side(s,lo,face),side(s,hi,face),side(s,hi,-face)],skin)
-  // A low kick rail, and ballast only where the wind can reach the fly.
-  bar(1.274*s,.19,0,.089,.205,3.13,base,'cedar')
-  bar(1.257*s,eave-.043,0,.091,.098,3.21)
-  if(toll){
-   bar(.696*s,1,face+.012,.082,2.015,.081)
-   bar(1.262*s,.78,-.42,.082,1.45,.14)
-  }else{
-   rod(point(.709*s,.073,face+.037),point(.705*s,eave-.06,face+.037),.056,base)
-   for(const y of [.41,1.65])bar(.714*s,y,face+.037,.124,.062,.127,trim,'web')
-   // The field seam runs behind the pocket on the front panel.
-   bar(1.246*s,1.18,-.22,.023,1.48,.104,base,'web')
-  }
-  if(!reserve){
-   // Vent hatch in the lee of the eave.
-   quad(tar,[side(s,.91,-1.27),side(s,.91,-.52),side(s,1.33,-.52),side(s,1.33,-1.27)].map(([a,b,c])=>[a+x*.011,b,c]),'vent')
-   const lip=(u,y,z)=>point(u*s,y,z)
-   quad(trim,[lip(1.25,1.35,-1.302),lip(1.25,1.35,-.474),lip(1.397,1.27,-.474),lip(1.397,1.27,-1.302)],'web')
-  }
+ const {box,slab,quad,front,tag,wall,run,pot,flat,led,lamp}=k
+ const {region,role,cut,cloth,skirt,fly,trim,plate,w,d,mouth,head}=canvasSpec(kind)
+ const lab=role===4,aid=role===5,signal=role===3,rest=role===8
+ const improvised=role===0||role===7||rest&&cut===0
+ const frame=improvised?wood:iron,web=improvised?'patch':'fly'
+ const roof=silhouette(role,cut),D=d/2,A=mouth/2
+ const high=x=>{
+  const i=roof.findIndex(p=>p[0]>=x)
+  if(i===0)return roof[0][1]
+  const [a,b]=roof[i-1],[c,e]=roof[i]
+  return b+(e-b)*(x-a)/(c-a)
  }
- bar(0,eave-.017,face,2.54,.096,.12)
- run(base,[-.77,eave-.06,1.64],[.77,eave-.06,1.64],.071,.071,7,true)
- for(const s of sides)run(trim,[s*.48,eave-.06,1.64],[s*.55,eave-.06,1.64],.076,.076,7)
-
- // Close the two gables against the same sections used for the outer
- // skin. The lower line of the hood stays clear of the open door.
- const span=[tail,-face,-.82,0,.82,face,tip]
- let support=eave,peak=cut[0]
- for(let j=1;j<cut.length;j++){
-  const a=cut[j-1],b=cut[j],upright=a[0]===b[0]
-  if(b[1]>peak[1])peak=b
-  if(a[0]<=0&&b[0]>=0)support+=a[1]+(b[1]-a[1])*(-a[0])/(b[0]-a[0])
-  for(const z of [-face,face]){
-   if(!upright)quad(toll?base:wall,[hem(a,z),hem(b,z),edge(b,z),edge(a,z)],mark)
-   rod(edge(a,z),edge(b,z),.053)
-  }
-  const sag=toll||upright?0:.064+.046*wear
-  const p=(a,i)=>{
-   const q=edge(a,span[i])
-   if(i===2||i===4)q[1]-=sag
-   return q
-  }
-  for(let i=0;i<6;i++){
-   const patch=!toll&&!wolf&&j===1&&(i===2||i===3)
-   const c=upright?iron:patch?0x965645:toll?0x6c6557:j===1?fly:wall
-   quad(c,[p(a,i),p(a,i+1),p(b,i+1),p(b,i)],upright?'vent':toll?'slates':'web')
-  }
-  for(const z of [tail,tip])rod(edge(a,z),edge(b,z),.056,base)
-  if(j===1)rod(edge(a,tail),edge(a,tip),.042)
-  rod(edge(b,tail),edge(b,tip),.047)
- }
- const [u,h]=peak,top=eave+h
- const peakAt=z=>edge(peak,z)
- if(!reserve&&wolf){
-  for(const z of [-face,face]){
-   for(const s of sides){
-    // A crossed trestle overhangs the gable. Lash the projecting tips.
-    const foot=point(s*1.38,eave-.105,z+.091)
-    const end=point(u+.22*(u-s*1.24),top+h*.22,z+.091)
-    rod(foot,end,.067,wood)
-    rod(end,point(u+.15*(u-s*1.24),top+h*.15,z+.091),.07,bone)
+ const rod=(a,b,r,c=frame)=>run(c,a,b,r,r,5)
+ const peak=roof.reduce((a,b)=>a[1]>b[1]?a:b)
+ const toe=role===1?.89:improvised?.61:lab?.22:.39
+ const face=D+.018
+ // No sill. Fold the groundsheet down around the rim of the pad.
+ box(tar,0,-.085,0,4,.24,d,'web')
+ flat(0,.039,0,3.94,d-.03,0x675d49,'groundsheet')
+ wall(0,0,-D,4,2.27,.135)
+ for(const s of both){
+  if(improvised||signal)wall(s*1.76,0,0,.6,2.16,d)
+  else wall(s*1.98,0,0,.16,2.16,d)
+  wall(s*(2+A)/2,0,D,2-A,2.16,.127)
+  for(const z of [-D,D]){
+   const u=z>0?A:0
+   const coords=[u,...roof.map(a=>s*a[0]).filter(x=>x>u&&x<2).sort((a,b)=>a-b),2]
+   for(let i=1;i<coords.length;i++){
+    const x=coords[i-1]*s,X=coords[i]*s
+    quad(cloth,[[x,.44,z],[X,.44,z],[X,high(X),z],[x,high(x),z]],web)
+    front((x+X)/2,.18,z,Math.abs(x-X),.52,skirt,'mud')
    }
-   bar(u,top,z+.087,.192,.15,.175,tar,'web')
-  }
- }else if(!reserve&&toll){
-  // End-grain braces under the extended counter roof.
-  for(const s of sides){
-   rod(point(s*1.23,1.63,face),point(s*1.23,eave,tip-.056),.048)
-   bar(s*1.23,eave,face+over/2,.09,.09,over+.12)
-  }
-  bar(0,eave+.012,tip,2.55,.177,.086,base)
-  for(const s of sides)bar(s*.94,eave+.01,tip+.046,.47,.139,.009,brass,'hazard')
-  if(ledger)bar(.14,eave+.266,face+.01,.53,.166,.028,iron,'vent')
- }else if(!reserve){
-  for(const z of [-face,face]){
-   rod(point(u,eave,z+.04),point(u,top+.19,z+.04),.051,iron)
-   bar(u,top+.145,z+.04,.129,.064,.13,rust,'web')
-  }
-  // A second salvaged panel is laced to a high extension pole.
-  for(const z of [-1.33,0,1.33]){
-   const start=peakAt(z)
-   rod([start[0],start[1]+.018,z],point(-1.238,eave+cut[0][1]+.034,z),.024,rope)
-  }
- }
- // Read the same instrument choice as the adjacent watch screen.
- // A plain spotting post has a low glare hood. A powered receiver has
- // an insulated cable leading from the gable to a short folded dipole.
- if(wolf&&!reserve){
-  if(!signal){
-   const high=top-.14
-   bar(u,high-.085,face+.022,.47,.168,.077,tar,'vent')
-   const visor=(x,z)=>point(u+x,high-(z-face)*.23,z)
-   quad(base,[visor(-.31,face),visor(.31,face),visor(.39,tip+.2),visor(-.39,tip+.2)],'web')
-   for(const s of sides)rod(visor(.31*s,face),visor(.39*s,tip+.2),.027)
-  }else{
-   const x=-1.24,z=-face,high=top+(signal===1?.39:.71)
-   rod(point(x,eave,z),point(x,high,z),.04,iron)
-   for(const v of [eave+.08,high-.27])bar(x,v,z,.12,.116,.115,bone,'case')
-   rod(point(x,high-.25,z),point(u,top,-face),.015,tar)
-   if(signal===2){
-    rod(point(x,high,z-.41),point(x,high,z+.43),.031,iron)
-    for(const c of [-.39,.41])rod(point(x-.22,high,z+c),point(x+.22,high,z+c),.023,bone)
-   }else rod(point(x,high,z),point(x+.16,high+.41,z+.12),.018,bone)
-  }
- }
- if(toll&&!ledger&&!reserve){
-  // The scale's folding arm carries the load back to the corner post.
-  const arm=eave+.44+wear*.28
-  const a=point(1.24,arm,face),b=point(1.24,arm,tip+.314)
-  rod(point(1.24,eave,face),a,.062,iron)
-  rod(a,b,.065,wood)
-  rod(point(1.24,eave+.09,face),point(1.24,arm,tip+.065),.043,iron)
-  bar(1.24,arm,tip+.258,.16,.181,.15,brass,'case')
-  k.hose(iron,.024,b,point(1.24,arm-.21,tip+.314),point(1.24,arm-.29,tip+.37),point(1.24,arm-.23,tip+.443))
- }
- if(north&&depth>2){
-  // A broken crust follows the actual slope. The leeward rail carries
-  // more snow, with the last melt hanging clear of the opening.
-  const load=.032+depth*.03
-  const crust=(a,z)=>{
-   const p=edge(a,z)
-   p[0]*=1.037
-   p[1]+=.046+load*(1.05+.36*a[0]+.24*Math.cos(3*z+wear*6))
-   return p
-  }
-  const breaks=[tail,-.83,.46,tip]
-  for(let j=1;j<cut.length;j++){
-   const a=cut[j-1],b=cut[j]
-   if(a[0]===b[0])continue
-   for(let t=1;t<breaks.length;t++){
-    const l=breaks[t-1],r=breaks[t]
-    quad(ice,[crust(a,l),crust(a,r),crust(b,r),crust(b,l)],'ice-crust')
-    for(const end of [a,b])if(Math.abs(end[0])===1.24||end===peak&&end===a)
-     quad(ice,[edge(end,l),edge(end,r),crust(end,r),crust(end,l)],'ice-crust')
-   }
-   for(const z of [tail,tip])quad(ice,[edge(a,z),edge(b,z),crust(b,z),crust(a,z)],'ice-crust')
-  }
-  for(const s of sides){
-   const h=eave+cut[s<0?0:cut.length-1][1]
-   for(let i=0;i<6;i++){
-    const z=-1.41+(.45+roll()*.13)*i
-    run(ice,point(s*1.276,h+.05,z),point(s*1.28,h-.055-roll()*.23,z+.016),.041,.002,4)
-   }
-   // A continuous bank catches in the skirt, tapering towards one end.
-   // The roots of the faces disappear into the ground along the full run.
-   let last
-   for(let j=0;j<8;j++){
-    const z=(j-3.5)*.49,drift=(.41+roll()*.56)*(1.12+(j-4)*s*.12)
-    const end=Math.min(1,j*.59,(7-j)*.56)
-    const y=end*(.023+load*2.91*drift)-.04
-    const bank=[point(s*1.21,y,z),point(s*(1.351+.092*drift*end),y*.59,z+.045),
-     point(s*(1.46+.44*drift*end),-.093,z+.107)]
-    if(j)for(let l=0;l<2;l++)quad(0xcad2d2,[last[l],bank[l],bank[l+1],last[l+1]],'web')
-    last=bank
-   }
-  }
- }
- if(west||region==='mid'||north&&depth<=2){
-  // A split lean-to shelters the kit on the side wall. In the marsh,
-  // the gutter falls towards the rear stake, away from the bunks.
-  const wide=west?.55+.075*depth:.38+.16*wear
-  for(const s of sides){
-   const w=1.23+(s===1?wide:wide*.57)
-   const a=cut[s<0?0:cut.length-1]
-   const lip=z=>point(s*w,eave+.055+.038*z,z)
-   const root=z=>point(1.176*s,eave+a[1]+.18,z)
-   const ends=[tail,-.77,.03,.81,tip]
-   for(let j=1;j<ends.length;j++){
-    const l=ends[j-1],r=ends[j]
-    quad(west?j%2?0x78805e:0x596442:j%2?0x796b4c:0x59493a,
-     [root(l),root(r),lip(r),lip(l)],west?'web':'cedar')
-   }
-   quad(base,[edge(a,tail),edge(a,tip),root(tip),root(tail)],'web')
-   rod(lip(tail),lip(tip),west?.075:.057,west?iron:wood)
-   for(const z of [-face,face]){
-    rod(root(z),lip(z),.055)
-    rod(point(1.24*s,1.65,z),lip(z),.042)
-   }
-   if(west){
-    const x=w*s
-    rod(lip(tail),point(1.37*s,eave-.34,-face),.066,iron)
-    rod(point(1.37*s,eave-.34,-face),point(1.37*s,.26,-face),.06,iron)
-    for(const y of [1.51,.46])bar(1.304*s,y,-face,.278,.077,.157,rope,'web')
-    for(let j=0;j<10;j++){
-     const z=-1.5+roll()*3
-     run(j%2?0x6d773f:0x464b2e,lip(z),point(x+.04*s,eave-.02-.125*roll(),z+.05),.051,.004,4)
-    }
-   }else{
-    // The edge of the woodland blind is cut into strips over the rail.
-    for(let i=0;i<11;i++){
-     const z=-1.61+i*.3
-     const drop=.052+.11*roll()
-     quad(i%3?0x746c4a:0x505538,[lip(z),lip(z+.295),
-      point(s*w,eave-drop*.72,z+.23),point(s*w,eave-drop,z-.013)],'web')
+   const edge=(x,y)=>[x*s,y,z+Math.sign(z)*.015]
+   rod(edge(2,0),edge(2,high(2*s)),.046)
+   // Keep the footpath in front of the zip completely clear. Drive
+   // opposing pegs outwards. In scree, tie the loop around a stone.
+   if(improvised||role===2||signal||aid||region==='n'){
+    const tip=improvised?2.97:2.77,t=z*.92,y=Math.min(1.47,high(2*s)-.076)
+    const pt=(x,y)=>[x*s,y,t]
+    box(skirt,2*s,y,t,.15,.172,.12,'straps')
+    const knot=pt(tip,.146)
+    rod(pt(2.05,y),knot,.014,cord)
+    rod(pt(2.05,y-.097),pt(tip,.105),.009,tar)
+    if(region==='e'){
+     pot(0x797572,s*tip,-.064,t,.23,.252,.143)
+     rod(pt(tip,.162),pt(tip+.22,.022),.019,cord)
+    }else{
+     const metal=!improvised||region==='n'
+     rod(pt(tip-.096,-.096),pt(tip+.049,.282),metal?.031:.053,metal?iron:wood)
+     rod(pt(tip+.023,.215),pt(tip+.05,.275),metal?.038:.057,trim)
+     for(const a of [.12,.15])rod(pt(tip-.013,a),pt(tip,a+.027),metal?.048:.061,cord)
     }
    }
   }
- }
- if(south){
-  // Ash hoods take air from below the rim. Put the cleanout on the
-  // outside of the back corner, clear of the bedding and the doorway.
-  const x=1.274,z=-1.32,y=eave+(reserve?.54:wolf?.82:toll?1.14:.71)+wear*.45
-  const duct=(c,lo,hi,r,R=r)=>run(c,point(x,lo,z),point(x,hi,z),r,R,7,true)
-  duct(iron,.19,y,.135)
-  for(const h of [.295,1.58,eave,y-.33])duct(rust,h,h+.096,.158)
-  duct(coal,y-.13,y+.06,.183,.17)
-  duct(iron,y+.06,y+.17,.12)
-  duct(base,y+.17,y+.32,.309,.105)
-  if(!reserve){
-   rod(point(x,y-.25,z),point(1.249,eave,-.38),.034,iron)
-   for(let j=0;j<4;j++){
-    const y=1.22+j*.115
-    bar(1.265,y,-.902,.11,.098,.769,coal,'slates')
+  const band=(lo,hi,z0,z1,c,skin='web',x=2)=>quad(c,[[s*x,lo,z0],[s*x,lo,z1],[s*x,hi,z1],[s*x,hi,z0]],skin)
+  for(let i=0;i<4;i++){
+   const a=D*(i*.5-1),b=a+D*.5
+   band(-.09,.44,a,b,skirt,'mud')
+   band(.44,high(s*2),a,b,cloth,improvised&&i!==cut?'fly':web)
+   if(role===6||role===4){
+    const u=s*2.063
+    rod([u,.21,a],[u,1.1,b],.024,iron)
+    rod([u,.21,b],[u,1.1,a],.022,iron)
+    box(trim,u,.66,(a+b)*.5,.112,.106,.095)
    }
+   if(!improvised)band(.45,.56,a,b,trim,'web',2.009)
+   if(i&&(!improvised||i===2))rod([s*2.02,0,a],[s*2.02,high(2*s),a],.037)
   }
-  // A corrugated apron turns the drifting cinders at the lower seam.
-  for(const s of sides){
-   bar(s*1.302,.413,0,.051,.81,3.06,0x755549,'slates')
-   for(const j of [-1,0,1])bar(s*1.33,.41,j*1.29,.055,.83,.064,iron,'case')
+  if(!improvised){
+   band(.72,1.02,-1.87,-.28,tar,'vent',2.017)
+   band(1.015,1.079,-1.91,-.25,skirt,'web',2.02)
   }
- }
- if(east){
-  // The scree will not take a peg. Webbing runs over the roof and
-  // passes through reclaimed iron dogs buried in the ballast courses.
-  const ties=reserve?[-.85,.85]:[-1.361,-.21,1.39]
-  for(const s of sides){
-   for(let i=0;i<5;i++){
-    const z=(i-2)*.609,h=.24+roll()*.21
-    const rock=(x,y,u)=>point(s*x,y,z+u)
-    const a=rock(1.367,h,-.306),b=rock(1.441,h-.057,.29)
-    quad(i%2?0x988f7b:0x877e70,[rock(1.563,-.13,-.34),rock(1.52,-.12,.33),b,a],'masonry')
-    quad(0xb2aa9c,[a,b,rock(1.19,h+.03,.32),rock(1.18,h+.07,-.308)],'masonry')
-    for(const u of [-1,1])quad(0x797367,[rock(1.54,-.14,u*.319),rock(1.17,-.14,u*.319),
-      rock(1.17,h+.067,u*.32),u>0?b:a],'masonry')
-   }
-   for(const z of ties){
-    // Drop the webbing into slotted clips on the rail.
-    const l=(y,u)=>point(s*1.309,y,z+u)
-    const b=(y,u)=>point(s*1.445,y,z+u)
-    const h=eave+cut[s<0?0:cut.length-1][1]+.035
-    const w=toll?.051:.038
-    quad(base,[l(1.72,-w),l(1.72,w),l(h,w),l(h,-w)],'web')
-    // Keep the straps against the skin so the tools can sit over them.
-    const m=u=>point(s*1.261,.54,z+u)
-    quad(base,[m(-w),m(w),l(1.72,w),l(1.72,-w)],'web')
-    quad(base,[b(.18,-w),b(.18,w),m(w),m(-w)],'web')
-    bar(s*1.322,1.73,z,.064,.119,.153,trim,'case')
-   }
-  }
-  for(const z of ties)for(let j=1;j<cut.length;j++){
-   const tie=(a,t)=>point(a[0]*1.055,eave+a[1]+.045,z+t)
-   const a=cut[j-1],b=cut[j]
-   quad(base,[tie(a,-.056),tie(b,-.056),tie(b,.056),tie(a,.056)],'web')
+  // Turned-back zip welts, pull tabs and a reinforced storm cuff.
+  box(skirt,s*A,head/2,D,.109,head,.14,'web')
+  front(s*A,head/2,D+.076,.039,head,cord,'zips')
+  for(const y of [.22,1.14,1.92])box(trim,s*.853,y,D,.166,.057,.167,'web')
+  if(!improvised){
+   front(s*1.41,.554,face,1.14,.125,trim,'web')
+   front(s*1.83,.72,face,.077,.16,bone)
   }
  }
- patrolFittings(k,{team,region,hand,reserve,task,eave})
- return support
+ // Fill the narrow lintel with the same roof profile, including an
+ // off-centre seam on the workshop and the double arch on the lab.
+ const top=[-A,...roof.map(([x])=>x).filter(x=>Math.abs(x)<A),A]
+ for(let i=1;i<top.length;i++){
+  const a=top[i-1],b=top[i]
+  quad(cloth,[[a,head,D],[b,head,D],[b,high(b),D],[a,high(a),D]],web)
+ }
+ box(skirt,0,head+.045,D,1.78,.12,.155,'web')
+ // Taut hoops, softer fabric between them. Facets meet along all sewn edges.
+ const span=[-D-.17,-D,-D*.5,0,D*.5,D,D+toe]
+ const point=([x,y],i)=>[x,y-(i===2||i===4?(improvised?.108:.05):i===6?.093:0),span[i]]
+ for(let j=1;j<roof.length;j++){
+  const a=roof[j-1],b=roof[j]
+  for(let i=1;i<span.length;i++){
+   const color=region==='n'&&Math.abs(a[0]+b[0])<2.9?0xc8caca:
+    role===7&&(i===3||i===4)&&j===3?0x9c5239:
+    i===6&&role===1?skirt:j%2?fly:cloth
+   quad(color,[point(a,i-1),point(a,i),point(b,i),point(b,i-1)],web)
+  }
+  const ribs=improvised?[1,5,6]:lab?[0,1,2,3,4,5,6]:[0,1,3,5,6]
+  for(const i of ribs)rod(point(a,i),point(b,i),i===6?.046:lab?.061:.036,i===6?skirt:frame)
+  if(a===peak||j===1||j===roof.length-1||lab){
+   const e=j===roof.length-1?b:a
+   for(let i=1;i<span.length;i++)rod(point(e,i-1),point(e,i),.031,skirt)
+  }
+ }
+ if(improvised){
+  for(const s of both){
+   const [x,y]=peak
+   rod([s*1.88,high(s*1.88),D+.075],[x-s*.21,y+.24,D+.075],.061)
+  }
+  const [x,y]=peak
+  box(tar,x,y,D+.075,.19,.186,.18,'web')
+  for(const v of [-.06,.04])box(cord,x,y+v,D+.075,.21,.026,.20)
+ }
+ if(signal||lab||role===6){
+  const h=signal?5.43:lab?3.97:3.59,x=2.07,z=-1.81
+  rod([x,0,z],[x,h,z],.037)
+  for(const t of [.55,1.04,h-.3])box(tar,x,t,z,.11,.085,.11)
+  for(let i=0;i<(signal?4:1);i++)rod([x-.49+i*.05,h-.27*i,z],[x+.49-i*.05,h-.27*i,z],.02)
+  rod([x,1.13,z],[1.91,1.1,z],.05)
+ }
+ // A plate on the occupied side. The other side takes a lamp under
+ // a folded hood, or a painted dressing mark visible through the rain.
+ if(!role){
+  const y=2.71,z=D+.162
+  pot(bone,peak[0],y-.23,z,.303,.054,.139)
+  for(const s of both){
+   const u=peak[0],p=(x,h)=>[u+s*x,y+h,z]
+   rod(p(.08,0),p(.28,.104),.033,bone)
+   rod(p(.28,.104),p(.51,.34),.022,bone)
+   rod(p(.27,.09),p(.29,.29),.014,bone)
+   rod(p(.39,.22),p(.4,.373),.013,bone)
+  }
+  tag('fur',-1.342,1.09,face+.024,.674,.96)
+  rod([-1.74,1.578,face+.036],[-.95,1.578,face+.036],.04)
+ }else if(role===1){
+  tag('blind',-1.397,1.32,face+.018,.923,.546)
+  for(const side of both)rod([side*1.76,0,D+toe],[side*1.76,high(1.76)-.054,D+toe],.042)
+  tag('beacon',0,2.268,D+toe+.032,.649,.297)
+ }else if(lab){
+  tag('sample',0,2.486,D+toe+.018,1.26,.435)
+  tag('blind',-1.36,1.084,face+.014,.722,.486)
+  for(const s of both){
+   rod([s*.921,1.61,D+.15],[s*.921,2.316,D+.15],.072,skirt)
+   led(s*.92,2.014,D+.226,.067,.39,0xc3ebdf)
+  }
+ }else if(role===6||role===2){
+  box(skirt,-1.347,1.216,face+.1,.746,.658,.197,'straps')
+  tag('straps',-1.347,1.218,face+.201,.709,.594)
+  tag(plate,-1.365,1.712,face+.009,.479,.227)
+ }else tag(plate,-1.285,1.23,face+.01,.754,.382)
+ if(aid){
+  front(1.31,1.22,face,.76,.76,bone,'fly')
+  front(1.31,1.22,face+.009,.19,.61,trim)
+  front(1.31,1.22,face+.012,.61,.19,trim)
+ }else if(lab)tag('eye',1.34,1.23,face+.01,.74,.38)
+ else{
+  box(tar,1.19,1.55,D+.08,.19,.33,.159)
+  led(1.19,1.56,D+.164,.126,.197,0xffc171)
+  for(const y of [1.495,1.59])box(iron,1.19,y,D+.17,.145,.013,.014)
+ }
+ furnish(k,canvasSpec(kind),high)
 }
-
 // A standing jump can lift the view to 2.46 m. Duck the eye under the
 // lowest binding and pendant without changing the jump or the room box.
 // Index the real span, including hoods outside the room and reversed bunks.
@@ -339,6 +213,13 @@ export function patrolCover(){
   const {min,max}=geo.boundingBox
   const w=(max.x-min.x)*.5,d=(max.z-min.z)*.5
   const b={x:x+dir*(max.x+min.x)*.5,z:z+dir*(max.z+min.z)*.5,w,d,y:y+1.77}
+  insert(b)
+ }
+ function room(q,y){
+  insert({x:q.x,z:q.z,w:q.w*.5+.34,d:q.d*.5+.83,y:y+1.77})
+ }
+ function insert(b){
+  const {w,d}=b
   for(let i=cell(b.x-w-1);i<=cell(b.x+w+1);i++)for(let j=cell(b.z-d-1);j<=cell(b.z+d+1);j++){
    const k=key(i,j)
    if(!buckets.has(k))buckets.set(k,[])
@@ -354,5 +235,5 @@ export function patrolCover(){
    if(gap<.84)eye.y=Math.min(eye.y,b.y+Math.max(0,gap-.09))
   }
  }
- return {add,limitEye}
+ return {add,room,limitEye}
 }

@@ -1,3 +1,4 @@
+import {minuteSeconds,calendarAt} from './world-clock.js'
 // Reports are snapshots. A relay preserves the original witness and clock.
 // Never store a reference to an actor, or feed radio coordinates to a weapon.
 const {min,max,round,abs,hypot}=Math
@@ -109,6 +110,6 @@ export function publicReports(L){
 }
 export function attribution(L,r){
  const source=L.squads.find(s=>s.id===r.source)?.unit||'Patrol'
- const minutes=max(0,Math.floor((L.at-r.at)/2))
+ const minutes=max(0,Math.floor((calendarAt(L,L.at)-calendarAt(L,r.at))/minuteSeconds))
  return source+' · '+(r.via==='talk'?'in person':'radio')+' · '+minutes+' min ago · '+(confidence(r,L.at)>.57?'recent':'unconfirmed')
 }

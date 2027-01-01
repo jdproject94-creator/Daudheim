@@ -6,7 +6,8 @@ import {frame} from './human-frame.js'
 import {issueFor} from './field-issue.js'
 import {equipFieldGun} from './stk-carry.js'
 import {kneeWeight} from './posture.js'
-import {poseTrigger,releaseGlove} from './gloves.js'
+import {poseTrigger,poseGlove,releaseGlove} from './gloves.js'
+import {solveArm} from './limb-ik.js'
 import {trossTorso,trossFabric,leathers} from './tross-uniform.js'
 import {operativeTorso} from './operative-torso.js'
 import {operativeLegs} from './operative-legs.js'
@@ -120,6 +121,55 @@ export function patrolModel(k,initialRifle=issueFor(0,k)){
  const carry=bindCarrier(torso,.526,k)
  const leftGlove=get('hand1'),rightGlove=get('hand-1')
  let relax
+ // Both hands are children of the receiver; hide the receiver branches,
+ // not the glove meshes. The same fixed-length arm solver seats the
+ // surrender wrists and playback restores the original grip.
+ const surrenderArms=k===4?[-1,1].map(side=>({side,arm:get('arm'+side),fore:get('fore'+side),cuff:get('cuffPivot'+side),hand:get('hand'+side),
+  anchor:V().fromArray(get('hand'+side).userData.wrist),
+  bindPosition:get('hand'+side).position.clone(),bindRotation:get('hand'+side).quaternion.clone(),
+  rotation:new T.Quaternion().setFromEuler(side<0?new T.Euler(-PI/2,0,0):new T.Euler(0,0,-PI/2))})):[]
+ const hidden=new Map(),surrenderWrist=V(),surrenderPole=V(),surrenderInverse=new T.Quaternion(),surrenderHand=V()
+ const surrenderTarget=V(),surrenderGuide=V(),surrenderRotation=new T.Quaternion()
+ let surrenderMix=0,surrenderTime=-Infinity,surrenderActor
+ function surrenderProgress(m,t){
+  if(k!==4)return 0
+  const target=!m.guard&&m.s?.heldBy!=null?1:0,actor=m.record??m.info??m.s
+  if(actor!==surrenderActor||t<surrenderTime||t-surrenderTime>.7)surrenderMix=target
+  else{
+   const step=Math.max(0,Math.min(.2,t-surrenderTime))/(target?.36:.42)
+   surrenderMix=target?min(1,surrenderMix+step):max(0,surrenderMix-step)
+  }
+  surrenderActor=actor;surrenderTime=t
+  return surrenderMix*surrenderMix*(3-2*surrenderMix)
+ }
+ function restoreWeapon(){
+  if(!hidden.size)return
+  for(const [obj,visible] of hidden)obj.visible=visible
+  hidden.clear()
+  for(const {hand,bindPosition,bindRotation} of surrenderArms){hand.position.copy(bindPosition);hand.quaternion.copy(bindRotation);poseGlove(hand,0)}
+ }
+ function surrenderPose(m,t,mix){
+  for(const child of weapon.children)if(child!==leftGlove&&child!==rightGlove){
+   if(!hidden.has(child))hidden.set(child,child.visible)
+   child.visible=false
+  }
+  surrenderInverse.copy(weapon.quaternion).invert()
+  for(const {side,arm,fore,cuff,hand,anchor,rotation} of surrenderArms){
+   surrenderTarget.set(side*(.438+.009*sin(t*2.1+m.phase)),.785+.005*sin(t*2.3+m.phase),.154)
+   surrenderGuide.set(side*.82,-.47,.2).normalize()
+   if(mix<1){
+    surrenderWrist.copy(anchor).applyQuaternion(hand.quaternion).add(hand.position).applyQuaternion(weapon.quaternion).add(weapon.position).lerp(surrenderTarget,mix)
+    surrenderPole.copy(fore.position).sub(arm.position).normalize().lerp(surrenderGuide,mix)
+   }else{surrenderWrist.copy(surrenderTarget);surrenderPole.copy(surrenderGuide)}
+   solveArm(arm,fore,surrenderWrist,surrenderPole,0,true)
+   cuff.quaternion.identity()
+   surrenderRotation.copy(surrenderInverse).multiply(rotation)
+   hand.quaternion.slerp(surrenderRotation,mix)
+   surrenderHand.copy(surrenderWrist).sub(weapon.position).applyQuaternion(surrenderInverse)
+   hand.position.copy(surrenderHand).sub(surrenderHand.copy(anchor).applyQuaternion(hand.quaternion))
+   hand.visible=true;poseGlove(hand,mix)
+  }
+ }
  const legs=[-1,1].map(s=>({s,hip:get('thigh'+s),knee:get('knee'+s)}))
  const clearance=footing(legs.map(l=>l.knee))
  for(const leg of legs)leg.ankle=bootMarker(leg.knee,leg.s)
@@ -128,6 +178,8 @@ export function patrolModel(k,initialRifle=issueFor(0,k)){
  let cloth,near=false
  const {wear,dress,bendNeck}=patrolDress(k,head,torso,resetCloth)
  function pose(m,t){
+  const surrender=surrenderProgress(m,t)
+  if(surrender<1||m.rifle&&(weapon.userData.rifle!==m.rifle||weapon.userData.optic!==m.optic))restoreWeapon()
   if(m.rifle&&(weapon.userData.rifle!==m.rifle||weapon.userData.optic!==m.optic)){
    // Dispose the previous private reload stream before rebinding its ranges.
    feed.dispose()
@@ -139,7 +191,8 @@ export function patrolModel(k,initialRifle=issueFor(0,k)){
   const run=(m.run||0)*w
   // The AI also sets ready while chasing a last known position. Keep
   // the rifle at low ready until a live target requires the sights.
-  const ready=m.ready*(1-run*(m.runCarry||0))
+  const seated=m.searchProgress?0:m.rest||0,ease=max(seated,m.pause||0)
+  const ready=m.ready*(1-run*(m.runCarry||0))*(1-T.MathUtils.smoothstep(ease,0,.65))
   const reload=!m.rest&&!m.searchProgress?m.reloadProgress||0:0
   const motion=reloadMotion(reloadSample,m,weapon.userData.rifle,reload)
   const aim=npcAim(aimSample,m,t,ready,weapon.userData.rifle)
@@ -152,7 +205,7 @@ export function patrolModel(k,initialRifle=issueFor(0,k)){
   hips.rotation.z=-.032*sway
   // A rigid shin would raise the lead boot above the floor. Keep both
   // ankles articulated in guard and on stairs, independent of glove LOD.
-  const detailed=!m.rest&&!m.searchProgress&&(m.poseNear||guard||!!m.footStairs?.(m.x,m.z,m.root?.position.y))
+  const detailed=!m.searchProgress&&(m.poseNear||seated>0||m.seat&&!w||guard||!!m.footStairs?.(m.x,m.z,m.root?.position.y))
   hips.position.x=((detailed?0:.021*sway)+.005*breath)
   hips.position.z=0
   hips.rotation.y=.086*sway
@@ -266,12 +319,16 @@ export function patrolModel(k,initialRifle=issueFor(0,k)){
   }
   // Keep the shoulder line square to the target as the pelvis opens.
   if(guard)torso.rotation.y+=.3*steps.brace*guard.turn
-  const seated=(m.rest||0)
-  if(seated&&!relax)relax=restHand(torso)
-  hips.position.y-=.435*seated
-  torso.rotation.x+=seated*(.079+.021*breath)
-  head.rotation.y*=1-.75*seated
-  const grip=relax?.(m,t,seated)
+  if(ease&&!relax)relax=restHand(torso)
+  if(seated){
+   const lead=(m.index||0)%2?-1:1,rock=sin(PI*seated)
+   const lean=seated*(.174+.022*breath+.026*lead)+.36*rock
+   torso.rotation.x+=lean
+   torso.rotation.z-=lead*(.033*seated+.048*rock)
+   head.rotation.x-=.71*lean
+   head.rotation.y*=1-.43*seated
+  }
+  const grip=relax?.(m,t,ease)
   if(motion){
    torso.rotation.x+=motion.dip
    torso.rotation.y+=motion.turn
@@ -294,8 +351,11 @@ export function patrolModel(k,initialRifle=issueFor(0,k)){
   // actor must never borrow the previous occupant's trigger motion.
   const shotAge=known&&t>=shot.last?t-shot.last:shot?1:m.shotAge??(1-r)/7.4
   const shoulderBeat=climbing?sway*(1-climbing)+steps.swing:sway
-  const stroke=carry(t,w,s,m.pitch-incline,r,shoulderBeat,shotAge,false,seated,grip,reload,m.poseNear,m.searchProgress>0||m.tapeHand,m.partialReload,run,walk,lowPose,idle,aim,motion)
-  feed.update(stroke)
+  if(surrender<1){
+   const stroke=carry(t,w,s,m.pitch-incline,r,shoulderBeat,shotAge,false,ease,grip,reload,m.poseNear,m.searchProgress>0||m.tapeHand,m.partialReload,run,walk,lowPose,idle,aim,motion)
+   feed.update(stroke)
+  }
+  if(surrender>0)surrenderPose(m,t,surrender)
   if(detailed){
    drape()
    near=true
@@ -308,12 +368,12 @@ export function patrolModel(k,initialRifle=issueFor(0,k)){
    // lateral angle follows the pelvis over the combined leg length.
    const hipBend=-.058*soften,kneeBend=-.029*soften
    for(const {s,hip,knee} of legs){
-    const low=kneel*(1-seated)*(m.searchProgress?0:1)
+    const low=m.searchProgress?0:kneel
     // Rigid distant legs keep the two distinct supports without running
     // the cloth or contact solver. Leave scripted poses on their own track.
-    hip.rotation.set(-.102-s*(.39-.13*c)*sway-.89*c-1.39*seated+
-     (s<0?.33:-.62)*low,s*.23*seated,s*(.061+.058*c-.069*w))
-    knee.rotation.set(.189+max(0,s*cos(a))*(.72-.46*c)*w+1.45*c+1.31*seated+
+    hip.rotation.set(-.102-s*(.39-.13*c)*sway-.89*c+
+     (s<0?.33:-.62)*low,0,s*(.061+.058*c-.069*w))
+    knee.rotation.set(.189+max(0,s*cos(a))*(.72-.46*c)*w+1.45*c+
      (s<0?.93:-.145)*low,0,0)
     if(idle){
      hip.rotation.x+=hipBend
@@ -341,7 +401,7 @@ export function patrolModel(k,initialRifle=issueFor(0,k)){
      knee.rotation.x+=run*(track(runKnee,phase)-knee.rotation.x)
     }
    }
-   if(seated<1)hips.position.y-=clearance()*(1-seated)
+   hips.position.y-=clearance()
    if(run){
     const flight=max(0,(cos(2*a-.78*PI)-.77)/.23)
     hips.position.y+=.032*run*flight*flight
@@ -349,7 +409,7 @@ export function patrolModel(k,initialRifle=issueFor(0,k)){
   }
   if(!detailed&&m.poseNear)drape()
   else if(!detailed&&cloth)cloth.reset()
-  if(!r||reload)fieldFlash(flash,1)
+  if(surrender||!r||reload)fieldFlash(flash,1)
   else fieldFlash(flash,shotAge,known?shot.last+m.phase:m.phase)
  }
  // A live shot is accepted after posing. Update only the two contacting
@@ -366,12 +426,14 @@ export function patrolModel(k,initialRifle=issueFor(0,k)){
  }
  function refit(near){bendNeck();if(near)drape()}
  function resetCloth(){if(near)steps.reset();cloth?.dispose();cloth=null;near=false}
+ function clearHands(){relax?.clear()}
  function park(){
+  restoreWeapon();surrenderMix=0;surrenderTime=-Infinity;surrenderActor=undefined;clearHands();rightGlove.visible=true
   steps.reset();cloth?.reset();near=false
   get('Mule cassette').visible=false
  }
  function dispose(){releaseBatches(root);resetCloth();feed.dispose();releaseGlove(leftGlove);releaseGlove(rightGlove)}
- return {root,head,flash,pose,pressTrigger,dress,park,dispose,refit,resetCloth,cargo:get('Mule cassette')}
+ return {root,head,flash,pose,clearHands,pressTrigger,dress,park,dispose,refit,resetCloth,cargo:get('Mule cassette')}
 }
 
 import {campLight} from './hearth.js'

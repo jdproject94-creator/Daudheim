@@ -3,11 +3,12 @@ import {makeBeast,wornMaterial} from './actors.js'
 import {issueFor} from './field-issue.js'
 import {patrolModel} from './patrol.js'
 import {monsterRig} from './monsterrigs.js'
+import {europeanHare} from './european-hare.js'
 import {redDeer} from './red-deer.js'
 import {makeHollow} from './hollow.js'
 import {water,ground} from './terrain.js'
 import {dist} from './movement.js'
-import {rng} from './sector.js'
+import {bloodStain} from './blood-stain.js'
 import {dressFace} from './wardrobe.js'
 import {captureFall,animateFall,recycleFall,fallenKey,fallenLook} from './ragdoll.js'
 
@@ -25,7 +26,7 @@ function shell(d){
  const team=d.team??(type==='zealot'?2:key==='cinders'?1:0),rifle=d.human?d.rifle||issueFor(0,team):undefined
  const id=d.human?'patrol'+fallenKey({...d,team,rifle}):type+team+'-'+(d.barrow||0)
  if(library.has(id))return library.get(id)
- const model=d.human?patrolModel(team,rifle) :type==='deer'?redDeer():type==='dog'||type==='boar'?makeBeast(type):type==='hollow'?makeHollow(109):monsterRig(type,d.barrow)
+ const model=d.human?patrolModel(team,rifle) :type==='hare'?europeanHare():type==='deer'?redDeer():type==='dog'||type==='boar'?makeBeast(type):type==='hollow'?makeHollow(109):monsterRig(type,d.barrow)
  // Settle the same physical constraints once per archetype, then bake
  // its vertex positions. Keep UVs and material groups intact.
  if(d.human){
@@ -57,36 +58,19 @@ function shell(d){
  model.dispose?.()
  return entry
 }
-function stain(){
- const n=128,data=new Uint8Array(4*n*n),r=rng(6928)
- for(let v=0;v<n;v++)for(let u=0;u<n;u++){
-  const i=4*(u+v*n),x=(u-64)/64,z=(v-64)/64,dist=Math.hypot(x,z),a=Math.atan2(z,x)
-  const patch=dist+.041*Math.sin(17*a)+.112*Math.sin(5*a)+.12*Math.cos(3*a)+.035*Math.sin(x*35+z*46)
-  const pool=Math.max(0,Math.min(1,3.5*(.62-patch)))
-  data[i]=22;data[i+1]=1;data[i+2]=2;data[i+3]=Math.min(244,pool*(135+78*r())+105*Math.max(0,1-dist*1.23))
- }
- for(let j=0;j<48;j++){
-  const x=7+Math.floor(r()*113),y=7+Math.floor(r()*113),radius=1+r()*3
-  for(let a=-4;a<=4;a++)for(let b=-4;b<=4;b++)if(Math.hypot(a,b)<radius)data[4*(x+a+n*(b+y))+3]=180
- }
- const map=new T.DataTexture(data,n,n);map.magFilter=T.LinearFilter;map.needsUpdate=true
- return new T.MeshBasicMaterial({map,transparent:true,opacity:.84,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1})
-}
 export function traces(scene,land,phys){
  const fallen=new WeakSet(),active=new Map()
- const mat=stain(),pool=[],align=new T.Vector3(),up=new T.Vector3(0,1,0),spin=new T.Quaternion()
+ const pool=[],align=new T.Vector3(),up=new T.Vector3(0,1,0),spin=new T.Quaternion()
  const sorted=[]
- const plane=new T.PlaneGeometry(1.58,1.95).rotateX(-Math.PI/2)
  function allocate(){
-  const obj=new T.Group(),blood=new T.Mesh(plane,mat),body=new T.Mesh(undefined,wornMaterial)
+  const obj=new T.Group(),blood=bloodStain(),body=new T.Mesh(undefined,wornMaterial)
   const shadow=land.shadow?.(0,0,1.72,2.57)
   if(shadow?.isObject3D){
    obj.add(shadow)
    shadow.position.set(0,.009,0)
    shadow.renderOrder=1
   }
-  blood.renderOrder=2
-  blood.position.y=.013;obj.add(blood,body);scene.add(obj)
+  obj.add(blood.mesh,body);scene.add(obj)
   return {obj,blood,body,shadow}
  }
  function render(p,t,targets){
@@ -118,7 +102,7 @@ export function traces(scene,land,phys){
    let physical=active.get(d)
    if(!physical&&d.pose){
     physical=animateFall(d,land,phys,()=>d.human?patrolModel(d.team??0,d.rifle):
-     d.type==='deer'?redDeer():d.type==='dog'||d.type==='boar'?makeBeast(d.type):d.type==='hollow'?makeHollow(109):monsterRig(d.type,d.barrow),true)
+     d.type==='hare'?europeanHare():d.type==='deer'?redDeer():d.type==='dog'||d.type==='boar'?makeBeast(d.type):d.type==='hollow'?makeHollow(109):monsterRig(d.type,d.barrow),true)
     if(physical){
      physical.points=physical.mesh.skeleton.bones.filter(b=>searchJoints.has(b.name)).map(b=>b.position)
      active.set(d,physical);scene.add(physical.mesh)
@@ -133,21 +117,16 @@ export function traces(scene,land,phys){
    const slot=pool[count]??(pool[count]=allocate()),{obj,blood,body,shadow}=slot
    slot.drop=d
    const x=d.x,z=d.z,y=ground(x,z),wet=water(x,z)
-   obj.visible=true;obj.position.set(x,y+(land.indoors(x,z)?.055:0),z)
+   const indoors=land.indoors(x,z)
+   obj.visible=true;obj.position.set(x,y+(indoors?.055:0),z)
    align.set(ground(x-.5,z)-ground(x+.5,z),1,ground(x,z-.5)-ground(x,z+.5)).normalize()
    obj.quaternion.setFromUnitVectors(up,align).multiply(spin.setFromAxisAngle(up,d.restYaw??d.facing??0))
-   const size=d.type==='behemoth'?2.16:d.type==='brute'?1.33:d.type==='dog'?.74:1
+   const size=d.type==='hare'?.29:d.type==='behemoth'?2.16:d.type==='brute'?1.33:d.type==='dog'?.74:1
    if(shadow?.isObject3D){
     shadow.visible=wet<.04
     shadow.scale.setScalar(size)
    }
-   blood.visible=wet<.02&&(!physical||!d.motion||d.bleed!=null)
-   if(blood.visible){
-    const sx=d.stainX??x,sz=d.stainZ??z
-    blood.position.set(sx-x,ground(sx,sz)-y,sz-z).applyQuaternion(spin.copy(obj.quaternion).invert())
-    blood.position.y+=.014
-    blood.scale.setScalar(size*Math.min(1,.105+.42*Math.sqrt(Math.max(0,age-(d.bleed||0)))))
-   }
+   blood.update(d,age,size,indoors)
    if(physical&&wet>.19&&d.type==='pike'&&!d.motion)physical.mesh.position.y=.016*Math.sin(t*2.73+d.x)
    body.visible=!physical
    if(body.visible){
@@ -196,7 +175,7 @@ export function traces(scene,land,phys){
    if(!physical&&!body.visible)continue
    if(!physical)body.updateWorldMatrix(true,false)
    const points=physical?.points||body.geometry.userData.searchPoints
-   const radius=d.type==='behemoth'?.85:d.type==='brute'?.55:.4
+   const radius=d.type==='hare'?.21:d.type==='behemoth'?.85:d.type==='brute'?.55:.4
    // Also include the centre of the ribs between the neck and waist.
    for(let i=-1;i<points.length;i++){
     if(i<0)point.set(d.x,ground(d.x,d.z)+(d.type==='pike'?water(d.x,d.z):.23),d.z)

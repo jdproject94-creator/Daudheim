@@ -15,7 +15,7 @@ function joint(id){
  return label==='torso'||name===id?label:label+(id.endsWith('_L')?1:-1)
 }
 const verts=[],lookup=new Map(),tex=[],ix=[]
-for(let f=0;f<824;f++){
+for(let f=0;f<832;f++){
  const row=faces[f].map((id,k)=>{
   const [u,v]=uv[f][k],key=id+'/'+u+'/'+v
   if(!lookup.has(key)){

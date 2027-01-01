@@ -4,10 +4,11 @@ import {stories} from './records.js'
 import {records} from './recordings.js'
 import {myths} from './myths.js'
 import {water,levelSite} from './terrain.js'
+import {roles,profile} from './camp-profile.js'
 import {banners as names} from './allegiances.js'
 const {round,abs,hypot,cos,sin}=Math
 export function post(id,x,z,team,count=2){
- return {id,name:team===0?'Rogues’ camp':names[team]+(team===2?' shrine':' post'),kind:'hideout',x,z,team,
+ return {id,name:team===2?names[team]+' shrine':'Field camp',kind:'hideout',x,z,team,
   faction:names[team],type:team===2?'zealot':'outlaw',count}
 }
 // Post numbers are saved with kills, squad dispatch and ownership. Use the
@@ -75,11 +76,15 @@ function sites(){
 export const hideouts=sites()
 for(const {x,z} of hideouts)levelSite(x,z,12)
 export const campSites=hideouts.filter(h=>h.type==='outlaw')
+for(const h of campSites){
+ const {role,number}=profile(h)
+ h.name=roles[role]+' '+String(number).padStart(2,'0')
+}
 // Indexed by the original survey, including the gaps left by shrines.
 // The forest pass needs the footprints before expedition rooms exist.
 export function patrolPitches(i){
- const pitches=[{x:i%2?2.52:-2.46,z:-4.63,reserve:false}]
- if(i%4===3)pitches.push({x:2.51,z:4.9,reserve:true})
+ const pitches=[{x:i===0?-1.28:i%2?2.52:-2.46,z:-5.24,reserve:false}]
+ if(i%4===3)pitches.push({x:2.51,z:5.38,reserve:true})
  return pitches
 }
 export const campRadius=10

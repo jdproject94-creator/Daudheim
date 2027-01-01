@@ -1,3 +1,7 @@
+import {minimumJerk} from './sector.js'
+import {sweepWire} from './wire-contact.js'
+import {stationRadius} from './log-seat.js'
+import {fireRing} from './fire-ring.js'
 import * as T from './lib/three.module.min.js'
 import {batch} from './body-mesh.js'
 import {ground} from './terrain.js'
@@ -15,35 +19,12 @@ const edges=[-1,1]
 export function sentryGear(home,root,turn,land){
  const n=home.count,side=turn*PI/2
  home.seats=orientations.slice(0,n).map(a=>({
-  x:home.x+1.91*sin(a+side),z:home.z+1.91*cos(a+side)
+  x:home.x+stationRadius*sin(a+side),z:home.z+stationRadius*cos(a+side),angle:a+side+PI
  }))
  home.quarter=turn
  canWires(home,root,land)
  if(!postModels.has(n)){
-  const {part,root,shape,rect,tube,finish}=batch(material)
-  const base=part(root,'Watch ring')
-  for(let i=0;i<11;i++){
-   const a=i*2*PI/11
-   shape(base,i%2?0x635952:0x49443e,.61*sin(a),.083,.61*cos(a),.22,.15,.159,.12,a,.11*cos(i))
-  }
-  for(let i=0;i<6;i++){
-   const a=i*PI/3
-   // Lean split wood in from the stones, with the outer ends on the coals.
-   const x=.312*sin(a),z=.312*cos(a)
-   const q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(-sin(a),.54,-cos(a)).normalize())
-   const rot=new T.Euler().setFromQuaternion(q)
-   tube(base,i%2?0x35221b:0x652d1b,x,.211,z,.065,.662,rot.x,rot.y,rot.z)
-  }
-  for(const a of orientations.slice(0,n)){
-   const x=1.91*sin(a),z=1.91*cos(a)
-   tube(base,0x4b382a,x,.195,z,.208,.93,0,a,PI/2)
-   for(const dir of edges){
-    tube(base,0xb38558,x+.465*dir*cos(a),.195,z-.465*dir*sin(a),.175,.022,0,a,PI/2)
-    tube(base,0x71492e,x+.478*dir*cos(a),.195,z-.478*dir*sin(a),.087,.01,0,a,PI/2)
-   }
-   rect(base,0x473a32,x,.376,z,.7,.048,.265,0,a)
-  }
-  const mesh=finish()
+  const mesh=fireRing(orientations.slice(0,n))
   mesh.add(campLight(null,null,0))
   postModels.set(n,mesh)
  }
@@ -194,35 +175,50 @@ export function rearm(home){
  }
  shakeCans(home,0)
 }
+export function ringWire(home,line,hit,at,sound,waking=false){
+ line.struck=at;line.sign=hit.sign
+ const motion=wireMotion.get(home)
+ if(motion)motion.active=true
+ const {x,z}=hit
+ sound.cue('tinAlarm',waking?.85:.46,.93+.13*Math.random(),0,{x,y:ground(x,z)+.32,z})
+}
 export function perimeter(home,p,sound,prev=p,elapsed=p.elapsed){
  if(!home.lines||abs(p.x-home.x)>29||abs(p.z-home.z)>29)return false
  let alarm=false
  for(const l of home.lines){
   const u=(l.axial?p.x:p.z)-l.fixed,v=(l.axial?p.z:p.x)-l.centre
-  const a=(l.axial?prev.x:prev.z)-l.fixed,b=(l.axial?prev.z:prev.x)-l.centre
-  const t=a===u?1:min(1,max(0,a/(a-u))),along=b+(v-b)*t
+  const hit=sweepWire(l,prev,p,.139),t=hit?.t??1
   // Only player Y is a jump height. NPCs walk at terrain height.
   const y=p.elapsed===undefined?0:(prev.y||0)*(1-t)+(p.y||0)*t
   const contact=l.contacts.get(p)
   const outside=abs(u)>.24||abs(v)>l.half+.21
   // Sweep the boot path so a short stall cannot skip over the strand.
-  if(abs(along)<=l.half+.12&&abs(a+(u-a)*t)<.139&&y<.44){
+  if(hit&&y<.44){
    if(!contact?.held&&(!contact||elapsed-contact.last>.24)){
     l.contacts.set(p,{held:!outside,last:elapsed})
-    l.struck=elapsed
-    l.sign=u>=a?1:-1
-    const motion=wireMotion.get(home)
-    if(motion)motion.active=true
-    const x=l.axial?l.fixed:l.centre+along,z=l.axial?l.centre+along:l.fixed
-    sound.cue('tinAlarm',.46,.93+.13*Math.random(),0,{x,y:ground(x,z)+.32,z})
+    ringWire(home,l,hit,elapsed,sound)
     alarm=true
    }else if(contact)contact.held=!outside
   }else if(outside&&contact)contact.held=false
  }
  return alarm
 }
-// A second grip for the off hand. Keep the real rifle and trigger hand
-// together while the wrist solver follows the cup or the cigarette.
+// Reverse the same weight transfer on interruption. The gesture can
+// continue while standing at a halt without lowering the pelvis.
+export function advanceRest(m,seat,dt,halt=false){
+ const threat=m.target||m.hit||m.chase
+ function step(value,want){
+  return want?min(1,value+dt/1.09):max(0,value-dt/(threat?.58:.97))
+ }
+ // Let the boots turn into place before lowering onto a fixed log.
+ const aligned=m.seat?.angle==null||cos(m.facing-m.seat.angle)>.982
+ const a=m.restPhase=step(m.restPhase??m.rest??0,seat&&aligned&&!threat)
+ const b=m.pausePhase=step(m.pausePhase??0,halt)
+ m.rest=a*a*(3-2*a)
+ m.pause=b*b*(3-2*b)
+}
+// The support hand retains the weapon. The other hand leaves the
+// actual grip socket, goes to the belt and brings the prop to the mouth.
 export function restHand(torso){
  const {root,part,tube,shape,drape,finish}=batch(material)
  const hand=part(root,'Camp glove'),cup=part(hand,'Enamel cup',.037,.017,.047)
@@ -245,22 +241,48 @@ export function restHand(torso){
  const wisps=Array.from({length:4},()=>new T.Mesh(steam,fog))
  const glove=torso.getObjectByName('hand-1')
  finish();torso.add(root,...wisps)
- return (m,t,w)=>{
-  const sip=m.index%2===0
-  const f=t*(sip?.79:1.1)+m.phase
-  const u=min(1,max(0,(sin(f)-.25)*1.9)),a=u*u*(3-2*u)
-  root.visible=w>.2;glove.visible=!root.visible
-  cup.visible=sip;smoke.visible=!sip
-  hand.position.set(-.225+(sip?.134:.176)*a,.14+a*(sip?.467:.471),.361-(sip?.19:.222)*a)
-  hand.rotation.set(sip?-.78*a:0,.05-.14*a,.13*a)
-  for(let i=0;i<4;i++){
-   const o=wisps[i],v=(i*.25+t*.81)%1
-   o.visible=root.visible&&!sip
-   o.position.copy(hand.position)
-   o.position.x+=.039+v*(.071*sin(f)+.064)
-   o.position.y+=.037+v*.39;o.position.z+=.091+.071*v
-   o.scale.setScalar((.013+.032*v)*sin(PI*v))
-  }
-  return root.visible?hand.position:null
+ const head=torso.getObjectByName('mask'),lip=new T.Vector3(),offset=new T.Vector3()
+ const grip={position:hand.position,weight:0},belt=new T.Vector3(-.291,.063,.212)
+ function clear(){
+  glove.visible=true
+  root.visible=cup.visible=smoke.visible=false
+  for(const o of wisps)o.visible=false
  }
+ function pose(m,t,w){
+  grip.weight=T.MathUtils.smoothstep(w,.042,.59)
+  if(!grip.weight||m.hp<=0||m.death||m.searchProgress||m.tapeHand||m.reloadProgress){clear();return null}
+  const held=T.MathUtils.smoothstep(w,.46,.77),reach=T.MathUtils.smoothstep(w,.52,1)
+  const sip=m.index%2===0
+  const f=t*(sip?.86:1.03)+(m.phase||0),u=(f%10+10)%10
+  const ramp=(a,b)=>minimumJerk(a,b,u)
+  const lift=reach*ramp(.4,1.84)*(1-ramp(3.68,5.42))
+  const draw=reach*ramp(1.9,2.63)*(1-ramp(3.08,3.62))
+  const arc=lift*(1-lift)*4
+  root.visible=true;glove.visible=false
+  cup.visible=sip&&held>0;smoke.visible=!sip&&held>0
+  cup.scale.setScalar(held);smoke.scale.setScalar(held)
+  if(head){
+   head.rotation.x+=.075*lift-(sip?.192:.085)*draw+.039*reach*ramp(3.8,4.13)*(1-ramp(4.13,4.42))
+   lip.set(0,-.062,.109).applyQuaternion(head.quaternion).add(head.position)
+  }else lip.set(0,.665,.147)
+  hand.rotation.set(sip?-.64*draw:.09*lift,-.16*arc,.1*arc-.06*lift)
+  offset.set(sip?.076:.048,sip?.082:.041,sip?-.004:-.002).applyQuaternion(hand.quaternion)
+  lip.sub(offset)
+  hand.position.set(-.268,.137+.009*sin(1.63*f),.345).lerp(belt,1-held).lerp(lip,lift)
+  hand.position.z+=arc*.083
+  hand.position.x-=arc*.034
+  cherry.scale.setScalar(.58+draw*.75)
+  for(let i=0;i<4;i++){
+   const o=wisps[i],v=(i*.25+t*.67)%1
+   o.visible=!sip&&held>.96
+   if(sip)continue
+   o.position.set(.048,.041,.087).applyQuaternion(hand.quaternion).add(hand.position)
+   o.position.x+=v*(.063*sin(f+v*2)+.058)
+   o.position.y+=v*.36;o.position.z+=.072*v
+   o.scale.setScalar((.01+.023*v)*(1+.26*draw)*sin(PI*v))
+  }
+  return grip
+ }
+ pose.clear=clear
+ return pose
 }

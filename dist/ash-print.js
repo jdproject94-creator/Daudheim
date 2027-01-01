@@ -31,7 +31,10 @@ void main(){
 }`
 const ink=/* glsl */`
 uniform sampler2D emulsion,glow,nearby,zbuf,airBuffer;
-uniform vec2 stepUV;
+uniform sampler2D burnPlate;
+uniform vec4 retina;
+uniform float gateShroud;
+uniform vec2 stepUV,aimSweep;
 uniform mat3 pupil;
 uniform vec4 ventBase,ventLift,ventLens;
 uniform vec4 scope; // optical centre in UV, inverse power (zero when off), ARC window
@@ -97,6 +100,14 @@ void main(){
    if(min(z(p),z(q))>along)p=q;
   }
  }
+ // Retinal shear is confined to the print. Leave the aim ray intact.
+ float tremor=smoothstep(1.9,2.45,retina.x);
+ float blind=smoothstep(3.94,4.65,retina.x);
+ if(tremor>0.){
+  float band=floor(st.y*69.);
+  vec2 slip=vec2(sin(31.*uTime)+.55*sin(uTime*47.+band*.23),cos(26.*uTime));
+  p=clamp(p+tremor*(.009+.007*blind)*slip,stepUV,1.-stepUV);
+ }
  vec3 raw=texture2D(emulsion,p).rgb;
  if(printMode==0){
   // Preserve hard pixel edges on cloth. Soften only strong diagonals.
@@ -107,7 +118,16 @@ void main(){
   vec2 grad=abs(vec2(dot(east-w,luma),dot(n-south,luma)));
   raw=mix(raw,(n+south+w+east)*.25,.25*smoothstep(.032,.20,min(grad.x,grad.y)));
  }
- vec4 kit=texture2D(nearby,st);
+ // Keep the centre texel exact. Integrate the premultiplied hands
+ // symmetrically in this frame only, before compositing over the world.
+ vec2 kitUV=st;
+ if(gateShroud>0.)kitUV.y+=.58*smoothstep(.0,.72,gateShroud);
+ vec4 kit=kitUV.y>=1.?vec4(0.):texelFetch(nearby,ivec2(kitUV/stepUV),0);
+ if(gateShroud==0.&&dot(aimSweep,aimSweep)>0.){
+  vec2 h=aimSweep*.5;
+  kit=kit*.36+(texture2D(nearby,st-h)+texture2D(nearby,st+h))*.21
+              +(texture2D(nearby,st-aimSweep)+texture2D(nearby,st+aimSweep))*.11;
+ }
  vec4 air=hasAir?texture2D(airBuffer,p):vec4(0.,0.,0.,1.);
  vec3 lit=raw*air.a+air.rgb*.5;
  if(!fieldLighting&&!underwater)lit+=texture2D(glow,p).rgb*.21;
@@ -120,6 +140,31 @@ void main(){
  vec3 dye=iron(lit*(1.-kit.a)+kit.rgb);
  ivec2 pt=ivec2(gl_FragCoord.xy);
  int index=(pt.x&3)+4*(pt.y&3);
+ if(retina.y>0.||retina.x>0.){
+  vec2 q=(st-.5)*vec2(stepUV.y/stepUV.x,1.);
+  float radius=length(q);
+  vec2 uv=retina.zw+q*.30;
+  vec3 fault=texture2D(burnPlate,uv).rgb;
+  float line=smoothstep(.40,.57,fault.r)+.37*fault.g;
+  float mark=retina.y*line*(1.-smoothstep(.2,.81,radius));
+  float grain=fract(52.982*fract(dot(gl_FragCoord.xy+floor(uTime*12.),vec2(.06711,.00584))));
+  vec3 echo=texture2D(emulsion,clamp(p+.012*q+.025*tremor,0.,1.)).rgb;
+  dye=mix(dye,vec3(dot(dye,vec3(.3,.6,.1)))*vec3(.92,.79,.63),.7*tremor);
+  dye.r+=.33*echo.r*tremor;
+  dye*=1.-.76*tremor*smoothstep(.1,.67,radius);
+  dye=mix(dye,vec3(.015,.006,.009),blind);
+  dye+=mark*mix(vec3(.10,.29,.28),vec3(.59,.12,.032),tremor)*(.87+.25*grain);
+  dye+=tremor*(grain-.46)*.145;
+  dye*=1.-smoothstep(5.45,6.,retina.x);
+ }
+ // Wash over the foreground and field together before the final print.
+ if(gateShroud>0.){
+  vec2 q=(st-.5)*vec2(stepUV.y/stepUV.x,1.);
+  float v=gateShroud;
+  float ripple=.043*sin(q.y*12.+q.x*5.+v*6.)+.024*sin(q.y*24.-v*11.+q.x*12.);
+  float billow=smoothstep(.02,.94,v+v*(1.-v)*(length(q)*1.24-.32+ripple*4.));
+  dye=mix(dye,vec3(.018,.022,.024)+vec3(.28*abs(ripple)*(1.-v)),billow);
+ }
  vec3 screen=clamp(dye,0.,1.);
  if(printMode==0){
   float e=(dither[index]+.5)*.105;
@@ -154,13 +199,14 @@ export function ashPrint(renderer,cfg,lighting){
  const point={minFilter:T.NearestFilter,magFilter:T.NearestFilter,colorSpace:T.SRGBColorSpace}
  const layer=()=>new T.WebGLRenderTarget(1,1,{...point,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)})
  const world=layer(),front=layer(),depth=shoreDepth(renderer,world,front)
+ front.texture.minFilter=front.texture.magFilter=T.LinearFilter
  const bloom=new T.WebGLRenderTarget(1,1,{depthBuffer:false})
  const screen=new T.OrthographicCamera(-1,1,1,-1,0,1)
  const uvStep={value:new T.Vector2()}
  const plate=new T.ShaderMaterial({uniforms:{src:{value:world.texture},stepUV:uvStep},vertexShader:vertex,fragmentShader:ember,depthWrite:false,depthTest:false})
  const lensProjection=new T.Matrix4()
  const grid=worldGrid(renderer)
- const u={ventBase:{value:new T.Vector4(0,0,0,0)},ventLift:{value:new T.Vector4()},ventLens:{value:new T.Vector4()},
+ const u={gateShroud:{value:0},burnPlate:{value:null},retina:{value:new T.Vector4()},aimSweep:{value:new T.Vector2()},ventBase:{value:new T.Vector4(0,0,0,0)},ventLift:{value:new T.Vector4()},ventLens:{value:new T.Vector4()},
   printMode:{value:printMode(cfg)},scope:{value:new T.Vector4()},pupil:{value:new T.Matrix3()},
   fieldLighting:{value:false},emulsion:{value:world.texture},nearby:{value:front.texture},glow:{value:bloom.texture},
   zbuf:{value:world.depthTexture},stepUV:uvStep,skyLight:{value:.5},exposure:{value:1},nearClip:{value:.045},farClip:{value:192},
@@ -177,8 +223,13 @@ export function ashPrint(renderer,cfg,lighting){
   bloom.setSize(Math.max(1,Math.ceil(w/4)),Math.max(1,Math.ceil(h/4)))
   uvStep.value.set(1/w,1/h)
  }
- function draw(scene,camera,hands,eye,day){
+ function draw(scene,camera,hands,eye,day,sweep){
+  u.gateShroud.value=scene.userData.gateShroud||0
   u.printMode.value=printMode(cfg)
+  const player=scene.userData.retina
+  u.burnPlate.value=scene.userData.fieldRendering?.riftMap??null
+  if(player&&(!player.fall||player.skyDose>=5.99)&&!player.inMessel)u.retina.value.set(player.skyDose||0,player.skyBurn||0,player.burnU??.5,player.burnV??.5)
+  else u.retina.value.set(0,0,0,0)
   const water=scene.userData.fieldRendering?.waterFX
   const under=u.underwater.value=submerged(camera,water)
   u.uTime.value=water?.uniforms.uTime.value||0
@@ -188,7 +239,9 @@ export function ashPrint(renderer,cfg,lighting){
   }finally{depth.end()}
   renderer.setRenderTarget(front);renderer.setClearColor(0,0);renderer.clear()
   if(hands)renderer.render(hands,eye)
-  projectGlass(u,lensProjection,hands&&eye)
+  projectGlass(u,lensProjection,!u.gateShroud.value&&hands&&eye)
+  if(hands&&sweep&&!eye?.userData?.scopeLens?.visible)u.aimSweep.value.copy(sweep)
+  else u.aimSweep.value.set(0,0)
   const vent=scene.userData.hotAir,base=u.ventBase.value
   base.w=0
   if(vent&&!under){
@@ -213,15 +266,6 @@ export function ashPrint(renderer,cfg,lighting){
   pass.material=finish
   renderer.setRenderTarget(null);renderer.render(films,screen)
  }
- // The field, light shafts, depth and weather buffers already contain the
- // paused frame. Replace only the near pass while raising the tablet.
- function showTablet(scene,camera){
-  renderer.setRenderTarget(front);renderer.setClearColor(0,0);renderer.clear()
-  renderer.render(scene,camera)
-  projectGlass(u,lensProjection,camera)
-  pass.material=finish
-  renderer.setRenderTarget(null);renderer.render(films,screen)
- }
  function warm(scene,camera,hands,eye){
   const before=renderer.getRenderTarget()
   try{
@@ -238,5 +282,5 @@ export function ashPrint(renderer,cfg,lighting){
   grid.dispose();world.dispose();front.dispose();bloom.dispose();air.dispose()
   plate.dispose();finish.dispose();pass.geometry.dispose()
  }
- return {draw,showTablet,resize,warm,dispose,prepareMaterial:grid.prepare,uniforms:{uContrast:u.uContrast,uWarmth:u.uWarmth,uVolumetricIntensity:intensity}}
+ return {draw,resize,warm,dispose,prepareMaterial:grid.prepare,uniforms:{uContrast:u.uContrast,uWarmth:u.uWarmth,uVolumetricIntensity:intensity}}
 }

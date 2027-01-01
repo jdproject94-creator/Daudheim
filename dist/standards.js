@@ -1,3 +1,4 @@
+import {drawEye} from './mimir-mark.js'
 import * as T from './lib/three.module.min.js'
 import {inkAt,hostileTeams,rogueInk,rogueTrim,friendly as isFriendly} from './allegiances.js'
 const {sin,cos,PI}=Math
@@ -29,7 +30,21 @@ export function standards(){
   const map=new T.Texture()
   if(typeof Image!=='undefined'){
    const img=new Image()
-   img.onload=()=>{map.image=img;map.needsUpdate=true}
+   img.onload=()=>{
+    // Retain the existing cloth alpha and the three other atlas columns.
+    const cloth=document.createElement('canvas')
+    cloth.width=img.width;cloth.height=img.height
+    const g=cloth.getContext('2d'),w=img.width/4
+    g.drawImage(img,0,0)
+    g.globalCompositeOperation='source-atop'
+    g.translate(2*w,0);g.scale(w/100,img.height/200)
+    g.fillStyle='#26394c';g.fillRect(0,0,100,200)
+    g.fillStyle='#93a4b4'
+    for(const x of [6,92])g.fillRect(x,0,2,200)
+    g.translate(10,40);g.scale(.8,.8)
+    drawEye(g,'#f1f4f5','#a3b6c4')
+    map.image=cloth;map.needsUpdate=true
+   }
    img.src='faction-flags.webp'
   }
   friendly=textile(map,true)

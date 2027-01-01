@@ -39,7 +39,7 @@ test('the returning patrol has three distinct grounded seats, conversations and 
  })
  assert.equal(visitors.length,3)
  for(const key of ['name','face','hair'])assert.equal(new Set(visitors.map(v=>v[key])).size,3)
- const shelter=bar.root.getObjectByName('Eighth Horn · courtyard shelter')
+ const shelter=bar.root.getObjectByName('Ninth Horn · courtyard shelter')
  assert.ok(shelter.geometry.attributes.position.count/3<580)
  assert.equal(shelter.material.map.minFilter,T.NearestFilter)
  assert.ok(walls.every(w=>!(Math.abs(w.x-3.62)<.35+w.w/2&&Math.abs(w.z-22.73)<.35+w.d/2)))

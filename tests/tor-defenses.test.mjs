@@ -7,7 +7,7 @@ import {ground} from '../dist/terrain.js'
 import {collision} from '../dist/movement.js'
 import {firstDusk,quietDen,regions} from '../dist/sector.js'
 import {wildSites} from '../dist/wildlife.js'
-import {ward} from '../dist/atlas.js'
+import {destinations} from '../dist/atlas.js'
 
 test('The opening perimeter ends at first dusk and never applies to an older expedition',()=>{
  const land=regions(),sites=[...land.dens,...wildSites(land)]
@@ -18,8 +18,7 @@ test('The opening perimeter ends at first dusk and never applies to an older exp
  assert.equal(quietDen(p,{x:98,z:0}),false)
  p.elapsed=firstDusk
  assert.ok(!sites.some(s=>quietDen(p,s)))
- assert.equal(ward.openZ,ward.z)
- assert.ok(ward.openX>ward.x&&ward.x<0)
+ assert.ok(!JSON.stringify(destinations({known:new Set()})).includes("Ward"))
 })
 for(const s of [-1,1])test((s<0?'West':'East')+' track follows both leaves, stops shots and reverses for pedestrians',()=>{
  const scene=new Group(),walls=[],cues=[]

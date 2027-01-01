@@ -165,19 +165,15 @@ export function foley(ctx,key,render){
   noise(.532,.21,300,2270,.8,.037)
   for(const t of [.71,.778,.87,.986])noise(t,.098,930,5250,.52,.019)
  })
- if(key==='fall'||key==='spill'||key==='stab'||key==='hurt'||key==='death'){
-  const down=key==='fall'||key==='spill',end=key==='death'
-  const at=down?.252:end?.184:0
-  return render(ctx,end?3.65:down?1.02:.57,(tone,noise,steel)=>{
-   if(down||end)noise(0,.55,149,1617,1.16,.183)
-   noise(at,.276,36,211,4.8,.004);noise(at+.009,.14,111,1050,2.31)
-   noise(at,.076,477,3880,1.24)
-   noise(at+.087,.33,121,710,1.36,.04)
-   scatter(noise,at+.017,32,.173,.44,339,2770)
-   if(key==='stab'||key==='hurt')noise(.016,.212,158,832,1.86,.036)
-   if(down||end){
-    noise(at+.125,.283,37,609,2.4);noise(at+.19,.474,233,2005,.84,.093)
-    if(key!=='fall')for(const t of [.017,.089,.14,.256,.312])steel(at+t,.72-t*1.51,random(.58,1.08))
+ if(key==='stab'||key==='hurt'||key==='death'){
+  const end=key==='death'
+  return render(ctx,end?3.65:.57,(tone,noise)=>{
+   if(!end){
+    noise(0,.276,36,211,4.8,.004);noise(.009,.14,111,1050,2.31)
+    noise(0,.076,477,3880,1.24)
+    noise(.087,.33,121,710,1.36,.04)
+    scatter(noise,.017,32,.173,.44,339,2770)
+    noise(.016,.212,158,832,1.86,.036)
    }
    if(end){
     for(const [t,a] of [[.47,1],[1.37,.84],[2.64,.43]]){

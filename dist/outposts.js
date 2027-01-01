@@ -78,7 +78,7 @@ function markings(make,rnd){
    g.translate(428,231);g.rotate(-.19);ink('CLAIM AT DESK',0,0,23,154,red)
   })
   tile('graffiti',512,576,512,288,'#00000000',()=>{
-   const tags=['THE TOR','DAY 8','KOSTYA','STILL HERE','STAY LOW','SALT','V','LYNX','BERLAU']
+   const tags=['THE TOR','DAY 9','KOSTYA','STILL HERE','STAY LOW','SALT','V','LYNX','BERLAU']
    for(let i=0;i<9;i++){
     g.save();g.translate(82+((i*171)%369),38+((i*113)%216));g.rotate((rnd()-.5)*.53)
     ink(tags[i],0,0,34,145,['#cbc59cbd','#26251ebd','#a0bfc5cb'][i%3],'italic bold')
@@ -117,7 +117,7 @@ export function outposts(scene,k){
  }
  function paper(i,x,y,z,w,d){rect(V(x,y,z),V(w,0,0),V(0,0,-d),0xffffff,mat,...regions[i])}
  function strut(a,b,w,col,m=metal){beam(V(...a),V(...b),w,w,col,m)}
- function solid(x,z,w,h,d,c,m=metal,y=0){box(x,y+h/2,z,w,h,d,c,m);wall(x,y,z,w,h,d)}
+ function solid(x,z,w,h,d,c,m=metal,y=0){box(x,y+h/2,z,w,h,d,c,m);wall(x,y,z,w,h,d,m)}
  function room(name,w,d){
   const p=world(0,0,0),door=world(0,0,d/2),side=abs(door.x-p.x)>.1
   rooms.push({surface:'metal',x:p.x,z:p.z,w:side?d:w,d:side?w:d,name,doorX:door.x,doorZ:door.z})
@@ -212,7 +212,7 @@ export function outposts(scene,k){
   }
   for(const s of signs)box(.26*s,17.05,-.19,.062,34.12,.067,iron,metal)
   for(let i=0;i<98;i++)box(0,.27+.345*i,-.19,.565,.044,.052,grey,metal)
-  wall(0,0,-.19,.65,35,.15)
+  wall(0,0,-.19,.65,35,.15,metal)
   for(const y of [12,24,32]){
    const w=7.02-y*.121
    box(0,y,0,w,.19,w,iron,metal)
@@ -676,8 +676,8 @@ export function outposts(scene,k){
    }
   })
   local(6.5,11,0,marker)
-  local(-11,4.92,half,()=>tent(palette.Merc,1.28))
-  local(-11,11.43,half,()=>tent(palette.Merc,1.22))
+  local(-11,4.92,half,()=>tent(6,2))
+  local(-11,11.43,half,()=>tent(8,1))
   for(const s of signs)sandbags(15,s*5.27,half,7)
   for(let i=-4;i<=2;i++)if(abs(i)>1){
    solid(20,3.72*i,.202,1.186,.194,grey)

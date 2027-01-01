@@ -1,11 +1,10 @@
-import {ward} from './atlas.js'
 import * as T from './lib/three.module.min.js'
 
 // Fixed security cameras. The square and both road approaches are covered
 // from opposite sides, so the same patrol can pass through several shots.
 const shots=[
  ['MARKET', -5.16,5.13,25.68, 5.07,1.46,19.75, 39],
- ['WARD',   3.47,4.31,32.67,ward.x,1.64,ward.z, 31],
+ ['FREIGHT',3.47,4.31,32.67,-5.6,1.64,36, 39],
  ['STAIR',   4.98,5.68,-27.5, 0,14,-72, 37],
  ['SOUTH',   6.48,5.26,40.16, 0,1.63,52, 44]
 ]

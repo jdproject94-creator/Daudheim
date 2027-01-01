@@ -96,7 +96,8 @@ def effects():
             y*=min(.22/level,.97/max(abs(y)))
             slots.append(.93*np.tanh(y/.93))
     write(out/'steps.wav',sr,pcm(np.concatenate(slots)))
-    for name in ['forest','wind','inn','rain','night','waterbed']:
+    # The two wind recordings have their own master in wind_mix.py.
+    for name in ['inn','rain','night','waterbed']:
         x=highpass(read24(name),44 if name!='inn' else 51)
         # The game crossfades the head into the tail *after* MP3 decoding.
         x*=min(.104/np.sqrt(np.mean(x*x)),1.22/np.max(abs(x)))

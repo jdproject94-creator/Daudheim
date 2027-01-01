@@ -7,6 +7,7 @@ import {bridges,ring} from '../dist/hydrology.js'
 import {bed,waterline} from '../dist/terrain.js'
 import {freightLines} from '../dist/wayprint.js'
 import {destinations,locality,chartNames,threshold,prepareChart} from '../dist/atlas.js'
+import {drawTerrain,contourInterval} from '../dist/drone-chart.js'
 import {terminal} from '../dist/pda.js'
 
 function traveler(x=0,z=0){
@@ -72,11 +73,11 @@ test('Muninn uses surveyed freight tracks and bridge timbers, the gate road and 
  },{get:(o,k)=>o[k]??(()=>{})})
  const dom=new Map()
  const querySelector=id=>{
-  if(!dom.has(id))dom.set(id,{style:{},querySelector,querySelectorAll:()=>[],setAttribute(){},blur(){}})
+  if(!dom.has(id))dom.set(id,{style:{},querySelector,querySelectorAll:()=>[],setAttribute(){},replaceChildren(...buttons){this.buttons=buttons},blur(){}})
   return dom.get(id)
  }
  globalThis.window={devicePixelRatio:1}
- globalThis.document={createElement:()=>({getContext:()=>ctx})}
+ globalThis.document={createElement:()=>({dataset:{},getContext:()=>ctx})}
  t.after(()=>{delete globalThis.document;delete globalThis.window;delete globalThis.Path2D})
  const canvas=querySelector('#survey')
  Object.assign(canvas,{clientWidth:1000,clientHeight:640,getContext:()=>ctx,parentElement:querySelector('.chart'),
@@ -92,10 +93,26 @@ test('Muninn uses surveyed freight tracks and bridge timbers, the gate road and 
  await prepareChart(f=>progress.push(f))
  assert.ok(progress.every((f,i)=>f>=0&&f<1&&(!i||f>progress[i-1])))
  const prepared=raster
- assert.equal(prepared.width,1000)
+ assert.equal(prepared.width,LIMIT) // One sample per two-metre terrain cell
  await prepareChart(()=>assert.fail('repeated chart preparation'))
  terminal(overlay,'map',p,game)
  assert.equal(raster,prepared)
+ const rows=querySelector('div')
+ const bridge=rows.buttons.find(button=>button.textContent===b.name)
+ assert.ok(bridge)
+ const room={name:'Watch house',x:b.x+10,z:b.z,w:6,d:4,doorX:b.x+7,doorZ:b.z}
+ game.rooms.push(room)
+ rows.onclick({target:{closest:()=>bridge}})
+ assert.deepEqual(p.pin,{x:b.x,z:b.z,name:b.name})
+ const house=rows.buttons.find(button=>button.textContent===room.name)
+ assert.ok(house)
+ rows.onclick({target:{closest:()=>house}})
+ assert.deepEqual(p.pin,{x:room.doorX,z:room.doorZ,name:room.name})
+ game.rooms.pop()
+ p.pin=null;p.nav=null
+ paths.length=0;spans.length=0
+ terminal(overlay,'map',p,game)
+ assert.match(querySelector('.flight').textContent,/MIMIR.*UAV.*contours/)
  const [streets,tracks]=paths
  assert.ok(paths.every(o=>o.clipped))
  assert.deepEqual(tracks.path.lines,freightLines)
@@ -124,4 +141,25 @@ test('Muninn uses surveyed freight tracks and bridge timbers, the gate road and 
  }
  assert.ok(ink(-86,-1320)[1]>ink(125,-1100)[1])
  assert.ok(ink(36,861)[0]>ink(36,861)[2])
+ // Every endpoint lies on the real triangle at its stated elevation.
+ // Check the coastline as well as a steep portion of the Grey Fells.
+ for(const scale of [.7,1.7,5]){
+  let banks=0,levels=0,vertices=[]
+  const context={
+   save(){},restore(){},drawImage(){},fill(){},arc(){},beginPath(){vertices=[]},
+   moveTo(x,z){vertices.push([x,z])},lineTo(x,z){vertices.push([x,z])},
+   stroke(){
+    assert.equal(vertices.length%2,0)
+    for(const [x,z] of vertices){
+     const h=bed(x,z),step=contourInterval(scale)
+     assert.ok(Number.isFinite(h))
+     if(Math.abs(h-waterline)<1e-5)banks++
+     else{assert.ok(h>0&&Math.abs(h/step-Math.round(h/step))<1e-5);levels++}
+    }
+   }
+  }
+  drawTerrain(context,scale,b.x-60,b.x+60,b.z-60,b.z+60)
+  drawTerrain(context,scale,900,1060,-340,-190)
+  assert.ok(banks>10&&levels>100)
+ }
 })

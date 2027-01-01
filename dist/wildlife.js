@@ -1,3 +1,4 @@
+import {intercept} from './sword-guard.js'
 import {migration} from './roaming.js'
 import {bogCast} from './bog-cast.js'
 import {reconcileEye} from './guardian-reward.js'
@@ -65,11 +66,11 @@ const visibleMist=p=>p.climate?.weather==='Valley fog'||p.climate?.fog>.034
 const bearing=(a,b)=>atan2(b.x-a.x,b.z-a.z)
 const pan=(p,q)=>clamp((cos(p.yaw)*(q.x-p.x)-sin(p.yaw)*(q.z-p.z))/max(.1,dist(p,q)),-1,1)
 
-function roosts(scene,land,sound){
+export function roosts(scene,land,sound){
  const {group,bird}=crowRig();scene.add(group)
  const known=places.filter(o=>o.kind==='camp'||o.site).map(q=>({x:q.x+q.radius+2,z:q.z+2}))
  for(let i=0;i<(land.ruins?.length||0);i+=3){
-  const r=land.ruins[i];known.push({x:r.x-1.8,z:r.z+r.d*.5+2.7})
+  const r=land.ruins[i];known.push(r.hunt?{x:49,z:-120,designated:true}:{x:r.x-1.8,z:r.z+r.d*.5+2.7})
  }
  for(let i=0;i<(land.fields?.length||0);i+=29){
   const f=land.fields[i];known.push({x:f.x+6,z:f.z-3})
@@ -78,11 +79,12 @@ function roosts(scene,land,sound){
  function reset(){active=null;flying=-1;group.visible=false;next=0}
  reset()
  function update(p,dt,t,animals,hostiles,alert){
-  if(t>=next&&flying<0){
+  if(p.emission&&flying<0&&!active)return
+  if(t>=next&&flying<0&&!p.emission){
    next=t+.35
    let best=35;active=null
    for(const q of known){
-    if(abs(q.x-p.x)>best||abs(q.x)<60&&q.z> -123&&q.z<70)continue
+    if(abs(q.x-p.x)>best||!q.designated&&abs(q.x)<60&&q.z> -123&&q.z<70)continue
     const d=dist(p,q)
     if(d<best&&!(p.wildlife.crows?.[round(q.x)+':'+round(q.z)]>p.elapsed)){best=d;active=q}
    }
@@ -90,13 +92,14 @@ function roosts(scene,land,sound){
    if(active){group.position.set(active.x,ground(active.x,active.z),active.z);start=bearing(p,active)}
   }
   if(!active)return
-  if(flying<0&&dist(p,active)<(p.stance>.5?3.35:p.sprint>.38?11.8:7.65)){
+  if(flying<0&&(p.emission||dist(p,active)<(p.stance>.5?3.35:p.sprint>.38?11.8:7.65))){
    flying=0;start=bearing(p,active)
    const ledger=p.wildlife.crows??={}
    ledger[round(active.x)+':'+round(active.z)]=p.elapsed+360
    sound.cue('crow',.52,1+.075*sin(t),pan(p,active),active)
-   hostiles?.alert?.(p,43);alert(p,39)
-   for(const m of animals||[])if(m.active&&m.hp>0&&dist(m,p)<31)m.chase=true
+   // A horn-flushed flock must not give away the player.
+   if(!p.emission){hostiles?.alert?.(p,43);alert(p,39)}
+   if(!p.emission)for(const m of animals||[])if(m.active&&m.hp>0&&dist(m,p)<31)m.chase=true
   }
   if(flying>=0){
    flying+=dt
@@ -160,8 +163,9 @@ export function wildlife(scene,land,phys,sound,ui){
  const wave=undertow(scene,sound,hurt),cast=bogCast(scene,land,phys,sound,hurt)
  const boss={name:bestial.behemoth.name,hp:0,maxHP:bestial.behemoth.hp}
  let nextScan=0,last=-1
- function hurt(p,points,shake=.019){
+ function hurt(p,points,shake=.019,attacker){
   if(p.hp<=0||p.hurt>.37||safe(p.x,p.z))return false
+  if(attacker&&intercept(p,attacker,sound))return false
   const before=p.hp
   p.hp=max(0,p.hp-max(1,round(points*(1-.009*(p.armor||0)))))
   p.hurt=.72;p.shake=max(p.shake||0,shake)
@@ -364,7 +368,7 @@ export function wildlife(scene,land,phys,sound,ui){
   if(!elk)m.leap=sin(m.rush*PI)
   const speed=elk?13.8:12,n=move(m,m.facing,speed*dt)
   if(dist(p,m)<(elk?2.02:1.38)&&meleeHeight(m,p)&&phys.clear(m,p)){
-   hurt(p,m.damage,elk?.049:.027);m.rush=0
+   hurt(p,m.damage,elk?.049:.027,m);m.rush=0
   }
   if(n<speed*dt*.48)m.rush=0
   if(!m.rush){m.cool=elk?2.84:2.22;m.leap=0}
@@ -385,13 +389,13 @@ export function wildlife(scene,land,phys,sound,ui){
   if(m.wind||m.rush)return dash(m,p,dt)
   if(m.attack>0){
    if(barrow){
-    if(advanceBarrow(m,p,dt,sound,phys)&&meleeHeight(m,p))hurt(p,m.damage)
+    if(advanceBarrow(m,p,dt,sound,phys)&&meleeHeight(m,p))hurt(p,m.damage,.019,m)
     return 0
    }
    const prev=m.attack
    m.attack+=dt*(boss?.72:pike?2.17:1.62)
    if(prev<.53&&m.attack>=.53&&d<reach+.51&&meleeHeight(m,p)&&phys.clear(m,p)){
-    if(hurt(p,m.damage,boss?.071:.025)){
+    if(hurt(p,m.damage,boss?.071:.025,m)){
      if(type==='static'&&!p.spark){p.wildlife.shock=p.elapsed+3.3;p.wildlife.tick=p.elapsed+1.02;sound.cue('rift',.31,1.6)}
      if(boss)sound.cue('pound',.46,.63,0,m)
     }

@@ -63,7 +63,7 @@ export function barkeep(){
  head.position.set(0,frame.eye,.025)
  body.add(torso,head)
  sit('Emil',head)
- root.userData.contact={name:'Emil',role:'Barkeep',faction:'Draugr',where:'The Eighth Horn',gender:clothes.p.gender,face:clothes.p.face}
+ root.userData.contact={name:'Emil',role:'Barkeep',faction:'Draugr',where:'The Ninth Horn',gender:clothes.p.gender,face:clothes.p.face}
  // The forward socket sits inside the linen shoulder cap and leaves a
  // slight bend at the farthest wipe. Both prop transforms remain authored.
  function reach(i,prop,dx,dy,dz){

@@ -21,8 +21,9 @@ function run(){
 }
 const game={rooms:[],landmarks:[],fields:[],ruins:[],walls:[],dens:[]}
 function screen(p,tab='contracts'){
- const el={}
+ const strip={},el={querySelector:s=>s==='.terminal .hornStrip'?strip:null}
  terminal(el,tab,p,game)
+ assert.equal(strip.hidden,!p.emission)
  return el.innerHTML
 }
 test('The tablet only lists actual cases and keeps the last crime location after the offender moves',t=>{
@@ -68,13 +69,13 @@ test('The tablet only lists actual cases and keeps the last crime location after
  assert.equal(p.chosen,'')
 })
 
-test('The raised glass and both B.8 grips use a separate pause pass, including a resize or interrupted draw',async t=>{
+test('The raised glass and both B.8 grips use the live equipment pass, including a resize or interrupted draw',async t=>{
  const scene=new Scene(),{eye,gun,sample}=await viewer(t,null,{},scene)
- const pending=new Map(),style=new Map(),classes=new Set()
+ const style=new Map(),classes=new Set()
  const overlay={style:{setProperty:(k,v)=>style.set(k,v),removeProperty:k=>style.delete(k)},
   classList:{add:k=>classes.add(k),remove:(...keys)=>keys.forEach(k=>classes.delete(k)),toggle:(k,a)=>a?classes.add(k):classes.delete(k)}}
- let reduce=false,serial=0
- const env={requestAnimationFrame:cb=>{pending.set(++serial,cb);return serial},cancelAnimationFrame:id=>pending.delete(id),
+ let reduce=false
+ const env={
   matchMedia:()=>({matches:reduce}),innerWidth:1366,innerHeight:768}
  for(const k in env){
   const existed=k in globalThis,old=globalThis[k]
@@ -109,21 +110,29 @@ test('The raised glass and both B.8 grips use a separate pause pass, including a
   const fov=eye.fov,grips=[]
   eye.traverseVisible(o=>{if(o.userData.b8)grips.push([o,o.parent,o.geometry,o.matrixWorld.clone()])})
   assert.ok(grips.length)
-  tablet.open(overlay,draw)
+  tablet.open(overlay)
   assert.ok(classes.has('raising'))
   tablet.close()
-  assert.equal(pending.size,0)
   assert.equal(style.size,0)
-  tablet.open(overlay,draw)
+  tablet.open(overlay)
+  for(let i=0;i<66;i++)tablet.frame(1/60,eye)
+  assert.equal(overlay.inert,false)
+  const seated=tablet.frame(0,eye)
+  draw(seated.scene,seated.camera)
   for(const [w,h] of [[1920,1080],[1024,768],[3440,1440],[390,844],[360,640],[768,1024]]){
    globalThis.innerWidth=w;globalThis.innerHeight=h
    tablet.resize()
-   assert.equal(pending.size,0)
+   const layer=tablet.frame(0,eye)
+   draw(layer.scene,layer.camera)
   }
   tablet.close()
   reduce=true
-  tablet.open(overlay,draw)
-  assert.equal(pending.size,0)
+  tablet.open(overlay)
+  const layer=tablet.frame(0,eye)
+  draw(layer.scene,layer.camera)
+  tablet.setClosing(true)
+  assert.equal(tablet.frame(0,eye).scene,eye.parent)
+  assert.ok(tablet.returned)
   tablet.close()
   reduce=false
   assert.equal(tablet.active,false)
@@ -142,34 +151,67 @@ test('The raised glass and both B.8 grips use a separate pause pass, including a
  hands.add(eye)
  sample({weapon:'stk47',dt:.4})
  const initial=eye.matrixWorld.clone()
- tablet.open(overlay,(s,camera)=>{
+ tablet.open(overlay)
+ for(let i=0;i<90;i++){
+  const {scene:s,camera}=tablet.frame(i===2?1:1/60,eye)
   if(s===hands){
    assert.notEqual(camera,eye)
    assert.ok(camera.projectionMatrix.equals(eye.projectionMatrix))
    assert.ok(classes.has('raising'))
    assert.equal(lift.length,0)
    lower.push(camera.rotation.x)
-   return
+   continue
   }
   draw(s,camera)
   const center=tablet.root.localToWorld(new Vector3(0,0,1.261)).project(camera)
   lift.push({y:center.y,pitch:tablet.root.rotation.x})
- },eye)
- for(let i=0;i<100&&pending.size;i++){
-  const [id,tick]=pending.entries().next().value
-  pending.delete(id)
-  tick(i*1000/60+(i>=2?1000:0)) // A stalled frame must not finish the draw.
+  if(!overlay.inert)break
  }
- assert.equal(pending.size,0)
- assert.ok(lower.length>=9&&lower.every((x,i)=>!i||x>lower[i-1]))
- assert.ok(lift.length>=30&&lift[0].y<-1&&lift[0].pitch<-.5)
+ assert.ok(lower.length>=15&&lower.every((x,i)=>!i||x>lower[i-1]))
+ assert.ok(lift.length>=31&&lift[0].y<-1&&lift[0].pitch<-.5)
+ assert.ok(Math.abs((lower.length+lift.length+1)/60-.83)<=1/60)
  assert.ok(lift.some(({y})=>y>0))
- assert.ok(Math.abs(lift.at(-1).y)<1e-6&&lift.at(-1).pitch===0)
+ assert.ok(Math.abs(lift.at(-1).y)<1e-6&&tablet.root.rotation.x===0)
  assert.ok(tablet.root.getObjectByName('Mimir · Muninn FT-12'))
  assert.ok(!classes.has('raising'))
+ // Reverse while the case is visible, then again during equipment travel.
+ tablet.setClosing(true)
+ assert.ok(overlay.inert)
+ for(let i=0;i<17;i++)tablet.frame(1/60,eye)
+ const position=tablet.root.position.clone()
+ tablet.setClosing(false)
+ tablet.frame(0,eye)
+ assert.ok(position.equals(tablet.root.position))
+ tablet.frame(1/60,eye)
+ tablet.setClosing(true)
+ tablet.frame(1/60,eye)
+ assert.ok(position.distanceTo(tablet.root.position)<1e-7)
+ let seen=false,previous=1
+ for(let i=0;i<66&&!tablet.returned;i++){
+  const {scene:s,camera}=tablet.frame(1/60,eye)
+  if(s===scene){assert.ok(!seen);continue}
+  assert.equal(s,hands)
+  assert.ok(camera.rotation.x<previous)
+  previous=camera.rotation.x
+  if(!seen){
+   tablet.setClosing(false)
+   assert.equal(tablet.frame(0,eye).camera.rotation.x,previous)
+   tablet.setClosing(true)
+  }
+  seen=true
+ }
+ assert.ok(seen&&tablet.returned)
+ assert.equal(previous,0)
  eye.updateMatrixWorld(true)
  assert.ok(eye.matrixWorld.equals(initial))
  tablet.close()
  assert.equal(classes.size,0)
  assert.equal(style.size,0)
+ assert.equal(overlay.inert,false)
+})
+
+test('FT-12 leaves room around the frame without shrinking the phone controls as far',()=>{
+ const desktop=tabletFit(1920,1080),phone=tabletFit(390,844)
+ assert.ok(Math.abs(desktop.width/1920-.675)<.002)
+ assert.ok(Math.abs(phone.width/390-.786)<.003)
 })

@@ -44,11 +44,11 @@ test('each M01 sculpt shares landmarks across all iris colours, including under 
     const p=preset({gender,face,eyes}),m=castHead(p)
     assert.equal(m.geometry,g)
     assert.equal(m.material,castHead(p).material)
-    iris.add(pixels(m.material.map,944,968))
+    iris.add(pixels(m.material.map,952,976))
    }
    const closed=castHead(preset({gender,face}),{asleep:true})
    assert.equal(closed.geometry,g)
-   assert.ok(!iris.has(pixels(closed.material.map,944,968)))
+   assert.ok(!iris.has(pixels(closed.material.map,952,976)))
    assert.equal(iris.size,catalog.eyes.length)
   }
   assert.equal(variants.size,8)
@@ -62,10 +62,10 @@ test('M01 temple, ear and jaw seams close for every cut, with painted UVs',()=>{
    const p=preset({gender,hair,beard}),opts={neck:false}
    if(gender)assert.equal(p.beard,0)
    const m=castHead(p,opts),g=m.geometry,{position,uv}=g.attributes
-   if(!beard)styles.add(pixels(m.material.map,980,1016))
-   if(!hair)whiskers.add(pixels(m.material.map,824,884))
+   if(!beard)styles.add(pixels(m.material.map,988,1024))
+   if(!hair)whiskers.add(pixels(m.material.map,832,892))
    assert.equal(castHead({...p,color:5},opts).geometry,g)
-   assert.equal(position.count,(faces.length-824)*4)
+   assert.equal(position.count,(faces.length-832)*4)
    assert.ok(g.index.array.every(i=>i<position.count))
    assert.ok(position.array.every(Number.isFinite))
    assert.ok(uv.array.every(x=>x>=0&&x<=1))
@@ -75,7 +75,7 @@ test('M01 temple, ear and jaw seams close for every cut, with painted UVs',()=>{
     const x=Math.floor(uv.getX(i)*width),y=Math.floor(uv.getY(i)*height)
     assert.equal(data[4*(x+width*y)+3],255,'unpainted at '+[x,y])
     // UV and normal splits must never separate the same cage vertex.
-    const id=faces[824+Math.floor(i/4)][i%4]
+    const id=faces[832+Math.floor(i/4)][i%4]
     const xyz=position.array.subarray(i*3,i*3+3)
     if(corners.has(id))assert.deepEqual(xyz,corners.get(id))
     else corners.set(id,xyz)
@@ -116,7 +116,7 @@ test('player wardrobe swaps the shared head without losing the sealed gear or ch
  assert.equal(cloth(other),neighbour)
 })
 test('settlement, patrol and player samples have stable identities and an overlapping neckline',()=>{
- for(const name of ['Emil','Marta Dietz','Lena Brandt','Dr. Jonas Falk','Sleet','Kjell']){
+ for(const name of ['Emil','Marta Dietz','Lena Brandt','Dr. Jonas Falk','Dusk','Kjell']){
   const p=person({name}),h=new Group()
   dressFace(h,{name,sample:true},{k:3,helmet:null})
   const actor=baseFigure(p)
@@ -137,7 +137,7 @@ test('independent whiskers and matching neck pigments survive saved identity rou
  for(let mustache=0;mustache<catalog.mustache.length;mustache++){
   const p=identity({...preset({beard:2,mustache,face:7,hairColor:2}),name:'Hart'})
   assert.deepEqual(identity(JSON.parse(JSON.stringify(p))),p)
-  lips.add(pixels(castHead(p).material.map,848,908))
+  lips.add(pixels(castHead(p).material.map,856,916))
  }
  assert.equal(lips.size,catalog.mustache.length)
  assert.equal(identity({beard:3}).mustache,2)
@@ -151,7 +151,7 @@ test('independent whiskers and matching neck pigments survive saved identity rou
   assert.equal(map.image.width,512)
   assert.equal(body.width,1024)
   for(let f=136;f<faces.length;f++){
-   if(f>=172&&f<824)continue
+   if(f>=172&&f<832)continue
    for(const [u,v] of uv[f]){
     const [x,y]=headUV(u,1-v)
     const i=4*(Math.floor(x*512)+Math.floor(y*512)*512)

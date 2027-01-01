@@ -1,5 +1,6 @@
 import * as T from './lib/three.module.min.js'
 import {postureDrop,kneeWeight} from './posture.js'
+import {seatOffset} from './log-seat.js'
 import {hinge} from './limb-ik.js'
 import {stairClearance as clearance} from './stair-profile.js'
 
@@ -265,6 +266,16 @@ export function patrolSteps(hips,legs,stance=.124,{
   // Absorb the step through bent knees, keeping the sight line quiet.
   height+=creep*(.011*w*(1-cos(2*beat))+.008*cos(2*beat-.68)-.015)+low*(.026*load-.012*transfer)
   if(relax)height-=relax*idle.drop
+  const seated=upright&&!blend?m.rest||0:0
+  const lead=(m.index||0)%2?-1:1
+  if(seated){
+   // Flex first, then settle backwards. The near leg carries the
+   // load while the other heel lifts for a short step towards the fire.
+   const settle=smooth(.02,.96,seated)
+   height+=(.476-height)*settle
+   hips.position.z+=(-seatOffset+.017)*settle+.048*sin(PI*seated)
+   hips.position.x-=lead*(.016*settle+.044*sin(PI*seated))
+  }
   if(blend&&c)height+=.258*c*stepLoad(stairs)*blend
   if(climb){
    const {flight:f,index,phase}=stairs
@@ -325,12 +336,19 @@ export function patrolSteps(hips,legs,stance=.124,{
     width+=guardMix*placed*(s>0?.019:-.031)
     stagger+=guardMix*placed*(s>0?guard.front:-guard.back)
    }
+   const reachFoot=seated&&s===lead?smooth(.035,.63,seated):0
+   if(seated){
+    stagger+=(.163-stagger)*reachFoot
+    width+=(s*.221-width)*reachFoot
+    forward*=1-seated
+   }
    const walking=moving||!world
    if(walking){f.travelX=world?m.travelX:0;f.travelZ=world?m.travelZ:1}
    const dx=walking||w>.005?f.travelX:sy,dz=walking||w>.005?f.travelZ:cy
    let x=bx+cy*width+sy*stagger+dx*forward,z=bz-sy*width+cy*stagger+dz*forward
    const turnout=.056+(stance-.124)*5.7
    let toe=yaw+s*(turnout+(.042-turnout)*strideWeight+(.092-turnout)*(s>0?plant:trail))
+   toe+=s*(.064*seated+.106*reachFoot)
    if(guardMix)toe+=guardMix*placed*(s>0?-.211:-.194)
    if(world&&blend<1){
     if(!m.seek&&!swing&&moving&&kneel<.04&&!blend){
@@ -367,6 +385,7 @@ export function patrolSteps(hips,legs,stance=.124,{
    if(walk)arc+=walk*(air*(.059+.028*cos(PI*swing))-arc)
    if(creep)arc+=creep*(air*(.052+.017*cos(PI*swing))-arc)
    let lift=T.MathUtils.clamp(f.y-base,-.33,.33)+arc*(1-smooth(0,.5,blend))+(s>0?.056*transfer:.043*load)
+   if(reachFoot)lift+=.056*sin(PI*reachFoot)**2
    if(guardMix)lift+=guardMix*(s>0?.046:.031)*sin(PI*placed)**2
    f.pass=0
    if(blend){
@@ -419,6 +438,9 @@ export function patrolSteps(hips,legs,stance=.124,{
   for(const {s,hip,knee,ankle,at,orientation,pass} of feet){
    target.copy(at).sub(hips.position).applyQuaternion(rootInverse)
    pole.set(s*(.07+.236*pass+brace*(s<0?.34:.097)+.094*c+.093*creep+.092*low*(s>0?plant:0)+(s>0?.18:-.148)*kneel),0,1)
+   // Steer each knee out over its own boot. A forward-only pole
+   // folds both knees inwards when the thigh becomes horizontal.
+   if(seated)pole.x+=s*seated*(s===lead?.44:.344)
    hinge(hip.position,target,pole,thigh,shin,joint)
    hip.quaternion.setFromUnitVectors(down,pole.subVectors(joint,hip.position).normalize())
    lower.setFromUnitVectors(down,pole.subVectors(target,joint).normalize())

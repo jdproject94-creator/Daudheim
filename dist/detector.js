@@ -21,8 +21,9 @@ export function seedArtifacts(land,phys){
   field.artifact=null
   field.core.dry=true
   if(!field.bearing)continue
-  const random=rng(Math.round(field.x*19713+field.z*79031))
-  const rare=random()<.09&&hypot(field.x,field.z)>115
+  const origin=field.torBoundaryPrevious||field
+  const random=rng(Math.round(origin.x*19713+origin.z*79031))
+  const rare=random()<.09&&hypot(origin.x,origin.z)>115
   const id=ids[rare?3:field.variant],angle=random()*tau
   let artifact=null
   for(let i=0;i<28;i++){

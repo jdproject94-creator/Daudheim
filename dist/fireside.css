@@ -1,19 +1,31 @@
-/* Frame the front of the stone and the scout on the right. Preserve the
-   image proportions and the dark title area, including on wider displays. */
-#menu{background-position:95% top;background-color:#080e13}
-#menu:before{background:linear-gradient(90deg,rgba(2,9,14,.54),rgba(2,9,14,.18) 26%,transparent 48%),linear-gradient(0deg,#03080c88,transparent 12%,transparent 84%,#0409140a)}
-#logo{image-rendering:auto}
+/* Keep the painted title, summit and stair foot together. Centre the
+   16:9 plate on wide desktops and blend its edges into the night. */
+#menu{
+ --plate:min(100vw,177.68vh);
+ --inset:calc((100vw - var(--plate)) / 2);
+ --edge:calc(var(--inset) + var(--plate)*.053);
+ background:#030b0f
+}
+#menu h1{position:absolute;top:0;left:var(--inset);width:var(--plate);margin:0;filter:none}
+#menu h1 img{display:block;width:100%;height:auto}
+#menu .home{position:absolute;left:var(--edge);top:calc(var(--plate)*.2);width:calc(var(--plate)*.17)}
+#menu .home nav{width:100%;gap:min(.6vw,1vh)}
+#menu .home nav button{
+ height:min(3.55vw,6.3vh);padding:0 .95em;gap:.85em;
+ font-size:min(1.32vw,2.35vh);white-space:nowrap
+}
+#menu #quick{z-index:1;right:calc(var(--inset) + var(--plate)*.025)}
+#menu .foot{text-shadow:1px 2px 3px #000}
+@media(min-aspect-ratio:9/5){
+ #menu h1 img{mask-image:linear-gradient(90deg,transparent,#000 5%,#000 97%,transparent)}
+}
+@media(max-aspect-ratio:7/4){
+ #menu h1 img{mask-image:linear-gradient(#000 82%,transparent)}
+}
 #listen[aria-label="Play title music"] i{display:none}
 #listen[aria-label="Play title music"]:before{content:"";border-left:9px solid var(--ora);border-block:6px solid transparent}
-@media(min-aspect-ratio:16/9){
- #menu{background-size:100% 100%,100% 100%,auto 100%;background-position:left top,left top,right top}
- #menu:before{background:linear-gradient(90deg,#080e13 0%,#080e13 calc(100vw - 177.4vh),transparent calc(100vw - 130vh)),linear-gradient(0deg,#080c1238,transparent 14%)}
-}
-@media(max-aspect-ratio:5/3) and (orientation:landscape){
- #menu{--edge:5vw;--plate:min(100vh,67vw);background-size:100% 100%,100% 100%,auto var(--plate)}
- #menu:before{background:linear-gradient(90deg,#05090dc2,transparent 45%),linear-gradient(0deg,#080e13 calc(100% - var(--plate)),transparent calc(100% - var(--plate) + 12vh))}
- #menu .home{width:clamp(32vw,calc(86vw - 75vh),38.8vw)}
-}
+
+
 @media(max-width:1030px) and (orientation:landscape){
  #listen span{font-size:10px;letter-spacing:.05em}
  #quick{gap:5px;right:2vw}
@@ -23,13 +35,10 @@
  #listen span{display:none}
 }
 @media(max-aspect-ratio:1/1){
- #menu{--plate:min(77vh,116vw);background-size:100% 100%,auto var(--plate);background-position:center,96% top}
- #menu:before{background:linear-gradient(0deg,#080e13 calc(100% - var(--plate)),transparent calc(100% - var(--plate) + 18vh)),linear-gradient(90deg,#0b111974,transparent 71%)}
  #quick{top:2.3vh;right:4vw;gap:6px}
  #quick button{height:36px;width:36px}
  #quick #listen{width:36px;padding:0}
  #listen span{display:none}
- #menu .home{width:min(82vw,46vh)}
 }
 .book #rollName{flex:none;display:flex;align-items:center;justify-content:center;gap:.43em;width:auto;border-left:1px solid #b99d6c60;background:#84613421;font-size:1em;padding:0 .79em;height:2.82em;color:#eac185}
 .book #rollName small{font:400 .73em var(--stamp);letter-spacing:.07em;text-transform:uppercase;color:inherit}

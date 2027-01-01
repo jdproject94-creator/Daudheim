@@ -61,8 +61,8 @@ export function fallout(scene,cam,soft,indoors){
  scene.add(points)
  const wrap=n=>n-24*Math.floor((n+12)/24)
  let last=-1,drift=0
- return (t,climate,enclosed)=>{
-  const {cinder=0,wind=0,light=0}=climate,ash=.12*cinder
+ return (t,climate,enclosed,fire=0,settle=0)=>{
+  const {wind=0,light=0}=climate,cinder=Math.max(climate.cinder||0,fire),ash=Math.max(.12*cinder,.62*settle)
   const {x,y,z,opticZoom=0}=cam.position
   // Integrate the wind so changing its sign never moves a whole front
   // in one frame. Re-anchor on a time jump from resting or loading a save.

@@ -1,3 +1,4 @@
+import {awaitingRescue} from '../dist/mimir-duty.js'
 // node tests/life-soak.mjs 100 3   (worlds, days)
 // Run the actual off-screen scheduler. Seed only world creation so a failure
 // can be reproduced. Sample inventory at game-hour boundaries.
@@ -26,7 +27,8 @@ for(let seed=1;seed<=worlds;seed++){
    const prev=pos[s.id]
    if(!s.hp){pos[s.id]=null;continue}
    // The road cursor is parked during a detour. Check actual world travel as well.
-   const duty=s.sortie?.kind==='occupy'&&s.sortie.until>L.at
+   const duty=(s.sortie?.kind==='occupy'||s.sortie?.kind==='blockade')&&s.sortie.until>L.at||
+    s.mimir?.phase==='rest'||awaitingRescue(s,L.at)
    if(!prev||duty||Math.hypot(prev.x-s.x,prev.z-s.z)>.25||prev.shift!==s.shift||Math.abs(s.meters-prev.meters)>.25||s.from!==prev.from){
     pos[s.id]={x:s.x,z:s.z,meters:s.meters,shift:s.shift,from:s.from,at:L.at}
    }else{

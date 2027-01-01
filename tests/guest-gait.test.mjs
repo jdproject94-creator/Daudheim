@@ -6,7 +6,7 @@ import {guestEntries} from '../dist/guest-gait.js'
 import {gaitClips,stairDirection,stairFrame} from '../dist/patrol-clips.js'
 import {south} from '../dist/stair-profile.js'
 
-test('the fifteen Eighth Horn identities keep their seated rig separate from the walking preview',async()=>{
+test('the fifteen Ninth Horn identities keep their seated rig separate from the walking preview',async()=>{
  const entries=guestEntries()
  assert.equal(entries.length,15)
  assert.equal(new Set(entries.map(e=>e.id)).size,15)

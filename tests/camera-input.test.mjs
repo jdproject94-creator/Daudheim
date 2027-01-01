@@ -1,3 +1,6 @@
+import {stowPhase} from '../dist/sword-timing.js'
+import {minuteSeconds} from "../dist/world-clock.js"
+import {hornAlert} from '../dist/horn-alert.js'
 import {holdupNotice} from '../dist/holdup.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -16,6 +19,7 @@ import {fieldReadings} from '../dist/field-readings.js'
 import {formatClock,formatTemperature,setDisplayUnits} from '../dist/display-units.js'
 import {icon} from '../dist/icons.js'
 import {base,spec} from '../dist/rig.js'
+import {createMelee} from '../dist/game-melee.js'
 import {lightAttacks} from '../dist/knife-combo.js'
 import {snapshot,restore} from '../dist/vault.js'
 import {aimLeft,frameAim} from '../dist/weapon-hud.js'
@@ -39,26 +43,29 @@ function source(file){
  }
 }
 const main=source('main'),game=source('game')
+const hud=source('main-hud'),inputEvents=source('main-input'),camera=source('game-camera')
+const combat=source('game-combat'),render=source('game-render')
 const script=`"use strict"
- let mode='play',t=0,altFire=false,touchAim=false,prevPrompt='',prevAmmo='',knifeTail=null
- const view=cam.clone(false),turns=frameLook(),cfg=preferences,abs=Math.abs
+ const minuteSeconds=${minuteSeconds},view=cam.clone(false),turns=frameLook(),cfg=preferences,abs=Math.abs
  const game={select,reload,equipPacked,holdupNotice,tool:name=>actions.tool(p,name)},ui={draw,notify},nextLight=lightAttacks()
- ${main('let lastAimLeft','function clear()')}
- ${main('function pickSlot(i)','let cargo=null')}
- ${main("window.addEventListener('keydown'","window.addEventListener('pagehide'")}
- ${game('function syncView()', 'let warmed1')}
- ${game('function select(g)','const shot=new')}
- ${game('let shotWeapon=', 'function damage(')}
- ${game('function startKnife(', 'const cut=V()')}
+ const app={mode:'play',p,game,session,altFire:false,touchAim:false,prevPrompt:'',prevAmmo:''}
+ const runtime={p,t:0,lightning,indoor,nextLight,knifeTail:null}
+ ${hud('let lastAimLeft','return {drawVitals,draw}')}
+ ${main('function pickSlot(i)','const {refreshBag,bagFeedback}')}
+ ${inputEvents("window.addEventListener('keydown'","window.addEventListener('pagehide'")}
+ ${camera('function syncView()', 'return {camera,syncView}')}
+ ${combat('function select(g)','const shot=new')}
+ ${combat('runtime.shotWeapon=', 'function damage(')}
+ const {startKnife,swordInput}=createMelee({runtime,sound,ui,V:()=>cam.position.clone()})
  function probe(){
   ${main("const has=k=>keys.has(k)","if(coarse.matches)input.aim")}
   cover.update(dt,p,input)
  }
- function frame(){
-  t+=dt
+ function frame(stowing=false){
+  runtime.t+=dt
   frameAim(cam,p,67)
   syncView()
-  ${game('ui.draw(p,lightning*',"metrics?.phase?.('render submission')")}
+  ${render('ui.draw(p,runtime.lightning*',"metrics?.phase?.('render submission')")}
  }
  function useWeapon(){
   const occupied=p.tool||p.consume
@@ -69,7 +76,7 @@ const script=`"use strict"
   turns.add(x,y)
   ${game('turns.apply(p,cfg.sense','inertia.look(p.yaw')}
  }
- return {frame,probe,useWeapon,turn,input,view,mode:next=>mode=next}
+ return {runtime,frame,probe,useWeapon,turn,input,view,mode:next=>app.mode=next}
 `
 const land={features:[],ruins:[],dens:[],indoors:()=>null}
 function session({gun,eye}={},saved){
@@ -78,7 +85,7 @@ function session({gun,eye}={},saved){
  Object.assign(p,{elapsed:0,x:3,y:0,z:7,yaw:0,pitch:0,known:new Set(),seen:new Set(),ledger:[],
   climate:conditions(0),ads:0,hit:0,hurt:0,kick:0,walk:0,sprint:0,stance:0,delay:0})
  if(saved)restore(p,JSON.parse(JSON.stringify(saved)),land,0,()=>{})
- const elements={},noop=()=>{},classList={toggle:noop,remove:noop}
+ const sweeps=[],elements={},noop=()=>{},classList={toggle:noop,remove:noop}
  const $=id=>elements[id]??={dataset:{},style:{setProperty:noop},classList,parentElement:{classList}}
  const window=new EventTarget(),input={},notes=[],views=[],shots=[],sound={drawKnife:noop,click:noop,cue:noop,unlock:noop}
  const press=(code,down,options)=>window.dispatchEvent(Object.assign(new Event(down?'keydown':'keyup'),{code,...options}))
@@ -89,13 +96,13 @@ function session({gun,eye}={},saved){
  const phys=collision([{x:3,z:4,w:6,h:3,y:0,d:.2}])
  const cover=coverTilt(cam,eye,gun,phys)
  const rounds=magazine(phys,[],new Ray(),noop,noop,noop,ray=>shots.push(ray.clone()))
- const env={holdupNotice,commandKey,gameplayKey,hint,normalizeHotkeys,canLook,frameLook,simulationDelta:d=>d,lookScale:()=>1,preferences:{sense:50,hotkeys:normalizeHotkeys()},p,drawSlot,slotsFor,consumable,provisions,use,guns,actions:kitActions(scene,land,phys,cam,sound,{notify:s=>notes.push(s)}),window,input,keys:new Set(),notify:s=>notes.push(s),sound,session:true,study:false,studioMode:false,authorMode:false,
+ const env={stowPhase,createMelee,hornAlert,holdupNotice,commandKey,gameplayKey,hint,normalizeHotkeys,canLook,frameLook,simulationDelta:d=>d,lookScale:()=>1,preferences:{sense:50,hotkeys:normalizeHotkeys()},p,drawSlot,slotsFor,consumable,provisions,use,guns,actions:kitActions(scene,land,phys,cam,sound,{notify:s=>notes.push(s)}),window,input,keys:new Set(),notify:s=>notes.push(s),sound,session:true,study:false,studioMode:false,authorMode:false,
   handleOptions:()=>false,$,xpNext,icon,itemIcon,items,base,spec,readings:fieldReadings(),indoor:null,formatClock,formatTemperature,coarse:{matches:false},talk:(id,text)=>{$(id).textContent=text},drawTape:noop,
   crossingHint:p=>p.note,crossingNotice:note=>note,forecastDial:noop,showBodies:noop,observe:noop,equipmentHUD:noop,aimLeft,frameAim,
   cam,scene,land,phys,ground,stands:null,eye,cuesFor,joystick:{x:0,y:0},cover,lightning:0,dt:.016,
-  prepareWorld:noop,metrics:null,hands,weapon:{},displayPatrols:{begin:noop,end:noop},packed:{begin:noop,end:noop},
-  print:{draw:(s,view,held)=>{assert.equal(s,scene);assert.equal(held,hands);views.push(view.position.clone())}},
-  rounds,lightAttacks,recoil,gunSound:noop,outgoing:{start:noop,draw:noop,clear:noop},trace:null,enemies:[],wild,hostiles:wild,life:wild,deer:wild,lab:{state:{kick:1}}}
+  prepareWorld:noop,metrics:null,hands,weapon:{transfer:{moving:false},tablet:{active:false}},displayPatrols:{begin:noop,end:noop},packed:{begin:noop,end:noop},
+  print:{draw:(s,view,held,eye,light,sweep)=>{sweeps.push(sweep);assert.equal(s,scene);assert.equal(held,hands);views.push(view.position.clone())}},
+  rounds,lightAttacks,recoil,gunSound:noop,outgoing:{start:noop,draw:noop,clear:noop},trace:null,enemies:[],wild,hostiles:wild,life:wild,deer:wild,smallGame:wild,lab:{state:{kick:1}}}
  const driver=new Function(...Object.keys(env),script)(...Object.values(env))
  const render=()=>{
   const before=views.length
@@ -103,7 +110,7 @@ function session({gun,eye}={},saved){
   assert.equal(views.length,before+1)
   assert.ok(views.at(-1).equals(cam.position))
  }
- return {...driver,cfg:env.preferences,p,key,press,$,notes,render,cam,shots,cover,views}
+ return {...driver,sweeps,tablet:env.weapon.tablet,transfer:env.weapon.transfer,cfg:env.preferences,p,key,press,$,notes,render,cam,shots,cover,views}
 }
 
 test('World and hand submissions continue through remapped HUD prompts',t=>{
@@ -266,17 +273,17 @@ test('emission text follows the pulse through warning, exposure, shelter and all
   render()
   assert.equal($('pulse').hidden,!pattern)
   assert.equal($('pulseText').hidden,$('pulse').hidden)
-  if(pattern)assert.match($('pulseText').textContent,pattern)
+  if(pattern)assert.match(['hornTitle','hornAction','hornClock'].map(id=>$(id).textContent).join(' '),pattern)
  }
  check()
  p.emission={left:35.2,sheltered:false}
- check(/Emission in 20s.*Find shelter/i)
+ check(/Gjallarhorn warning Seek shelter 00:20/i)
  p.emission.sheltered=true
- check(/Emission in 20s.*Sheltered/i)
+ check(/Stay sheltered 00:20/i)
  p.emission.left=12
- check(/Gjallarhorn.*Sheltered.*12s/i)
+ check(/Gjallarhorn.*Sheltered.*00:12/i)
  p.emission.sheltered=false
- check(/Gjallarhorn.*Exposed.*12s/i)
+ check(/Gjallarhorn active Seek shelter 00:12/i)
  p.emission=null
  check()
 })
@@ -298,7 +305,7 @@ test('Wunder alerts, timed notices and hearth prompts clear independently of the
  assert.match($('hazardEntry').textContent,/Move clear/i)
  assert.equal($('locationName').textContent,'The Tor')
  assert.equal($('range').textContent,'')
- visible('noticeEvent',/Lost supplies/i)
+ visible('noticeEvent',/Lost supplies.*3 min/i)
  visible('hearth',/Crouch/i)
  p.nav={name:'Stonefall',kind:'Beacon'}
  p.guide={x:p.x+40,z:p.z}
@@ -328,7 +335,7 @@ test('Wunder alerts, timed notices and hearth prompts clear independently of the
 test('the Muninn header and weather display follow live units without touching field time',t=>{
  const {p,render,$,cfg}=session()
  t.after(()=>setDisplayUnits({}))
- p.climate=conditions(120)
+ p.climate=conditions(300)
  render()
  assert.equal($('logClock').textContent,'6:40 AM')
  assert.match($('airTemperature').textContent,/^-?\d+°C$/)
@@ -358,4 +365,63 @@ test('one nearby convoy result enters the timed log once while live holdups keep
  assert.deepEqual(notes.filter(n=>n===report.text),[report.text])
  p.life.at=81
  assert.equal(holdupNotice(p),null)
+})
+
+test('only a fully drawn hip weapon passes its sweep to the final composite',()=>{
+ const {frame,runtime,transfer,tablet,sweeps,p}=session()
+ const sweep={x:.002,y:-.001}
+ runtime.free={left:0,top:50,sweep}
+ frame();assert.equal(sweeps.at(-1),sweep)
+ frame(true);assert.equal(sweeps.at(-1),null)
+ transfer.moving=true;frame();assert.equal(sweeps.at(-1),null)
+ transfer.moving=false;p.reload=1;frame();assert.equal(sweeps.at(-1),null)
+ p.reload=0;p.ads=.8;frame();assert.equal(sweeps.at(-1),null)
+ p.ads=.00003;frame();assert.equal(sweeps.at(-1),sweep)
+ tablet.active=true;tablet.frame=()=>({})
+ frame();assert.equal(sweeps.at(-1),null)
+})
+
+test('compass uses map metres and follows the active guide or clears the distance',()=>{
+ const {p,render,$}=session()
+ Object.assign(p,{x:-73,z:100,nav:{name:'Ridge',kind:'Beacon'},guide:{x:-70,z:96}})
+ render()
+ assert.equal($('coordinates').textContent,'W0073  S0100')
+ assert.equal($('waypointDistance').textContent,'5 m')
+ assert.match($('range').textContent,/5 m/)
+ p.x=12;p.z=-6
+ p.guide={x:12,z:-6}
+ render()
+ assert.equal($('coordinates').textContent,'E0012  N0006')
+ assert.equal($('waypointDistance').textContent,'0 m')
+ p.nav=null
+ render()
+ assert.equal($('waypointDistance').textContent,'')
+ assert.ok($('track').hidden)
+})
+
+test('magazine meter follows loaded rounds, low ammo and modified capacity',()=>{
+ const {p,render,$}=session()
+ p.gun='pm';p.gear.pm='pm';p.mag.pm=13
+ const counter=()=>{render();return $('ammo').innerHTML}
+ assert.match(counter(),/--fill:100%/)
+ p.mounts.pm={mag:'longmag'}
+ assert.match(counter(),/--fill:76\./)
+ p.mag.pm=3
+ assert.match(counter(),/roundCount low"><b>03/)
+ p.mag.pm=0
+ assert.match(counter(),/--fill:0%/)
+})
+
+test('The sword routes aim into guard and a quick tap into a cut through the field controls',()=>{
+ const {p,input,useWeapon}=session()
+ p.gun='knife';p.gear.knife='zweihander';p.st=100
+ input.aim=true
+ for(let i=0;i<13;i++)useWeapon()
+ assert.equal(p.swordGuard,1)
+ assert.ok(!p.blade)
+ input.aim=false;input.tap=true
+ for(let i=0;i<13;i++)useWeapon()
+ assert.equal(p.swordGuard,0)
+ assert.ok(p.blade.sword&&!p.blade.heavy)
+ assert.equal(p.st,82)
 })

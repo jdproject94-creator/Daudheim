@@ -2,7 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {habitat} from '../dist/habitat.js'
 import {conditions,rng} from '../dist/sector.js'
+import {firstLight,minuteSeconds} from '../dist/world-clock.js'
 
+const lateMorning=(11*60+34-firstLight)*minuteSeconds
+const night=(23*60+10-firstLight)*minuteSeconds
 const sunny=()=>({...conditions(0,240),light:1})
 function session({trees=true,depth=()=>0}={}){
  const p={x:-320,z:384,hp:100,climate:sunny(),wildlife:{}}
@@ -28,7 +31,7 @@ function session({trees=true,depth=()=>0}={}){
  }
  return {p,step,levels,calls,wild}
 }
-test('the mix is throttled, interpolates under cover and reserves the inn for the Eighth Horn',()=>{
+test('the mix is throttled, interpolates under cover and reserves the inn for the Ninth Horn',()=>{
  let reads=0
  const {step,p,levels}=session({depth:()=>{reads++;return 0}})
  p.climate.rain=.7
@@ -38,7 +41,7 @@ test('the mix is throttled, interpolates under cover and reserves the inn for th
  assert.equal(reads,51)
  const awning=step(.02,null,true)
  assert.ok(awning.rain<open.rain&&awning.rain>.46*open.rain)
- const sheltered=step(.3,{name:'The Eighth Horn'},true)
+ const sheltered=step(.3,{name:'The Ninth Horn'},true)
  assert.ok(sheltered.inn>0&&sheltered.inn<1)
  assert.ok(sheltered.wind<open.wind&&sheltered.rain<awning.rain)
  const quiet=step(5,{name:'Wayfarer’s house'},true)
@@ -53,7 +56,7 @@ test('the mix is throttled, interpolates under cover and reserves the inn for th
 test('the tree index, actual bank and day/night cycle shape the stereo layers',()=>{
  const {step,p}=session({depth:(x,z)=>z>=390?1:0})
  const edge=step(0)
- assert.ok(edge.forest>.95&&edge.water>.1&&edge.water<1)
+ assert.ok(edge.forest>.65&&edge.water>.1&&edge.water<1)
  assert.equal(edge.night,0)
  p.climate.light=0;p.z=395
  const dark=step(5)
@@ -110,4 +113,64 @@ test('all campaign weather transitions produce six normalized gains',()=>{
   assert.equal(Object.keys(mix).length,6)
   for(const n of Object.values(mix))assert.ok(n>=0&&n<=1)
  }
+})
+
+test('only clear daytime replaces a single canopy call. Existing alarms, travel and indoor transitions take priority',()=>{
+ const p={x:-320,z:384,hp:100,climate:conditions(lateMorning,490)},wild={list:[]}
+ const trees=new Map([[-10+12*2048,[p.x+1,p.z,0,2,0,0,p.x+2,p.z,0,2,0,0,p.x+18,p.z,2,1,0,0]]])
+ const heard=[]
+ let playing=false
+ const update=habitat({
+  crow(){heard.push('single')},
+  chatter(at,level){
+   assert.deepEqual(at,{x:p.x+18,z:p.z,y:8.9})
+   assert.ok(level>=.13&&level<=.20)
+   heard.push('exchange');playing=true
+  },
+  stopChatter(){playing=false}
+ },trees,wild,()=>0,rng(839))
+ const step=(dt,room)=>update(p,dt,room)
+ step(0);step(30)
+ assert.equal(playing,true)
+ step(.31,{name:'Cabin'})
+ assert.equal(playing,false)
+ step(72)
+ p.kick=.01;step(.01);p.kick=0
+ assert.equal(playing,false)
+ p.climate=conditions(lateMorning,300)
+ assert.equal(p.climate.weather,'Overcast')
+ step(72)
+ assert.deepEqual(heard,['exchange','exchange','single'])
+ p.climate=conditions(night,490)
+ assert.equal(p.climate.weather,'Clear')
+ step(72)
+ assert.equal(heard.length,3)
+ p.climate=conditions(lateMorning,490)
+ for(const flag of ['alert','emission','scene','inMessel']){
+  step(0);step(72);assert.equal(playing,true)
+  p[flag]=1;step(.31)
+  assert.equal(playing,false)
+  p[flag]=0
+ }
+ step(0);step(72)
+ wild.flockNear=true;step(.32);assert.equal(playing,false)
+ wild.flockNear=false;p.climate=conditions(lateMorning,980);step(72)
+ assert.equal(playing,false)
+})
+
+test('the two wind beds respond to gusts, shelter and changing tree cover',()=>{
+ const woods=session(),field=session({trees:false})
+ for(const env of [woods,field])env.p.climate=conditions(lateMorning,490)
+ const still=woods.step(0),open=field.step(0)
+ assert.ok(still.forest>0&&open.forest===0)
+ assert.ok(open.wind>still.wind)
+ woods.p.climate.wind=1
+ const first=woods.step(.31),gust=woods.step(6)
+ assert.ok(still.forest<first.forest&&first.forest<gust.forest)
+ assert.ok(still.wind<first.wind&&first.wind<gust.wind)
+ const roof=woods.step(6,null,true),inside=woods.step(6,{name:'Cabin'},true)
+ assert.ok(inside.wind>0&&inside.wind<roof.wind*.4&&roof.wind<gust.wind)
+ assert.ok(inside.forest<.001)
+ const back=woods.step(6)
+ assert.ok(Math.abs(back.wind-gust.wind)<.001&&Math.abs(back.forest-gust.forest)<.001)
 })

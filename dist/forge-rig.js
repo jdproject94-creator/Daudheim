@@ -19,9 +19,9 @@ async function binary(id){
  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
  return new Response(stream).arrayBuffer()
 }
-export const hasModel=id=>id==='val'||id==='pm'||assets.has(id)
+export const hasModel=id=>id==='wardbore'||id==='val'||id==='pm'||assets.has(id)
 export function warmGun(id){
- if(!id||id==='pm'||id==='val'||id==='stk47'||id==='bow'||(!guns[id]&&id!=='knife'))return
+ if(!id||id==='wardbore'||id==='pm'||id==='val'||id==='stk47'||id==='bow'||(!guns[id]&&id!=='knife'))return
  if(!loading.has(id)){
   shared??=binary('gloves')
   loading.set(id,Promise.all([binary(id),shared]).then(([data,hands])=>{

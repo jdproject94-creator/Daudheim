@@ -91,7 +91,7 @@ test('the selector includes both regional cues and the title preloads only the T
  assert.ok(html.includes('>'+tracks[0].title+'</span>'))
 })
 
-test('the menu and Eighth Horn share the same decode and playhead',async t=>{
+test('the menu and Ninth Horn share the same decode and playhead',async t=>{
  const p=await rig(t,{menu:true,hold:['tor']})
  p.setMenu(false)
  p.setMenu(true)

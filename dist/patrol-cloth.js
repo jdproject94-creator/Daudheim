@@ -16,6 +16,34 @@ function panel(joint){
  if(!bind.boundingSphere)bind.computeBoundingSphere()
  live.boundingSphere=bind.boundingSphere.clone()
  live.boundingSphere.radius+=.28
+ // A sewn Mimir patch follows the same posed sleeve triangles through
+ // the barycentric registration established in seatMimirPatch.
+ const patch=joint.children.find(o=>o.userData?.patch===5&&o.geometry?.userData.sleeveBinding)
+ const patchBind=patch?.geometry
+ let patchLive
+ function updatePatch(){
+  if(!patchBind)return
+  const src=mesh.geometry.attributes.position.array
+  const {sleeveBinding:binding,side}=patchBind.userData
+  if(!patchLive){
+   patchLive=new T.BufferGeometry();patchLive.bindShape=patchBind
+   patchLive.setIndex(patchBind.index)
+   for(const [name,attr] of Object.entries(patchBind.attributes))patchLive.setAttribute(name,attr)
+   patchLive.setAttribute('position',patchBind.attributes.position.clone().setUsage(T.DynamicDrawUsage))
+   if(!patchBind.boundingSphere)patchBind.computeBoundingSphere()
+   patchLive.boundingSphere=patchBind.boundingSphere.clone();patchLive.boundingSphere.radius+=.28
+   patchLive.userData=patchBind.userData
+  }
+  const dst=patchLive.attributes.position.array
+  for(let j=0,k=0;j<binding.length;j+=6,k+=3){
+   const a=3*binding[j],b=3*binding[j+1],c=3*binding[j+2],u=binding[j+3],v=binding[j+4],w=binding[j+5]
+   dst[k]=src[a]*u+src[b]*v+src[c]*w+.0015*side
+   dst[k+1]=src[a+1]*u+src[b+1]*v+src[c+1]*w
+   dst[k+2]=src[a+2]*u+src[b+2]*v+src[c+2]*w
+  }
+  patchLive.attributes.position.needsUpdate=true
+  patch.geometry=patchLive
+ }
  const folds=[]
  let first=Infinity,last=0
  function fold(pivot,rotation,weight,loft=true){
@@ -46,19 +74,42 @@ function panel(joint){
   posed.needsUpdate=true
  }
  const point=new T.Vector3()
+ let compiled=false
+ function compile(){
+  const owned=new Uint8Array(rest.count)
+  for(let i=folds.length-1;i>=0;i--){
+   const f=folds[i],src=f.points
+   let out=0
+   for(let j=0,k=0;j<f.ends.length;j++){
+    const end=f.ends[j]
+    for(;k<end;k++){
+     const id=src[k]/3
+     if(!owned[id]){owned[id]=1;src[out++]=src[k]}
+    }
+    f.ends[j]=out
+   }
+   src.length=out
+  }
+  compiled=true
+ }
  function bend(){
+  if(!compiled)compile()
   // Rigid holds can span many frames. Test the entire panel because
   // overlapping folds must always be applied in their original order.
-  let dirty=mesh.geometry!==live
+  const reset=mesh.geometry!==live
+  let dirty=reset
   for(let i=0;i<folds.length;i++){
    const f=folds[i]
-   if(!f.prior.equals(f.rotation)||!f.origin.equals(f.pivot)){
+   f.changed=reset||!f.prior.equals(f.rotation)||!f.origin.equals(f.pivot)
+   if(f.changed){
     f.prior.copy(f.rotation);f.origin.copy(f.pivot);dirty=true
    }
   }
   if(!dirty)return
   const src=rest.array,dst=posed.array
-  for(const {points,weights,ends,rotation,pivot} of folds){
+  for(const f of folds){
+   if(!f.changed)continue
+   const {points,weights,ends,rotation,pivot}=f
    // Interpolate the rotation itself. Blending rotated coordinates
    // together collapses the inside of an elbow or a deeply flexed hip.
    const sign=rotation.w<0?-1:1
@@ -79,7 +130,7 @@ function panel(joint){
     }
    }
   }
-  if(last>=first)upload()
+  if(last>=first){upload();updatePatch()}
  }
  function hinge({range,y,z},angle){
   // Receiver space reverses both X and Z, including the pivot axis.
@@ -135,13 +186,17 @@ function panel(joint){
   }
   upload()
  }
- function reset(){mesh.geometry=bind}
+ function reset(){mesh.geometry=bind;if(patch)patch.geometry=patchBind}
  function dispose(){
   reset()
   // Three's geometry disposal frees every attached attribute, so detach
   // the shared streams before releasing the private position buffer.
   for(const name of Object.keys(live.attributes))if(name!=='position')live.deleteAttribute(name)
   live.setIndex(null);live.dispose()
+  if(patchLive){
+   for(const name of Object.keys(patchLive.attributes))if(name!=='position')patchLive.deleteAttribute(name)
+   patchLive.setIndex(null);patchLive.dispose();patchLive=null
+  }
  }
  return {fold,bend,slide,reset,dispose}
 }

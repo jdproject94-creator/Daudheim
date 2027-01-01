@@ -6,13 +6,13 @@ import {banners} from './roadlife.js'
 import {water} from './terrain.js'
 import {dist} from './movement.js'
 const {abs,min,PI,sin,cos,hypot}=Math
-const names=['Rost','Veles','Sleet','Grom','Alik','Hush','Rebar','Misha','Trench','Shale','Dusk','River','Mire','Spruce','Ivan','Lime','Bogdan','Splint','Badge','Topaz','Tusk','Fyodor','Stas','Latch','Sepia','Pyotr','Rust','Breaker','Dima','Sparrow','Knut','Sten','Maks','Gale','Oarsman','Quartz','Nettle','Steel','Denis','Vadim','Wisp','Shade','Ivor','Val','Antonin','Jura','Haze','Luka']
+const names=['Rost','Veles','Grom','Alik','Hush','Rebar','Misha','Trench','Shale','Dusk','River','Mire','Spruce','Ivan','Lime','Bogdan','Splint','Badge','Topaz','Tusk','Fyodor','Stas','Latch','Sepia','Pyotr','Rust','Breaker','Dima','Sparrow','Knut','Sten','Maks','Gale','Oarsman','Quartz','Nettle','Steel','Denis','Vadim','Wisp','Shade','Ivor','Val','Antonin','Jura','Haze','Luka']
 export function sentryPosts(land,phys){
  const posts=[]
  for(const [k,site] of places.entries()){
   const village=site.id==='vesna',camp=site.kind==='camp'
   const reach=camp?9.7:site.site?21.4:16.7
-  // Face the road cut at the edge of each bivouac. Vesna's four fixed
+  // Face the road cut at the edge of each bivouac. The Tor's three staffed
   // gate mouths and the open market gates get sentries just off centre.
   let approach=0,score=Infinity
   for(let n=0;n<8;n++){
@@ -21,6 +21,7 @@ export function sentryPosts(land,phys){
   }
   const count=village?4:camp?1:2
   for(let i=0;i<count;i++){
+   if(village&&i===2)continue // Keep the Obelisk stairs clear.
    const a=village?i*PI*.5:site.site||camp?approach+i*PI:i*PI+.5*PI
    const radius=village?(i%2?31.7:47.7):reach
    const cx=village?0:site.x,cz=village?0:site.z

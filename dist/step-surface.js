@@ -27,6 +27,7 @@ function laneDistance(x,z){
 export function stepSurface(land,x,z,climate,platform=0,inMessel=false,depth){
  // The painted stone survey pad is present on both sides of the crossing.
  if(max(abs(x),abs(z-(inMessel?0:sanctuary.z)))<monument.entry)return 'stone'
+ if(inMessel&&platform>=280&&z> -155)return 'metal'
  if(inMessel)return insideIntake(x,z)?'metal':'gravel'
  if(bridgeAt(x,z))return 'wood'
  if(frozenHost(x,z))return 'powder'

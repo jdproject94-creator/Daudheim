@@ -71,6 +71,7 @@ export function localRoute(open){
   const length=hypot(dx,dz),x=m.x+dx,z=m.z+dz
   m.stepX=m.stepZ=m.stepLeft=0
   if(length<.01)return
+  if(m.retryRoute){routes.delete(m);m.retryRoute=false}
   let route=routes.get(m)
   if(route&&(route.serial!==m.serial||t<route.time||t-route.time>1.4||
     hypot(x-route.x,z-route.z)>1.65||m.stuck>.5)){

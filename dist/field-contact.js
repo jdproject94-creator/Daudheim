@@ -2,14 +2,17 @@ import {ground} from './terrain.js'
 
 // A non-blocking crossing on the same clipped ray used for damage. The
 // endpoint may be a nearer actor or concrete, including a dock above water.
-export function waterContact(water,lists){
+export function waterContact(water,lists,splash){
  const states=new WeakMap()
  function sweep({origin,direction},length){
   if(Math.abs(direction.y)<1e-7)return
   const level=water.uniforms.uWaterLevel.value,d=(level-origin.y)/direction.y
   if(d<=0||d>length)return
   const x=origin.x+d*direction.x,z=origin.z+d*direction.z
-  if(ground(x,z)<level-.004)water.ripple(x,z,1.2)
+  if(ground(x,z)<level-.004){
+   water.ripple(x,z,1.2)
+   if(direction.y<0)splash?.(x,level,z,direction)
+  }
  }
  function update(t,eye){
   const level=water.uniforms.uWaterLevel.value

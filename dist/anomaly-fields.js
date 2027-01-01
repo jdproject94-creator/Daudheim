@@ -1,7 +1,8 @@
+import {strike} from './blitz.js'
 import {wunderNames} from './wunder-names.js'
 // Immutable survey anchors stay in f.x/z. The active footprint is f.core.
 // Position and pulse are functions of the saved play clock, even after sleep.
-import {rng,safe,places,LIMIT,ease} from './sector.js'
+import {rng,safe,places,LIMIT,ease,torWunderClearance} from './sector.js'
 import {ground,waterline} from './terrain.js'
 const {sin,cos,max,min,abs,PI}=Math
 const profiles=[
@@ -67,6 +68,14 @@ export function advance(f,time){
  position(f,time,c)
  c.y=surface(c.x,c.z)
  c.angle=f.phase+time*c.turn
+ if(c.kind===0){
+  const hit=strike(c,time,c.blitz??={})
+  // Keep the foot of the bolt inside even the moving notches of the field.
+  const span=Math.hypot(hit.dx,hit.dz)
+  const reach=.93*boundary(c,Math.atan2(hit.dz,hit.dx))
+  if(span>reach){hit.dx*=reach/span;hit.dz*=reach/span}
+  hit.yGround=surface(c.x+hit.dx,c.z+hit.dz)
+ }
  const profile=profiles[c.kind]
  if(c.kind>=6){
   const u=(time*f.speed*.51+f.phase)%1
@@ -102,7 +111,7 @@ export function survey(land,phys){
   f.stride=stride[kind]*(.9+.18*rand())
   f.drift=profile.drift
   const [height,lobes,indent,turn,crownScale]=forms[kind]
-  const space=room(f.x,f.z),peak=min(profile.radius,space-.78)
+  const space=f.torBoundaryPrevious?min(room(f.x,f.z),Math.hypot(f.x,f.z)-torWunderClearance):room(f.x,f.z),peak=min(profile.radius,space-.78)
   f.drift=min(f.drift,max(0,space-peak)/1.32)
   f.core={...profile,x:f.x,z:f.z,variant:f.variant,kind,pulse:1,beat:0,key,
    height:height*crownScale,crownScale,lobes,indent,turn,peak,radius:peak,warn:0,drift:f.drift,vx:0,vz:0}

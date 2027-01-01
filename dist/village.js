@@ -1,3 +1,8 @@
+import {hornExterior} from './horn-exterior.js'
+import {timberStock} from './dispatch-timber.js'
+import {dispatchHall} from './dispatch.js'
+import {lodgePoint} from './hunt-layout.js'
+import {huntingCamp} from './hunting-camp.js'
 import {oldSurfaces} from './patina.js'
 import {hallPrint} from './feast-print.js'
 import {rafters,frontPorch} from './feast-fittings.js'
@@ -20,7 +25,7 @@ import * as T from './lib/three.module.min.js'
 // Village. Dimensions in metres. Local +Z is the street facade.
 export const dwellings=[
   [-14.7,21,14,12.2,3.67,4.56,1,0x998374,0x344945,'Feast Hall'],
-  [15.5,23,14.2,14.3,3.08,5.38,0,0x8e8171,0x572924,'The Eighth Horn'],
+  [15.5,23,14.2,14.3,3.08,5.38,0,0x8e8171,0x572924,'The Ninth Horn'],
   [-13,0,12.4,9.6,3.56,4.28,0,0xf5ead1,0x935138,'Tor infirmary'],
   [13,0,10.7,8.2,3.36,3.54,2,0xd8c3a0,0x5c6e64,'Cooper’s workshop'],
   [-13,-21,10.2,8.6,3.09,4.02,1,0xc2cda9,0x3e5351,'Forester’s cottage'],
@@ -29,7 +34,7 @@ export const dwellings=[
   [30,-17,11.86,9.4,3.41,4.21,0,0xe0cba9,0x855739,'Linen house'],
   [-30,16,10.48,9.8,3.08,4.36,0,0xd9ba97,0x6e3638,'Draugr lodging'],
   [30,12,8.79,8.47,3.21,3.71,1,0xe3dbc3,0x4b544b,'Survey office'],
-  [-27,36,11.64,9.8,3.58,4.36,2,0xd2bd9b,0x6e3638,'Bakehouse'],
+  [-18.6,36,10,26,3.8,3.6,0,0,0,'Longhouse Logistics'],
   [14,41,9,9.36,3.12,4.08,0,0xd7dacc,0x325046,'South watch barracks']
  ]
 export function buildVillage(...args){return finishSteps(villageSteps(...args))}
@@ -38,7 +43,7 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
  const root=new T.Group(),walls=[],rooms=[],lights=[],chimneys=[]
  let bins=new Map(),feast,feastInk
  root.name='The Tor • Oberdorf';scene.add(root)
- let barracksTick,hallTick,seed=14269
+ let freight,barracksTick,hallTick,seed=14269
  const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
  const range=(a,b)=>a+rand()*(b-a),pick=l=>l[floor(rand()*l.length)]
  const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
@@ -210,11 +215,13 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
   for(let i=1;i<=30;i++){g.fillStyle='#ffffff08';g.fillRect(i,i,128-i*2,128-i*2)}
  },false),transparent:true,vertexColors:true,depthWrite:false,side:T.DoubleSide})
  shade.forceSinglePass=true
- const atlas=parts?null:propAtlas([plain,wood,metal,tin,brick,plaster,shingles])
+ const stock=parts?[]:[timberStock(canvas,true),timberStock(canvas,false)]
+ const atlas=parts?null:propAtlas([plain,wood,metal,tin,brick,plaster,shingles,...stock])
  const grid=sceneryGrid(),props=atlas&&repeatedProps(atlas.material)
  const replacement=oldSurfaces(canvas,{oak:wood,iron:metal,tin,stone:brick,plaster,shake:shingles,lime,fir})
  const oldAtlas=parts?null:propAtlas([plain,...replacement.values()])
  const oldProps=oldAtlas&&repeatedProps(oldAtlas.material)
+ let freightAtlas,hornFinish,hornSection
  let fixed=!parts,role=null,legacy=false,scenery=true
  function historic(on){legacy=on}
  // New detail work has its own stream. It must never shift the seeded
@@ -228,7 +235,7 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
   const previous=role;role=label;fn();role=previous
  }
  // Bake local transforms into vertex buffers tessellated by material.
- let ox=0,oz=0,A=1,B=0
+ let ox=0,oz=0,A=1,B=0,oriented=false
  function local(x,z,r,f){
   const cx=ox,cz=oz,a=A,b=B
   ox+=A*x+B*z;oz+=A*z-B*x;A=a*cos(r)-b*sin(r);B=b*cos(r)+a*sin(r)
@@ -240,8 +247,11 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
   const q=world(x,y,z)
   return {x:q.x,y,z:q.z,w:w*abs(A)+d*abs(B),d:d*abs(A)+w*abs(B),h}
  }
- function wall(x,y,z,w,h,d){
-  walls.push(bounds(x,y,z,w,h,d))
+ function wall(x,y,z,w,h,d,m=wood){
+  const b=bounds(x,y,z,w,h,d)
+  b.impactKind=typeof m==="string"?m:m===metal||m===tin?'metal':m===brick||m===lime||m===plaster?'stone':m===glass?'glass':'wood'
+  if(oriented)b.oriented={c:A,s:B,w,d}
+  walls.push(b)
  }
  // Match the centre convention of box() and block up to the fixture top.
  function playerBounds(x,y,z,w,h,d){
@@ -252,24 +262,40 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
   const age=legacy&&scenery
   const bank=age?oldAtlas:atlas
   if(age)m=replacement.get(m)??m
-  const tile=fixed?bank.tiles.get(m):undefined
-  const key=tile===undefined?m:bank.material
-  let g=bins.get(key)
-  if(!g){g={p:[],c:[],uv:[],i:[],plate:tile===undefined?null:[]};bins.set(key,g)}
-  const j=g.p.length/3,d=m.userData.density
+  const d=m.userData.density
   if(w===undefined){
    w=d?points[0].distanceTo(points[1])*d:1
    h=d?points[0].distanceTo(points.at(-1))*d:1
    u=d?rand():0;v=d?rand():0
   }
-  c.set(col)
+  // Resolve the local finish after sampling. The shell, impacts and every
+  // subsequent random draw must agree with the unpainted village.
+  const finish=hornFinish?.(hornSection,points,world,m,col,u,v)
+  let tile=fixed&&!finish?bank.tiles.get(m):undefined
+  const key=tile===undefined?finish?.mat??m:freightAtlas??bank.material
+  let g=bins.get(key)
+  if(!g){g={p:[],c:[],uv:[],i:[],plate:tile===undefined?null:[]};bins.set(key,g)}
+  const j=g.p.length/3
+  // Use the existing UV random draws so nearby props keep their placement.
+  const timber=freightAtlas&&m===wood&&points.length===4
+  const across=timber&&w>h
+  if(timber){
+   const width=Math.min(w,h)/d,length=Math.max(w,h)/d
+   tile=bank.tiles.get(stock[col>=0xb00000?1:0])
+   u=Math.floor(u*4)/4
+   w=Math.max(1,Math.round(width/.24))/4
+   h=length*1.13
+  }
+  c.set(finish?.tint??col)
   for(let n=0;n<points.length;n++){
    const {x,y,z}=points[n]
    g.p.push(ox+A*x+B*z,y,oz+A*z-B*x)
    const ao=m===lit||m===fire?1:.68+.32*clamp(y/.8)
    g.c.push(c.r*ao,c.g*ao,c.b*ao)
    if(g.plate)g.plate.push(tile)
-   g.uv.push(u+(n===1||n===2?w:0),v+(n>=2?h:0))
+   if(finish)g.uv.push(finish.uv[2*n],finish.uv[2*n+1])
+   else if(across)g.uv.push(u+(n>=2?w:0),v+(n===1||n===2?h:0))
+   else g.uv.push(u+(n===1||n===2?w:0),v+(n>=2?h:0))
   }
   g.i.push(j,j+1,j+2)
   if(points.length===4)g.i.push(j,j+2,j+3)
@@ -333,7 +359,7 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
  const spill=new T.MeshBasicMaterial({map:lampTex,transparent:true,vertexColors:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide})
  spill.forceSinglePass=true
 
- function lantern(x,y,z){
+ function lantern(x,y,z,porch=false){
   const p=world(x,y,z)
   lights.push({x:p.x,y:p.y,z:p.z})
   box(x,y+.22,z-.1,.05,.06,.34,dark)
@@ -343,23 +369,52 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
   pipe(V(x,y-.16,z),V(x,y-.13,z),.073,tar)
   for(const s of [-1,1])box(x+s*.052,y-.067,z+.051,.01,.16,.01,tar)
   halo(x,y-.068,z,2.8,0xffa451,.45)
-  flat(x,.032,z+.24,3.25,3.8,0xac4b12,spill)
+  // On the Horn the landing and the shared lamp already light the sill.
+  // End the ground wash at the facade, outside the sliding door.
+  if(porch)flat(x,.032,z+.85,2.85,2.36,0x813b12,spill)
+  else flat(x,.032,z+.24,3.25,3.8,0xac4b12,spill)
  }
- function pane(W,trim,glowing,shutter){
+ // A single street leaf spans both panes. The side windows have a pair.
+ // Set the straps on the ledges and run each compression brace from the
+ // bottom hinge to the far end of the top ledge. Keep the sill clear.
+ function hornShutter(W,side,trim,single,pitch=0){
+  const hinge=W/2+.031,span=hinge*(single?2:1)-.009
+  const count=single?6:3,step=span/count
+  local(side*hinge,.246,-pitch,()=>{
+   const plank=j=>box(side*(j+.5)*step,1.61,0,step-.005,1.396,.058,j%2?0x6e4432:0x895139,fir)
+   for(let j=0;j<3;j++)plank(j)
+   // Keep all additional surface samples local to this fitting.
+   if(single)isolate(()=>{for(let j=3;j<count;j++)plank(j)})
+   for(const y of [1.04,2.17]){
+    box(side*span*.5,y,.047,span-.026,.09,.047,trim,wood)
+    const hardware=()=>{
+     const length=single?.52:.32
+     box(side*length/2,y,.078,length,.069,.023,0x3d4341,metal)
+     // Return to the casing behind the leaf. The pivot is in line
+     // with its inner edge and the strap on the ledge.
+     box(0,y,-.006,.047,.144,.194,0x414541)
+    }
+    if(single)hardware();else isolate(hardware)
+   }
+   beam(V(side*.065,1.076,.043),V(side*(span-.065),2.134,.043),.084,.042,0xac6e44,fir)
+  })
+ }
+ function pane(W,trim,glowing,shutter,horn){
   const bottom=.91,top=2.31,y=(bottom+top)/2
   // Matching sealed lights, deep reveals and a pale curtain behind the glazing.
   const color=glowing?pick([0xffbf73,0xef9c51,0xffbe66]):pick([0x536970,0x4b6670,0x577172])
   for(const s of [-1,1]){
    const x=s*W/4
    face(x,y,0,W*.499,1.39,color,glowing?fire:glass)
-   for(let i=0;i<3;i++)face(s*(W*.5-.045-.062*i),y,.012,.063,1.38,i%2?0xb4976c:0xd9bc8b,glowing?fire:fir)
+   for(let i=0;i<3;i++)face(s*(W*.5-.045-.062*i),y,.012,.063,1.38,horn&&glowing?(i%2?0x8d7153:0xac906a):i%2?0xb4976c:0xd9bc8b,glowing?fire:fir)
    for(const j of [-1,1]){
     box(s*(W*.5+.027),y,j*.109,.117,1.61,.099,trim,wood)
     box(0,y+s*.76,j*.125,W+.26,.11,.128,trim,wood)
    }
    if(shutter){
     const pitch=s*(.1+rand()*.2)
-    local(s*(W/2+.09),.17,-pitch,()=>{
+    if(horn)hornShutter(W,s,trim,false,pitch)
+    else local(s*(W/2+.09),.17,-pitch,()=>{
      for(let i=0;i<3;i++)box(s*(.115+i*.197),y,.01,.19,1.43,.072,trim,wood)
      for(const j of [-1,1])box(.31*s,y+.51*j,.064,.579,.085,.05,worn,wood)
      beam(V(.075*s,y-.48,.07),V(.56*s,y+.48,.07),.063,.056,tar,wood)
@@ -382,7 +437,7 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
    flat(0,.035,.57,3.6,2.7,0xa35019,spill)
    flat(0,.042,-.71,3.4,2.5,0xa35019,spill)
   }
-  wall(0,bottom,0,W,top-bottom,.07)
+  wall(0,bottom,0,W,top-bottom,.07,glass)
  }
  function facade(len,h,front,style,trim,paint,hot,index){
   const hall=index===0,horn=index===1
@@ -390,7 +445,7 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
   const sheet=(a,b,y,t)=>{
    const width=b-a,rise=t-y,x=(a+b)/2
    if(width<.009||rise<.009)return
-   wall(x,y,0,width,rise,.205)
+   wall(x,y,0,width,rise,.205,board?fir:lime)
    box(x,y+rise/2,0,width,rise,.204,board?tar:paint,board?fir:lime)
    if(y===0){
     box(x,.166,0,width,.318,legacy?.354:.262,legacy?0x929482:0xababa3,brick)
@@ -433,7 +488,7 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
     bins=swung
    }else{
     sheet(a,b,0,sill);sheet(a,b,cap,h)
-    local(x,0,0,()=>pane(w,trim,hot&&(x<0||style===0),!front&&style!==2&&rand()>.5))
+    local(x,0,0,()=>pane(w,trim,hot&&(x<0||style===0),!front&&style!==2&&rand()>.5,horn))
    }
    cursor=b
   }
@@ -470,10 +525,11 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
   }
   for(const s of [-1,1]){
    const x=s*len*.278,jamb=windowWidth/2+.132
-   if(front&&style!==2){
+   if(front&&horn)local(x,0,0,()=>hornShutter(windowWidth,s,trim,true))
+   else if(front&&style!==2){
     const xx=x+s*(jamb+.361)
     // Open shutters built from the stamped cargo lids.
-    for(let j=-1;j<=1;j++)box(xx+j*.194,1.61,.238,.185,1.468,.048,hall?(j?0x45605a:0x516861):horn?(j?0x6e4432:0x895139):j?0xd2a066:0xe6b57b,fir)
+    for(let j=-1;j<=1;j++)box(xx+j*.194,1.61,.238,.185,1.468,.048,hall?(j?0x45605a:0x516861):j?0xd2a066:0xe6b57b,fir)
     for(const y of [1.04,2.17]){
      box(xx,y,.27,.605,.071,.036,trim,wood)
      box(xx-.221*s,y,.299,.194,.059,.025,0x3d4341,metal)
@@ -482,14 +538,16 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
     beam(V(xx-.257*s,1.079,.27),V(xx+.257*s,2.129,.27),.069,.04,0xac6e44,fir)
    }
    for(const a of [-1,1])box(x+a*jamb,1.544,.15,.14,2.19,.118,frame,wood)
-   beam(V(x+s*jamb,.525,.167),V(s*(span-.14),2.6,.167),.164,.08,frame,wood)
-   beam(V(x+s*jamb,2.586,.168),V(s*(span-.14),.535,.168),.127,.064,frame,wood)
+   const corner=s*(span-(horn?.081:.14))
+   beam(V(x+s*jamb,.525,.167),V(corner,2.6,.167),.164,.08,frame,wood)
+   beam(V(x+s*jamb,2.586,.168),V(corner,.535,.168),.127,.064,frame,wood)
    for(const a of [-1,1])beam(V(x,.47,.162),V(x+a*(jamb-.07),.85,.162),.095,.071,frame,wood)
    const xi=x-s*jamb
-   if(!front||abs(xi)>1.31)beam(V(xi,.475,.161),V(s*(front?1.01:.075),2.579,.161),.136,.079,frame,wood)
+   if(!front||abs(xi)>1.31)beam(V(xi,.475,.161),V(s*(front?(horn?.957:1.01):.075),horn?2.625:2.579,.161),.136,.079,frame,wood)
    if(front){
     box(x,.754,.36,windowWidth+.325,.198,.304,0x64402a,wood)
-    for(let j=0;j<11;j++){
+    if(horn)flat(x,.854,.36,windowWidth+.25,.242,0x342c24)
+    else for(let j=0;j<11;j++){
      const x0=x+(j-5)*.131,y=.889+.069*cos(j*13.37)
      surface([V(x0-.12,.852,.49),V(x0+.11,.813,.367),V(x0+.12*sin(j*3),y+.18,.34)],j%2?0x47512e:0x758057)
      if(j%3!==2){
@@ -504,7 +562,7 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
   }
   for(const side of [-1,1])for(const v of [.43,2.677]){
    const x=side*(span-.132)
-   box(x,v,.216,.27,.192,.031,0x49504e,metal)
+   box(x,v,horn?.195:.216,.27,.192,horn?.073:.031,0x49504e,metal)
    for(const dx of [-.077,.077])box(x+dx,v,.238,.033,.039,.02,0xd2ba92)
   }
   if(!front)box(0,1.55,.163,.139,2.17,.121,frame,wood)
@@ -536,7 +594,8 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
     box(0,h+.073,.097,depth+.17,.155,.12,0xcf9355,fir)
     // Crossed bargeboards, with a cut-out diamond at the ridge.
     for(const f of [-1,1]){
-     beam(V(f*(depth/2+.34),h-.34*pitch,.54),V(-f*.42,top+.42*pitch,.54),.173,.13,0xdda166,fir)
+     const rake=index===1?.54+f*.009:.54
+     beam(V(f*(depth/2+.34),h-.34*pitch,rake),V(-f*.42,top+.42*pitch,rake),.173,.13,0xdda166,fir)
      beam(V(f*.18,top-.382,.61),V(0,top-.097,.61),.072,.052,tint,wood)
      beam(V(f*.18,top-.382,.61),V(0,top-.668,.61),.072,.052,tint,wood)
     }
@@ -554,7 +613,7 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
       }
      }
     })
-    else box(0,top-.36,.64,.061,.064,.031,0xf3ce80,metal)
+    else box(0,top-(index===1?.097:.36),.64,.061,.064,.031,0xf3ce80,metal)
    })
    const slats=ceil((width+1.1)/1.37),sheet=(width+1.1)/slats
    for(let i=0;i<slats;i++){
@@ -562,26 +621,39 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
     const z=s*wing,rdrop=wing*pitch
     const sheetMetal=index!==1&&(index%3===0||i<2||i===slats-1)
     const tone=index===0?0x484e4e:legacy?(sheetMetal?0x778078:index%2?0x795649:0x657070):sheetMetal?(index%2?0x728788:0x787d70):(tint===0x598181||tint===0x3e5351?0x708090:0xcc6842)
-    rect(V(x,top-rdrop/2+.048,z/2),V(-s*(sheet+.013),0,0),V(0,-rdrop,z),tone,sheetMetal?tin:shingles,-s*(x+sheet*.5)*.241,0,sheet*.241,hypot(rdrop,z)*.238)
+    rect(V(x,top-rdrop/2+.048,z/2),V(-s*(index===1?sheet:sheet+.013),0,0),V(0,-rdrop,z),tone,sheetMetal?tin:shingles,-s*(x+sheet*.5)*.241,0,sheet*.241,hypot(rdrop,z)*.238)
     if(sheetMetal){
      const u=x+sheet*.49
      beam(V(u,top+.067,0),V(u,eave+.067,z),.042,.047,0x96988c,metal)
     }
-    beam(V(x,top,0),V(x,eave,s*wing),.109,.1,tar,wood)
+    // A rafter sits below the tile bed, including its high outside corner.
+    const seat=index===1?.055:0
+    beam(V(x,top-seat,0),V(x,eave-seat,s*wing),.109,.1,tar,wood)
    }
    if(index%3!==0&&s===1){
     // A hooded attic window let into the slope. All surfaces are baked
     // in the house batches and stay well above the walkable floor.
     const w=.96,Y=h+rise*.22,Z=depth*.375
+    // On the Horn, cut the cheeks to the tile slope. Extend the ridge
+    // uphill to meet the main roof while keeping the same drip edge.
+    const horn=index===1,peak=horn?1.905:1.94,head=horn?peak-.71/1.27:1.235
+    const cheek=horn?head:1.3,extension=horn?(Y+peak-top-.048)/pitch+Z-2.05+.025:0
     for(const f of [-1,1]){
      const x=f*w
-     surface([V(x,Y,Z),V(x,Y+1.3,Z),V(x,Y+1.3,Z-2.05)],0x925443,wood)
+     surface([V(x,Y,Z),V(x,Y+cheek,Z),V(x,Y+cheek,Z-2.05)],0x925443,wood)
      beam(V(x,Y,Z),V(x,Y+1.34,Z),.124,.12,tar,wood)
-     rect(V(x*.5,Y+1.55,Z-.87),V(x*1.27,-.71,0),V(0,0,-2.36),0x985342,shingles)
-     beam(V(x*1.12,Y+1.19,Z+.275),V(0,Y+1.926,Z+.275),.133,.144,worn,wood)
+     if(horn){
+      const drop=.71*1.135/1.27
+      rect(V(x*.5675,Y+peak-drop/2,Z-.87-extension/2),V(x*1.135,-drop,0),V(0,0,-2.36-extension),0x985342,shingles)
+      beam(V(x*1.12,Y+peak-.077-.71*1.12/1.27,Z+.275),V(0,Y+peak-.077,Z+.275),.133,.144,worn,wood)
+     }else{
+      rect(V(x*.5,Y+1.55,Z-.87),V(x*1.27,-.71,0),V(0,0,-2.36),0x985342,shingles)
+      beam(V(x*1.12,Y+1.19,Z+.275),V(0,Y+1.926,Z+.275),.133,.144,worn,wood)
+     }
     }
-    face(0,Y+.67,Z,w*2,1.31,0xe7c8a0,lime)
-    surface([V(-w,Y+1.235,Z),V(w,Y+1.235,Z),V(0,Y+1.94,Z)],0xffe6ac,lime)
+    if(horn)face(0,Y+(head+.015)*.5,Z,w*2,head-.015,0xe7c8a0,lime)
+    else face(0,Y+.67,Z,w*2,1.31,0xe7c8a0,lime)
+    surface([V(-w,Y+head,Z),V(w,Y+head,Z),V(0,Y+peak,Z)],0xffe6ac,lime)
     face(0,Y+.77,Z+.02,1.28,.798,0x2c3434)
     for(let j=-1;j<=1;j++)box(.646*j,Y+.77,Z+.052,.075,.893,.058,tar,wood)
     for(let j=-1;j<=1;j++)box(0,Y+.77+.404*j,Z+.056,1.39,.076,.056,tar,wood)
@@ -590,7 +662,7 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
    const edge=width/2+.525
    for(const side of [-1,1])beam(V(edge*side,top+.02,0),V(edge*side,eave,s*wing),.16,.078,tint,wood)
    box(0,eave-.023,s*wing,width+1.16,.184,.1,tar,wood)
-   for(let j=1;j<5;j++)box(0,top-wing*pitch*j/5-.035,s*wing*j/5,width+.82,.081,.103,worn,wood)
+   for(let j=1;j<5;j++)box(0,top-wing*pitch*j/5-(index===1?.065:.035),s*wing*j/5,width+.82,.081,.103,worn,wood)
   }
   pipe(V(-width/2-.64,top+.035,0),V(width/2+.64,top+.035,0),.103,rust,metal,8)
  }
@@ -635,7 +707,7 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
   pipe(V(x,-.003,z),V(x,.979,z),.347,col,metal,10)
   for(const y of [.064,.379,.667,.968])pipe(V(x,y-.017,z),V(x,y+.017,z),.356,grey,metal,10)
   pipe(V(x,.957,z),V(x,.958,z),.346,0x334549,glass,10,0)
-  wall(x,0,z,.68,.96,.68)
+  wall(x,0,z,.68,.96,.68,metal)
  }
  function household(i,w,d){
   const before=seed,front=d/2
@@ -762,6 +834,24 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
  }
  yield 'Building The Tor'
  for(const [i,[x,z,w,d,h,rise,style,paint,trim,name]] of dwellings.entries()){
+  if(i===10){
+   // Advance the v264 house stream without building its geometry or fixtures.
+   for(let j=0;j<8636;j++)rand()
+   historic(false)
+   const room={x,z,w:d,d:w,name,ridge:h+rise,rise,across:true,doorX:x+d/2,doorZ:z,freight:true}
+   rooms.push(room)
+   const start=walls.length
+   freightAtlas=atlas?.material.clone()
+   if(freightAtlas){
+    freightAtlas.onBeforeCompile=atlas.material.onBeforeCompile
+    freightAtlas.customProgramCacheKey=atlas.material.customProgramCacheKey
+   }
+   isolate(()=>{freight=dispatchHall({freightAtlas,start,room,root,walls,local,world,wall,box,beam,pipe,rect,surface,face,flat,wood,metal,tin,shade,spill,lit,canvas,lights,plaster,glass,halo,V})})
+   freightAtlas=null
+   for(let n=start;n<walls.length;n++)walls[n].freight=true
+   separate('home-'+i)
+   continue
+  }
   historic(i>=2&&i<=10)
   const s=x<0?1:-1,front=d/2,facing=s*H
   rooms.push({x,z,w:d,d:w,name,ridge:h+rise,rise,across:i===1||i===4,doorX:x+s*front,doorZ:z})
@@ -772,11 +862,20 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
    flat(0,.051,0,w-.18,d-.14,tar)
    flat(0,.06,0,w-.43,d-.43,0x161414,shade)
    wall(0,h-.21,0,w,.24,d)
+   const finish=i===1?hornExterior(canvas,rooms.at(-1),{wood,fir,lime,metal,tin,shingles,brick,fire,plain}):null
+   hornFinish=finish
+   hornSection=0
    local(0,front,0,()=>facade(w,h,true,style,trim,paint,true,i))
+   hornSection=1
    local(0,-front,PI,()=>facade(w,h,false,style,trim,paint,false,i))
-   for(const j of [-1,1])local(j*w*.5,0,j*H,()=>facade(d,h,false,style,trim,paint,(i===0&&j===-1)||(i===3&&j===1),i))
+   for(const j of [-1,1]){
+    hornSection=j===1?2:3
+    local(j*w*.5,0,j*H,()=>facade(d,h,false,style,trim,paint,(i===0&&j===-1)||(i===3&&j===1),i))
+   }
+   hornSection='roof'
    if(i===1||i===4)local(0,0,H,()=>roof(d,w,h,rise,trim,i))
    else roof(w,d,h,rise,trim,i)
+   hornFinish=null
    interior(w,d,h,i<2,i===11)
    let hall
    if(i===0){
@@ -803,6 +902,7 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
     seed=saved
    }else if(i>1)household(i,w,d)
    if(i===0)separate('hall-inside')
+   hornFinish=finish;hornSection='entry'
    // A low flush landing built from crate decking. Sawn ends and galvanized straps.
    for(let k=0;k<5;k++){
     const zz=front+.19+.195*k
@@ -812,34 +912,33 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
    for(const side of [-1,1]){
     box(side*.94,1.277,front+.211,.115,2.55,.115,i===0?0x5c4230:0xd9a86a,fir)
     for(const y of [.2,2.24])box(side*.94,y,front+.211,.129,.177,.129,0x40484b,metal)
-    beam(V(side*1.188,2.428,front+.32),V(side*.755,2.816,front+.32),.075,.087,0xcf9c64,fir)
+    if(finish)beam(V(side*.957,2.204,front+.19),V(side*1.344,2.603,front+.144),.085,.087,0xcf9c64,fir)
+    else beam(V(side*1.188,2.428,front+.32),V(side*.755,2.816,front+.32),.075,.087,0xcf9c64,fir)
    }
    // Rain hoods are separate sheet-metal modules, easy to replace from stores.
    const hood=2.62+(i%2)*.27
-   box(0,2.613,front+.13,hood,.109,.148,worn,wood)
+   if(finish)box(0,2.626,front+.13,hood,.169,.148,worn,wood)
+   else box(0,2.613,front+.13,hood,.109,.148,worn,wood)
    const pitch=.27
    const angle=V(0,-pitch,1.123)
    rect(V(0,2.75,front+.56),V(-hood,0,0),angle,0x937763,tin,0,0,1,.32)
    box(0,2.585,front+1.105,hood+.05,.101,.096,grey,metal)
    for(const j of [-1,1]){
-    beam(V(j*1.16,2.808,front),V(j*1.16,2.535,front+1.13),.127,.092,trim,wood)
-    beam(V(j*1.16,2.005,front+.095),V(j*1.16,2.58,front+.879),.075,.086,trim,wood)
+    beam(V(j*1.16,finish?2.821:2.808,front),V(j*1.16,finish?2.549:2.535,front+1.13),.127,.092,trim,wood)
+    if(finish)beam(V(j*.979,2.169,front+.229),V(j*1.16,2.581,front+.93),.087,.086,trim,wood)
+    else beam(V(j*1.16,2.005,front+.095),V(j*1.16,2.58,front+.879),.075,.086,trim,wood)
    }
-   lantern(0,2.418,front+.4)
-   face(0,2.313,front+.174,3.9,2.86,0xae601e,spill)
+   lantern(0,2.418,front+.4,i===1)
+   if(i!==1)face(0,2.313,front+.174,3.9,2.86,0xae601e,spill)
    if(i===2||i===0||i===1){
     const X=i===1?1.56:-1.54,Y=i===2?1.566:1.451
     box(X,Y,front+.205,.746,1.001,.064,tar,wood)
     rect(V(X,Y,front+.243),V(.716,-.014,0),V(.02,.96,0),white,posterInk,0,0,1,1)
    }
+   hornFinish=null
    if(i===0){
     isolate(()=>frontPorch(hall))
     plaque('FEAST HALL',0,3.168,front+1.027,4.81,.687,'#263833','','#edd09b')
-   }
-   if(i===1){
-    // Enamelled tavern fascia, visible from the market on both approaches.
-    box(0,3.128,front+.212,3.39,.656,.143,tar,wood)
-    plaque('THE EIGHTH HORN',0,3.128,front+.305,3.27,.56,'#321c1b','GASTHAUS   •   THE TOR','#e7c183','Horn')
    }
    if(i===8)isolate(()=>{
     const map=canvas(192,32,g=>{
@@ -853,7 +952,7 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
     rect(V(0,3.043,front+.301),V(2.44,0,0),V(0,.401,0),white,new T.MeshLambertMaterial({map,vertexColors:true}),0,0,1,1)
    })
    if(i===2)plaque('APOTHEKE',-1.61,2.244,front+.245,.875,.226,'#713420')
-   else plaque('Nr. '+(7+i),-1.51,2.118,front+.247,.374,.159,'#284657')
+   else if(i!==1)plaque('Nr. '+(7+i),-1.51,2.118,front+.247,.374,.159,'#284657')
    // Spare timber bundles on trestles beside the joinery and workshop.
    if([3,5,6,7].includes(i)){
     const a=w*.277,z=front+.653
@@ -871,19 +970,16 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
    }
    // Chimney head and flashing.
    const cx=i===0?.72:s*w*.29,cz=i===0?-3.96:i%2===1?-.9:.96,top=h+rise
-   chimneys.push({...world(cx,top+1.02,cz),index:i})
-   box(cx,top-(i===0?1.944:.776),cz,.62,i===0?5.756:3.42,.628,0xc1a297,brick)
-   box(cx,top+.825,cz,.755,.14,.74,grey,metal)
-   for(let j=0;j<2;j++)box(cx+(j-.5)*.286,top+.963,cz,.222,.186,.374,tar,brick)
-   // Mesh relay with a folded dipole and a single amber status lamp.
-   if(i%3!==2){
-    const x=-s*w*.294,z=-.49
-    pipe(V(x,h-.28,z),V(x,top+1.55,z),.034,grey)
-    box(x,top+.96,z,.346,.754,.169,0x3e4542,metal)
-    for(const dx of [-.11,.11])pipe(V(x+dx,top+1.25,z),V(x+dx,top+1.88+dx,z),.017,dark)
-    box(x,top+1.54,z,.079,.099,.084,0xffad50,lit)
-    wire(V(x,top+1.03,z),V(x+2.1,h,front+.05),.66,.015)
+   if(i!==1){
+    chimneys.push({...world(cx,top+1.02,cz),index:i})
+    box(cx,top-(i===0?1.944:.776),cz,.62,i===0?5.756:3.42,.628,0xc1a297,brick)
+    box(cx,top+.825,cz,.755,.14,.74,grey,metal)
+    for(let j=0;j<2;j++)box(cx+(j-.5)*.286,top+.963,cz,.222,.186,.374,tar,brick)
    }
+   // The old wired rooftop service assemblies no longer exist. Preserve
+   // their deterministic texture draws so the rest of the Tor is unchanged.
+   if(i%3!==2)for(let j=0;j<12;j++)rand()
+
   })
   // Keep the Hall interior in the indoor draw range.
   if(i===0)for(const b of bins.values())b.indoors=b.i.length
@@ -925,50 +1021,10 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
    separate(j===-1&&z===21?'fences':null)
   }
  }
- // Lines of sagging wire lead the eye to the pump tower.
- const poles=[]
- function power(x,z,h,lean,light){
-  const p=V(x+lean,h,z-.19),base=V(x,-.22,z)
-  pipe(base,p,.172,0x8e8172,wood,9,.102)
-  wall(x,0,z,.345,h,.345)
-  pipe(base,V(x+lean*.19,h*.165,z-.034),.182,0x46474a,metal,8,.176)
-  for(const y of [.64,.16]){
-   const top=p.clone().add(V(0,-y,0))
-   beam(top.clone().add(V(-1.24,0,0)),top.clone().add(V(1.24,0,0)),.114,.13,tar,wood)
-   for(const dx of [-1.1,-.56,.56,1.1]){
-    const a=top.clone().add(V(dx,0,0))
-    pipe(a,a.clone().add(V(0,.251,0)),.029,dark)
-    for(const off of [.14,.205])pipe(a.clone().add(V(0,off,0)),a.clone().add(V(0,off+.049,0)),.075,0x978c71)
-   }
-  }
-  for(const s of [-1,1])beam(p.clone().add(V(s*.934,-.688,0)),p.clone().add(V(0,-1.33,0)),.045,.054,tar)
-  if(light){
-   const dx=x>0?-1:1
-   const lamp=p.clone().add(V(dx*2.23,-1.27,0))
-   pipe(p.clone().add(V(0,-1.83,0)),lamp,.047,grey,metal)
-   pipe(p.clone().add(V(0,-2.45,0)),lamp.clone().add(V(-dx*.65,-.193,0)),.032,grey,metal)
-   pipe(lamp,lamp.clone().add(V(0,-.295,0)),.102,grey,metal,10,.425)
-   box(lamp.x,lamp.y-.312,lamp.z,.485,.064,.423,0xffde9f,lit)
-   halo(lamp.x,lamp.y-.392,lamp.z,5.58,0xff8434,.75)
-   flat(lamp.x,.026,lamp.z,8.46,7.38,0xbb651e,spill)
-   lights.push({x:lamp.x,y:lamp.y-.375,z:lamp.z})
-  }
-  return p
- }
- for(const [i,k] of [[-5.87,27,7.42,-.39,true],[-5.76,8,7.05,.31,false],[-5.95,-12,7.8,-.138,true],[-5.68,-30,6.829,.68,false]].entries()){
-  const p=power(...k);poles.push(p)
-  if(i>0)for(const j of [-1.1,-.56,.56,1.1]){
-   const delta=V(j,j<0?0:-.49,0)
-   wire(poles[i-1].clone().add(delta),p.clone().add(delta),range(1.06,1.635),.023)
-  }
- }
- const farPole=power(5.799,14.18,6.752,.146,true)
- for(const n of [0,1])wire(poles[n].clone().add(V(1.07,-.48,0)),farPole.clone().add(V(-1.1,-.49,0)),1.23)
- wire(farPole,V(9.33,3.889,24.25),.4)
- wire(poles[0],V(-10.2,4.377,22.2),.74)
- wire(V(-5.8,5.69,8),V(-5.4,1.95,7.4),.29)
-
- separate('lines')
+ // Retired utility network: no poles, cables, house drops, street heads,
+ // collision volumes, light sources or reflection halos. Preserve the old
+ // layout random stream for the independently authored reservoir and yards.
+ for(let j=0;j<434;j++)rand()
  // An elevated, abandoned reservoir. Its pressure pipe and braced steelwork
  // leave clear paths between the feet. The only working bulb is the beacon.
  let beacon
@@ -1069,7 +1125,7 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
   }
  }
  const batches=[]
- function flush(exterior){
+ function flush(exterior,moving=false){
  for(const [m,b] of bins){
   if((m===plain||m.userData.density)&&m!==lime&&m!==fir)brush(m)
   const g=new T.BufferGeometry()
@@ -1079,20 +1135,35 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
   const mesh=new T.Mesh(g,m)
   mesh.name='Village • masonry and utility lines'
   mesh.matrixAutoUpdate=false;(exterior||root).add(mesh)
-  const managed=fixed&&grid.add(mesh,exterior?null:(b.indoors||0))
+  const managed=fixed&&!moving&&grid.add(mesh,exterior?null:(b.indoors||0))
   if(!exterior&&!managed)batches.push([g,b.indoors||0])
  }
  if(fixed){props.flush(exterior||root);oldProps.flush(exterior||root)}
  bins.clear()
  }
  flush()
+ walls.waterSources=[]
+ const kit={waterSources:walls.waterSources,repeat,staticWorld,historic,isolate,footStairs,local,world,wall,box,beam,pipe,rect,surface,face,flat,plaque,label,pennant,flush,wood,metal,tin,shingles,shade,spill,fire,lit,lampTex,rooms,canvas,lights,brick,plaster,glass,wire}
+ let hunt
  yield 'Placing ruins'
  const outskirts=new T.Group(),wrecks=[];scene.add(outskirts)
  for(const r of ruins){
   const {x,z,w,d,style}=r,h=style===1?4.65:3.2
   r.doorX=x;r.doorZ=z+d/2
-  // In play the expedition camps replace all but Nordfunk. The model
-  // viewer still requests a standalone example of the brick ruin.
+  // Preserve the v194 sampling stream beyond the replaced building.
+  // The art viewer still requests the original architectural studies.
+  if(r.hunt&&!parts){
+   rooms.push(r)
+   const previous=legacy
+   historic(true)
+   const door=lodgePoint(r,0,d/2);r.doorX=door.x;r.doorZ=door.z
+   oriented=true
+   isolate(()=>{hunt=huntingCamp(kit,r,outskirts,walls,chimneys)})
+   oriented=false
+   historic(previous)
+   for(let j=0;j<1875;j++)rand()
+   continue
+  }
   if(r.outfit&&!parts)continue
   rooms.push(r)
   local(x,z,0,()=>{
@@ -1105,7 +1176,7 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
     for(const j of [-1,1]){
      const cx=j*(w*.25+.5),width=w*.5-1
      const fill=(x,y,a,b)=>{
-      box(x,y+b*.5,f,a,b,.24,hue,m);wall(x,y,f,a,b,.24)
+      box(x,y+b*.5,f,a,b,.24,hue,m);wall(x,y,f,a,b,.24,m)
      }
      fill(cx,0,width,.95);fill(cx,2.11,width,h-2.11)
      for(const side of [-1,1])fill(cx+side*(width/4+.43),.95,width/2-.86,1.16)
@@ -1114,7 +1185,7 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
     }
     box(0,h-.26,f,2,.52,.26,hue,m)
     for(const j of [-1,1])box(j*1.04,h*.5,f,.16,h,.36,tar,wood)
-    box(s*w/2,h*.5,0,.25,h,d,hue,m);wall(s*w/2,0,0,.25,h,d)
+    box(s*w/2,h*.5,0,.25,h,d,hue,m);wall(s*w/2,0,0,.25,h,d,m)
     // A different silhouette for each ruined building. Ridge and eaves
     // are in the same plane as the end trusses, even where tiles fell in.
     const rise=[3.71,2.18,4.3][style],lead=[0xb16045,0x79848d,0x586c79][style]
@@ -1205,8 +1276,6 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
   const zone=new T.Group();zone.name=r.name;outskirts.add(zone);wrecks.push({x,z,zone})
   flush(zone)
  }
- walls.waterSources=[]
- const kit={waterSources:walls.waterSources,repeat,staticWorld,historic,isolate,footStairs,local,world,wall,box,beam,pipe,rect,surface,face,flat,plaque,label,pennant,flush,wood,metal,tin,shingles,shade,spill,fire,lit,lampTex,rooms,canvas,lights,brick,plaster,glass,wire}
  yield 'Preparing landmarks'
  const monuments=parts?null:mythSites(scene,walls)
  const camps=frontier(scene,kit)
@@ -1214,7 +1283,8 @@ export function* villageSteps(scene,ruins,parts=null,footStairs=null,cells=false
  const lodgesTick=lodges(scene,kit),postsTick=outposts(scene,kit)
  if(!parts)batchHalos(root,fixedHalos)
  let lastInside=false
- return {root,walls,rooms,lights,chimneys,feast,feastInk,outskirts,relays:relays?.control,update(t,inside=false,cam,camera,wind,night){
+ return {root,walls,rooms,lights,chimneys,freight,feast,feastInk,outskirts,hunt,relays:relays?.control,update(t,inside=false,cam,camera,wind,night,rain){
+  hunt?.update(t,cam,inside,night,rain)
   relays?.update(t,cam,inside,wind,night)
   const reach=max(176,campRange(cam?.opticZoom||0,scene.fog?.density)+18)
   root.visible=!cam||abs(cam.x)<reach+42&&cam.z> -reach-98&&cam.z<reach+52

@@ -1,16 +1,155 @@
-// One silhouette per front. The eclipse ring is the clear-day symbol.
-const cloud='M4 14L1 11 4 7 8 7 12 2 17 5 18 8 21 8 23 11 20 14Z'
+// 19 px Muninn sprites. Shared cloud bank, with separate light and shadow pixels.
+const bank=[
+ '.......wwww',
+ '......wwwwwws',
+ '.....wwwwwwhhs',
+ '...wwwwwhhhhhs',
+ '..wwwhhhhhhhhwws',
+ '.wwhhhhhhhhhhhhhss',
+ '.whhhhhhhshhhhhhhss',
+ '.shhhhhsssssshhhhhS',
+ '..ssssssssssssssss',
+ '...SSSSSSSSSSSSSS'
+]
+const rain=[
+ '.....bb...bb...bb',
+ '....bb...bb...bb',
+ '...b....b....b',
+ '',
+ '....bb...bb...bb',
+ '...bb...bb...bb',
+ '..b....b....b'
+]
+const eclipse=[
+ '...ywwwy',
+ '.ywwSSSwwy',
+ '.wSSSSSSSw',
+ 'ywSSSSSSSwy',
+ 'wSSSSSSSSSw',
+ 'wSSSSSSSSSw',
+ 'ySSSSSSSSSy',
+ 'yySSSSSSSyy',
+ '.ySSSSSSSy',
+ '.yyySSSyyy',
+ '...yyyyy'
+]
+function sun(x,y){
+ return [...Array(y).fill(''),...eclipse.map(row=>'.'.repeat(x)+row)]
+}
+// The cloud covers the lower rim. Only its transparent margin shows sky.
+const overcast=sun(7,2)
+bank.forEach((row,i)=>{
+ const sky=overcast[i+8]||''
+ overcast[i+8]=row.replace(/\./g,(_,x)=>sky[x]||'.')+sky.slice(row.length)
+})
 const glyphs={
- Ashfall:'M1 19L9 9 15 9 23 19ZM8 16L12 12 16 16M8 5L11 2M14 7L18 3M17 9L21 6',
- 'Niflmist':'M6 1V11M2 3L10 9M2 9L10 3M13 8H20L23 5 20 2M1 14H19L22 11M4 19H14L17 22',
- 'Rainfall':cloud+' M7 17l-2 4 M13 17l-2 4 M19 17l-2 4',
- 'Blodrain':cloud+' M12 12q-6 7 0 10q6-3 0-10z M5 17l-2 4 M19 17l-2 4',
- Thunderstorm:cloud+' M13 11l-5 7h5l-2 5 6-8h-5z',
- 'Valley fog':'M2 7h14m3 0h3M5 11h17M2 15h7m3 0h8M6 19h11',
- 'Low overcast':cloud+' M5 18h14M9 21h7',
- 'Broken cloud':'M9 10L10 6 14 4 18 5 20 9 19 13M15 0V3M20 4L22 2M21 10H24M5 6L8 7M3 21L1 18 3 15 6 15 10 10 14 11 17 16 21 16 23 19 20 21Z',
- Clear:'M18 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2',
- Night:'M19 17A9 9 0 0 1 9 3a9.5 9.5 0 1 0 10 14M17 4v6m-3-3h6'
+ Rainfall:['',...bank,...rain],
+ Blodrain:['',...bank,
+ '...r.....r.....r',
+ '..rr....rrr...rr',
+ '.rrr....rrr..rrr',
+ '.rrR...wrrrr.rrR',
+ '..R....wrrrr..R',
+ '.......rrrrR',
+ '........rRR'],
+ Thunderstorm:[...bank.slice(0,8),
+ '..sssss..wwwy..sss',
+ '...SSS..wwyy..SSS',
+ '.......wwyy',
+ '......wwyyyyyy',
+ '.....wwyyyyyy',
+ '.........yyy',
+ '........yyy',
+ '.......yy',
+ '......yy',
+ '.....y'],
+ 'Low overcast':['','','',...bank,
+ '',
+ '..hhhhhhhhhh..sss',
+ '...ssssssss',
+ '',
+ '.....sssssssssss'],
+ Overcast:overcast,
+ 'Valley fog':[
+ '','','',
+ '..........sss',
+ '.........shhhs',
+ '.....ss.shhhhhhss',
+ '....shhhhhhhhhhhhs',
+ '.sssssssssssssssss',
+ '',
+ '....wwwwwwwwww..hh',
+ '',
+ '.hhhhhh..hhhhhhhh',
+ '',
+ '...hhhhhhhhh..ss',
+ '',
+ '.......sssssss'],
+ Niflmist:[
+ '......b',
+ '...b.bwb.b',
+ '....b.w.b',
+ '.....bwb.......bb',
+ '..bbwwwwwbb...bw..b',
+ '.....bwb.........b',
+ '....b.w.b......bb',
+ '...b.bwb.b..bbb',
+ '......b',
+ '',
+ '.bbbbbbbbbb..bbbbb',
+ '...............ss',
+ '...wwwwwwwwww',
+ '...ss',
+ '.bbbbbb..bbbbbbbbb',
+ '..............ss',
+ '.....ssssssss'],
+ Ashfall:[
+ '.......s..hh',
+ '......shhhhhs..s',
+ '...s..ssssss',
+ '.........s..s',
+ '.....r..s.....y',
+ '.........y..r',
+ '...s..y..r....s',
+ '........rrr',
+ '.......ryyyr',
+ '......hryrrrs',
+ '.....hrrrsrrss',
+ '....hrrsssrssss',
+ '...hssrsssssssss',
+ '..hssssssSSSSSSss',
+ '.hssssSSSSSSSSSSss',
+ 'ssssSSSSSSSSSSSSSSS'],
+ Clear:sun(4,4),
+ Night:[
+ '',
+ '.......www',
+ '.....wwww',
+ '....wwwb......w',
+ '...wwwb.......w',
+ '..wwwb......wwwww',
+ '..wwbb........w',
+ '.wwwbb........w',
+ '.wwwbb',
+ '.wwbbb',
+ '.bwbbbs.....w',
+ '..bbbbbs',
+ '..bbbbbbss......b',
+ '...bbbbbbbssssbb',
+ '....bbbbbbbbbbb',
+ '.....ssbbbbbbs',
+ '.......sssss']
+}
+const inks={w:'#fff1ca',h:'#b7c1bd',s:'#778992',S:'#394750',y:'#edaa45',b:'#88cbe0',r:'#f35c39',R:'#942d20'}
+function stamp(rows){
+ const paths={}
+ rows.forEach((row,y)=>{
+  for(const run of row.matchAll(/([a-zA-Z])\1*/g)){
+   const ink=run[1],w=run[0].length
+   paths[ink]=(paths[ink]||'')+'M'+run.index+' '+y+'h'+w+'v1h-'+w+'Z'
+  }
+ })
+ return Object.entries(paths).map(([ink,d])=>'<path fill="'+inks[ink]+'" d="'+d+'"/>').join('')
 }
 let previous=''
 export function forecastDial(c,messel){
@@ -28,6 +167,9 @@ export function forecastDial(c,messel){
  const fx=document.getElementById('skyEffects')
  fx.innerHTML=active.join('');fx.hidden=!active.length
  document.getElementById('skyName').textContent=name
- document.getElementById('skyIcon').setAttribute('d',glyphs[symbol]||cloud)
- document.getElementById('skyDial').dataset.front=symbol
+ const dial=document.getElementById('skyDial')
+ if(dial.dataset.front!==symbol){
+  document.getElementById('skyIcon').innerHTML=stamp(glyphs[symbol]||bank)
+  dial.dataset.front=symbol
+ }
 }

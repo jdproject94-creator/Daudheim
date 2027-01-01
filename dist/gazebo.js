@@ -19,16 +19,9 @@ function salvage(){
   for(let j=0;j<15;j++)paint(x+Math.floor(r()*7),Math.floor(r()*120),1,2+r()*18,j%4?'#261b162f':'#b566355f')
  }
  for(let j=0;j<360;j++)paint(r()*256,128-r()**3*63,2+r()*3,r()*8,'#8f482962')
- // Riveted splice cut from a painted supply case. Tar collects at the seam.
- paint(147,33,81,66,'#161513');paint(149,34,77,62,'#6b3029')
- paint(150,34,75,2,'#a06446')
- for(const y of [38,90])for(let x=153;x<225;x+=13){
-  paint(x,y,4,4,'#251e1b');paint(x,y,3,2,'#a58e68')
-  paint(x,y+4,2,r()*11,'#28191876')
- }
- g.fillStyle='#c5ac7f';g.font='bold 24px monospace';g.fillText('08',157,76)
- for(let j=0;j<3;j++)paint(192,59+j*6,24,3,'#c5ac7f')
- for(let i=0;i<290;i++)paint(151+r()*69,37+r()*54,2+r()*3,1,i%4?'#160c064a':'#95755279')
+ // Keep the corrugated metal uninterrupted across both roof tiles.
+ // Reserve the former inset's random draws so other atlas tiles stay unchanged.
+ for(let i=0;i<882;i++)r()
  // Dark old oak, rubbed through to honey at the edges.
  paint(0,128,256,55,'#694b37')
  paint(0,128,256,3,'#a07a53');paint(0,177,256,6,'#392d25')
@@ -128,7 +121,7 @@ export function shelter(root,k,X,Z){
   root.add(mesh)
   p.length=uv.length=colors.length=0
  }
- bake('Eighth Horn · courtyard shelter')
+ bake('Ninth Horn · courtyard shelter')
  // Cut each cap from parallel boards. Project the grain in metres rather
  // than stretching the entire rafter tile across each short stool stave.
  function barrel(x,z,r,h,base,n){
@@ -166,7 +159,7 @@ export function shelter(root,k,X,Z){
   const a=.18+i*2*Math.PI/3
   barrel(1.09*Math.sin(a),1.09*Math.cos(a),.28,.468,.222,8)
  }
- bake('Eighth Horn · dark oak table and stools')
+ bake('Ninth Horn · dark oak table and stools')
  const lamp=new T.PointLight(0xffb969,1.52,4.6,1.85)
  lamp.position.set(X,1.04,Z)
  root.add(lamp)

@@ -83,7 +83,7 @@ function timber(stump,variant,distant=false){
 // Allow the full drop plus the extra dip of the tilted cap.
 function block(seed,column){
  const r=rng(seed),p=[],ix=[],n=column?6:8
- const tilt=(r()-.5)*.42,jag=(r()-.5)*.25
+ const tilt=(r()-.5)*.72,jag=(r()-.5)*.54
  for(let i=0;i<n;i++){
   const a=(i+r()*.23)*tau/n,u=cos(a),v=sin(a)
   const x=u*(.84+r()*.26),z=v*(.84+r()*.26)
@@ -174,7 +174,10 @@ function fieldStone(){
    vec3 face=normalize(cross(dFdx(slab),dFdy(slab)));
    vec3 side=abs(face);
    vec2 grain=side.y>max(side.x,side.z)?slab.xz:side.x>side.z?slab.zy:slab.xy;
-   vec3 stone=texture2D(cutStone,grain*.31).rgb;
+   vec3 pits=texture2D(cutStone,grain*.071).rgb;
+   vec3 stone=texture2D(cutStone,grain*.31+.037*pits.rg).rgb;
+   stone.r=mix(stone.r,pits.r,.39);
+   stone.g=max(stone.g,.62*step(.71,pits.g)*step(.34,stone.r));
    float cold=smoothstep(815.,1260.,-slab.z);
    float oxidised=smoothstep(826.,1230.,slab.z);
    vec3 mineral=mix(vec3(.116,.146,.066),vec3(.214,.094,.055),oxidised);
@@ -243,7 +246,8 @@ export function remnants(root,walls,bark,allowed){
   const great=east>.55&&turn>.03
   const w=great?2.47+age:1.1+.86*age
   const d=w*(.8+.2*cos(turn))
-  const h=(great?4.6+4.5*field:1.62+1.33*field)*(south>.52?1.55:1)*age
+  const bedded=.5+.5*sin(x*1.315+z*.468)
+  const h=(great?4.6+4.5*field:1.62+1.33*field)*(south>.52?1.55:1)*age*(great?.32+.68*bedded*bedded:.64+.36*bedded)
   if(!allowed(x,z,w+1)||dryBed(x,z)>.05)return false
   // The large erratics used to select just one cut and half a turn.
   // Vary the cut independently and let the bedding dip along each ridge.

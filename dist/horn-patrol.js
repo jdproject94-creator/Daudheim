@@ -1,7 +1,8 @@
 import {releaseBatches} from './patrol-batches.js'
 import {sit} from './likeness.js'
 import {guest} from './raben-guests.js'
-import {cupHand} from './civilian-hands.js'
+import {bottleHand} from './civilian-hands.js'
+import {mountHornBottle,bottleLip,bottleBase} from './horn-bottle.js'
 import {tableTop} from './gazebo.js'
 import {standing,patrons,guestWaist} from './guest-gait.js'
 import {patrolSteps} from './patrol-steps.js'
@@ -28,7 +29,7 @@ export const regulars=[
 ]
 
 const down=new T.Vector3(0,-1,0),pole=new T.Vector3(),target=new T.Vector3(),joint=new T.Vector3()
-const lower=new T.Quaternion(),inverse=new T.Quaternion(),orientation=new T.Quaternion()
+const lower=new T.Quaternion(),inverse=new T.Quaternion(),orientation=new T.Quaternion(),mouth=new T.Vector3(),lip=new T.Vector3()
 function reach(a,b,first,second){
  hinge(a.position,target,pole,first,second,joint)
  a.quaternion.setFromUnitVectors(down,pole.subVectors(joint,a.position).normalize())
@@ -41,21 +42,17 @@ const blend=(a,b,f)=>a+(b-a)*f
 export const stoolExit=[1,-1,-1].map(side=>({side,x:.55*side,z:.18}))
 
 export function hornPatron(scene,i,seat){
- // Bake the enamel cup, lip and belt hook into one rigid part on this rig.
+ // Keep the shared Horn Helles bottle attached to the actual guest rig.
  const index=12+i
  let cup,grip
  const {root,head,torso,hips,arms,legs,walk}=guest(index,0,0,0,0,parts=>{
   const {joint,shape,cube,shell}=parts.tools
   cup=joint(parts.tools.root,0,0,0)
-  cup.name='Courtyard tankard'
-  for(const [y,r,h,color] of [[0,.055,.144,i===1?0x785641:0x405053],[.068,.057,.012,0xa88c53],[.074,.048,.003,0x342620]]){
-   shape(cup,color,0,y,0,r,h,r,0,0,0,parts.tube)
-  }
-  cube(cup,0x43382a,.065,.019,0,.045,.012,.018)
-  cube(cup,0x43382a,.082,0,0,.012,.05,.018)
+  cup.name='Courtyard Horn Helles'
+  mountHornBottle(cup)
   grip=joint(cup,0,0,0)
-  grip.name='Tankard grip'
-  cupHand(shell,grip,parts.skin,-1)
+  grip.name='Bottle grip'
+  bottleHand(shell,grip,parts.skin,-1)
   return standing(parts,index,patrolSteps,{})
  })
  const glove=arms.find(o=>o.s<0).fore.children.find(o=>o.isMesh)
@@ -66,9 +63,9 @@ export function hornPatron(scene,i,seat){
  scene.add(root)
  function dress(profile){
   releaseBatches(root)
-  const c=root.userData.contact={...profile,returning:true,faction:'Merc',where:'The Eighth Horn'}
+  const c=root.userData.contact={...profile,returning:true,faction:'Merc',where:'The Ninth Horn'}
   const previous=head.userData.printName
-  const p=dressFace(head,{...c,team:3,group:'Eighth Horn',neck:false})
+  const p=dressFace(head,{...c,team:3,group:'Ninth Horn',neck:false})
   seatNeck(jacket.parent,head)
   const factor=breadth(p)/jacket.scale.x
   for(const layer of jacket.parent.children)if(layer.userData.slot)layer.scale.x*=factor
@@ -100,9 +97,9 @@ export function hornPatron(scene,i,seat){
   const owner=sit===1&&seat.bar?seat.bar:scene
   if(root.parent!==owner)owner.add(root)
   // Carry the cup out with the guest. The left hand picks it up off
-  // the oak, clears the edge and hooks it to the back of the belt.
+  // the oak, clears the edge and carries it at the hip.
   const carry=1-ease(.2,1,sit),swing=sin(PI*carry)
-  cup.position.set(-.2,.084,-.158).applyQuaternion(hips.quaternion).add(hips.position)
+  cup.position.set(-.23,.052,-.158).applyQuaternion(hips.quaternion).add(hips.position)
   cup.quaternion.copy(hips.quaternion)
   grip.visible=sit>=.19
   glove.visible=!grip.visible
@@ -137,11 +134,15 @@ export function hornPatron(scene,i,seat){
   torso.position.set(0,blend(guestWaist,-.076,sit),.008*(1-sit)).applyQuaternion(torso.quaternion).add(hips.position)
   head.rotation.set(blend(head.rotation.x,.093+.059*sin(beat)-.21*sip,sit)-lean*.57,
    .42*sin(beat*.62)*(1-lift)*sit,.046*cos(beat)*sit)
-  target.set(-.179+.141*lift,tableTop+.072+.303*lift+.014*sip,.59-.279*lift+.057*sin(lift*PI))
+  orientation.setFromAxisAngle(pole.set(1,0,0),-.34*lift-.81*sip)
+  mouth.set(0,-.066,.094).applyQuaternion(head.quaternion).add(head.position)
+   .applyQuaternion(torso.quaternion).add(torso.position)
+  lip.set(0,bottleLip,0).applyQuaternion(orientation)
+  target.set(-.179,tableTop+bottleBase,.59).lerp(mouth.sub(lip),lift)
+  target.z+=.045*sin(lift*PI)
   cup.position.lerp(target,1-carry)
   cup.position.x-=.149*swing
   cup.position.y+=.116*swing+.051*sin(PI*sit)*ease(.62,.85,sit)
-  orientation.setFromAxisAngle(pole.set(1,0,0),-.17*lift-.69*sip)
   cup.quaternion.slerp(orientation,1-carry)
   inverse.copy(torso.quaternion).invert()
   for(const {s,upper,fore} of arms){

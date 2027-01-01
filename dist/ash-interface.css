@@ -1,0 +1,119 @@
+/* Shared desktop surfaces. Keep the field instruments clear of the sight line
+   and the Muninn glass registered to the physical tablet. */
+:root{
+ --ash-bone:#ded6bd;--ash-brass:#c2a06a;--ash-cinder:#e79558;
+ --ash-plate:linear-gradient(120deg,#242927eb,#121718f6 60%,#0c1011ed),url(grit.png);
+ --ash-rim:inset 1px 1px #89826c80,inset -2px -2px #070a0a,0 0 0 2px #080909;
+ --ash-treeline:linear-gradient(90deg,#0e100fef,#141514a6 50%,#20130d40),url(ash-border.png) center 33%/cover
+}
+body .itemSprite,body .itemSprite image,body svg image{image-rendering:pixelated}
+#menu .home nav button,#overlay :is(.panel,.receipt) :is(.primary,.secondary){
+ font-family:var(--muninn);font-weight:400;letter-spacing:.045em;
+ border:1px solid #615641;border-left:3px solid #a48b5c;color:var(--ash-bone);
+ text-shadow:2px 2px #050706;background:linear-gradient(100deg,#141a19f5,#0d100fea),url(grit.png);
+ box-shadow:var(--ash-rim);border-radius:0;image-rendering:pixelated
+}
+#menu .home nav button svg{width:1.6em;height:1.6em;filter:drop-shadow(2px 2px #0009)}
+#menu .home nav .primary,#overlay :is(.panel,.receipt) .primary{
+ color:#f9dfb1;background:linear-gradient(100deg,#63271aec,#28170ff5),url(grit.png);border-color:#ae7748
+}
+#menu .home nav button:is(:hover,:focus-visible),#overlay .panel :is(.primary,.secondary):hover{
+ color:#ffe3af;background:linear-gradient(105deg,#884226ed,#321609f2),url(grit.png);border-color:#eeb766
+}
+#menu .home nav .primary .hash{filter:brightness(.89) sepia(.5)}
+#menu #quick svg,#menu .foot svg,.mv-top svg,.mv-side svg,.mv-clips svg,.mv-tools svg,#overlay button svg:not(.itemSprite){shape-rendering:crispEdges}
+#overlay:not(.handheld):has(>.panel,>.exchange,>.salvage,>.parley,>.locker11,>.receipt){
+ background:radial-gradient(ellipse at center,#1213113b 5%,#05090bb8 88%,#030504ed),linear-gradient(0deg,#0809076b,transparent);
+ backdrop-filter:none
+}
+#overlay :is(.panel:not(.gear),.exchange:not(:has(.tradePair)),.locker11,.receipt,.salvage,.parley,.field-plate,.birth){
+ --head:var(--muninn);--ledger-brass:var(--ash-brass);--ledger-muted:#b6b4a3;
+ background:var(--ash-plate);color:var(--ash-bone);border:2px solid #79613f;
+ box-shadow:var(--ash-rim),0 12px 38px #000a;image-rendering:pixelated;border-radius:0
+}
+#overlay :is(.panel:not(.gear),.exchange:not(:has(.tradePair)),.salvage,.locker11,.receipt)>header,
+#overlay .parley .callSign{
+ background:var(--ash-treeline);border-bottom:2px solid #765733;color:var(--ash-bone);
+ text-shadow:2px 2px #050606
+}
+#overlay :is(.panel:not(.gear),.exchange:not(:has(.tradePair)),.salvage,.locker11,.receipt)>header h2{
+ font-family:Iron,var(--muninn);font-weight:400;text-transform:uppercase;color:#e4cc9f
+}
+#overlay .settings :is(select,input[type=number]),#overlay .choices10 button,
+#overlay .parley .answer,#overlay .salvage article button,#overlay .exchange:not(:has(.tradePair)) .job{
+ background:linear-gradient(120deg,#1e2423ee,#111615f5),url(grit.png);color:#ded8c4;border-color:#494a3f
+}
+#overlay .parley .answer:is(:hover,:focus-visible),#overlay .salvage article button:is(:hover,:focus-visible),
+#overlay .exchange:not(:has(.tradePair)) .job:enabled:hover{
+ background:#43291e;color:#ffe3b7;box-shadow:inset 3px 0 #c2733f
+}
+#overlay .terminal{
+ --ora:#d3af74;--paper:#e0d9c1;--text:#bdc7ba;
+ background:radial-gradient(ellipse at 48% 32%,#1c2927,#0d1515 85%);color:#d5d7be;image-rendering:pixelated
+}
+#overlay .terminal :is(header,footer){
+ background:linear-gradient(90deg,#101918eb,#091011f5),url(grit.png);border-color:#655b43;color:#b8c5b3
+}
+#overlay .terminal header b{color:#dcc79c;font-family:var(--muninn)}
+#overlay .terminal nav{background:#0b1111;border-color:#4e5243}
+#overlay .terminal nav [data-tab]{background:#192321;color:#c9cbb6;border-color:#373e36;text-shadow:1px 2px #020605}
+#overlay .terminal nav [data-tab]:is(:hover,[aria-pressed=true]){background:#39271b;color:#ffce87;box-shadow:inset 0 -2px #bf8048}
+#overlay .terminal nav .itemSprite{width:1.55em;height:1.55em;flex:none;filter:drop-shadow(1px 2px #070706)}
+#overlay .terminal .screen :is(.ledger,.training,.receipts,.telemetry,.entry){border-color:#494b40;background-color:#101916b8}
+#hud,#dispatch{--vellum:#e4d6b7;--bronze:#b68e59}
+#hud :is(#skyDial,.positionLine),#hud #ammo,#dispatch #fieldLog{
+ background-color:#090e0edb;box-shadow:inset 0 1px #76674999,inset 0 -1px #53453388;
+ border-color:#9d845c
+}
+#hud #fieldVitals{filter:drop-shadow(1px 2px 0 #0009)}
+#hud #hotbar .beltCell:not([aria-pressed=true],:hover,:focus-visible,.over9){
+ background:linear-gradient(130deg,#252c29de,#090d0dec);border-color:#70664f;box-shadow:inset 1px 1px #85775766,inset -2px -2px #030604
+}
+#hud #hotbar .beltCell[aria-pressed=true]{background:linear-gradient(125deg,#74351fcc,#211716ef);border-color:#ffc479}
+/* Contextual controls use the same unfiltered pixel type as the field readouts.
+   Keep them outside the aiming area and the reserved equipment strip. */
+#hud #prompt:not(:empty){
+ background:none;border:0;box-shadow:none;color:#eee1bf;
+ font:normal var(--readout-size)/1.35 var(--muninn);font-synthesis:none;
+ text-shadow:1px 1px #080b0b,-1px 1px #080b0b,1px -1px #080b0b,-1px -1px #080b0b;
+ letter-spacing:0;padding:2px 0;gap:8px;min-width:0;max-width:min(32vw,340px);
+ width:max-content;white-space:normal;overflow-wrap:anywhere;justify-content:flex-end;text-align:right;
+}
+#hud #prompt:not(.besideGlass):not(:empty){
+ left:auto;right:max(2.3%,env(safe-area-inset-right));top:auto;
+ bottom:max(15vh,8.4em,env(safe-area-inset-bottom));transform:none;
+}
+#hud #prompt:not(:empty) kbd{
+ font:inherit;letter-spacing:0;color:#f1c77f;background:none;border:0;box-shadow:none;
+ padding:0;min-width:0;white-space:nowrap;text-shadow:inherit;
+}
+#hud #prompt:not(:empty) kbd::before{content:"["}
+#hud #prompt:not(:empty) kbd::after{content:"]"}
+@media(pointer:coarse),(max-width:740px){
+ #hud #prompt:not(.besideGlass):not(:empty){
+  top:37%;bottom:auto;max-width:min(38vw,230px);right:max(3%,env(safe-area-inset-right));
+ }
+ #hud #prompt:not(:empty){gap:5px}
+}
+@media(pointer:coarse) and (orientation:portrait),(max-width:740px) and (orientation:portrait){
+ #hud #prompt:not(.besideGlass):not(:empty){top:44%}
+}
+
+#viewer :is(.mv-side,.mv-top,.mv-clips){background:var(--ash-plate);border-color:#665b45;color:var(--ash-bone)}
+#overlay .terminal .screen>.page{background:linear-gradient(#0714138f,#070e0fdf),url(ash-border.png) center/cover}
+#overlay .terminal .training .skill,#overlay .terminal .record,#overlay .terminal .contacts button{
+ background:linear-gradient(120deg,#202b28ed,#101818f2);border-color:#5f6052;box-shadow:inset 2px 0 #86704b
+}
+#overlay .terminal .training .skill strong{
+ background:#080f0fa6;border-color:#897856;outline-color:#090d0e;box-shadow:none
+}
+#overlay .terminal .training .skill strong svg{height:95%;width:95%;stroke:none}
+#overlay .terminal .training .skill b{font:1.35em/1.15 var(--muninn);letter-spacing:0;color:#dfd6b9}
+#overlay .terminal .training .skill:enabled:hover,#overlay .terminal .page .record:hover{background:#54301f;border-color:#e5ac68}
+#overlay .terminal .lineTitle h3{font-family:Iron,var(--muninn);letter-spacing:0}
+#overlay .panel.settings #generalPage>.primary{background:linear-gradient(90deg,#61301c,#221a17),url(grit.png);color:#ffdfa9}
+#overlay .panel.settings input{accent-color:#bb8248}
+#overlay .gear .figure9 canvas{filter:brightness(1.14) drop-shadow(1px 4px 1px #030505)}
+#overlay .tradePair .product>i svg.itemSprite{filter:brightness(1.09) drop-shadow(2px 3px #050606b0)}
+#overlay .gear .piece .itemSprite{image-rendering:pixelated}
+#overlay .gear .piece.chosen,#overlay .gear .piece.chosen:hover{border-color:#d49755;box-shadow:inset 2px 0 #d49755}

@@ -1,3 +1,4 @@
+import {interruptRoutine} from './decision-watch.js'
 import {campsById} from './camp-sites.js'
 import {tracerPool,fieldFlash,ignite} from './discharge.js'
 import {noteNpcShot} from './npc-aim.js'
@@ -14,7 +15,8 @@ import {claim,scavenge} from './scavenging.js'
 import {reportKill} from './bounties.js'
 import {searchPose,searchHeight} from './search-pose.js'
 import {feud} from './allegiances.js'
-import {perimeter,rearm,shakeCans} from './hearthside.js'
+import {challengeCamp} from './camp-sleep.js'
+import {advanceRest,perimeter,rearm,shakeCans} from './hearthside.js'
 import {liveRange,releaseRange} from './ranging.js'
 import {tactics} from './tactics.js'
 import {stats} from './gear.js'
@@ -32,14 +34,14 @@ import {banners as names,roles,callsign,postLifetime} from './allegiances.js'
 import {post,hideouts} from './camp-sites.js'
 export {hideouts}
 const v=(...a)=>new T.Vector3(...a)
-export function factions(scene,land,phys,sound,ui){
+export function factions(scene,land,phys,sound,ui,takeCover,strikes){
  // Never scan the full sector per frame. The ambient squads and two possible
  // ambushes share a small actor pool and one persistent ledger per save.
  let nextLoad=0,lastTime=-1,lastWarning=-1,canThreaten=true
  const list=[],shots=tracerPool(scene),standards=[],combat=tactics(land,phys,sees)
  let roadCrew,wilderness
  function road(squads,wild){roadCrew=squads;wilderness=wild}
- const barrel=v(),goal=v(),ray=new T.Ray()
+ const barrel=v(),goal=v(),ray=new T.Ray(),contact={normal:v()}
  for(const site of hideouts)if(!land.features.includes(site))land.features.push(site)
  for(let i=0;i<24;i++){
   const root=new T.Group(),shadow=land.shadow(0,0,1.5,1.16)
@@ -88,6 +90,7 @@ export function factions(scene,land,phys,sound,ui){
   marker.root.visible=marker.shadow.visible=true
  }
  function release(m){
+  m.model?.clearHands?.()
   m.active=m.root.visible=m.shadow.visible=false
   if(returnRaider(m.model))m.model=m.head=null
   m.searchProgress=0;m.battle=m.target=m.data=m.home=null
@@ -101,7 +104,7 @@ export function factions(scene,land,phys,sound,ui){
   const id=home.id+'-'+i,ledger=p.factions.states
   if(list.some(m=>m.active&&m.id===id))return
   let d=ledger[id]
-  if(d&&d.hp<=0&&(home.raid||p.elapsed<d.until||dist(p,home)<27))return
+  if(d&&d.hp<=0&&(p.life?.bases?.[home.id]||home.raid||p.elapsed<d.until||dist(p,home)<27))return
   // Seated rigs retain camp props and cannot become standing sentries.
   const m=list.find(m=>!m.active&&m.team===home.team&&(home.seats||!m.seat))??list.find(m=>!m.active)
   if(!m)return
@@ -131,7 +134,7 @@ export function factions(scene,land,phys,sound,ui){
   person(d,id+'/'+d.last,elite?175:home.team===7?87+7*i:96+7*i,p.life?.camSeed)
   const hot=d.track>p.elapsed
   Object.assign(m,{active:true,id,home,info:{name,faction:home.faction,role:roles[home.team],hostile:true},team:home.team,faction:home.faction,type:home.type,elite,data:d,record:d,rifle,
-   seat:home.seats?.[i],rest:!hot&&home.seats&&dist(home.seats[i],d)<.12?1:0,relax:false,
+   seat:home.seats?.[i],restPhase:undefined,pausePhase:0,pause:0,rest:!hot&&home.seats&&dist(home.seats[i],d)<.12?1:0,relax:false,
    serial:(m.serial||0)+1,x:d.x,z:d.z,hp:d.hp,facing:d.facing,hit:0,death:0,attack:0,walk:0,run:0,stride:0,travelX:0,travelZ:0,reloadWindow:0,volleys:0,recoil:0,ready:0,duckPhase:0,duck:0,
    chase:hot&&d.suspect>=1,suspect:hot?d.suspect:0,cool:.95+i*.17,think:0,burst:0,cover:0,
    dir:i%2===0?1:-1,pitch:0,scan:0,target:null,stepX:0,stepZ:0,move:0,
@@ -161,7 +164,7 @@ export function factions(scene,land,phys,sound,ui){
   for(const h of hideouts){
    if(abs(h.x-p.x)>liveRange||dist(h,p)>liveRange)continue
    if(dist(h,p)<81||standards.some(s=>s.home===h))standard(h,p)
-   if(!p.life?.bases?.[h.id]?.taken)for(let i=0;i<h.count;i++)appear(p,h,i)
+   if(!p.life?.bases?.[h.id]?.taken&&!p.life?.bases?.[h.id]?.withdraw)for(let i=0;i<h.count;i++)appear(p,h,i)
   }
  }
  const boots={x:0,z:0,y:0}
@@ -216,6 +219,7 @@ export function factions(scene,land,phys,sound,ui){
   }
  }
  function fallen(m,p){
+  m.model?.clearHands?.()
   m.hp=0;m.down=p.elapsed;m.data.until=p.elapsed+postLifetime(m.team)
   m.death=1;m.cool=5;m.chase=false;m.target=null
   record(m,p)
@@ -281,7 +285,7 @@ export function factions(scene,land,phys,sound,ui){
   ray.origin.copy(barrel);ray.direction.subVectors(goal,barrel)
   const length=ray.direction.length()
   ray.direction.normalize()
-  const stop=phys.trace(ray,length)
+  const stop=phys.trace(ray,length,contact)
   land.waterFX?.crossing?.(ray,stop)
   ray.at(stop,goal)
   // Use the same muzzle and obstruction result on the firing frame.
@@ -304,12 +308,18 @@ export function factions(scene,land,phys,sound,ui){
   const distance=dist(p,m),pan=(cos(p.yaw)*(m.x-p.x)-sin(p.yaw)*(m.z-p.z))/max(1,distance)
   if(m.mounted)sound.cue('mg50',min(1.32,34/(distance+10)),.94+random()*.065,pan,m)
   else sound.cue('pm',min(.58,8/(distance+5)),(elite?.75:.91)+random()*.12,pan,m)
-  if(!hit||stop<length-.025)return
+  if(stop<length-.025){strikes?.surface(ray,stop,contact);return}
+  if(!hit)return
   const retained=Math.exp(-d*(rifle?.drag??(elite?.0022:.004))),pen=(rifle?.pen??(m.mounted?52:elite?32:m.team?21:18))*retained
   if(local){
    if(p.hurt>.4||!canThreaten)return
+   const armour=part==='head'?p.helm:part==='limbs'?0:p.plate
+   const pass=throughPlate(pen,armour)
+   contact.kind=pass>=.42?'flesh':'plate'
+   contact.normal.copy(ray.direction).negate()
+   strikes?.surface(ray,stop,contact,.72,true)
    const before=p.hp
-   p.hp=max(0,p.hp-max(1,round((elite?23:19)*retained*(part==='head'?1.9:part==='limbs'?.62:1)*throughPlate(pen,part==='head'?p.helm:part==='limbs'?0:p.plate)*(1-.004*p.armor))))
+   p.hp=max(0,p.hp-max(1,round((elite?23:19)*retained*(part==='head'?1.9:part==='limbs'?.62:1)*pass*(1-.004*p.armor))))
    if(p.hp<before)p.shotFrom={x:m.x,z:m.z,damage:before-p.hp}
    const plate=part==='head'?p.gear.hood:part==='chest'?p.gear.vest:null
    if(plate&&(part==='head'?p.helm:p.plate)>0){
@@ -319,7 +329,11 @@ export function factions(scene,land,phys,sound,ui){
    }
    p.hurt=.61;p.shake=max(p.shake,.045);sound.hurt(p,before-p.hp,'shot')
   }else{
-   const hitPoints=(m.mounted?62:elite?42:32)*retained*throughPlate(pen,protection(q,part))
+   const pass=throughPlate(pen,protection(q,part))
+   contact.kind=pass>=.42?'flesh':'plate'
+   contact.normal.copy(ray.direction).negate()
+   strikes?.surface(ray,stop,contact)
+   const hitPoints=(m.mounted?62:elite?42:32)*retained*pass
    const down=()=>{
     reportKill(p,m,q)
     const {x,y,z}=ray.direction
@@ -365,6 +379,13 @@ export function factions(scene,land,phys,sound,ui){
   }
  }
  function assess(m,p,animals,t,period){
+  if(p.life?.bases?.[m.home?.id]?.withdraw){
+   m.chase=m.relax=false;m.target=null;m.holdFire=true;m.suspect=0
+   const dx=m.x-m.home.x,dz=m.z-m.home.z
+   combat.steer(m,dx,dz,t)
+   m.angle=atan2(m.stepX,m.stepZ);m.move=m.stepLeft?2.8:0
+   return
+  }
   const d=dist(m,p),cx=sin(m.facing),cz=cos(m.facing)
   const facing=((p.x-m.x)*cx+(p.z-m.z)*cz)/max(.01,d)
   const day=p.climate.light,fog=p.climate.fog
@@ -377,7 +398,7 @@ export function factions(scene,land,phys,sound,ui){
   const hearing=(1.85+p.walk*(5.5+10.2*p.sprint))*(1-.69*p.stance)*signal*(1-.43*p.climate.rain)
   const leaving=!m.data.trip&&dist(m,m.home)>43
   const watch=!leaving&&canThreaten&&d<max(3,vision*(m.chase?1.38:1))&&(facing>.16||m.rest<.1&&(m.chase||d<2.5||p.lit&&d<14))&&sees(m,p,p)
-  const heard=!leaving&&canThreaten&&d<hearing
+  const heard=!leaving&&canThreaten&&d<hearing&&(!p.concealed||p.walk>.12)
   const prev=m.chase
   if(watch||heard){
    m.data.tx=p.x;m.data.tz=p.z;m.data.track=p.elapsed+(m.chase?8:5)
@@ -424,13 +445,19 @@ export function factions(scene,land,phys,sound,ui){
   const target=scan.pick(m),memory=lastContact(m)
   if(scan.changed)m.cool=max(m.cool,.5)
   observe(m.record.mind,target,p.elapsed)
+  if(m.record.mind.intent&&(m.home.gate||m.data.trip?.path.length||seeking||m.data.track>p.elapsed&&canThreaten))interruptRoutine(m)
   m.target=target;m.relax=false
-  if(m.searching&&!target&&!m.chase&&!m.battle?.plan&&!m.home.gate)return
+  if(!p.emission&&m.searching&&!target&&!m.chase&&!m.battle?.plan&&!m.home.gate)return
   let dx=0,dz=0,speed=0
   if(leaving){m.battle=null;m.holdFire=false}
   if(m.battle?.q.human&&!rivals(m,m.battle.q,p.life))m.battle=null
   const point=leaving?null:combat.engage(m,target,p,t,list)
-  if(point){
+  const refuge=p.emission&&!memory&&!point&&!leaving&&takeCover?.(m,p)
+  if(refuge){
+   if(m.record.mind.intent)interruptRoutine(m)
+   dx=refuge.x-m.x;dz=refuge.z-m.z;m.pitch=0
+   speed=min(3.2,hypot(dx,dz)*4)
+  }else if(point){
    dx=point.x-m.x;dz=point.z-m.z
    const range=hypot(dx,dz),last=m.battle
    m.angle=atan2(last.x-m.x,last.z-m.z)
@@ -479,7 +506,7 @@ export function factions(scene,land,phys,sound,ui){
    if(r>(sit?.084:.31))speed=min(goal.kind==='inspect'?1.28:.96,3.3*r)
    else{
     m.relax=!!sit
-    m.angle=sit?atan2(m.home.x-m.x,m.home.z-m.z):goal.angle
+    m.angle=sit?m.seat.angle??atan2(m.home.x-m.x,m.home.z-m.z):goal.angle
    }
   }
   // Pick an open shoulder around the nearest tree, then commit to that side
@@ -496,6 +523,7 @@ export function factions(scene,land,phys,sound,ui){
   for(const h of hideouts){
    if(!h.lines||abs(actor.x-h.x)>29||abs(actor.z-h.z)>29)continue
    if(!perimeter(h,actor,sound,{x,z},p.elapsed))continue
+   if(actor.road&&!actor.guard&&!actor.arrival)challengeCamp(p.life,actor.s,h)
    for(const n of list)if(n.active&&n.hp>0&&n.home===h&&rivals(n,actor,p.life)){
     n.think=0;n.angle=atan2(actor.x-n.x,actor.z-n.z)
    }
@@ -525,6 +553,7 @@ export function factions(scene,land,phys,sound,ui){
   shots.advance(dt,t)
   for(const m of list){
    if(!m.active)continue
+   if(m.hp&&p.life?.bases?.[m.home.id]?.withdraw&&dist(m,m.home)>38&&dist(m,p)>28&&!sees(m,p,p)){release(m);continue}
    if(m.data.cargo&&!m.model.cargo.visible)freight(m,true)
    const far=dist(m,p)>75
    m.root.visible=true;m.shadow.visible=!far
@@ -542,7 +571,7 @@ export function factions(scene,land,phys,sound,ui){
    scavenge(m,p,dt,phys,combat,sound,t)
    if(canThreaten)p.alert=max(p.alert,m.suspect)
    turnTowards(m,dt,!!m.target)
-   m.rest=clamp(m.rest+(m.relax?1.9:-2.7)*dt,0,1)
+   advanceRest(m,m.relax,dt)
    const speed=m.rest>0?0:m.move*(1-.37*m.hit)
    const prevX=m.x,prevZ=m.z
    if(speed>0){

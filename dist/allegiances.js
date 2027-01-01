@@ -1,6 +1,6 @@
 // The first seven indices also occur in saves and on fallen patrols.
 // Merc and Seeker are save keys. publicFaction supplies their field names.
-export const banners=['Rogues','Black Toll','Sun Choir','Merc','Seeker','Scientist','Remnant','Wolfshead']
+export const banners=['Rogues','Black Toll','Sun Choir','Merc','Seeker','Scientist','Remnant','Wulfshead']
 export const roles=['Outlaw','Collector','Cantor','Field Operative','Trossman','Surveyor','Oathkeeper','Tag hunter']
 export const friendly=k=>k>=3&&k<=6
 export const outlaws=[0,1,7]

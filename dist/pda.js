@@ -1,12 +1,15 @@
+import {sprite as icon} from './item-sprite.js'
+import {hornAlert} from './horn-alert.js'
 import {formatClock} from './display-units.js'
 import {hint as keyHint} from './key-hints.js'
-import {broadcast,tune} from './wire-view.js'
+import {broadcast,tune,refreshWire} from './wire-view.js'
 import {publicReports,confidence} from './field-intel.js'
 import {crossings,owner,factionName} from './field-command.js'
 import {friendly} from './allegiances.js'
 import {routeCard} from './dispatches.js'
 import {status} from './registry.js'
-import {mapRelief} from './terrain.js'
+import {lettering,belts,sectorName,roomVisible,detailLevel,pointsInView} from './chart-lettering.js'
+import {contourInterval} from './drone-chart.js'
 import {inTor,broker,LIMIT,GRID,places} from './sector.js'
 import {bridgeAt} from './hydrology.js'
 import {localityAt} from './biomes.js'
@@ -19,16 +22,6 @@ import {fieldGuide} from './bulletin.js'
 import {bounties} from './bounties.js'
 import {board,wireBoard} from './contract-board.js'
 const tabs={map:'Map',journal:'Journal',contracts:'Contracts',factions:'Factions',wallet:'Wallet',skills:'Skills',radio:'Radio'}
-const symbols={
- contracts:'M5 3h14v18H5zM9 7h6M12 10a3 3 0 1 0 .01 6A3 3 0 0 0 12 10M12 8v3m0 4v3m-5-5h3m4 0h3',
- factions:'M4 3v18M4 4l8-1 8 3-2 4 2 4-8-3-8 1M9 8l2-2 2 2-2 2z',
- journal:'M5 3h15v18H5zM8 3v18M11 8h6M11 12h6M11 16h3',
- map:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17',
- wallet:'M21 8V6H5a2 2 0 0 1 0-4h13v4M3 4v15q0 2 2 2h16v-5m1-6h-6a3 3 0 0 0 0 6h6zM16 13h1',
- skills:'M10 3h4v4h-4zM3 17h4v4H3zm14 0h4v4h-4zM12 7v5H5v5m14 0v-5h-7',
- radio:'M12 21V9m-2 0a2 2 0 1 1 4 0 2 2 0 1 1-4 0M8 4a6 6 0 0 0 0 10M16 4a6 6 0 0 1 0 10M5 1a10 10 0 0 0 0 16M19 1a10 10 0 0 1 0 16'
-}
-const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+symbols[k]+'"/></svg>'
 export function contracts(p){
  const j=p.job,done=j&&j.done===j.count
  const line=done?'You finished the hunt. I’ve got your pay right here.':j?'Check your map for the nearest hunting ground. You can take them down anywhere.':p.climate?.light<.34?'Going out after dark? Switch off your light if you want to get close. Which job do you want?':'I pay for Corpse Hounds, boars and Hollows. Pick one hunt and come back when you’re done.'
@@ -37,7 +30,32 @@ export function contracts(p){
   options+=response(done?'data-task="collect"':'disabled',done?'I’m here for my pay.':j.name+'  ·  '+j.done+' / '+j.count,done?'Collect '+orum(j.pay):'Active',done?j.name:j.desc,done)
   if(!done)options+=response('data-task="cancel"','I need to call off the hunt.','Abandon')
  }else for(const o of cullOffers(p))options+=response('data-task="'+o.type+'"','I’ll take the '+({dog:'Corpse Hound',boar:'boar',hollow:'Hollow'})[o.type]+' job.','Accept · '+orum(o.pay),o.desc)
- return conversation(p,{name:'Metzger',faction:'Draugr',role:'Hunts & provisions'},'The Tor',line,options,'What keeps the Wunders out?','Mimir’s Ward is on the west shoulder of the south road. It keeps Wunders from forming inside The Tor. The fence and the sentries keep the animals out.')
+ return conversation(p,{name:'Metzger',faction:'Draugr',role:'Hunts & provisions'},'The Tor',line,options,'Is the Tor safe?','The Tor is comparatively stable. Outside the village, keep an eye out for Wunders. The fence and the sentries keep most animals out.')
+}
+function updateWarning(overlay,p){
+ const node=overlay.querySelector('.terminal .hornStrip')
+ if(!node)return
+ node.hidden=!p.emission
+ if(!p.emission)return
+ const {title,action,clock,active,order}=hornAlert(p.emission)
+ const text=title+'  /  '+(active?'Ends in ':'Impact in ')+clock+'\n'+action+'. '+order
+ if(node.textContent!==text)node.textContent=text
+}
+
+// Refresh live readings in place. Rebuilding a tab would discard map
+// gestures, keyboard focus, scroll and the selected radio report.
+export function refreshTerminal(overlay,p){
+ updateWarning(overlay,p)
+ const {date,clock,phase,weather}=p.climate
+ const write=(selector,value)=>{
+  const node=overlay.querySelector(selector)
+  if(node&&node.textContent!==value)node.textContent=value
+ }
+ write('.terminal header time',date+' \u00a0 / \u00a0 '+formatClock(clock))
+ write('.terminal header span',status(p))
+ write('.telemetry > small','Daudheim · '+phase)
+ write('.telemetry > p',weather)
+ refreshWire(overlay,p)
 }
 export function terminal(overlay,id,p,game){
  let view=''
@@ -50,6 +68,7 @@ export function terminal(overlay,id,p,game){
   '<button id="wideChart" aria-pressed="false">World map</button>'+
   '<div class="zoom"><button aria-label="Zoom in" data-step="1">+</button><button id="centerOn" aria-label="Center on player">◎</button><button aria-label="Zoom out" data-step="-1">−</button></div></div>'+
   '<aside class="telemetry"><small>Daudheim · '+climate.phase+'</small><h3>'+area+'</h3><p>'+climate.weather+'</p><div class="meter"><i style="width:'+100*p.seen.size/(GRID*GRID)+'%"></i></div><span>'+(100*p.seen.size/(GRID*GRID)).toFixed(1)+'% surveyed</span>'+
+  '<section class="sectorIndex" hidden><small></small><div></div></section>'+
   routeCard(p,game)+
   '<select id="destination" aria-label="Choose a destination"><option value="">Route to…</option>'+routes.opts+'</select>'+
   '<div class="intel"><small></small><b></b><span></span><p id="routeNote"></p><button id="locate">Locate target</button></div>'+
@@ -63,10 +82,11 @@ export function terminal(overlay,id,p,game){
  if(id==='journal')view=journal(p,game)
  if(id==='contracts')view=board(p,open,game.holdupNotice?.(p))
  if(id==='radio')view=broadcast(p)
- overlay.innerHTML='<section class="terminal" aria-label="Muninn FT-12 field terminal"><header><img alt="" src="mark.svg"><b>Muninn FT-12</b><span>'+status(p)+'</span><time>'+climate.date+' &nbsp; / &nbsp; '+formatClock(climate.clock)+'</time><button data-do="back" aria-label="Close Muninn">×</button></header>'+
+ overlay.innerHTML='<section class="terminal" aria-label="Muninn FT-12 field terminal"><header><div class="hornStrip" hidden></div><img alt="" src="mark.svg?v=blade2"><b>Muninn FT-12</b><span>'+status(p)+'</span><time>'+climate.date+' &nbsp; / &nbsp; '+formatClock(climate.clock)+'</time><button data-do="back" aria-label="Close Muninn">×</button></header>'+
   '<nav>'+Object.entries(tabs).map(([k,name])=>'<button aria-pressed="'+(k===id)+'" data-tab="'+k+'">'+icon(k)+name+(k==='contracts'&&open.length?'<sup>'+open.length+'</sup>':'')+'</button>').join('')+'</nav>'+
   '<section class="screen '+id+'">'+view+'</section>'+
-  '<footer><span>'+(id==='map'?(room?.name||area)+' &nbsp; / &nbsp; '+String(round((-p.yaw*180/PI%360+360)%360)%360).padStart(3,'0')+'°':'Daudheim &nbsp; / &nbsp; '+area)+'</span><button data-do="back"><kbd>'+keyHint('KeyM')+'</kbd> Close</button></footer></section>'
+  '<footer><span>'+(id==='map'?(room?.name||area)+' &nbsp; / &nbsp; '+String(round((-p.yaw*180/PI%360+360)%360)%360).padStart(3,'0')+'°':'Daudheim &nbsp; / &nbsp; '+area)+'</span>'+(id==='map'?'<span class="flight"></span>':'')+'<button data-do="back"><kbd>'+keyHint('KeyM')+'</kbd> Close</button></footer></section>'
+ updateWarning(overlay,p)
  if(id==='radio')tune(overlay)
  if(id==='contracts')wireBoard(overlay,p,open)
  if(id!=='map')return
@@ -94,11 +114,41 @@ export function terminal(overlay,id,p,game){
   intel.querySelector('#routeNote').textContent=note||nav?.desc||'Choose a destination or track a job in your journal.'
   intel.querySelector('#locate').textContent='Locate '+(nav?'target':'Metzger')
  }
+ function pointName(site){
+  const camp=p.life?.bases?.[site.id]
+  if(camp&&site.id.startsWith('post-'))return site.name+' · '+factionName(camp.owner)
+  return site.phenomenon||site.name||'Waypoint'
+ }
  function setPin(site){
   const {x,z}=site.vendor||site
-  p.pin={x:site.openX??x,z:site.openZ??z,name:site.phenomenon||site.name||'Waypoint'}
+  p.pin={x:site.openX??site.doorX??x,z:site.openZ??site.doorZ??z,name:pointName(site)}
   game.mark('pin')
   updatePin()
+ }
+ const index=overlay.querySelector('.sectorIndex'),rows=index.querySelector('div')
+ let listed=[]
+ function updateIndex(points){
+  index.hidden=zoom<2
+  if(index.hidden)return
+  const sector=sectorName(cx,cz)
+  index.querySelector('small').textContent=sector+'  /  '+points.length+' in view'
+  if(points.length===listed.length&&points.every((o,i)=>o===listed[i]))return
+  listed=points
+  rows.replaceChildren(...points.map((point,i)=>{
+   const button=document.createElement('button')
+   button.type='button';button.dataset.point=i
+   button.textContent=pointName(point)
+   return button
+  }))
+  rows.scrollTop=0
+ }
+ rows.onclick=e=>{
+  const button=e.target.closest('[data-point]')
+  if(!button)return
+  const point=listed[button.dataset.point]
+  if(!point)return
+  setPin(point)
+  focus(point.x,point.z,max(zoom,4))
  }
  const spans=[3200,1160,420,184,116,61]
  function paint(){
@@ -113,9 +163,9 @@ export function terminal(overlay,id,p,game){
   const minX=cx-W/2,maxX=cx+W/2,minZ=cz-H/2,maxZ=cz+H/2
   c.fillStyle='#091215';c.fillRect(minX,minZ,W,H)
   c.fillStyle='#142227';c.fillRect(-LIMIT,-LIMIT,LIMIT*2,LIMIT*2)
-  landscape(c,s)
-  c.strokeStyle='#85948f23';c.lineWidth=1/s
-  for(let x=minX-H;x<maxX;x+=12/s)line(x,minZ,x+H,maxZ)
+  landscape(c,s,minX,maxX,minZ,maxZ)
+  // The flight covered the valley. Boots on the ground add verified
+  // roads and individual structures over that same georeferenced sheet.
   c.save();c.beginPath();c.rect(-43,-99,86,152)
   for(const cell of p.seen){
    const x=(cell%GRID-(GRID-1)/2)*10,z=(Math.floor(cell/GRID)-(GRID-1)/2)*10
@@ -124,9 +174,7 @@ export function terminal(overlay,id,p,game){
    }
   }
   c.clip()
-  landscape(c,s)
-  c.fillStyle='#c0d9bf24';c.fillRect(minX,minZ,W,H)
-  mapRelief(c,minX,maxX,minZ,maxZ,s)
+  c.fillStyle='#f0dd9c18';c.fillRect(minX,minZ,W,H)
   if(zoom>=2)for(const a of game.walls){
    if(a.x<minX-3||a.x>maxX+3||a.z<minZ-3||a.z>maxZ+3)continue
    if(a.h>6&&max(a.w,a.d)<4){
@@ -138,37 +186,24 @@ export function terminal(overlay,id,p,game){
   }
   chartRoads(c,s)
   c.restore()
-  const step=zoom>3?10:zoom>1?25:100
-  c.strokeStyle='#a2dad524';c.lineWidth=1/s
+  const step=[500,200,100,50,25,10][zoom]
+  c.strokeStyle='#dfedd331';c.lineWidth=1/s
   for(let i=-LIMIT;i<=LIMIT;i+=step){line(i,minZ,i,maxZ);line(minX,i,maxX,i)}
-  const labels=[{start:0,end:110,y:26},{start:0,end:110,y:44},{start:w-55,end:w,y:47}]
-  function reserve(x,z,size){
-   const px=(x-minX)*s,py=(z-minZ)*s
-   labels.push({start:px-size,end:px+size,y:py})
-  }
+  const type=lettering(c,s,w,h,minX,minZ)
+  const {reserve,label}=type
   reserve(p.x,p.z,15)
   const activeSpot=(x,z)=>p.nav&&Math.hypot(p.guide.x-x,p.guide.z-z)*s<Math.max(18,8*s)
-  function label(name,x,z,side=1,tint='#f3eddb',force=false){
-   if(x<minX-7||x>maxX+7||z<minZ-7||z>maxZ+7)return
-   c.save();c.translate(x,z);c.scale(1/s,1/s)
-   c.font='500 '+Math.min(14,Math.max(11,w/60))+'px IM,monospace'
-   const px=(x-minX)*s,space=c.measureText(name).width+17
-   if(side){
-    if(px+space>w)side=-1
-    else if(px-space<0)side=1
-   }
-   const py=(z-minZ)*s,dx=!side?px-space/2:side>0?px+5:px-space
-   if(!side&&(dx<0||dx+space>w)){c.restore();return}
-   for(const off of [0,18,-18,36,-36]){
-    const y=py+off
-    if(y<7||y>h-7||labels.some(t=>dx<t.end&&dx+space>t.start&&Math.abs(t.y-y)<16)){
-     if(off!==-36)continue
-     if(!force||y<7||y>h-7){c.restore();return}
-    }
-    c.translate(0,off);labels.push({start:dx,end:dx+space,y});break
-   }
-   c.textAlign=!side?'center':side>0?'left':'right';c.textBaseline='middle';c.strokeStyle='#0a171b';c.lineWidth=4
-   c.strokeText(name,side*7,0);c.fillStyle=tint;c.fillText(name,side*7,0);c.restore()
+  if(zoom>0&&zoom<=3)for(const b of belts(cx,cz,W,H)){
+   label(b.name,b.x,b.z,0,'#e3debd','belt')
+  }
+  const points=pointsInView(p,game,zoom,cx,cz,W,H)
+  updateIndex(points)
+  if(zoom>=5)for(const n of game.fieldNotes||[]){
+   if(!points.includes(n))continue
+   c.fillStyle='#091719';c.fillRect(n.x-4/s,n.z-4/s,8/s,8/s)
+   c.fillStyle='#e2d098';c.fillRect(n.x-2/s,n.z-2/s,4/s,4/s)
+   reserve(n.x,n.z,4)
+   if(!activeSpot(n.x,n.z))label(n.name,n.x,n.z,1,'#e2d098','minor')
   }
   if(zoom>=3){
   c.strokeStyle='#82d4bc';c.lineWidth=1.75/s
@@ -181,21 +216,27 @@ export function terminal(overlay,id,p,game){
   c.strokeStyle='#a19866';c.lineWidth=1/s;c.strokeRect(-LIMIT,-LIMIT,LIMIT*2,LIMIT*2)
   if(zoom>=2)for(const r of game.rooms){
    if(r.x+r.w/2<minX||r.x-r.w/2>maxX||r.z+r.d/2<minZ||r.z-r.d/2>maxZ)continue
-   if(r.ruin&&!p.known.has(r)||r.survey&&!p.known.has(r.survey))continue
-   if(!inTor(r.x,r.z)&&!isCharted(p,r))continue
+   if(!roomVisible(p,r))continue
    c.fillStyle=r.ruin?'#d8b781':room===r?'#c37036':'#798e85';c.strokeStyle=room===r?'#ffbc79':'#d5dacc'
    c.lineWidth=1.4/s
-   c.fillRect(r.x-r.w/2,r.z-r.d/2,r.w,r.d);c.strokeRect(r.x-r.w/2,r.z-r.d/2,r.w,r.d)
-   if(Number.isFinite(r.doorX)&&Number.isFinite(r.doorZ)){c.fillStyle='#182525';c.fillRect(r.doorX-.47,r.doorZ-.96,.94,1.92)}
+   if(r.yaw){
+    c.save();c.translate(r.x,r.z);c.rotate(-r.yaw)
+    c.fillRect(-r.w/2,-r.d/2,r.w,r.d);c.strokeRect(-r.w/2,-r.d/2,r.w,r.d)
+    c.fillStyle='#182525';c.fillRect(-.71,r.d/2-.22,1.42,.44);c.restore()
+   }else{
+    c.fillRect(r.x-r.w/2,r.z-r.d/2,r.w,r.d);c.strokeRect(r.x-r.w/2,r.z-r.d/2,r.w,r.d)
+    if(Number.isFinite(r.doorX)&&Number.isFinite(r.doorZ)){c.fillStyle='#182525';c.fillRect(r.doorX-.47,r.doorZ-.96,.94,1.92)}
+   }
    const side=Math.sign(r.x)
-   if(!r.survey&&(r.ruin?zoom>=2:zoom>=4)&&!activeSpot(r.x,r.z)&&!places.some(a=>a.name===r.name)){
-    const name=w<530&&!r.ruin?r.name.split(' ')[0]:r.name
-    label(name,r.x+side*r.w/2,r.z,side)
+   if((r.ruin?zoom>=2:zoom>=4)&&!activeSpot(r.x,r.z)&&!places.some(a=>a.name===r.name)){
+    label(r.name,r.x,r.z,side,'#cfb888',r.ruin?'site':'minor')
    }
   }
   markers=waymarks(c,p,zoom,s,label,activeSpot)
+  for(const m of markers)reserve(m.x,m.z,zoom===0?8:10)
   for(const obj of p.known)if((!obj.ruin||obj.outfit)&&obj.kind!=='myth'&&obj.x>minX-14&&obj.x<maxX+14&&obj.z>minZ-14&&obj.z<maxZ+14){
    if(zoom<2&&(obj.kind!=='settlement'||markers.some(o=>hypot(o.x-obj.x,o.z-obj.z)*s<18)))continue
+   reserve(obj.x,obj.z,8)
    if(obj.outfit){
     c.save();c.translate(obj.x,obj.z);c.scale(1/s,1/s);c.lineWidth=1.7
     c.strokeStyle='#d8b781';c.fillStyle='#192420'
@@ -210,7 +251,7 @@ export function terminal(overlay,id,p,game){
     c.fillStyle='#181914';c.strokeStyle=tint;c.lineWidth=1.45;c.fillRect(-4,-4,8,8);c.strokeRect(-4,-4,8,8)
     if(opened){c.fillStyle=tint;c.fillRect(-1.8,-1.8,3.6,3.6)}
     c.restore()
-    if(!activeSpot(obj.x,obj.z)&&zoom>=3)label(obj.name,obj.x,obj.z+13/s,1,tint)
+    if(!activeSpot(obj.x,obj.z)&&zoom>=detailLevel(obj))label(obj.name,obj.x,obj.z,1,tint)
     continue
    }
    if(obj.kind){
@@ -220,7 +261,7 @@ export function terminal(overlay,id,p,game){
     if(hostile)c.rotate(.7854)
     c.fillStyle='#101d20';c.beginPath();c.arc(0,0,9,0,PI*2);c.fill()
     c.fillStyle=tint;c.fillRect(-6,-1.5,12,3);c.fillRect(-1.5,-6,3,12);c.restore()
-    if(!activeSpot(obj.x,obj.z)&&zoom>=(obj.kind==='settlement'?1:obj.kind==='vendor'?4:3))label(camp?'Camp '+(Number(obj.id.slice(5))+1)+' · '+factionName(camp.owner):obj.name,obj.x,obj.z+13/s,1,tint)
+    if(!activeSpot(obj.x,obj.z)&&zoom>=detailLevel(obj))label(pointName(obj),obj.x,obj.z,1,tint)
     continue
    }
    c.save();c.translate(obj.x,obj.z);c.scale(1/s,1/s)
@@ -257,13 +298,15 @@ export function terminal(overlay,id,p,game){
   if(p.nav){
    c.strokeStyle='#ffbb68';c.setLineDash([5/s,6/s]);c.lineWidth=1.7/s;line(p.x,p.z,q.x,q.z);c.setLineDash([])
    c.beginPath();c.arc(q.x,q.z,max(9,9/s),0,2*PI);c.fillStyle='#fc8c383a';c.fill();c.stroke()
-   if(zoom!==0||!p.nav.name.includes('Obelisk'))label(p.nav.name,q.x+4/s,q.z+14/s,1,'#ffd398',true)
+   if(zoom!==0||!p.nav.name.includes('Obelisk'))label(p.nav.name,q.x,q.z,1,'#ffd398','target')
   }
   if(zoom>=3){
+  reserve(broker.x,broker.z,7)
   c.save();c.translate(broker.x,broker.z);c.scale(1/s,1/s);c.rotate(PI/4);c.fillStyle='#ff9a4c';c.fillRect(-5,-5,10,10);c.restore()
   if(zoom>=4&&!activeSpot(broker.x,broker.z))label('Metzger',broker.x-1,broker.z+3,-1,'#ffba79')
   }
   chartNames(p,zoom,s,label,activeSpot)
+  type.paint()
   c.translate(p.x,p.z);c.rotate(-p.yaw);c.scale(1/s,1/s)
   const beam=c.createRadialGradient(0,0,5,0,0,76)
   beam.addColorStop(0,'#3df9d88f');beam.addColorStop(1,'#46e5d000')
@@ -273,6 +316,8 @@ export function terminal(overlay,id,p,game){
   map.querySelectorAll('[data-step]').forEach(b=>b.disabled=zoom+Number(b.dataset.step)<0||zoom+Number(b.dataset.step)>5)
   const size=[200,100,50,25,10,5][zoom],bar=map.querySelector('#scale')
   bar.textContent=size+' m';bar.style.width=size*s+'px'
+  const ci=contourInterval(s)
+  overlay.querySelector('.flight').textContent='MIMIR UAV SURVEY'+(ci?'   ·   '+ci+' m contours':'   ·   Relief')
   wide.setAttribute('aria-pressed',String(zoom===0))
   wide.textContent=zoom===0?'Local map':'World map'
  }
@@ -314,8 +359,9 @@ export function terminal(overlay,id,p,game){
    const x=clamp(cx+(e.clientX-r.left-r.width/2)/s),z=clamp(cz+(e.clientY-r.top-r.height/2)/s)
    const range=o=>hypot(x-o.x,z-o.z)*s
    const point=markers.find(o=>range(o)<14)||[...p.known,broker].filter(o=>range(o)<10).sort((a,b)=>range(a)-range(b))[0]
+   const detail=zoom>=2&&listed.filter(o=>range(o)<9).sort((a,b)=>range(a)-range(b))[0]
    const deck=bridgeAt(x,z,2/s)
-   setPin(point||(deck&&isCharted(p,deck)?deck:{x,z}));paint()
+   setPin(point||detail||(deck&&isCharted(p,deck)?deck:{x,z}));paint()
   }
   drag=null
  }

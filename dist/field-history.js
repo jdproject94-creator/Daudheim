@@ -1,6 +1,7 @@
+import {calendarAt,calendarDay} from './world-clock.js'
 import {formatClock} from './display-units.js'
 import {ground} from './terrain.js'
-import {dist,clockMinutes,daySeconds} from './sector.js'
+import {dist,clockMinutes} from './sector.js'
 
 // Actor pools and the collision grid are per session, never part of a save.
 const sessions=new WeakMap()
@@ -24,7 +25,7 @@ export function incident(p,kind,point,subject,record,source){
  const key=record?.mind?.key??record?.id
  function witness(q,body){
   const id=q?.mind?.key
-  if(!q?.hp||id==null||id===key||id===source?.mind?.key||w.includes(id)||w.length===4)return
+  if(!q?.hp||q.crossedAt!=null||id==null||id===key||id===source?.mind?.key||w.includes(id)||w.length===4)return
   if(dist(body,point)<=34&&exposure(p,body,point))w.push(id)
  }
  for(const s of L.squads||[]){
@@ -59,7 +60,7 @@ export function fieldHistory(p){
  if(!rows?.length)return ''
  const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
  return '<details><summary>Field incidents · '+rows.length+'</summary>'+rows.reverse().map(e=>{
-  const t=Math.floor(clockMinutes(e.at)),day=1+Math.floor((e.at+680)/daySeconds)
+  const t=Math.floor(clockMinutes(calendarAt(p,e.at))),day=1+calendarDay(calendarAt(p,e.at))
   const origin=e.found?'Remains examined':e.seen?'Observed':e.w.length+' witness'+(e.w.length>1?'es':'')
   return '<p class="tip">Day '+day+' · '+formatClock(String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0'))+' · '+origin+'<br>'+escape(e.kind)+' · '+escape(e.subject)+' · '+e.x+', '+e.z+'</p>'
  }).join('')+'</details>'

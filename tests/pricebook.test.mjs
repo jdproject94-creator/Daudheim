@@ -7,6 +7,7 @@ import {assignKit} from '../dist/lineage.js'
 import {places,conditions} from '../dist/sector.js'
 import {byId,initRun,owns,quote,trade,stock,receive,repairBill,scrapYield} from '../dist/orders.js'
 import {market} from '../dist/exchange.js'
+import {tradeSection} from '../dist/pack-actions.js'
 import {tapes} from '../dist/field-tapes.js'
 
 const tor=byId('vesna'),mimir=byId('spire')
@@ -119,4 +120,26 @@ test('serialized copies and recovered tape values survive the same trade rules',
  assert.ok(!stock(p,tor,'sell').includes(t.id))
  assert.equal(trade(p,tor,t.id,'sell'),undefined)
  assert.equal(p[t.id],1)
+})
+
+test('trade keeps merchant stock left and the protected player pack right, including direct Sell entry',()=>{
+ const p=customer()
+ p.ration=3
+ p.side={part:'ration',qty:3,name:'Delivery'}
+ for(const tab of ['supply','sell']){
+  const html=market(p,tor,tab,{})
+  const [left,right]=html.split('data-counter="sell"')
+  assert.match(left,/data-counter="supply".*data-trade="ration"/)
+  assert.match(right,/data-held="ration" disabled/)
+  assert.doesNotMatch(right,/data-trade="ration"/)
+ }
+ assert.equal(trade(p,tor,'ration','sell'),undefined)
+ assert.equal(p.ration,3)
+ assert.doesNotMatch(market(p,tor,'mods',{}),/data-counter=/)
+})
+
+test('clicks and context actions follow the counter even when the entry tab was Sell',()=>{
+ const tile=counter=>({closest:selector=>selector==='[data-counter]'?{dataset:{counter}}:null})
+ assert.equal(tradeSection(tile('supply'),'sell'),'supply')
+ assert.equal(tradeSection(tile('sell'),'guns'),'sell')
 })

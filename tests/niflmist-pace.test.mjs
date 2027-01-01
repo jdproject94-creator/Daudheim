@@ -121,3 +121,25 @@ test('the north defaults to real Niflmist outside wet fronts, with a continuous 
  const {sprinkle,pale}=p.climate
  for(let i=0;i<5;i++)close(step(p,1,0).speed,.1*(1-.2*pale-.05*sprinkle))
 })
+
+test('weather sprites are distinct and Messel reuses the rain artwork',t=>{
+ const nodes={skyEffects:{},skyIcon:{},skyName:{},skyDial:{dataset:{}}}
+ const original=globalThis.document
+ t.after(()=>{if(original)globalThis.document=original;else delete globalThis.document})
+ globalThis.document={getElementById:id=>nodes[id]}
+ const sprites=new Set()
+ for(const weather of ['Clear','Overcast','Low overcast','Rainfall','Blodrain','Thunderstorm','Valley fog','Niflmist','Ashfall','Night']){
+  forecastDial({weather:weather==='Night'?'Clear':weather,light:weather==='Night'?0:1})
+  assert.equal(nodes.skyDial.dataset.front,weather)
+  const art=nodes.skyIcon.innerHTML
+  assert.match(art,/^<path fill="#[0-9a-f]{6}"/)
+  assert.ok(!sprites.has(art),weather)
+  sprites.add(art)
+ }
+ forecastDial({weather:'Rainfall'})
+ const rain=nodes.skyIcon.innerHTML
+ forecastDial({weather:'Clear',light:1})
+ forecastDial({},true)
+ assert.equal(nodes.skyIcon.innerHTML,rain)
+ assert.equal(nodes.skyName.textContent,'Rain')
+})

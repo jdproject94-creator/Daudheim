@@ -88,7 +88,7 @@ export function torGates(scene,walls,sound){
    // The grid registers the entire swept interval once. Each simulation
    // step updates only the exact bounds used by line hits and movement.
    const sign=-side*o.s
-   o.wall={x,z:sign*(width+travel)/2,w:.43,d:width+travel,h:2.31,y:.095,
+   o.wall={impactKind:"metal",x,z:sign*(width+travel)/2,w:.43,d:width+travel,h:2.31,y:.095,
     panel:{z:sign*width/2,d:width},
     bindSlide(set){o.set=set;set(this.panel.z,width)}}
    walls.push(o.wall)

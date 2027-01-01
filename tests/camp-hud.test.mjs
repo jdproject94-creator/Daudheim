@@ -76,7 +76,7 @@ test('the camp panel tracks live ownership, pacts, progress and the earlier squa
  assert.match(step(6),/Field Operatives.*1:00/)
  assert.match(step(59),/Stay for 2 operatives.*0:01/)
  assert.equal(squads,0)
- assert.match(step(1),/2 deployed.*Secured/)
+ assert.match(step(1),/Awaiting guard.*Radio/)
  assert.equal(squads,1)
  for(const site of hideouts){
   life.bases[site.id]=base

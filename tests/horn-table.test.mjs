@@ -24,13 +24,13 @@ function square(){
  }
  function mugs(){
   const visible=[]
-  scene.traverseVisible(o=>{if(o.name==='Courtyard tankard')visible.push(o)})
+  scene.traverseVisible(o=>{if(o.name==='Courtyard Horn Helles')visible.push(o)})
   return visible
  }
  return {bar,p,crew,frame,mugs}
 }
 
-test('tankards belong to the guests and cull with the oak, including sleep mid-drink',()=>{
+test('bottles belong to the guests and cull with the oak, including sleep mid-drink',()=>{
  const {bar,crew,frame,mugs,p}=square()
  const cups=crew.walkers.map(m=>m.cup)
  assert.deepEqual(mugs(),cups)
@@ -38,7 +38,7 @@ test('tankards belong to the guests and cull with the oak, including sleep mid-d
  assert.equal(mugs().length,0)
  bar.visible=true
  frame(2,3.23)
- assert.ok(cups[0].position.y>1.14)
+ assert.ok(cups[0].getObjectByName('Horn Helles bottle').getWorldPosition(new Vector3()).y>1.14)
  frame(5*hourSeconds,3.25)
  assert.equal(mugs().length,0)
  crew.reset(p)
@@ -49,17 +49,17 @@ test('tankards belong to the guests and cull with the oak, including sleep mid-d
   assert.equal(m.mode,'in')
   assert.equal(m.cup,cups[m.i])
   assert.ok(m.cup.getWorldPosition(new Vector3()).z>50)
-  assert.equal(m.cup.getObjectByName('Tankard grip').visible,false)
+  assert.equal(m.cup.getObjectByName('Bottle grip').visible,false)
  }
 })
 
-test('an interrupted sip settles onto the boards before each guest carries their cup away',()=>{
+test('an interrupted sip settles onto the boards before each guest carries their bottle away',()=>{
  // Individual departure windows may overlap. Start a fresh, monotonic
  // simulation for each seat so we can place its own sip across the cue.
  for(let i=0;i<3;i++){
   const {bar,crew,frame,mugs}=square()
   const m=crew.walkers[i]
-  const {cup,root}=m,grip=cup.getObjectByName('Tankard grip')
+  const {cup,root}=m,grip=cup.getObjectByName('Bottle grip')
   const fore=root.getObjectByName('fore-1')
   const open=fore.children.find(o=>o.isMesh)
   // The authored sleeve measures 286 mm in garment space. Include the

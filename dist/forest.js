@@ -1,3 +1,5 @@
+import {oldLodgeSite,lodgeClearing} from './hunt-layout.js'
+import {fixedBranch} from './field-scene.js'
 import {remnants} from './field-remnants.js'
 import {exits} from './camp-routes.js'
 import {campSites,hideouts,patrolPitches} from './camp-sites.js'
@@ -65,16 +67,27 @@ export function forest(scene,walls,rooms,soft,catalog=false){
  }
  walls.trunkTable=[]
  const trees=[]
+ // Sample against the established planting plan. Keep the original random
+ // sequence for other crowns, then exclude the new footprint and apron.
+ const station=rooms.find(r=>r.freight)
+ const freightPlot=(x,z)=>station&&((x>-32.6&&x<-4.1&&z>29.9&&z<42.1)||(x>-23&&x<-10&&z>=42&&z<47.8))
  function tree(x,z,h,pale,bare=false){
+  const skip=freightPlot(x,z),saved=bins
+  if(skip)bins=new Map()
   const {near,radius:r}=grow(paint,batch,pale?3:4,rnd,x,z,h,true)
+  if(skip){bins=saved;trees.push({x,z,skip});return}
   shade(x,z,3+4*r,2.8+4*r)
   const width=r*2.18
   walls.push({x,z,y:0,w:width,d:width,h,trunk:near})
   // Bare birch still has a collidable trunk, but no heat-blocking crown.
   trees.push({x,z,h,type:bare?5:pale?3:4})
  }
- const nearRooms=rooms.filter(r=>abs(r.x)<80&&abs(r.z)<80)
- const nearWalls=walls.filter(r=>abs(r.x)<80&&abs(r.z)<80)
+ const nearRooms=rooms.filter(r=>!r.freight&&abs(r.x)<80&&abs(r.z)<80)
+ const nearWalls=walls.filter(r=>!r.freight&&abs(r.x)<80&&abs(r.z)<80)
+ if(station){
+  nearRooms.push({x:-27,z:36,w:9.8,d:11.64})
+  nearWalls.push({x:-17,z:46,w:5.03,d:3.78})
+ }
  const clear=(x,z,r)=>!nearRooms.some(b=>abs(x-b.x)<b.w*.5+r && abs(z-b.z)<b.d*.5+r)
  const core=places.filter(a=>!a.site&&!a.id.startsWith('rim-'))
  const commons=(x,z)=>{
@@ -143,7 +156,7 @@ export function forest(scene,walls,rooms,soft,catalog=false){
    const a=R(0,PI),level=R(.39,.97)
    // Clear tall brush in the firing lanes after the seeded draws. Keep low grass.
    if(k===5&&abs(u+21.9)<3.38+width*.5&&v>-31&&v< -19.5)continue
-   if(u>-9&&u<-4&&abs(v-21)<1.05||commons(u,v)||onLanding(u,v,width*.5))continue
+   if(freightPlot(u,v)||u>-9&&u<-4&&abs(v-21)<1.05||commons(u,v)||onLanding(u,v,width*.5))continue
    const type=['grass',dry?'bracken':'fern',dry?'bent':'grass','dock','yarrow','thorn'][k]
    const scale=Math.min(1.36,h/(k===5?.99:.44))
    town.push({type,x:u,z:v,a,w:Math.min(scale,width*1.28),h:scale*(.8+.26*level)})
@@ -152,6 +165,7 @@ export function forest(scene,walls,rooms,soft,catalog=false){
  for(const p of trees)patch(p.x,p.z,12,1.18)
  for(let i=0;i<500;i++)patch(R(-52,52),R(-54,54),8,1.64)
  for(let i=0;i<145;i++)patch((i%2?1:-1)*R(4.22,7.94),R(-45,41),8,.92)
+ for(let i=trees.length-1;i>=0;i--)if(trees[i].skip)trees.splice(i,1)
  function geometries(){
   const parts=treeGeometry(bins,wood)
   bins=new Map()
@@ -168,14 +182,32 @@ export function forest(scene,walls,rooms,soft,catalog=false){
   clipGrove(mesh)
   village.add(mesh)
  }
+ fixedBranch(village)
  // Bake a bank of tree shapes once, then stream transforms from nearby cells.
  // A shared breeze bends canopy and trunks together in world space. The
  // anchored base keeps roots and collisions still. Software mode skips tint.
- const wind={value:new T.Vector3()}
+ const wind={value:new T.Vector3()},treeFade={value:new T.Vector2(210,258)}
  for(const material of [wood,spray,profiles]){
   material.onBeforeCompile=shader=>{
    plantClimate(shader,material===wood?'wood':'crown')
    shader.uniforms.vesnaWind=wind
+   shader.uniforms.treeFade=treeFade
+   shader.vertexShader='varying float groveAnchorDistance;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+    #include <begin_vertex>
+    groveAnchorDistance=-1.;
+    #ifdef USE_INSTANCING
+     groveAnchorDistance=distance(instanceMatrix[3].xz,cameraPosition.xz);
+    #endif
+   `)
+   shader.fragmentShader='varying float groveAnchorDistance; uniform vec2 treeFade;\n'+shader.fragmentShader.replace('#include <alphatest_fragment>',`
+    #include <alphatest_fragment>
+    if(groveAnchorDistance>=0.){
+     float coverage=1.-smoothstep(treeFade.x,treeFade.y,groveAnchorDistance);
+     // Stable screen-space stipple retains opaque depth writes and PS1 grain.
+     float threshold=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
+     if(coverage<=threshold)discard;
+    }
+   `)
    const move=T.ShaderChunk.project_vertex.replace('mvPosition = modelViewMatrix',`
     #if defined(USE_INSTANCING) && !defined(SOFT_BREEZE)
     // A shared, low-frequency crown bend and pools of canopy light.
@@ -254,7 +286,7 @@ export function forest(scene,walls,rooms,soft,catalog=false){
   const near=bundle(240)
   walls.trunkTable.push(shape.distant())
   shade(0,0,6,6)
-  const far=bundle(soft?820:1270)
+  const far=bundle(soft?1280:1600)
   variants.push({near,far})
  }
  if(catalog){
@@ -285,7 +317,9 @@ export function forest(scene,walls,rooms,soft,catalog=false){
   const r=a.id==='train'?29:a.site?24:a.kind==='camp'?10:0
   if(r)opening(a.x,a.z,r,r)
  }
- for(const r of rooms){
+ for(let r of rooms){
+  // Retain the old clearing for the hunter’s open-air work yard.
+  if(r.hunt)r={...r,...oldLodgeSite,w:10,d:8}
   if(max(abs(r.x),abs(r.z))>1000||places.some(p=>p.site&&abs(r.x-p.x)<38&&abs(r.z-p.z)<38)){opening(r.x,r.z,r.w*.5+4,r.d*.5+4);continue}
   for(let i=floor((r.x-14)/32);i<=floor((r.x+14)/32);i++)
   for(let j=floor((r.z-14)/32);j<=floor((r.z+14)/32);j++){
@@ -294,7 +328,7 @@ export function forest(scene,walls,rooms,soft,catalog=false){
   }
  }
  const scars=remnants(root,walls,wood.map,(x,z,r)=>{
-  if(onTrail(x,z,r+1)||bridgeAt(x,z,3+r,bridgeApron)||verge(x,z)<3.8+r||frozenHost(x,z)||
+  if(lodgeClearing(x,z,r)||onTrail(x,z,r+1)||bridgeAt(x,z,3+r,bridgeApron)||verge(x,z)<3.8+r||frozenHost(x,z)||
      dryBed(x,z)>.32||ground(x,z)<-.02||mineral(x,z)>64)return false
   for(let i=floor((x-r)/32);i<=floor((x+r)/32);i++)for(let j=floor((z-r)/32);j<=floor((z+r)/32);j++){
    const id=key(i,j)
@@ -320,7 +354,7 @@ export function forest(scene,walls,rooms,soft,catalog=false){
   if(commons(x,z)||rnd()<.083)return
   if(clearings.get(id)?.some(b=>abs(x-b.x)<b.w*.5+3.8&&abs(z-b.z)<b.d*.5+3.8))return
   const mature=R(.69,1.31),a=R(-PI,PI),draw=rnd(),y=ground(x,z)
-  if(road<4.37||y<-.024||mineral(x,z)>64||onTrail(x,z)||bridgeAt(x,z,3,bridgeApron)||frozenHost(x,z)||dryBed(x,z)>.4)return
+  if(lodgeClearing(x,z,.5)||road<4.37||y<-.024||mineral(x,z)>64||onTrail(x,z)||bridgeAt(x,z,3,bridgeApron)||frozenHost(x,z)||dryBed(x,z)>.4)return
   if(expansion.get(id)?.some(b=>abs(x-b.x)<b.w&&abs(z-b.z)<b.d))return
   biome(x,z,belt)
   if(scars.seed(x,z,y,belt,draw,a,mature))return
@@ -375,7 +409,7 @@ export function forest(scene,walls,rooms,soft,catalog=false){
  // Exclude bunk floors and the open flap after the seeded plant draws.
  // Do not add these to the tree clearings or the physical wall registry.
  const pitches=hideouts.flatMap((h,i)=>h.type==='zealot'?[]:
-  patrolPitches(i).map(p=>({x:h.x+p.x,z:h.z+p.z,w:3.32,d:4.17})))
+  patrolPitches(i).map(p=>({x:h.x+p.x,z:h.z+p.z,w:4.9,d:5.2})))
  const cover=groundCover(root,plants,rooms.concat(pitches),walls,town)
  // Vertical spans must follow the hills. A single mean altitude clips
  // treetops on the ridge and retains low valley trees behind the eye.
@@ -405,9 +439,12 @@ export function forest(scene,walls,rooms,soft,catalog=false){
   wind.value.set(t,.068+.25*gust+.16*rain,pale)
   spray.color.setScalar(.07+.61*day);profiles.color.copy(spray.color)
   const zoom=min(1,max(0,cam.position.opticZoom||0))
-  const far=min(129+ceil(zoom*(soft?296:368)/8)*8,ceil(2.2/(fog*8))*8)
-  const close=min(far, (soft?32:40)+Math.round(zoom*(soft?5:8))*8)
-  const villageRange=zoom?max(155,far+48):155
+  const limit=min(258+zoom*(soft?167:239),2.2/fog,(cam.far||384)-8)
+  const far=ceil(limit/8)*8
+  treeFade.value.set(max(0,limit-min(48,limit*.22)),limit)
+  const shadowRange=soft?32:40
+  const close=min(far,shadowRange+Math.round(zoom*(soft?5:8))*8)
+  const villageRange=max(155,far+48)
   village.visible=abs(x)<villageRange&&abs(z)<villageRange
   // Use a narrower safety margin and refresh more often under magnification.
   // The zoom cone reaches several hundred metres, so discard entire 32 m
@@ -416,7 +453,7 @@ export function forest(scene,walls,rooms,soft,catalog=false){
   if(abs(oldX-x)<2&&abs(oldY-cam.position.y)<2&&abs(oldZ-z)<2&&lastFar===far&&lastClose===close&&lastAspect===cam.aspect&&
     abs(lastFov-cam.fov)<(zoom>.45?.79:2)&&abs(axis.dot(cam.quaternion))>(zoom>.45?.99982:.99756))return
   const treeView=walls.treeView??={}
-  treeView.x=x;treeView.z=z;treeView.close=close
+  treeView.x=x;treeView.z=z;treeView.close=close;treeView.far=far;treeView.fadeStart=treeFade.value.x;treeView.fadeEnd=treeFade.value.y
   oldX=x;oldY=cam.position.y;oldZ=z;lastAspect=cam.aspect;lastFov=cam.fov;lastFar=far;lastClose=close;axis.copy(cam.quaternion)
   cam.updateMatrixWorld()
   planes.setFromProjectionMatrix(view.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
@@ -428,8 +465,10 @@ export function forest(scene,walls,rooms,soft,catalog=false){
    if(!set)continue
    const cx=i*32+16,cz=j*32+16,dist=hypot(cx-x,cz-z)
    if(dist>far+23)continue
-   // Keep the near sun shadow footprint even when looking away.
-   if(dist>32+23){
+   // Retain the full unzoomed canopy for shadows, even behind the eye.
+   // 23 m covers the half-diagonal of a 32 m sector. Extra trees drawn
+   // through optics still use the narrower view cone.
+   if(dist>shadowRange+23){
     const span=sectorBounds.get(id)
     bounds.center.set(cx,span.y,cz)
     bounds.radius=span.r+turn*(dist+23)
@@ -438,14 +477,16 @@ export function forest(scene,walls,rooms,soft,catalog=false){
    for(let k=0;k<set.length;k+=6){
     const u=set[k],v=set[k+1],h=set[k+2],size=set[k+3],d=(u-x)**2+(v-z)**2
     if(d>far*far)continue
-    if(d>32*32){
+    if(d>shadowRange*shadowRange){
      bounds.center.set(u,h+8.2*size,v)
      bounds.radius=12.2*size+3.4+turn*Math.sqrt(d)
      if(!planes.intersectsSphere(bounds))continue
     }
     dummy.position.set(u,h,v);dummy.rotation.y=set[k+4];dummy.scale.setScalar(size)
     const part=variants[set[k+5]]
-    put(d<close*close?part.near:part.far,d<125*125)
+    // Stagger nearby model transitions by a fixed world-space hash.
+    const stagger=3.5*sin(u*1.37+v*.89)
+    put(d<(close+stagger)**2?part.near:part.far,d<125*125)
    }
   }
   for(const group of ranges)for(const m of group){

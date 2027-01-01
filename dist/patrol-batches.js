@@ -19,7 +19,16 @@ function eligible(o){
   !m.transparent&&m.flatShading&&m.depthWrite&&g.index&&g.attributes.normal&&g.attributes.uv&&
   !o.customDepthMaterial&&!o.renderOrder&&!g.drawRange.start&&g.drawRange.count>=g.index.count
 }
-function join(nodes,material){
+// A rigid palette has identity inverse binds. Flatten the existing world
+// matrices in one pass. Three owns the texture, including any GPU padding.
+class RigidPalette extends T.Skeleton{
+ update(){
+  const bones=this.bones,dst=this.boneMatrices
+  for(let i=0;i<bones.length;i++)bones[i].matrixWorld.toArray(dst,i*16)
+  if(this.boneTexture)this.boneTexture.needsUpdate=true
+ }
+}
+function join(nodes,material,root){
  const geometry=new T.BufferGeometry(),parts=[]
  const count=nodes.reduce((n,o)=>n+o.geometry.attributes.position.count,0)
  const indices=new (count>65535?Uint32Array:Uint16Array)(nodes.reduce((n,o)=>n+o.geometry.index.count,0))
@@ -50,10 +59,16 @@ function join(nodes,material){
  const mesh=new T.SkinnedMesh(geometry,material)
  mesh.name='Patrol • '+nodes.length+' parts'
  mesh.bindMode=T.DetachedBindMode
- mesh.bind(new T.Skeleton(nodes,nodes.map(()=>new T.Matrix4())),new T.Matrix4())
+ mesh.bind(new RigidPalette(nodes,nodes.map(()=>new T.Matrix4())),new T.Matrix4())
  mesh.boundingSphere=new T.Sphere(new T.Vector3(),4)
  mesh.castShadow=mesh.receiveShadow=true
- return {parts,mesh,position}
+ // Test each shared ancestor once per material. A reparent invalidates
+ // the batch immediately and keeps the original source draws.
+ const parents=new Map()
+ for(const node of nodes){
+  for(let n=node;n&&n!==root&&!parents.has(n);n=n.parent)parents.set(n,n.parent)
+ }
+ return {parts,mesh,position,links:Array.from(parents)}
 }
 export function releaseBatches(root){
  const groups=skins.get(root)
@@ -79,7 +94,7 @@ export function prepareBatches(root,shade){
  groups=[]
  for(const [material,nodes] of byMaterial){
   if(nodes.length<2||nodes.length>255)continue
-  const batch=join(nodes,material)
+  const batch=join(nodes,material,root)
   shade?.(batch.mesh)
   groups.push(batch)
  }
@@ -109,12 +124,15 @@ export function seatBatches(staff){
 }
 // Seated hands, changing loadouts and cutaway views must never resurrect
 // a hidden piece. Fall back to the source draws for that material only.
-function ready(parts,root){
+function ready(parts,root,links){
+ for(let i=0;i<links.length;i++){
+  const pair=links[i],node=pair[0]
+  if(!node.visible||node.parent!==pair[1])return false
+ }
  for(let i=0;i<parts.length;i++){
   const {node,m,layout,source,index}=parts[i],a=node.geometry.attributes
   if(node.material!==m||node.layers.mask!==1||!m.visible||a.uv!==layout||node.geometry.index!==index||
     a.position.count!==source.count||!node.castShadow||!node.receiveShadow)return false
-  for(let n=node;n!==root;n=n.parent)if(!n?.visible)return false
  }
  return root.visible
 }
@@ -127,7 +145,7 @@ export function drawBatches(scene,actors,shade,residents=[]){
  function pack(root,origin){
   for(const group of prepareBatches(root,shade)){
    const {parts,mesh,position}=group
-   if(!ready(parts,root))continue
+   if(!ready(parts,root,group.links))continue
    active.push(group)
    let dirty=false
    for(let i=0;i<parts.length;i++){

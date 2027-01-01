@@ -42,7 +42,7 @@ function turbulence(){
  }
  const tex=new T.DataTexture(data,n,n)
  tex.wrapS=tex.wrapT=T.RepeatWrapping
- tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter
+ tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.NearestFilter
  tex.generateMipmaps=true;tex.needsUpdate=true
  return tex
 }
@@ -51,7 +51,7 @@ let material
 // Kind 0 is a hearth below a cooking pot, 1 a barrel, 2 a raider brazier.
 function batch(kind){
  if(meshes.has(kind))return meshes.get(kind)
- const fuel=[.113,.705,.413][kind],size=[1,.87,.565][kind]
+ const fuel=[.113,.705,.413,.127,.288][kind],size=[1,.87,.565,.322,.46][kind]
  const vertices=[],tex=[],idx=[],attr=[]
  function quad(layer,x,y,z,s=0){
   const i=vertices.length/3
@@ -70,7 +70,7 @@ function batch(kind){
   const a=i*2.4,r=i?.236*size:0
   quad(4,r*Math.sin(a),fuel+.031*size,r*Math.cos(a),i)
  }
- for(let j=0;j<26;j++)quad(5,0,fuel,0,j+.5)
+ for(let j=0;j<14;j++)quad(5,0,fuel,0,j+.5)
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
  geo.setAttribute('uv',new T.Float32BufferAttribute(tex,2))
@@ -112,9 +112,9 @@ void main(){
  }else if(layer<4.5){
   // Six tongues anchored across the firewood. The up vector stays vertical
   // even as the viewer leans or looks down into the cooking fire.
-  float h=(k<.5?1.02:.79+.17*sin(k*1.53))*(.97+.12*sin(6.8*t+4.8*k)+.055*sin(15.*t+k));
+  float h=(k<.5?.92:.64+.14*sin(k*1.53))*(.97+.12*sin(6.8*t+4.8*k)+.055*sin(15.*t+k));
   float y=uv.y;
-  pos+=right*(u.x*(k<.5?.405:.297)+.056*y*sin(t*4.+k))*size;
+  pos+=right*(u.x*(k<.5?.342:.225)+.056*y*sin(t*4.+k))*size;
   pos.y+=(h*y-.035)*size;
   pos.xz+=vec2(.083,.039)*size*y*y;
   p=vec2(u.x,y);
@@ -150,19 +150,22 @@ void main(){
  if(layer<.5){
   // Light dies off outside the rock ring. Small bands of shade break up
   // the light cast between stones, especially visible from an oblique angle.
-  float r=length(p);
+  float r=length(p)+.027*(texture2D(weather,p*1.4).r-.5);
   float angle=atan(p.y,p.x+.00001);
   float slots=.86+.14*sin(13.*angle+.58*sin(5.*angle));
   float mask=1.-smoothstep(.24,.99,r);
   float spill=mask*beat*mix(1.,slots,smoothstep(.135,.235,r))/(1.+34.*r*r);
-  c=vec3(.46,.175,.043)*spill;
+  c=vec3(.31,.083,.019)*spill;
  }else if(layer<1.5){
-  vec4 o=texture2D(weather,p*.43+.37);
+  vec4 o=texture2D(weather,floor(p*42.)/42.*.54+.37);
   float g=(1.-smoothstep(.49,1.,length(p)+.19*(o.r-.5)));
   float hot=clamp(o.g*1.11+o.a*.47+.115*sin(t*3.4+o.r*21.)-.09,0.,1.);
-  c=g*mix(vec3(.057,.015,.004),vec3(1.,.20,.01),hot*hot);
-  c+=g*o.a*hot*vec3(.57,.36,.018);
-  alpha=g*.79;
+  // Charcoal plates, ash crust and incandescent fissures share the bed.
+  float core=smoothstep(.47,.92,o.a+hot*.31);
+  vec3 clinker=mix(vec3(.073,.054,.053),vec3(.32,.25,.21),step(.64,o.b));
+  c=g*mix(clinker,vec3(.81,.114,.025),.72*step(.65,hot));
+  c+=g*core*vec3(.71,.24,.026)*beat;
+  alpha=g*.94;
  }else if(layer<2.5){
   float h=p.y;
   vec3 v=texture2D(weather,vec2(p.x*.38+t*.017,h*.71-t*.096)).rgb-.5;
@@ -170,29 +173,33 @@ void main(){
   float w=.19+.46*h;
   float sm=(1.-smoothstep(.12,1.,abs(x)/w))*smoothstep(0.,.27,h)*(1.-smoothstep(.48,1.,h));
   float drift=texture2D(weather,vec2(x*.91,h*1.2-t*.144)+v.gb*.14).b;
-  alpha=sm*smoothstep(.19,.72,drift+v.g*.34)*.30;
-  c=mix(vec3(.46,.268,.123),vec3(.247,.254,.257),smoothstep(.04,.41,h))*alpha;
+  alpha=floor(9.*sm*smoothstep(.18,.68,drift+v.g*.34))*.038;
+  c=mix(vec3(.29,.166,.103),vec3(.17,.164,.173),smoothstep(.04,.41,h))*alpha;
  }else if(layer<3.5){
   float r=dot(p,p);
-  c=vec3(.41,.135,.023)*exp(-r*5.7)*beat*(1.-smoothstep(.68,1.,r));
+  c=vec3(.215,.057,.014)*exp(-r*7.6)*beat*(1.-smoothstep(.68,1.,r));
  }else if(layer<4.5){
-  float y=p.y;
-  vec2 st=vec2(p.x*.295+t*.024,y*.73-t*.455);
+  // Snap the painted flame to its own moving grid, independent of
+  // camera resolution. Retain continuous sway and smooth tip movement.
+  vec2 pixel=(floor(p*vec2(19.,38.))+.5)/vec2(19.,38.);
+  float y=pixel.y;
+  vec2 st=vec2(pixel.x*.295+t*.024,y*.73-t*.37);
   vec3 swirl=texture2D(weather,st).rgb-.5;
   float bend=(.23+1.07*y)*(swirl.r+.54*swirl.b)+.135*sin(t*7.-y*6.);
-  float x=p.x+bend;
+  float x=pixel.x+bend;
   vec4 eddy=texture2D(weather,vec2(x*.45,y*.49-t*.516)+swirl.gb*.071);
   float radius=abs(x)*1.08+.29*abs(p.x)+y;
   float heat=(.97-radius)+(.56*swirl.g+.61*(eddy.g-.5)+.2*(eddy.r-.5))*(.72+y);
   float boundary=(1.-smoothstep(.76,1.,abs(p.x)))*(1.-smoothstep(.77,1.,y))*smoothstep(0.,.135,y);
-  float coverage=smoothstep(-.19,.22,heat)*boundary;
-  alpha=coverage*.51;
-  vec3 fire=mix(vec3(1.,.15,.012),vec3(1.,.63,.064),smoothstep(-.1,.47,heat));
-  fire=mix(fire,vec3(1.,.968,.58),smoothstep(.36,.78,heat));
-  c=fire*coverage*.685;
+  float coverage=smoothstep(-.09,.082,heat)*boundary;
+  alpha=coverage*.81;
+  vec3 fire=mix(vec3(.66,.118,.041),vec3(.99,.311,.05),smoothstep(.08,.13,heat));
+  fire=mix(fire,vec3(1.,.57,.106),smoothstep(.34,.4,heat));
+  fire=mix(fire,vec3(1.,.82,.399),smoothstep(.58,.71,heat+eddy.a*.1));
+  c=fire*coverage*.846;
  }else{
   float f=1.-smoothstep(.035,1.,dot(p,p)+.28*p.y);
-  c=mix(vec3(1.65,1.07,.35),vec3(1.,.26,.013),beat)*f;
+  c=mix(vec3(1.28,.79,.22),vec3(1.,.26,.013),beat)*f;
  }
  // The renderer targets sRGB. These authored display colours include
  // separate emissive and premultiplied absorption terms for one-pass smoke.
@@ -235,8 +242,12 @@ export function fireBed(kit,barrel=false,travel=false){
    const cap=V(.061*dice(),y*1.053,-.044*dice())
    for(let j=0;j<6;j++){
     const m=(j+1)%6
-    surface([foot[j],foot[m],top[m],top[j]],j<3?0x655c4d:0x483429)
-    surface([top[j],top[m],cap],j<3?0x8b7f6f:0x925f3e)
+    const outer=j<3
+    const stone=outer?[0x665e58,0x766d5f,0x595559][i%3]:0x483229
+    // Use a tiny patch of mineral grain from the village atlas. Explicit
+    // UVs keep these details independent of the settlement layout RNG.
+    surface([foot[j],foot[m],top[m],top[j]],stone,kit.plaster,.06,.15,.29,.26)
+    surface([top[j],top[m],cap],outer?0x96897a:0xa56543,kit.plaster,.13,.52,.28,.21)
    }
   })
  }

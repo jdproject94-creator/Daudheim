@@ -2,8 +2,9 @@ import {hinge} from './limb-ik.js'
 import {sit} from './likeness.js'
 import {eyeY,shoulderSpan,shoulderY,relaxedArm} from './human-frame.js'
 import {uniformParts} from './wardrobe.js'
-import {staticHand,cupHand} from './civilian-hands.js'
+import {staticHand,cupHand,bottleHand} from './civilian-hands.js'
 import {patrons} from './guest-gait.js'
+import {mountHornBottle,bottleLip,bottleBase} from './horn-bottle.js'
 import * as T from './lib/three.module.min.js'
 import {rig} from './actors.js'
 import {weathered} from './oilskin.js'
@@ -20,11 +21,11 @@ const ease=(a,b,x)=>{const f=T.MathUtils.clamp((x-a)/(b-a),0,1);return f*f*(3-2*
 export function guest(index,x,y,z,angle,preview,diner=null){
  const [name,role]=diner?[diner,'Field Operative']:patrons[index]
  const field=!!diner||index>=12,stool=y>.7
- const clothes=uniformParts({name,group:diner?'Feast Hall':'Eighth Horn',team:field?3:10,detail:role})
+ const clothes=uniformParts({name,group:diner?'Feast Hall':'Ninth Horn',team:field?3:10,detail:role})
  const skin=field?gloves:new T.Color(clothes.p.skin).multiplyScalar(.49)
  const tools=rig(kit,.035)
  const {root,joint,shape,shell,finish}=tools
- root.name=diner?'Feast Hall • '+name:(field?'Field Operative':'Draugr')+' • The Eighth Horn '+(index+1)
+ root.name=diner?'Feast Hall • '+name:(field?'Field Operative':'Daudfolk')+' • The Ninth Horn '+(index+1)
  root.position.set(x,y,z);root.rotation.y=angle
  const fixed=joint(root,0,0,0)
  root.userData.kit=clothes.kit
@@ -52,7 +53,7 @@ export function guest(index,x,y,z,angle,preview,diner=null){
   parent.add(head)
   if(!preview)sit(name,head)
   finish()
-  root.userData.contact={name,role,returning:!diner&&index>=12,seated:!preview,faction:field?'Merc':'Draugr',where:diner?'Feast Hall':'The Eighth Horn',gender:clothes.p.gender,face:clothes.p.face}
+  root.userData.contact={name,role,returning:!diner&&index>=12,seated:!preview,faction:field?'Merc':'Remnant',where:diner?'Feast Hall':'The Ninth Horn',gender:clothes.p.gender,face:clothes.p.face}
   return head
  }
  if(preview)return preview({tools,uniform,torso:fixed,attachHead,staticHand,skin,brace,socket,relaxedArm,tube})
@@ -91,12 +92,13 @@ export function guest(index,x,y,z,angle,preview,diner=null){
   cup.name='Rye bread'
   shape(cup,0xa76c33,0,-.009,0,.059,.074,.052,.16,0,-.05,block)
   shape(cup,0xf4ce8b,.002,.042,.009,.05,.033,.04,.28,0,-.16,block)
- }else for(const [height,w,h,c] of [[0,.055,.145,index%2?0xa1845b:0x53777a],[.067,.057,.017,brass],[-.067,.056,.015,iron],[.074,.048,.003,0xe3c496]]){
-  shape(cup,c,0,height,0,w,h,w,0,0,0,tube)
+ }else{
+  cup.name='Patron Horn Helles';mountHornBottle(cup)
  }
- cupHand(shell,cup,skin,-1)
+ if(diner)cupHand(shell,cup,skin,-1)
+ else bottleHand(shell,cup,skin,-1)
  attachHead(root)
- const grip=V(),jointAt=V(),offset=V(-.081,.002,-.006),pole=V()
+ const grip=V(),jointAt=V(),offset=diner?V(-.081,.002,-.006):V(-.064,-.004,-.049),pole=V(),mouth=V(),lip=V()
  function aim(limb,p,r){
   up.subVectors(r,p);limb.position.copy(p);limb.scale.y=up.length()
   limb.quaternion.setFromUnitVectors(axis,up.normalize())
@@ -110,10 +112,21 @@ export function guest(index,x,y,z,angle,preview,diner=null){
   const talk=(1-lift)*(index<12?.5+.5*sin(stamp*1.33):speaking?1:.27)
   // Keep the pelvis on the bench and legs planted as the speaker turns.
   if(index>=12)fixed.rotation.y=.024*sin(t*.86+index)*talk
-  const low=stool?.341:index>=12?.384:.385
+  head.rotation.set(.054+.053*sin(stamp*1.03)+.12*talk+.045*cos(stamp*5.77)*talk-.24*sip,
+   (.16*sin(stamp*.89)+.54*sin(1.651*index-.806)*talk+(index>=12?.22*sin(.61*t+index):0))*(1-lift)-.09*lift,.065*cos(stamp*.7))
+  head.position.z=eyes.z+.011*sin(stamp*1.03)-.017*sip
+  head.position.y=headHeight+.005*sin(stamp*1.13)+.01*sip
+  const low=diner?(stool?.341:index>=12?.384:.385):top+bottleBase
   const swing=sin(lift*PI)
   cup.position.set(-.177+.147*lift-.03*swing,low+(headHeight-.084-low)*lift+.021*sip,.591-.269*lift+.057*swing-.011*sip)
   cup.rotation.x=-.19*lift-.80*sip
+  if(!diner){
+   cup.rotation.x=-.34*lift-.81*sip
+   mouth.set(0,-.066,.094).applyQuaternion(head.quaternion).add(head.position)
+   lip.set(0,bottleLip,0).applyQuaternion(cup.quaternion)
+   cup.position.set(-.177,low,.591).lerp(mouth.sub(lip),lift)
+   cup.position.z+=.045*swing
+  }
   if(diner){
    cup.rotation.x=-.28*lift-.12*sip
    cup.position.y+=.081*(1-lift)-.066*lift-.024*sip
@@ -126,10 +139,6 @@ export function guest(index,x,y,z,angle,preview,diner=null){
   hinge(upper.position,grip,pole,.326,.286,jointAt)
   aim(upper,upper.position,jointAt)
   aim(lower,jointAt,grip)
-  head.rotation.set(.054+.053*sin(stamp*1.03)+.12*talk+.045*cos(stamp*5.77)*talk-.24*sip,
-   (.16*sin(stamp*.89)+.54*sin(1.651*index-.806)*talk+(index>=12?.22*sin(.61*t+index):0))*(1-lift)-.09*lift,.065*cos(stamp*.7))
-  head.position.z=eyes.z+.011*sin(stamp*1.03)-.017*sip
-  head.position.y=headHeight+.005*sin(stamp*1.13)+.01*sip
   if(diner){
    // Dip toward a bite then chew briefly as the arm lowers again.
    const chew=ease(2.56,2.91,cycle)-ease(4.45,5.19,cycle)

@@ -1,3 +1,4 @@
+import {yardPosition} from './camp-yard.js'
 import {finishSteps} from './loading-steps.js'
 import * as T from './lib/three.module.min.js'
 import {ground,levelSite,waterline} from './terrain.js'
@@ -8,7 +9,9 @@ import {notices,impound} from './field-signs.js'
 import {sentryGear} from './hearthside.js'
 import {relic27} from './relics27.js'
 import {ruinWorks} from './ruin-works.js'
-import {patrolCover} from './patrol-shelter.js'
+import {profile} from './camp-profile.js'
+import {tentDoors} from './tent-doors.js'
+import {canvasSpec,patrolCover} from './patrol-shelter.js'
 import {patrolPitches} from './camp-sites.js'
 import {stations,patrolKind,fortification,worksite,scenes} from './field-works.js'
 import {expeditionProp} from './expedition-kit.js'
@@ -23,7 +26,12 @@ const cradle=stories.find(s=>s.art==='cradle')
 export function expedition(...args){return finishSteps(expeditionSteps(...args))}
 export function* expeditionSteps(scene,land,sound,ui){
  yield 'Preparing field sites'
- const relays=[],signals=[],cover=patrolCover()
+ const relays=[],signals=[],cover=patrolCover(),doors=tentDoors(scene,land,sound)
+ land.tentDoors=doors
+ for(const room of land.rooms||[])if(room.fly){
+  doors.add(room)
+  if(room.fly==='tent'||room.fly.startsWith('patrol/'))cover.room(room,ground(room.x,room.z))
+ }
  const groups=[],notes=[],clocks=[],r=rng(42717),rocks=[]
  const root=new T.Group();root.name='Across the threshold';scene.add(root)
  const flight=surveyFlight(scene,land,sound,ui)
@@ -38,8 +46,8 @@ export function* expeditionSteps(scene,land,sound,ui){
   o.position.set(x,y,z);o.rotation.y=a;g.node.add(o)
   return o
  }
- function wall(g,x,z,w,h,d,y=0){
-  land.walls.push({x:g.x+x,z:g.z+z,y:g.y-ground(g.x+x,g.z+z)+y,w,h,d})
+ function wall(g,x,z,w,h,d,y=0,impactKind='metal'){
+  land.walls.push({impactKind,x:g.x+x,z:g.z+z,y:g.y-ground(g.x+x,g.z+z)+y,w,h,d})
  }
  function note(g,id,u,v){
   const [name,entry]=fieldNote[id]
@@ -55,7 +63,7 @@ export function* expeditionSteps(scene,land,sound,ui){
   for(const b of solids){
    // Prevent landing inside low closed drill bases, cases and collapsed tents.
    const h=g.surveyRuin&&b.y===0?max(.94,b.h):b.h
-   wall(g,x+b.x*c+b.z*s,z+b.z*c-b.x*s,c?b.w:b.d,h,c?b.d:b.w,b.y)
+   wall(g,x+b.x*c+b.z*s,z+b.z*c-b.x*s,c?b.w:b.d,h,c?b.d:b.w,b.y,b.impactKind)
   }
   for(const b of o.userData.lights)land.lights.push({x:g.x+x+b.x*c+b.z*s,z:g.z+z+b.z*c-b.x*s,y:g.y+b.y,color:b.color})
   if(o.userData.waterSources)for(const b of o.userData.waterSources){
@@ -67,12 +75,15 @@ export function* expeditionSteps(scene,land,sound,ui){
   const patrol=k.startsWith('patrol/')
   if(patrol)cover.add(o,g.x+x,g.y,g.z+z,c)
   if(k==='tent'||patrol||lab){
-   const w=lab?5.35:2.31,d=lab?4.43:3.11
-   land.addRoom({surface:lab?'metal':'dirt',survey:g.site,x:g.x+x,z:g.z+z,w:c?w:d,d:c?d:w,name:k==='stationSix'?'Station Six':lab?'Mimir • Field lab':'Insulated shelter',doorX:g.x+x+s*d/2,doorZ:g.z+z+c*d/2})
+   const {w,d,name}=patrol?canvasSpec(k):lab?{w:5.35,d:4.43,name:k==='stationSix'?'Station Six':'Mimir • Field lab'}:{w:2.31,d:3.11,name:'Insulated shelter'}
+   const room={surface:lab?'metal':'dirt',survey:g.site,fly:k,x:g.x+x,z:g.z+z,w:c?w:d,d:c?d:w,name,doorX:g.x+x+s*d/2,doorZ:g.z+z+c*d/2}
+   land.addRoom(room)
+   if(k==='tent')cover.room(room,g.y)
+   doors.add(room,g.y)
   }
  }
  function board(g,x,z,tally=false){
-  put(g,notices(tally),x,z);wall(g,x,z,1.55,2,.14)
+  put(g,notices(tally,g.site?.name),x,z);wall(g,x,z,1.55,2,.14,0,'wood')
   note(g,tally?'scratches':'notices',x,z)
  }
  function car(g,x,z,name){
@@ -95,20 +106,23 @@ export function* expeditionSteps(scene,land,sound,ui){
  }
  for(const [i,h] of hideouts.entries()){
   const g=anchor(h.x,h.z,116)
-  fortification(h,i,(k,x,z,a=0)=>gear(g,k,x,z,a,h.team))
+  fortification(h,i,(k,x,z,a=0)=>gear(g,k,x,z,a,h.type==='zealot'?h.team:'Merc'))
   if(h.type==='zealot')continue
   g.site=h;h.floor=g.y
   const turn=i%4
   sentryGear(h,g.node,turn,land)
   land.lights.push({x:h.x,y:g.y+.62,z:h.z,color:0xffaa64,heat:true,camp:true})
-  const camp=(k,x,z,angle=0)=>gear(g,k,x,z,angle,h.team)
+  const role=profile(h).role
+  const camp=(k,x,z,angle=0)=>gear(g,k,x,z,angle,role===4?'Scientist':'Merc')
   const [duty,rest]=patrolPitches(i)
   camp(patrolKind(h,i),duty.x,duty.z)
-  camp(i%3?'cargo':'charger',i%2?-3.33:3.34,-4.85)
-  camp(i%3===2?'desk':'supplies',4.74,1.26,-Q)
-  camp(i%2?'generator':'cargo',-4.46,.24,Q)
+  const [x,z,a]=yardPosition(profile(h).roadside?1:role,Math.sign(duty.x))
+  camp('yard/'+role,x,z,a)
+  note(g,[3,4,5].includes(role)?'desk':'supplies',duty.x,duty.z-1.17)
   if(rest)camp(patrolKind(h,i,true),rest.x,rest.z,PI)
-  if(i%11===3)board(g,-1.4,5.53)
+  const stores=[1,2,3].map(j=>put(g,expeditionProp('yard/store/'+j),x,z,a))
+  g.dress=b=>stores.forEach((o,j)=>{o.visible=!!b?.taken&&b.stage>j})
+  g.dress()
  }
  yield 'Supplying field camps'
  const wreck=anchor(206,79)
@@ -126,7 +140,7 @@ export function* expeditionSteps(scene,land,sound,ui){
   const ruin=ruinWorks(b,i)
   if(ruin){
    g.node.add(ruin)
-   for(const a of ruin.userData.walls)wall(g,a.x,a.z,a.w,a.h,a.d,a.y)
+   for(const a of ruin.userData.walls)wall(g,a.x,a.z,a.w,a.h,a.d,a.y,a.impactKind??'stone')
   }
   switch(b.outfit){
    case 'millCamp':
@@ -147,7 +161,7 @@ export function* expeditionSteps(scene,land,sound,ui){
     place('charger',-5.06,-1.65,Q);place('supplies',-4.75,2.31,Q);break
    case 'porter':
     place('tent',-3.2,-2.8);place('tent',3.6,-1,-Q)
-    place('supplies',-3.61,1.34,Q);place('cargo',.13,-3.99);place('desk',3.9,2.56,PI);break
+    place('supplies',-3.61,2.08,Q);place('cargo',.13,-3.99);place('desk',3.9,2.56,PI);break
    case 'missing':
     place('zipped',-2.2,-3.47);place('cargo',2.9,-2.46)
     if(i%3===0)relic(g,'rope',i,-3.61,3.48)
@@ -184,7 +198,7 @@ export function* expeditionSteps(scene,land,sound,ui){
    for(let i=0;i<7;i++){
     const a=i*2*PI/7,r=5.29+.32*sin(i*13),x=r*sin(a),z=r*cos(a)
     relic(g,'stone',i,x,z,a+PI)
-    wall(g,x,z,1.23,3.2,1.25)
+    wall(g,x,z,1.23,3.2,1.25,0,'stone')
     rocks.push({x:g.x+x,z:g.z+z,y:g.y+1.59,i,next:i*.18})
    }
   }else if(s.art==='parking'){
@@ -193,9 +207,9 @@ export function* expeditionSteps(scene,land,sound,ui){
    gear(g,'zipped',0,0,0,'Seeker');board(g,3,-.41,true)
   }else{
    relic(g,s.art)
-   if(s.art==='hall')for(const d of [-1,1])wall(g,3.04*d,0,.68,4,14.2)
+   if(s.art==='hall')for(const d of [-1,1])wall(g,3.04*d,0,.68,4,14.2,0,'stone')
    if(s.art==='rope')wall(g,0,0,.25,1.62,.25)
-   if(s.art==='hand')wall(g,0,0,4.4,6,3.1)
+   if(s.art==='hand')wall(g,0,0,4.4,6,3.1,0,'stone')
    if(s.art==='digger')wall(g,0,0,3.6,3.43,4.81)
    if(s.art==='cradle')wall(g,0,0,.69,.66,.98)
   }
@@ -247,9 +261,11 @@ export function* expeditionSteps(scene,land,sound,ui){
   if(t>=timer||hypot(p.x-lastX,p.z-lastZ)>4){
    timer=t+.24;lastX=p.x;lastZ=p.z
    const reach=campRange(p.viewZoom||p.opticZoom||0,scene.fog?.density)
+   doors.cull(p,reach)
    for(const g of groups){
     const d=space(p,g)
     g.node.visible=d<(g.site?max(g.range,reach+14):g.range)
+    if(g.dress&&g.node.visible)g.dress(p.life?.bases?.[g.site.id])
    }
   }
   const stopped=p.lore.some(q=>q.id===cradle.id)
@@ -289,5 +305,5 @@ export function* expeditionSteps(scene,land,sound,ui){
   }
   p.focus={what:'myth',obj,text:'Examine  /  '+obj.name}
  }
- return {reset,update,focus,flight,limitPatrolEye:cover.limitEye}
+ return {reset,update,focus,flight,doors,notes,limitPatrolEye:cover.limitEye}
 }

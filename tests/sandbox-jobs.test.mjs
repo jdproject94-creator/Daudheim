@@ -17,7 +17,7 @@ const land={...terrain,features:places,rooms:[],indoors:()=>null,dens:terrain.de
 const ui={notify(){}},sound={cue(){},level(){}}
 function travel(p,a){const {x,z}=a.vendor||a;Object.assign(p,{x,z})}
 function screen(p,name){
- const el={}
+ const el={querySelector:()=>null}
  terminal(el,name,p,land)
  return el.innerHTML
 }
@@ -59,7 +59,7 @@ test('boards are stable during selection and vary with day or completed work',()
  const hunts=cullOffers(p),jobs=offers(p,vendor,land)
  assert.deepEqual(cullOffers(p),hunts)
  assert.deepEqual(offers(p,vendor,land),jobs)
- p.climate=conditions(2880)
+ p.climate=conditions(7200)
  assert.notDeepEqual(cullOffers(p),hunts)
  assert.notDeepEqual(offers(p,vendor,land),jobs)
  p.climate=conditions(0)

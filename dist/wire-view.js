@@ -1,5 +1,7 @@
+import {campRadio} from './camp-radio.js'
 import {formatClock} from './display-units.js'
-import {clockMinutes,daySeconds} from './sector.js'
+import {calendarAt,calendarDay,minuteSeconds} from './world-clock.js'
+import {clockMinutes,daySeconds,localForecast} from './sector.js'
 import {factionName} from './field-command.js'
 import {confidence} from './field-intel.js'
 import {stories,location} from './newswire.js'
@@ -7,7 +9,7 @@ import {stories,location} from './newswire.js'
 const goods={kit:'medical kits',water:'water',ration:'rations',coffee:'coffee',stew:'stew',ammo:'9×39 mm ammunition',rounds:'9×19 mm ammunition',m43:'7.62×39 mm ammunition'}
 const weather={
  'Ashfall':'Ash is slowing stamina recovery.',
- 'Broken cloud':'Patchy cloud cover across the valley.',
+ 'Overcast':'Cloud cover across the valley.',
  'Clear':'Good visibility on open ground.',
  'Niflmist':'Niflmist masks footsteps. Travel slows most heading north. Keep your pace by moving south or under cover.',
  'Low overcast':'Low cloud over the valley.',
@@ -16,14 +18,14 @@ const weather={
  'Thunderstorm':'Thunder may mask approaching patrols.',
  'Valley fog':'Poor visibility. Fog Lurkers can close the gap unseen.'
 }
-const filters={all:'Latest',field:'Field',factions:'Factions',trade:'Trade'}
+const filters={all:'Latest',field:'Field',factions:'Factions',trade:'Trade',camps:'Camps'}
 const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-function clock(at){
- const minutes=clockMinutes(at)
+function clock(at,p={}){
+ const minutes=clockMinutes(calendarAt(p,at))
  return formatClock([minutes/60,minutes%60].map(n=>String(Math.floor(n)).padStart(2,'0')).join(':'))
 }
-const age=(at,now)=>{
- const m=Math.max(0,Math.floor((now-at)/2))
+const age=(at,now,p)=>{
+ const m=Math.max(0,Math.floor((calendarAt(p,now)-calendarAt(p,at))/minuteSeconds))
  return !m?'Now':m<60?m+'m ago':Math.floor(m/60)+'h ago'
 }
 const names=ids=>ids.map(id=>goods[id]).join(', ').replace(/, ([^,]+)$/,' and $1')
@@ -38,7 +40,7 @@ function pact(r){
  if(r.mode==='support')return [pair+' share the watch','Patrols can reinforce each other on the roads. The agreement leaves existing checkpoints in place.']
  return [r.old==='truce'?pair+' break ceasefire':a+' / '+b+' feud reported','Crews are giving disputed approaches higher priority.']
 }
-export function copy(r){
+export function copy(r,p){
  if(r.kind==='pact')return ['factions','Faction desk',...pact(r)]
  if(r.kind==='bounty'){
   const who=r.name+' ('+factionName(r.team)+')',number='#'+r.id.slice(6)
@@ -66,7 +68,7 @@ export function copy(r){
  const stop=location(r.to),from=location(r.from)
  if(r.kind==='manifest')return ['trade','Manifest',r.unit+' bound for '+stop,'The '+from+' manifest lists '+names(r.goods)+'.']
  if(r.kind==='loss'){
-  const lead=r.lastCall?r.unit+' reported contact near '+location(r.lastCall.place)+' at '+clock(r.lastCall.at)+' and missed the drop.':r.unit+' failed to arrive from '+from+'.'
+  const lead=r.lastCall?r.unit+' reported contact near '+location(r.lastCall.place)+' at '+clock(r.lastCall.at,p)+' and missed the drop.':r.unit+' failed to arrive from '+from+'.'
   return ['trade','Freight',stop+' misses a shipment',lead+' Supply prices rose 8%.']
  }
  if(r.kind==='recovery')return ['trade','Freight',stop+' gets a new shipment',r.unit+' arrived from '+from+'. '+(r.surcharge?'Prices swung from 8% above the base rate to 10% below it.':'Traders cut supply prices by 10% after the earlier shortage.')]
@@ -101,18 +103,18 @@ export function edition(L){
  }
  return out
 }
-function article(r,now){
- const [section,source,title,body]=copy(r)
+function article(r,now,p){
+ const [section,source,title,body]=copy(r,p)
  const checked=r.checked??r.at
  const weak=r.expires&&confidence({...r,at:checked},now)<.57
  const old=r.earlier?.filter(o=>o.at>now-daySeconds/2)||[]
  const tag=weak?'Unconfirmed':r.disputed?'Contested':old.length?'Update':''
  const history=old.length?'<details><summary>Earlier '+(old.length>1?'reports':'report')+'</summary>'+old.map(o=>{
-  const [,,headline,detail]=copy(o)
-  return '<p><b>'+clock(o.at)+' · '+escape(headline)+'</b> '+escape(detail)+'</p>'
+  const [,,headline,detail]=copy(o,p)
+  return '<p><b>'+clock(o.at,p)+' · '+escape(headline)+'</b> '+escape(detail)+'</p>'
  }).join('')+'</details>':''
- return '<article data-section="'+section+'"><div class="wire-time">'+clock(r.at)+'<span>'+age(r.at,now)+'</span></div>'+
-  '<div><div class="wire-by">'+source+(r.expires&&r.unit?' · '+escape(r.unit):'')+(r.checked?' · Checked '+clock(checked):'')+
+ return '<article data-section="'+section+'"><div class="wire-time" data-at="'+r.at+'">'+clock(r.at,p)+'<span>'+age(r.at,now,p)+'</span></div>'+
+  '<div><div class="wire-by">'+source+(r.expires&&r.unit?' · '+escape(r.unit):'')+(r.checked?' · Checked '+clock(checked,p):'')+
   (tag?'<strong>'+tag+'</strong>':'')+'</div><h4>'+escape(title)+'</h4><p>'+escape(body)+'</p>'+history+'</div></article>'
 }
 function signal(p){
@@ -120,37 +122,111 @@ function signal(p){
  if(!s||s.until<=p.elapsed)return ''
  const item={box:'Supply case beacon',bloom:'Artifact detected',aid:'Surplus supplies at '+location(s.place)}[s.id]
  if(!item)return ''
- return '<div class="wire-signal"><span>'+escape(item)+' · '+Math.ceil((s.until-p.elapsed)/2)+' min left</span>'+
+ return '<div class="wire-signal"><span>'+escape(item)+' · '+Math.ceil((s.until-p.elapsed)/minuteSeconds)+' min left</span>'+
   (p.objectives?.event?'<button data-goal="event">Track signal ↗</button>':'')+'</div>'
+}
+const forecasts=new WeakMap()
+function outlook(p){
+ if(p.inMessel||p.study)return ''
+ const now=p.elapsed||0
+ let f=forecasts.get(p)
+ if(!f||now<f.from||now>=f.rows[0]?.at||p.x!==f.x||p.z!==f.z){
+  f={x:p.x,z:p.z,from:now,rows:localForecast(p)}
+  forecasts.set(p,f)
+ }
+ const today=calendarDay(calendarAt(p,now))
+ return '<section class="wire-forecast"><small>Local forecast</small>'+f.rows.map(({at,weather})=>
+  '<div><span>'+escape(weather)+'</span><time>'+clock(at,p)+(calendarDay(calendarAt(p,at))>today?' +1d':'')+'</time></div>'
+ ).join('')+'</section>'
 }
 function board(p){
  const weatherNow=p.climate.weather
  const rates=Object.entries(p.life?.prices||{}).filter(([id,q])=>location(id)&&q.until>p.elapsed)
   .sort((a,b)=>a[1].until-b[1].until)
- return '<aside><div class="wire-conditions"><small>Conditions</small><b>'+escape(weatherNow)+'</b><p>'+escape(weather[weatherNow]||'')+'</p></div>'+
+ return '<aside><div class="wire-conditions"><small>Conditions</small><b>'+escape(weatherNow)+'</b><p>'+escape(weather[weatherNow]||'')+'</p>'+outlook(p)+'</div>'+
   '<div class="wire-prices"><small>Supply prices</small>'+
-  (rates.map(([id,q])=>'<div><span>'+escape(location(id))+'</span><b class="'+(q.rate>1?'up':'down')+'">'+(q.rate>1?'+':'')+Math.round(100*(q.rate-1))+'%</b><span>Until '+clock(q.until)+'</span></div>').join('')||'<p>No active freight discounts or surcharges.</p>')+'</div></aside>'
+  (rates.map(([id,q])=>'<div><span>'+escape(location(id))+'</span><b class="'+(q.rate>1?'up':'down')+'">'+(q.rate>1?'+':'')+Math.round(100*(q.rate-1))+'%</b><span>Until '+clock(q.until,p)+'</span></div>').join('')||'<p>No active freight discounts or surcharges.</p>')+'</div></aside>'
+}
+function notices(p){
+ const alert=p.emission?'<div class="wire-alert">Emission warning · '+(p.emission.sheltered?'Shelter confirmed. Remain under cover.':'Seek shelter indoors or beside a campfire.')+'</div>':''
+ return alert+signal(p)
+}
+// Keep the reader on the same report as the next watch comes in.
+// The simulation supplies a new sample every three seconds. A jammed
+// or distant post can age out without sending a replacement.
+const watchTime=new WeakMap()
+function updateReports(wire,p){
+ const at=p.life?.watched
+ if(at==null||watchTime.get(wire)===at)return
+ watchTime.set(wire,at)
+ const list=wire.querySelector('.wire-list')
+ const filter=wire.querySelector('[data-wire][aria-pressed="true"]').dataset.wire
+ const top=list.scrollTop,doc=wire.ownerDocument
+ const existing=new Map([...list.querySelectorAll('[data-camp]')].map(row=>[row.dataset.camp,row]))
+ const end=list.querySelector('article:not([data-camp]),.wire-empty')
+ const template=doc.createElement('template')
+ for(const report of campRadio(p,t=>clock(t,p),(at,now)=>age(at,now,p))){
+  const row=existing.get(report.id)
+  existing.delete(report.id)
+  if(row&&row.querySelector('.wire-time').dataset.at===String(report.at)&&
+   row.dataset.stale===(report.stale?'1':'0'))continue
+  template.innerHTML=report.html
+  const next=template.content.firstElementChild
+  if(!row){list.insertBefore(next,end);continue}
+  const active=doc.activeElement
+  const opened=[...row.querySelectorAll('details')]
+  const index=opened.findIndex(d=>d.contains(active))
+  for(const [i,d] of next.querySelectorAll('details').entries())if(opened[i]?.open)d.open=true
+  const order=active&&row.contains(active)?active.dataset.order:null
+  row.replaceWith(next)
+  if(order||index>=0){
+   const control=order?next.querySelector('[data-order="'+order+'"]'):next.querySelectorAll('summary')[index]
+   ;(control||list).focus({preventScroll:true})
+  }
+ }
+ for(const row of existing.values())row.remove()
+ selectSection(list,filter)
+ list.scrollTop=top
+}
+export function refreshWire(root,p){
+ const wire=root.querySelector('.wire')
+ if(!wire)return
+ updateReports(wire,p)
+ const strip=wire.querySelector('.wire-notices'),alerts=notices(p)
+ if(strip.innerHTML!==alerts)strip.innerHTML=alerts
+ const aside=wire.querySelector('aside'),conditions=board(p)
+ if(aside.outerHTML!==conditions){
+  const top=aside.scrollTop
+  aside.outerHTML=conditions
+  wire.querySelector('aside').scrollTop=top
+ }
+ for(const row of wire.querySelectorAll('.wire-time')){
+  const span=row.querySelector('span'),elapsed=age(Number(row.dataset.at),p.elapsed,p)
+  if(span.textContent!==elapsed)span.textContent=elapsed
+ }
 }
 export function broadcast(p){
- const rows=edition(p.life)
- const alert=p.emission?'<div class="wire-alert">Emission warning · '+(p.emission.sheltered?'Shelter confirmed. Remain under cover.':'Seek shelter indoors or beside a campfire.')+'</div>':''
- return '<div class="wire"><div class="wire-mast"><h3>Daudheim Wire</h3><span>87.5 MHz</span></div>'+alert+signal(p)+
+ const rows=edition(p.life),reports=campRadio(p,t=>clock(t,p),(at,now)=>age(at,now,p))
+ return '<div class="wire"><div class="wire-mast"><h3>Daudheim Wire</h3><span>87.5 MHz</span></div><div class="wire-notices">'+notices(p)+'</div>'+
   '<div class="wire-layout"><div class="wire-news"><div class="wire-filters" role="group" aria-label="News sections">'+
   Object.entries(filters).map(([k,v])=>'<button data-wire="'+k+'" aria-pressed="'+(k==='all')+'">'+v+'</button>').join('')+'</div>'+
-  '<div class="wire-list" role="region" aria-label="Latest reports" tabindex="0">'+rows.map(r=>article(r,p.elapsed)).join('')+
-  '<p class="wire-empty" '+(rows.length?'hidden':'')+'>No recent reports in this section.</p></div></div>'+board(p)+'</div></div>'
+  '<div class="wire-list" role="region" aria-label="Latest reports" tabindex="0">'+reports.map(r=>r.html).join('')+rows.map(r=>article(r,p.elapsed,p)).join('')+
+  '<p class="wire-empty" '+(rows.length||reports.some(r=>r.show)?'hidden':'')+'>No recent reports in this section.</p></div></div>'+board(p)+'</div></div>'
+}
+function selectSection(list,filter){
+ let count=0
+ for(const row of list.querySelectorAll('article')){
+  row.hidden=filter==='all'?row.dataset.archive!=null:filter!==row.dataset.section
+  if(!row.hidden)count++
+ }
+ list.querySelector('.wire-empty').hidden=!!count
 }
 export function tune(root){
  const list=root.querySelector?.('.wire-list')
  if(!list)return
  for(const button of root.querySelectorAll('[data-wire]'))button.onclick=()=>{
   for(const b of root.querySelectorAll('[data-wire]'))b.setAttribute('aria-pressed',String(b===button))
-  let count=0
-  for(const row of list.querySelectorAll('article')){
-   row.hidden=button.dataset.wire!=='all'&&button.dataset.wire!==row.dataset.section
-   if(!row.hidden)count++
-  }
-  list.querySelector('.wire-empty').hidden=!!count
+  selectSection(list,button.dataset.wire)
   list.scrollTop=0
   const panel=list.closest('.wire')
   if(panel)panel.scrollTop=0

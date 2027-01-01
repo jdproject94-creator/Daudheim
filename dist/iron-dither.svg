@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 80 80" shape-rendering="crispEdges" preserveAspectRatio="xMidYMid slice">
+ <defs>
+  <pattern id="dots" width="2" height="2" patternUnits="userSpaceOnUse"><path fill="#ffcd82" fill-opacity=".105" d="M0 0h1v1H0zM1 1h1v1H1z"/></pattern>
+  <pattern id="shade" width="4" height="4" patternUnits="userSpaceOnUse"><path fill="#090406" fill-opacity=".32" d="M0 0h1v1H0zM2 2h1v1H2z"/></pattern>
+ </defs>
+ <path fill="#ffc67b" fill-opacity=".065" d="M0 0h70L0 36z"/>
+ <path fill="url(#dots)" d="M0 0h80v16L0 64z"/>
+ <path fill="url(#shade)" d="M0 65L80 17v63H0z"/>
+ <path fill="#080407" fill-opacity=".18" d="M80 42v38H15z"/>
+</svg>

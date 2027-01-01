@@ -1,0 +1,144 @@
+/* Paired vertical iron leaves. The pack keeps its ten-column drag coordinates. */
+@font-face{font-family:Iron;src:url(iron.woff) format('woff');font-display:swap}
+#overlay :is(.panel.gear,.exchange:has(.tradePair)){
+ --head:var(--muninn);--mono:var(--muninn);--gold:#edbb71;--edge:#695338;
+ --iron:linear-gradient(115deg,#242a29ed,#121618ef 63%,#201815ea),url(grit.png);
+ --bevel:inset 2px 2px #625e50,inset -2px -2px #060808,inset 4px 4px #333430;
+ --cast:url(iron-dither.svg) center/100% 100%;
+ width:min(96vw,103vh,1170px);height:min(93vh,1070px);max-height:none;
+ display:flex;flex-direction:column;overflow:visible;
+ font:clamp(12px,1.52vh,17px)/1.12 var(--muninn);
+ color:#e2d6b9;background:none;border:none;box-shadow:none;
+ text-shadow:1px 2px #060504;image-rendering:pixelated
+}
+#overlay .panel.gear{height:min(85vh,978px);width:min(96vw,110vh,1240px)}
+#overlay :is(.gear .kit9,.tradePair){flex:1;min-height:0;display:grid;grid-template-columns:41% minmax(0,1fr);gap:2.1em}
+#overlay :is(.gear .worn9,.gear .pack9,.tradeSide){
+ position:relative;min-width:0;min-height:0;gap:.48em;padding:1.45em .72em;
+ background:url(iron-knot.svg) center top/9em auto repeat-x,url(iron-knot.svg) center bottom/9em auto repeat-x,var(--iron);
+ border:3px solid #130e0a;border-image:url(iron-frame.svg) 14 / 14px / 5px stretch;box-shadow:5px 6px #070606be,inset 0 0 0 3px #0a0706
+}
+#overlay :is(.gear .worn9,.gear .pack9,.tradeSide):after{
+ content:'';position:absolute;inset:0;pointer-events:none;z-index:3;
+ background:repeating-linear-gradient(#0000 0 2px,#100a0520 2px 3px)
+}
+#overlay :is(.worn9,.tradeSide)>header{
+ padding:.55em .6em;gap:.7em;min-height:5em;
+ background:linear-gradient(90deg,#160f0cf0,#1b1b1985 50%,#19100b25),url(ash-border.png) center 33%/cover;
+ border:1px solid #140d0a;box-shadow:inset 1px 1px #a48b61,inset -2px -2px #0a0b09
+}
+#overlay :is(.worn9,.tradeSide) header h2{
+ font:1.94em/1 Iron,var(--muninn);letter-spacing:.015em;color:#dfcfa9;
+ text-transform:uppercase;text-shadow:0 2px #815332,3px 4px #100700
+}
+#overlay .gear .worn9 header{display:grid;grid-template-columns:auto 1fr auto;gap:.2em .65em}
+#overlay .worn9 header :is(img,button){grid-row:1/3}
+#overlay .worn9 header button{grid-column:3}
+#overlay :is(.worn9,.tradeSide) header :is(small,.tag){font:.98em/1.2 var(--muninn);letter-spacing:0;color:#dfc394;white-space:normal}
+#overlay :is(.worn9,.tradeSide) footer{padding:.55em;gap:.6em;background:#0b0f0f;border:1px solid #5f472f;color:#d2c3a0;font:1em/1.2 var(--muninn)}
+#overlay .worn9 footer{display:grid;grid-template-columns:1fr auto}
+#overlay .worn9 footer span:nth-child(2){grid-column:1/-1;grid-row:2}
+#overlay .gear .figure9{inset:0;background:linear-gradient(0deg,#080b0ce0,transparent 58%,#0f151741),url(ash-border.png) 51% center/cover}
+#overlay .gear .body9{min-height:0}
+#overlay .gear .weapons9{grid-auto-rows:5.7em}
+#overlay .gear .stats9{font:1em/1 var(--muninn);gap:.27em .8em;color:#c6c6b8}
+#overlay .gear .stats9 span{padding-bottom:.23em}
+#overlay .stats9 span[style]{background:repeating-linear-gradient(90deg,transparent 0 8px,#100c09 8px 10px) bottom/100% 4px no-repeat,linear-gradient(90deg,var(--gauge,#c99d55) var(--fill),#090c0d var(--fill)) bottom/100% 4px no-repeat}
+.stats9 span:first-child{--gauge:#c2684d}
+.stats9 span:nth-child(2){--gauge:#92ac82}
+#overlay .gear .grid.bay9{flex:0 1 auto;height:auto;max-height:none;background:#0b0f0f;border:1px solid #54432e;gap:2px}
+#overlay .gear .bay9>i{background:#101515;box-shadow:inset 2px 2px #090605,inset -1px -1px #252d2c;border:none}
+#overlay .gear .piece:not(.chosen,:hover,.over9,.vacant),#overlay .exchange .tradePair .product{
+ background:linear-gradient(#181c1eea,#101313f5),url(grit.png);
+ border:1px solid #100c0a;box-shadow:var(--bevel)
+}
+#overlay .gear .piece:is(.chosen,:focus-visible,:hover):not(.vacant),#overlay .tradePair .product:enabled:is(:hover,:focus-visible){
+ background:var(--cast),#53281c;border:1px solid #fac876;box-shadow:inset 2px 2px #a9582e,inset -2px -2px #c47839
+}
+#overlay .gear .piece:not(.issue9) svg{filter:brightness(1.2) drop-shadow(1px 2px 1px #000)}
+#overlay .gear .piece strong{font-family:var(--muninn);color:#ffe2a9}
+#overlay .gear .info9{min-height:9em;margin:0;padding:.55em .75em;background:linear-gradient(110deg,#1c2121df,#0c1011fa),url(grit.png);border-left:2px solid var(--gold)}
+#overlay .gear .info9 :is(small,p,em){font:1em/1.16 var(--muninn);letter-spacing:0}
+#overlay .gear .info9 h4{font:1.48em/1 var(--muninn);color:var(--gold)}
+#overlay .gear .quick9{min-height:2.6em;margin:0;padding:0;font:.96em var(--muninn)}
+#overlay :is(.gear .pack9,.tradeSide)>h3{
+ display:flex;align-items:center;margin:0;gap:.65em;font:1.15em/1 var(--muninn);text-transform:uppercase;
+ padding:.36em .5em;color:#e7e0c9;background:var(--cast),#252a26;
+ border-left:4px solid var(--accent,var(--gold));border-bottom:1px solid var(--edge)
+}
+#overlay .gear .pack9 h3 strong,.tradeSide>h3 b{margin-left:auto;color:var(--accent,var(--gold))}
+#overlay .exchange .tradePair{grid-template-columns:1fr 1fr}
+.tradeSide{display:flex;flex-direction:column;--accent:#dfaa6b}
+.tradeSide[data-counter=sell]{--accent:#dcc99a}
+#overlay .exchange:has(.tradePair) nav button{font:1em var(--muninn);padding:.5em .15em;min-width:0;letter-spacing:0}
+#overlay .exchange:has(.tradePair) .field-balance{font:1.32em var(--muninn);color:var(--gold);padding:.16em .5em}
+#overlay .exchange:has(.tradePair) .field-balance small{font-size:.6em}
+#overlay .tradePair .catalog{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:start;align-items:stretch;
+ min-height:0;overflow-y:auto;gap:4px;padding:4px;flex:1;background:#0c0a08
+}
+.tradePair .catalog>:not(.product){grid-column:1/-1}
+#overlay .exchange .tradePair .product{display:flex;flex-direction:column;position:relative;min-width:0;gap:.25em;
+ padding:.36em;align-items:stretch;font:1em/1 var(--muninn);text-align:center;text-transform:none}
+#overlay .tradePair .product>i{height:4.25em;width:100%;border:none;background:none;display:grid;place-items:center}
+#overlay .tradePair .product>i svg{width:96%;height:4.2em;max-width:100%;filter:brightness(1.2) drop-shadow(1px 2px 1px #000)}
+#overlay .tradePair .product b{font:1.05em/1.05 var(--muninn);letter-spacing:0;white-space:normal;overflow-wrap:anywhere}
+#overlay .tradePair .bid{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:.12em;border-top:1px solid #ffffff18;padding-top:.24em}
+#overlay .tradePair .bid em{font:1.2em/1 var(--muninn);color:var(--accent)}
+#overlay .tradePair .bid small{font:.87em/1 var(--muninn);letter-spacing:0;color:#c7c3ac}
+#overlay .tradePair .product div:not(.bid)>:is(.tag,span){display:none}
+#overlay .tradePair .stockDivider{background:#262824;color:#c5c3aa;font:1em var(--muninn);padding:.4em;text-align:left}
+#overlay .tradePair .trashTray{margin:0}
+#overlay .tradePair .product>i svg[style*="overflow:hidden"]{width:4.2em}
+#overlay .tradePair .product:has(.weaponArt){grid-column:span 2}
+#overlay .tradePair .trashTray:not(:has(.trashStock)){display:none}
+#overlay .tradePair .catalog{background:repeating-linear-gradient(0deg,#fff0 0 3px,#ffffff04 3px 4px),#090d0e}
+#overlay .gear .beltEditor{grid-template-columns:1fr auto;gap:.4em;padding:.5em;background:#101515;border:1px solid var(--edge)}
+#overlay .gear .beltRow{grid-row:1;grid-column:1/-1;gap:2px}
+#overlay .gear .beltHelp{display:flex;flex-wrap:wrap;gap:.2em .55em;font:.95em var(--muninn)}
+#overlay .gear .beltHelp strong{font:1.05em Iron,var(--muninn)}
+#overlay .gear .quick9{flex-wrap:wrap;gap:.25em;font-size:.87em}
+#overlay .gear .quick9 .part9{height:2.45em;margin:0}
+#overlay .gear .pack9>h3{flex-wrap:wrap;gap:.4em;flex-shrink:0;padding:.8em .4em;font:1.19em/1.1 var(--muninn)}
+#overlay .gear .pack9>h3 :is(strong,small){font:1em var(--muninn)}
+#overlay .gear .info9{flex:1 0 auto;max-height:24vh;overflow:auto}
+#overlay .gear .info9>div{flex-wrap:wrap}
+#overlay .gear .info9 aside button{padding:.48em}
+#overlay .gear .info9 h4{font:1.24em Iron,var(--muninn)}
+#overlay .gear .stats9{grid-template-columns:repeat(2,minmax(0,1fr));gap:.5em 1em}
+#overlay .tradeSide>h3{font:1.4em Iron,var(--muninn);border:1px solid #745633;box-shadow:inset 0 0 6px #000}
+#overlay .tradeSide>h3 b{color:#f3b76b}
+#overlay .exchange .tradeSide nav{display:flex;flex-wrap:wrap;gap:2px;padding:0;overflow:visible}
+#overlay .exchange .tradeSide nav button{flex:1 0 22%;color:#dbc59e;background:#222623;border:1px solid #100907;box-shadow:var(--bevel)}
+#overlay .exchange .tradeSide nav button:is(:hover,[aria-pressed=true]){background:var(--cast),#662915;color:#ffe69b;box-shadow:inset 2px 2px #290d09,inset -2px -2px #b48044}
+#overlay .exchange .tradeSide footer{min-height:5em;max-height:7em;overflow:auto}
+#overlay .exchange .tradeSide footer b{color:var(--gold)}
+#overlay .tradePair .trayHead{padding:.45em;gap:.5em;flex-wrap:wrap}
+#overlay .tradePair .trayHead button{font-size:1em;padding:.55em}
+#overlay .tradePair .trashStock{grid-template-columns:repeat(2,minmax(0,1fr));padding:.4em}
+#overlay .tradePair .trashStock button{font-size:.85em;gap:.25em;padding:.3em}
+#overlay .tradePair .catalog{scrollbar-color:#937348 #110e0b}
+#overlay .gear .worn9:before{display:none}
+#overlay .gear .figure9{overflow:hidden}
+#overlay .gear .figure9:before{display:none}
+#overlay .gear .piece.vacant{background:#101414;border-color:#494138}
+#overlay .gear .pack9 h3 small{font:.96em var(--muninn)}
+#overlay .tradeSide footer{display:block}
+#overlay .tradeSide footer b{display:inline}
+#overlay .gear .pack9>h3{display:grid;grid-template-columns:auto 1fr auto;gap:.25em .5em}
+#overlay .gear .pack9>h3 small{grid-row:2;grid-column:2;font-size:.82em}
+#overlay .gear .pack9>h3 strong{grid-column:3;grid-row:1/3;font-size:1.14em}
+#overlay .gear .pack9>h3 svg{grid-row:1/3}
+#overlay .exchange .tradePair .trashTray{background:#211b14;border-color:#765632}
+#overlay .exchange .tradePair .trashStock button{background:#15110c;border-color:#59472e}
+#overlay .exchange .tradePair .trayHead h3{font:1.35em Iron,var(--muninn)}
+#overlay .gear .info9 aside button,#overlay .gear .beltEditor>button{
+ background:#302820;color:#ffe3a6;box-shadow:var(--bevel);border:1px solid #080706
+}
+#overlay .gear .info9 aside button[data-use],#overlay .gear .info9 aside button:hover{
+ color:#ffdfa1;text-shadow:1px 2px #080303;background:var(--cast),#682c1b;box-shadow:inset 2px 2px #be7643,inset -2px -2px #281009
+}
+#overlay .gear .info9 aside button:enabled:hover{outline:1px solid var(--gold)}
+#overlay .gear .quick9 svg,#overlay .rails9 svg{width:2.6em;height:2.6em;position:static;fill:none;stroke:none;flex-shrink:0}
+#overlay .gear .pack9 h3 svg{width:2.2em;height:2.2em}
+#overlay .gear .piece.chosen:after{display:none}

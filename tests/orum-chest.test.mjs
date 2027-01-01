@@ -10,7 +10,7 @@ import {initRun} from '../dist/orders.js'
 import {conditions} from '../dist/sector.js'
 import {snapshot} from '../dist/vault.js'
 
-test('Eighth Horn chest is reachable from the street and pays exactly once per opening',t=>{
+test('Ninth Horn chest is reachable from the street and pays exactly once per opening',t=>{
  const pixels=(w,h)=>({data:new Uint8ClampedArray(w*h*4)})
  const ctx=new Proxy({createImageData:pixels,getImageData:(x,y,w,h)=>pixels(w,h),
   createLinearGradient:()=>ctx,createRadialGradient:()=>ctx,measureText:()=>({width:20})
@@ -30,7 +30,7 @@ test('Eighth Horn chest is reachable from the street and pays exactly once per o
   for(let i=0;i<=64;i++)assert.ok(!phys.blocked(ax+(bx-ax)*i/64,az+(bz-az)*i/64))
  }
  assert.ok(phys.blocked(chest.x,chest.z))
- const lid=bar.root.getObjectByName('Eighth Horn • Orum chest lid')
+ const lid=bar.root.getObjectByName('Ninth Horn • Orum chest lid')
  const bound=()=>new Box3().setFromObject(lid,true)
  assert.ok(bound().max.y<.77)
  const p1={x:10.6,z:chest.z,yaw:Math.PI/2,pitch:-.63,stance:0}

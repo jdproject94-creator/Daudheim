@@ -1,3 +1,4 @@
+import {lodgePathDistance,lodgeLocal,lodgeSite} from './hunt-layout.js'
 import {roadDistance} from './wayprint.js'
 import {biome,frozenHost,smooth} from './biomes.js'
 import {bridgeAt} from './hydrology.js'
@@ -46,7 +47,11 @@ export function groundCover(root,plants,rooms,walls,town){
   let low=Infinity,high=-Infinity
   function plant(type,x,z,a,w,h){
    const y=bed(x,z)
-   if(bridgeAt(x,z,3)||frozenHost(x,z)||(x*x+z*z>210**2&&roadDistance(x,z)<3.2)||verge(x,z)<3.3||y<waterline-.34||y<waterline&&type!=='sedge')return
+   if(Math.abs(x-lodgeSite.x)<7&&Math.abs(z-lodgeSite.z)<7){
+    const p=lodgeLocal(lodgeSite,x,z)
+    if(Math.abs(p.x)<4.1&&Math.abs(p.z)<3.4)return
+   }
+   if(lodgePathDistance(x,z)<.73||bridgeAt(x,z,3)||frozenHost(x,z)||(x*x+z*z>210**2&&roadDistance(x,z)<3.2)||verge(x,z)<3.3||y<waterline-.34||y<waterline&&type!=='sedge')return
    if(obstacles?.some(b=>abs(x-b.x)<b.w&&abs(z-b.z)<b.d))return
    // Shear only the root plane, keeping the shoots upright on a grade.
    const dx=bed(x+.5,z)-bed(x-.5,z),dz=bed(x,z+.5)-bed(x,z-.5)

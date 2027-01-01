@@ -1,9 +1,11 @@
+import {freeMode} from "../dist/free-aim.js"
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {assignDisplayUnit,displayDefaults,setDisplayUnits,formatClock,formatTemperature} from '../dist/display-units.js'
 import {normalizeHotkeys} from '../dist/hotkeys.js'
 import {inertiaMode} from '../dist/inertia-presets.js'
+import {wobbleHeight,targetLines} from '../dist/field-style.js'
 import {frameLimits} from '../dist/frame-budget.js'
 
 test('clock format handles midnight, midday, leading zeroes and 24-hour rollover',()=>{
@@ -34,10 +36,10 @@ function slice(a,b){
 function load(localStorage){
  const events={},overlay={addEventListener:(name,handler)=>events[name]=handler}
  const noop=()=>{}
- const vars={localStorage,overlay,displayDefaults,assignDisplayUnit,setDisplayUnits,inertiaMode,frameLimits,normalizeHotkeys,WORLD_FOV:70,
+ const vars={freeMode,localStorage,overlay,wobbleHeight,displayDefaults,assignDisplayUnit,setDisplayUnits,inertiaMode,frameLimits,normalizeHotkeys,WORLD_FOV:70,
   sound:{volume:noop,music:noop},reflectAudio:noop,document:{querySelector:()=>({setAttribute:noop})},svg:noop}
  const cfg=Function(...Object.keys(vars),[
-  slice('const lightingModes=', 'wireHotkeys(overlay,cfg,save)'),
+  'const app={}',slice('const lightingModes=', 'wireHotkeys(overlay,cfg,save)'),
   'const temporaryWater=false',
   slice('function save(){','function reflectAudio('),
   slice("overlay.addEventListener('change',e=>{","overlay.addEventListener('input',e=>{"),
@@ -65,4 +67,40 @@ test('both selectors persist via the shipping settings path and old or corrupt s
  again.change('clockFormat','12h')
  const reset=load(storage)
  assert.equal(reset.cfg.clockFormat,'12h');assert.equal(reset.cfg.temperatureUnit,'C')
+})
+
+test('Soft wobble retains its own pixel selection across a settings reload',()=>{
+ const storage={rogueSettings:'{"lines":648,"softWobble":true}'}
+ const start=load(storage)
+ assert.equal(targetLines(start.cfg),540)
+ start.change('lines','720')
+ const next=load(storage)
+ assert.equal(targetLines(next.cfg),720)
+ assert.equal(next.cfg.lines,648)
+ next.cfg.softWobble=false
+ next.change('lines','288')
+ const last=load(storage)
+ assert.equal(targetLines(last.cfg),288)
+ assert.equal(last.cfg.wobbleLines,720)
+ assert.equal(targetLines(load({rogueSettings:'{"wobbleLines":9999}'}).cfg),540)
+})
+
+test('free aim defaults to balanced and persists independently of weapon inertia',()=>{
+ const storage={rogueSettings:'{"inertia":"heavy","freeAim":"bad"}'}
+ assert.equal(load(storage).cfg.freeAim,'balanced')
+ for(const mode of ['off','subtle','balanced','heavy']){
+  load(storage).change('freeAim',mode)
+  const {cfg}=load(storage)
+  assert.equal(cfg.inertia,'heavy');assert.equal(cfg.freeAim,mode)
+ }
+})
+
+test('iron sights default to balanced and can be locked independently of hip fire',()=>{
+ const storage={rogueSettings:'{"freeAim":"heavy"}'}
+ assert.equal(load(storage).cfg.ironAim,'balanced')
+ for(const mode of ['off','subtle','balanced','heavy']){
+  load(storage).change('ironAim',mode)
+  const {cfg}=load(storage)
+  assert.equal(cfg.freeAim,'heavy');assert.equal(cfg.ironAim,mode)
+ }
 })

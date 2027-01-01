@@ -1,9 +1,12 @@
+import {wardModel} from './wardbore.js'
+import {wardGrip} from './ward-grip.js'
+import {sampleWard} from './ward-motion.js'
 import {shotMotion} from './shot-motion.js'
 import {muzzleJet,ignite} from './discharge.js'
 // R.O.G.U.E. — first person equipment. Geometry in centimetres, -Z downrange.
 // At full aim the front post and rear aperture share the centre of the frame.
 import {applyCover} from './cover-tilt.js'
-import {ADS,ACTION,ironDepth,carryFor,fitProjection} from './viewmodel.js'
+import {converge,hipZero,ADS,ACTION,ironDepth,carryFor,fitProjection} from './viewmodel.js'
 import {bowHold} from './bow-hold.js'
 import {brush,blockMap} from './pigment.js'
 import {stkModel,stkIronHeight} from './stk-model.js'
@@ -16,6 +19,7 @@ import {talonModel,talonIronHeight,talonCaseSocket} from './talon-model.js'
 import {talonBrassTime,talonPose} from './talon-cycle.js'
 import {sampleTalon} from './talon-motion.js'
 import {playerRig} from './player-rig.js'
+import {greatsword} from './zweihander-motion.js'
 import {fieldKnife} from './blade.js'
 import {guns} from './arsenal.js'
 import {fieldGun} from './armatures.js'
@@ -234,6 +238,7 @@ export function makeWeapon(camera,worldEject,cfg,tabletScene){
  camera.userData.handMats=mats
  const heldKit={kit,group,sleeve}
  const muninn=fieldTablet(tabletScene||unit,mats,heldKit)
+ let sword
  const knife=fieldKnife(unit,mats,heldKit)
  camera.userData.handKnife=knife.root.getObjectByName("Knife grip")
  // Share the hand poses for weapons with matching grip sockets. Bake
@@ -241,6 +246,14 @@ export function makeWeapon(camera,worldEject,cfg,tabletScene){
  const grips={}
  function attach(name){
   const pm=guns[name].slot==='pm',root=group(base,guns[name].name)
+  if(name==='wardbore'){
+   const parts=wardModel(root),right=triggerHand(root,mats,false,false,true),trigger=root.children.at(-1)
+   const left=wardGrip(supportHand(root,mats,false,true,true))
+   trigger.userData.heldHand=left.hand.userData.heldHand=true
+   trigger.position.y-=1.45;right.y-=1.45
+   models[name]={root,...parts,trigger,right,left,pm:false}
+   root.visible=false;return
+  }
   if(name==='bow'){
    models[name]={root,bow:bowHold(root,mats,group)}
    root.visible=false;return
@@ -390,7 +403,7 @@ export function makeWeapon(camera,worldEject,cfg,tabletScene){
  const shade=new T.Mesh(new T.PlaneGeometry(500,500),new T.MeshBasicMaterial({map:shadeTex,transparent:true,depthTest:false,depthWrite:false}))
  shade.position.z=-100;shade.visible=false;shade.renderOrder=10;unit.add(shade)
  const hook=v(.64,-4.6,-4.89),contact=v(),joint=v()
- const dir=v(),inverse=new T.Quaternion(),wrist=v(),shoulder=v()
+ const zeroPoint=v(),dir=v(),inverse=new T.Quaternion(),wrist=v(),shoulder=v()
  const reachLeft=arms.left.solve,reachRight=arms.right.solve
  function aimArm(arm,joint,x,y,z,wristAxis){
   arm.position.copy(joint)
@@ -426,7 +439,7 @@ export function makeWeapon(camera,worldEject,cfg,tabletScene){
   const key=weapon?(options.item??weapon):null
   const change=weapon!==active||key!==activeKey
   // Explicit pose samplers can cut straight to an arbitrary firearm.
-  const live=cfg||weapon==='knife'||active==='knife'||transfer.moving
+  const live=cfg||weapon==='zweihander'||active==='zweihander'||weapon==='knife'||active==='knife'||transfer.moving
   const step=live?transfer.advance(options,active,change,velocity,spin):dt
   if(step<0){
    flash.visible=shade.visible=false
@@ -438,7 +451,7 @@ export function makeWeapon(camera,worldEject,cfg,tabletScene){
    if(weapon===active)active=null // same model, different inventory instance
   }
   animate(step===dt?options:{...options,dt:step})
-  const moving=knife.root.visible?fist:base
+  const moving=sword?.root.visible?sword.blade:knife.root.visible?fist:base
   if(!change&&dt>0&&dt<.15){
    velocity.subVectors(moving.position,previous).multiplyScalar(1/dt).clampLength(0,127)
    rotation.copy(previousQ).invert().premultiply(moving.quaternion)
@@ -448,7 +461,7 @@ export function makeWeapon(camera,worldEject,cfg,tabletScene){
   }
   previous.copy(moving.position);previousQ.copy(moving.quaternion)
  }
- function animate({cover,time=0,dt=0,fireMode='AUTO',bowDraw,bowAge,afloat=0,weapon=null,lit=false,equip,mounts,rounds,reserve=Infinity,cycleSound,tablet=false,inspect=false,ads=0,kick=0,walk=0,stride=0,reload=0,sprint=0,blade=null,skin=null,shot,shotTime,shotIn}={}){
+ function animate({insertCount,cover,time=0,dt=0,fireMode='AUTO',bowDraw,bowAge,afloat=0,weapon=null,lit=false,equip,mounts,rounds,reserve=Infinity,cycleSound,tablet=false,inspect=false,ads=0,kick=0,walk=0,stride=0,reload=0,sprint=0,blade=null,guard=0,kickGuard=0,skin=null,shot,shotTime,shotIn}={}){
   // animate() runs after any stow tail. Use the projection of the item
   // actually on screen, including the blade while dressing a carcass.
   fitProjection(camera,tablet||skin>=.07?null:weapon)
@@ -458,7 +471,7 @@ export function makeWeapon(camera,worldEject,cfg,tabletScene){
   if(tablet)muninn.pose(time,camera.aspect)
   // Stream newly acquired equipment. Keep controls and ammo live while
   // downloading, and replace only the temporary low-detail model.
-  if(weapon && weapon!=='pm' && weapon!=='val' && weapon!=='stk47' && weapon!=='bow' && guns[weapon] && !models[weapon]?.sampleGun){
+  if(weapon && weapon!=='wardbore' && weapon!=='pm' && weapon!=='val' && weapon!=='stk47' && weapon!=='bow' && guns[weapon] && !models[weapon]?.sampleGun){
    if(hasModel(weapon)){
     if(models[weapon])models[weapon].root.removeFromParent()
     attach(weapon)
@@ -477,6 +490,7 @@ export function makeWeapon(camera,worldEject,cfg,tabletScene){
    if(held&&!held.sampleGun&&!held.bow)held.root.add(held.left.hand,held.trigger)
    for(const name in models)models[name].root.visible=name===weapon
   }
+  if(sword)sword.root.visible=false
   if(Number.isFinite(skin)&&skin>=.07){
    knife.root.visible=true;base.visible=false;draw=glow=lastKick=0
    knife.dress(sat(skin))
@@ -486,6 +500,12 @@ export function makeWeapon(camera,worldEject,cfg,tabletScene){
   // Ease wide carries inward on portrait displays without changing the lens.
   const narrow=1-smooth(camera.aspect,9/16,1)
   knife.root.visible=weapon==='knife'
+  if(weapon==='zweihander'){
+   sword??=greatsword(unit,mats)
+   sword.root.visible=true;base.visible=false
+   sword.pose({time,walk,stride,sprint,blade,guard,kickGuard,afloat,turnX,turnY,narrow})
+   return
+  }
   if(knife.root.visible){
    base.visible=false
    draw=min(1,draw+dt*4.35)
@@ -509,9 +529,9 @@ export function makeWeapon(camera,worldEject,cfg,tabletScene){
   const {tip,H,relief,lens,coating,shield,grip:lowerGrip,flash:device,stats}=fit(model,weapon,mounts)
   model.counter?.(rounds)
   const power=stats.recoil,quiet=device==='tube'||stats.range<20
-  const stk=weapon==='stk47',talon=weapon==='val',kbp=weapon==='pm',checking=inspect&&(talon||stk)
-  left.userData.braced=stk||talon
-  left.binding.visible=right.binding.visible=stk||talon||kbp
+  const ward=weapon==='wardbore',stk=weapon==='stk47',talon=weapon==='val',kbp=weapon==='pm',checking=inspect&&(talon||stk)
+  left.userData.braced=ward||stk||talon
+  left.binding.visible=right.binding.visible=ward||stk||talon||kbp
   draw=checking?1:equip??min(1,draw+dt*3.9)
   const lower=max(stow,1-smooth(draw,0,1)),r=reload
   // Keep the optic out of the eye until the firing hand clears the bolt.
@@ -524,9 +544,9 @@ export function makeWeapon(camera,worldEject,cfg,tabletScene){
   // still drive the rig via kick alone. Decaying recoil is never a new shot.
   const fired=shot??(kick>lastKick+.08)
   if(fired){
-   shotAge=0;drift=Math.random()-.5
+   shotAge=0;drift=ward?.12:Math.random()-.5
   }else shotAge=min(1,shotAge+dt)
-  if((stk||talon||kbp)&&shotTime!==undefined)shotAge=shotTime
+  if((ward||stk||talon||kbp)&&shotTime!==undefined)shotAge=shotTime
   motion.advance(dt,fired,shotAge,drift,cover?.kg??(pm?.92:1.95-.026*tip),pm,hold)
   // Fade the projected sight in only after the eye is near the optical axis.
   if(shield&&hold>.67){
@@ -544,7 +564,7 @@ export function makeWeapon(camera,worldEject,cfg,tabletScene){
    }
   }
   const snap=fade(r,.627,.688,.694,.773),slam=fade(r,.847,.902,.911,.974)
-  const seat=(!stk&&!talon&&!kbp&&!model.sampleGun&&!model.breakAction?snap-.5*slam:0)
+  const seat=(!ward&&!stk&&!talon&&!kbp&&!model.sampleGun&&!model.breakAction?snap-.5*slam:0)
   // Keep the muzzle tucked above the waterline but give aim priority.
   // A short release after a shot keeps consecutive rounds in one stance.
   if(kick>.01)braced=1
@@ -563,7 +583,7 @@ export function makeWeapon(camera,worldEject,cfg,tabletScene){
     cycleSound?.(weapon,(shotAge-dt)/model.cycle,shotAge/model.cycle)
   }
   const pose=model.sampleGun?.(r,rounds===0||model.extract,checking,time,lowerGrip,hold,kick,shotAge,rounds,reserve)
-  const lift=pose||stk||talon||kbp?0:tilt
+  const lift=pose||ward||stk||talon||kbp?0:tilt
   // Streamed clips contribute local deltas from their bind pose. Attachments
   // with glass retain physical eye relief. Both rifle grips move with their shared hip socket.
   const at=pose?.position,orient=pose?.rotation
@@ -604,7 +624,8 @@ export function makeWeapon(camera,worldEject,cfg,tabletScene){
    base.rotation.y+=swim*(.294+.034*wave)
    base.rotation.z-=swim*(.143-.042*swell)
   }
-  if(stk){
+  if(ward)sampleWard(base,model,r,shotAge,insertCount,hip)
+  else if(stk){
    sampleStK(base,model,r,checking,time,stkTravel(shotAge),rounds===0)
    model.shoe.rotation.x=stkPress(shotAge)
    model.trigger.userData.press(-model.shoe.rotation.x/.20)
@@ -613,8 +634,8 @@ export function makeWeapon(camera,worldEject,cfg,tabletScene){
   else if(talon)sampleTalon(base,model,r,checking,time,kick,shotAge,lowerGrip,!(rounds>0))
   const rightLatch=weapon==='brine'
   const work=rightLatch?fade(r,.77,.836,.861,.902):charge
-  if(!stk&&!talon&&!kbp&&!pose)action.position.z=(pm?2.9:4.18)*max(smooth(kick,.177,.946),work)
-  if(!stk&&!talon&&!pm&&!pose){
+  if(!ward&&!stk&&!talon&&!kbp&&!pose)action.position.z=(pm?2.9:4.18)*max(smooth(kick,.177,.946),work)
+  if(!ward&&!stk&&!talon&&!pm&&!pose){
    const reach=rightLatch?fade(r,.666,.768,.861,.983):0
    const clear=rightLatch?fade(r,.653,.705,.727,.768)+fade(r,.861,.901,.943,.987):0
    const follow=rightLatch?fade(r,.77,.836,.903,.984):0
@@ -649,6 +670,24 @@ export function makeWeapon(camera,worldEject,cfg,tabletScene){
    base.position.x-=focus*dir.x
    base.position.y-=focus*dir.y
   }
+  // Solve before recoil and wrists. Remove the parent carry transform
+  // from the target, preserving the stock's lateral movement and roll.
+  // As the opening check settles, restore the same hip alignment used
+  // on the first playable frame. Leave the authored bolt pull alone.
+  const alignment=checking?1-clipBlend:inspect?0:1
+  if(alignment&&hold<.8){
+   const q=cover?.free?.rig
+   zeroPoint.set(0,0,-hipZero)
+   if(q)zeroPoint.applyQuaternion(q)
+   const carrier=unit.parent
+   if(carrier!==camera){
+    zeroPoint.addScaledVector(carrier.position,-100)
+    zeroPoint.applyQuaternion(inverse.copy(carrier.quaternion).invert())
+   }
+   if(q)zeroPoint.applyQuaternion(inverse.copy(q).invert())
+   const ready=(1-smooth(run,0,.75))*(1-lower)*(1-swim)*(1-tilt)
+   converge(base.rotation,base.position,zeroPoint,hold,ready*alignment)
+  }
   motion.apply(base,hold,power*(1-tilt)*(1-lower),pm,shield)
   // Ease the receiver before solving the arms. Leave the magazine, bolt
   // and hand tracks on their original clocks. Fade out before returning
@@ -660,9 +699,13 @@ export function makeWeapon(camera,worldEject,cfg,tabletScene){
   }
   if(cfg&&r){filtered.copy(base.position);filteredQ.copy(base.quaternion)}
   previousPhase=r
+  if(!inspect&&cover?.free&&(cover.free.x||cover.free.y)){
+   base.position.applyQuaternion(cover.free.rig)
+   base.quaternion.premultiply(cover.free.rig)
+  }
   if(!inspect)applyCover(base,cover,pm,ads,r,lower,swim,narrow)
   if(pose)model.reachGun(base,swim,r,bob,stride,checking?time:0,dt)
-  else if(stk||talon||kbp){
+  else if(ward||stk||talon||kbp){
    inverse.copy(base.quaternion).invert()
    wrist.copy(grip.socket).applyQuaternion(grip.hand.quaternion).add(grip.hand.position)
    left.userData.release=grip.hand.userData.release
@@ -707,7 +750,7 @@ export function makeWeapon(camera,worldEject,cfg,tabletScene){
   if(fired){
    glow=1
    pendingBrass=stk||talon||kbp
-   discharge(weapon,pm,time,quiet,!pendingBrass&&!model.cycle)
+   discharge(weapon,pm,time,quiet,!ward&&!pendingBrass&&!model.cycle)
   }
   else{
    if(model.spent&&(r?r>=.17:rounds&&shotAge>=model.cycle*.428)){
@@ -727,7 +770,8 @@ export function makeWeapon(camera,worldEject,cfg,tabletScene){
  }
  update({weapon:'stk47'})
  function prime(id){
-  if(guns[id]&&!models[id]&&(id==='stk47'||id==='bow'||hasModel(id)))attach(id)
+  if(id==='zweihander'&&!sword){sword=greatsword(unit,mats);sword.root.visible=false}
+  if(guns[id]&&!models[id]&&(id==='stk47'||id==='bow'||id==='wardbore'||hasModel(id)))attach(id)
  }
  // Read the very same cached fitting used by animate(), including the
  // live muzzle device length. No per-gun clearance table or mesh traversal.

@@ -1,3 +1,6 @@
+import {lightSounds,smokeSounds} from './smoking-audio.js'
+import {ignition,light,remaining} from './smoking.js'
+import {nearFire} from './records.js'
 import {capture} from './recorder.js'
 import * as T from './lib/three.module.min.js'
 import {surface,clearance} from './anomaly-fields.js'
@@ -65,9 +68,18 @@ export function kitActions(scene,land,phys,cam,sound,ui){
   if(id==='water')p.consume.water=p.water
   return true
  }
+ const sourceFor=p=>ignition(p,land,phys,nearFire,clearance)
  function consume(p,id){
+  if(id==='cigarettes'&&remaining(p)){ui.notify('Already smoking');return false}
   const prop=id==='porridge'?'stew':id==='roast'?'ration':id
   if(p.fall||p.hp<=0||!Object.hasOwn(durations,prop)||!canConsume(p,id)||p.opening||p.scene||p.skin||p.consume)return false
+  if(id==='cigarettes'){
+   const source=sourceFor(p)
+   if(!source){ui.notify('Need a lighter, campfire or Kiln');return false}
+   begin(p,id,prop)
+   p.consume.source=source
+   return true
+  }
   return begin(p,id,prop)
  }
  // Cast from the body to the actual dip point. A level sight test would
@@ -116,7 +128,7 @@ export function kitActions(scene,land,phys,cam,sound,ui){
  }
  function finish(p,c){
   p.consume=null;p.delay=.23
-  if(c.held&&(c.item==='water'||p[c.item]>0))p.tool=c.item
+  if(c.id!=='cigarettes'&&c.held&&(c.item==='water'||p[c.item]>0))p.tool=c.item
  }
  function release(){
   bolt.visible=true;age=0
@@ -140,6 +152,7 @@ export function kitActions(scene,land,phys,cam,sound,ui){
    if(p.tool==='water'&&!p.water){
     if(input.tap&&!refill(p))ui.notify('Empty canteen · Find water to refill')
    }else if(!(p[p.tool]>0))stow(p)
+   else if(input.tap&&p.tool==='cigarettes')consume(p,p.tool)
    else if(input.tap&&!consume(p,p.tool))ui.notify(p.tool==='water'?'Already hydrated':'Already full')
   }
   const c=p.consume
@@ -152,10 +165,18 @@ export function kitActions(scene,land,phys,cam,sound,ui){
     return
    }
    c.phase=min(1,was+dt/durations[c.id])
-   sound.consume?.(c.refill?'refill':c.item||c.id,c.phase,was)
-   if(was<point&&c.phase>=point){
+   if(c.discard){
+    if(was<.68&&c.phase>=.68)sound.cue('cloth',.076,1.25,.08)
+   }else if(c.id==='cigarettes'){
+    if(was<point&&(p.fall||p.hp<=0||p.scene||sourceFor(p)!==c.source)){
+     finish(p,c);ui.notify('Lighting interrupted');return
+    }
+    lightSounds(sound,c.source,was,c.phase)
+   }else sound.consume?.(c.refill?'refill':c.item||c.id,c.phase,was)
+   if(!c.discard&&was<point&&c.phase>=point){
     const hp=p.hp
-    if(c.refill?refillCanteen(p):use(p,c.item||c.id)){
+    if(c.id==='cigarettes'?light(p):c.refill?refillCanteen(p):use(p,c.item||c.id)){
+     if(c.id==='cigarettes')sound.cue('smoking:ember0',.046,1,-.05)
      if(c.refill)ui.notify('Canteen refilled · Filtered water '+canteenGauge(p))
      else if(c.id==='kit')ui.notify('Trauma kit   /   +'+Math.round(p.hp-hp)+' HP')
      ui.checkpoint?.()
@@ -163,6 +184,7 @@ export function kitActions(scene,land,phys,cam,sound,ui){
    }
    if(c.phase>=1)finish(p,c)
   }
+  if(p.smokeUntil)smokeSounds(p,sound,dt)
   const zoom=+(p.tool==='binoculars'&&!!input.aim&&!p.scene)
   p.opticZoom+=max(-dt*3.16,min(dt*2.42,zoom-p.opticZoom))
   if(p.tool==='echo'){

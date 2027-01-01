@@ -24,7 +24,7 @@ function nameplate(shell){
  shell.add(badge)
 }
 // The viewer plays the training broadcast. In the field the same case
-// carries the interactive terminal, with a separate paused grip.
+// carries the interactive terminal, with a separate grip.
 export function fieldTablet(unit,mats,{kit,group}){
  const root=group(unit,'Muninn FT-12'),shell=group(root,'Terminal housing'),k=kit(shell,mats)
  root.visible=false
@@ -154,7 +154,10 @@ export function fieldTablet(unit,mats,{kit,group}){
 export function tabletFit(w,h){
  const tall=h>w,side=tall?14.4:25.6,long=tall?25.6:14.4
  const ratio=T.MathUtils.clamp(w/h,tall?.50:1.12,tall?.92:1.85)
- const width=Math.round(Math.min(w*(tall?.81:.718),h*ratio*(tall?.79:.724)))
+ // Leave a little peripheral vision around the case. Keep touch
+ // displays closer so the projected controls remain usable.
+ const framing=tall||w<800?.97:.94
+ const width=Math.round(framing*Math.min(w*(tall?.81:.718),h*ratio*(tall?.79:.724)))
  const height=Math.round(width/ratio),scale=width/side
  return {width,height,tall,scale,stretch:height/(scale*long)}
 }
@@ -167,11 +170,12 @@ function reader(scene,root,shell,hold){
  const glow=new T.PointLight(0xa0ffe4,66,24)
  glow.position.set(0,0,8);root.add(glow)
  const offset=new T.Vector3()
- // A second view of the frozen equipment lets it lower without advancing a
- // reload, a treatment or the simulation. Never move the gameplay camera.
+ // Negative time belongs to the equipment, positive to the terminal.
+ // At zero both are below the frame. Reversals keep the same pose.
  const lower=new T.PerspectiveCamera()
- let fit,host,draw,held,elapsed,last,frame,focal
- const stowMs=185,liftMs=530
+ const device={scene,camera},equipment={scene:null,camera:lower}
+ const stow=.30,lift=.53
+ let fit,host,focal,time,closing,reduced
  function layout(){
   fit=tabletFit(innerWidth,innerHeight)
   camera.aspect=innerWidth/innerHeight
@@ -182,23 +186,32 @@ function reader(scene,root,shell,hold){
   host.style.setProperty('--glass-w',fit.width+'px')
   host.style.setProperty('--glass-h',fit.height+'px')
  }
- function stow(u){
-  const down=ease(0,1,u)
-  lower.position.set(-.07*down,.40*down,.018*down)
-  lower.rotation.set(.62*down,-.10*down,.21*down,'YXZ')
-  draw(held.parent,lower)
+ function carry(eye){
+  // Follow the current weapon or tool projection, including a changing
+  // sight or reload. Only the render camera travels, never the shot ray.
+  // Accelerate through the hidden part of the reach. Braking here
+  // would leave the frame empty between the two sets of hands.
+  const down=(1+time/stow)**2
+  equipment.scene=eye.parent
+  lower.projectionMatrix.copy(eye.projectionMatrix)
+  lower.projectionMatrixInverse.copy(eye.projectionMatrixInverse)
+  lower.near=eye.near;lower.far=eye.far
+  lower.userData=eye.userData
+  lower.position.set(-.052*down,.29*down,.035*down)
+  lower.rotation.set(.57*down,-.095*down,.155*down,'YXZ')
+  return equipment
  }
  function pose(u){
   const {scale}=fit
   // The elbows bring the lower edge up first, then the wrists roll the
   // glass level. Brake before the stop, with a small damped follow-through.
-  const carry=1-ease(-.08,.81,u),turn=1-ease(.03,.88,u)
+  const carry=1-ease(-.13,.87,u),turn=1-ease(.01,.91,u)
   const brake=ease(.44,.77,u)*(1-ease(.77,1,u))
   const arc=sin(Math.PI*u)**2
   const x=-4.7*carry-1.34*arc+.11*brake
-  const y=-(fit.tall?36:27)*carry+.39*brake
+  const y=-(fit.tall?36:27)*carry+.21*brake
   const z=-5.5*carry-3.1*arc+.22*brake
-  const pitch=-.78*turn+.041*brake,yaw=.28*turn-.036*arc,roll=.28*turn-.055*arc-.014*brake
+  const pitch=-.78*turn+.022*brake,yaw=.28*turn-.036*arc,roll=.28*turn-.055*arc-.014*brake
   root.rotation.set(pitch,yaw,roll,'YXZ')
   root.position.set(x,y,z-focal/scale).sub(offset.set(0,0,1.261).applyQuaternion(root.quaternion))
   hold(fit.tall?5.89:0,true)
@@ -206,44 +219,46 @@ function reader(scene,root,shell,hold){
   // the glass. At rest remove the transform for exact map picking.
   host.style.setProperty('--glass-pose',u===1?'none':
    `perspective(${focal}px) translate3d(${x*scale}px,${-y*scale}px,${z*scale}px) rotateY(${yaw}rad) rotateX(${-pitch}rad) rotateZ(${-roll}rad)`)
-  host.classList.toggle('raising',u<1)
-  draw(scene,camera)
  }
- function tick(now){
-  // Discard time lost to the first chart bake, tab suspension or a slow
-  // graphics submission instead of snapping straight to the raised pose.
-  elapsed+=Math.max(0,Math.min(40,now-last));last=now
-  if(elapsed<0)stow(1+elapsed/stowMs)
-  else pose(Math.min(1,elapsed/liftMs))
-  if(elapsed<liftMs)frame=requestAnimationFrame(tick)
+ function present(){
+  const raised=time===lift&&!closing
+  host.classList.toggle('raising',!raised)
+  host.inert=!raised
+  if(time<0)host.style.setProperty('--glass-pose','translateY(150vh)')
+  else pose(time/lift)
  }
- function open(overlay,render,eye){
-  host=overlay;draw=render;root.visible=true
+ function open(overlay){
+  host=overlay
   host.classList.add('handheld')
-  layout()
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches){pose(1);return}
-  held=eye
-  elapsed=held?-stowMs:0
-  if(held){
-   lower.projectionMatrix.copy(held.projectionMatrix)
-   lower.projectionMatrixInverse.copy(held.projectionMatrixInverse)
-   lower.near=held.near;lower.far=held.far
-   lower.userData=held.userData
-   host.classList.add('raising')
-   host.style.setProperty('--glass-pose','translateY(150vh)')
-   stow(0)
-  }else pose(0)
-  frame=requestAnimationFrame(now=>{last=now;frame=requestAnimationFrame(tick)})
+  reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+  closing=false
+  time=reduced?lift:-stow
+  resize()
+ }
+ function setClosing(down){
+  closing=down
+  if(reduced)time=down?-stow:lift
+  present()
+ }
+ function frame(dt,eye){
+  const last=time
+  // A missed presentation must not skip an entire hand movement.
+  const step=Math.min(1/30,Math.max(0,dt))
+  time=closing?max(-stow,time-step):Math.min(lift,time+step)
+  if(time!==last)present()
+  root.visible=time>=0
+  return root.visible?device:carry(eye)
  }
  function resize(){
-  cancelAnimationFrame(frame)
-  layout();pose(1)
+  layout();present()
  }
  function close(){
-  cancelAnimationFrame(frame)
+  if(!host)return
+  host.inert=false
   host.classList.remove('handheld','raising')
   for(const key of ['--glass-w','--glass-h','--glass-pose'])host.style.removeProperty(key)
-  host=draw=held=null;root.visible=false
+  host=null;root.visible=false;closing=false
  }
- return {root,open,resize,close,get active(){return !!host}}
+ return {root,open,resize,close,frame,setClosing,get active(){return !!host},
+  get closing(){return closing},get returned(){return closing&&time===-stow}}
 }

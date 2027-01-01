@@ -1,3 +1,5 @@
+import {calendarAt,daySeconds} from './world-clock.js'
+import {lodgePoint} from './hunt-layout.js'
 import {incident,examine} from './field-history.js'
 import {hint as keyHint} from './key-hints.js'
 import {salvageSupplies} from './provisions.js'
@@ -33,6 +35,8 @@ const pockets={
 }
 const spare=[[1.3,1.75],[-1.78,.73],[1.27,-1.3],[-.73,-1.58],[.11,.3]]
 function locateCase(r,i,phys){
+ // The old field case stays on the same ledger, outside the hunter’s quarters.
+ if(r.hunt)return {...lodgePoint(r,4.64,-.42),i,name:r.name}
  const d=i%2||i%6===4&&i%36>=18?-1:1
  const options=pockets[r.outfit]||spare,start=(i*37+floor(i/4))%options.length
  const line=(x,z)=>{
@@ -46,7 +50,6 @@ function locateCase(r,i,phys){
   const x=r.x+d*u,z=r.z+v
   if(!phys.blocked(x,z,.61)&&line(x,z))return {x,z,i,name:r.name}
  }
- // Nordfunk is the lone enclosed site, approached through its door.
  return {x:r.x-1,z:r.z-1,i,name:r.name}
 }
 
@@ -86,7 +89,7 @@ export function field(scene,land,phys,sound,ui,unstable,factions,extras,cam){
    if(count>=cases.length)return
    const {obj,lid}=cases[count++],open=pos.i!=null&&!!p.fieldCases[pos.i]
    lid.rotation.x=open?-1.92:0
-   const {x,z}=pos,floor=pos.i!=null&&!land.ruins[pos.i].outfit
+   const {x,z}=pos,floor=pos.i!=null&&!land.ruins[pos.i].outfit&&!land.ruins[pos.i].hunt
    const h=ground(x,z)
    obj.visible=true;obj.position.set(x,h+water(x,z)+(floor?.031:-.027),z)
    obj.rotation.set(floor?0:Math.atan((ground(x,z-.26)-ground(x,z+.26))/.52),0,
@@ -97,7 +100,6 @@ export function field(scene,land,phys,sound,ui,unstable,factions,extras,cam){
   for(let i=count;i<cases.length;i++)cases[i].obj.visible=false
  }
  function drop(p,m,source){
-  sound.kill?.(m)
   const list=[],zeal=m.type==='zealot'
   const rifle=m.human||m.ally?m.rifle??issueFor(m.key,m.team):undefined
   if(m.ally){
@@ -118,6 +120,8 @@ export function field(scene,land,phys,sound,ui,unstable,factions,extras,cam){
     if(random()<.22)list.push(['kit',1])
    }
    list.push([choose(['tobacco','bolts','wire','watch','battery','tape']),1])
+  }else if(m.type==='hare'){
+   list.push(['smallGameMeat',1],['hareHide',1])
   }else if(m.type==='deer'){
    list.push([m.cleanKill?'gameMeat':'damagedMeat',2+(random()<.01*p.skills.hunter?1:0)],['deerHide',1],['deerAntlers',1])
   }else{
@@ -202,7 +206,7 @@ export function field(scene,land,phys,sound,ui,unstable,factions,extras,cam){
    chest.open(p.elapsed)
    p.focus=null
    sound.cue('click',.16,.61)
-   finances(p,'Eighth Horn · test chest',credit)
+   finances(p,'Ninth Horn · test chest',credit)
    return {what,list:[]}
   }
   if(what==='record'){
@@ -221,10 +225,10 @@ export function field(scene,land,phys,sound,ui,unstable,factions,extras,cam){
    if(bloom){p.event=null;if(p.chosen==='event')p.chosen=''}
    sound.pickup();focus(p);return {what,list:[]}
   }else if(what==='drop'){
-   if(!o.human&&o.type!=='shambler'&&!o.skinned){o.skinned=true;gain=6;if(o.type!=='deer')capture(p,'skin')}
+   if(!o.human&&o.type!=='shambler'&&!o.skinned){o.skinned=true;gain=6;if(o.type!=='deer'&&o.type!=='hare')capture(p,'skin')}
   }else if(what==='case'){
    if(!p.fieldCases[o.i]&&!(p.searched[o.i]>p.elapsed)){
-    const r=rng((o.i+7)*1827+floor(p.elapsed/2880))
+    const r=rng((o.i+7)*1827+floor(calendarAt(p)/daySeconds))
     const list=[[choose(food,r),1],[choose(['kit','scrap','ammo','rounds','m43'],r),1],[choose(['wire','battery','tape','watch','bolts','tobacco'],r),1]]
     const key=list[1][0];list[1][1]=key==='kit'?1:key==='scrap'?3:12
     if(r()<.19)list.push([choose(Object.keys(tiers).filter(k=>tiers[k]===2&&!guns[k]),r),1])

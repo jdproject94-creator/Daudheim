@@ -151,9 +151,8 @@ export function messRoom(k){
  box(1.083,1.075,.233,.244,.028,.284,oak,wood)
  k.rect(V(1.083,1.091,.233),V(.21,0,0),V(0,0,-.248),0xffffff,k.ink,...k.uv.tally)
  flat(.932,.077,.97,3.96,2.869,0x904920,spill)
- // Flush cut chart and hanging scale in the receiving bay.
- box(-1.906,1.764,-4.362,1.404,1.083,.049,enamel,wood)
- print('cuts',-1.906,1.764,-4.332,1.32,.975)
+ // Keep the receiving-bay wall plain behind the hanging meats. The
+ // single cut chart remains at the rear prep table.
  const u=-1.12
  box(u,2.454,1.22,.101,.092,.57,steel,metal)
  pipe(V(u,2.437,1.42),V(u,2.092,1.42),.018,brass,metal,6)

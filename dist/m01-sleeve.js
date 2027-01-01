@@ -1,7 +1,7 @@
 // Dress the original eight-vertex M01 bind rings in the wrist and elbow
 // frames of the first-person solver. Positions in the source are metres.
 // Retain the two forearm bulges, the rotating wrist oval and the deltoid.
-import {points} from './m01-mesh.js'
+import {points} from './m01-fit-reference.js'
 import {fitPoint} from './shape-fit.mjs'
 
 const {cos,sin,PI,hypot}=Math

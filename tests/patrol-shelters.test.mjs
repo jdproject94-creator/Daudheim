@@ -8,11 +8,11 @@ import {expeditionSteps} from '../dist/expedition.js'
 import {collision} from '../dist/movement.js'
 
 function* shelters(){
- // Keep these old pitches independent of the game's placement helper.
+ // Keep these pitches independent of the game's placement helper.
  for(const [i,h] of hideouts.entries()){
   if(h.type==='zealot')continue
-  yield {h,kind:patrolKind(h,i),x:i%2?2.52:-2.46,z:-4.63,dir:1}
-  if(i%4===3)yield {h,kind:patrolKind(h,i,true),x:2.51,z:4.9,dir:-1}
+  yield {h,kind:patrolKind(h,i),x:i===0?-1.28:i%2?2.52:-2.46,z:-5.24,dir:1}
+  if(i%4===3)yield {h,kind:patrolKind(h,i,true),x:2.51,z:5.38,dir:-1}
  }
 }
 
@@ -21,7 +21,7 @@ test('patrol shelters reuse the field atlas, glow and cached meshes without lowe
  for(const {h,kind} of shelters()){
   assert.match(kind,/^patrol\//,h.id)
   const model=expeditionProp(kind,h.team),again=expeditionProp(kind,h.team)
-  assert.deepEqual(model.userData,standard.userData,kind)
+  assert.deepEqual(model.userData,expeditionProp(kind,3).userData,kind)
   assert.equal(model.children.length,standard.children.length,kind)
   for(const [i,mesh] of model.children.entries()){
    assert.ok(mesh.material===standard.children[i].material,kind)
@@ -34,7 +34,7 @@ test('patrol shelters reuse the field atlas, glow and cached meshes without lowe
   assert.ok(position.array.every(Number.isFinite),kind)
   assert.ok(uv.array.every(v=>v>=0&&v<=1),kind)
   const floor=new Raycaster(new Vector3(0,.5,0),new Vector3(0,-1,0)).intersectObject(model)[0]
-  assert.ok(Math.abs(floor?.point.y-.039)<.001,kind)
+  assert.ok(Math.abs(floor?.point.y-.043)<.001,kind)
   // Test the actual canvas, seams and hanging equipment as well as collision boxes.
   for(const z of [-.91,.216,1.57]){
    const roof=new Raycaster(new Vector3(0,.5,z),new Vector3(0,1,0)).intersectObject(model)[0]
@@ -52,7 +52,7 @@ test('all 99 primary and 23 reverse shelters register a lit room with solid wall
  // Use the camp stage of the normal loader. Only the noticeboard lettering needs canvas.
  const scene=new Scene(),rooms=[],land={walls:[],lights:[],addRoom:r=>rooms.push(r)}
  const expected=[...shelters()],previous=globalThis.document
- const ctx={fillRect(){},strokeRect(){},fillText(){},beginPath(){},arc(){},fill(){}}
+ const ctx={fillRect(){},strokeRect(){},fillText(){},beginPath(){},arc(){},fill(){},save(){},restore(){},translate(){},rotate(){},rect(){},clip(){},lineTo(){},stroke(){},getImageData:()=>({data:[]}),putImageData(){}}
  try{
   globalThis.document={createElement:()=>({getContext:()=>ctx})}
   for(const _ of expeditionSteps(scene,land))if(rooms.length>=expected.length)break
@@ -76,8 +76,8 @@ test('all 99 primary and 23 reverse shelters register a lit room with solid wall
   assert.equal(Math.cos(tent.rotation.y),dir,label)
   const room=rooms.find(r=>r.x===X&&r.z===Z)
   assert.ok(room?.survey===h,label)
-  assert.deepEqual([room.surface,room.w,room.d,room.doorX,room.doorZ],['dirt',2.31,3.11,X,Z+dir*1.555],label)
-  assert.ok(land.lights.some(l=>l.x===X&&l.z===Z+dir*.192&&l.y===h.floor+1.726&&l.color===0xffcc67),label)
+  assert.deepEqual([room.surface,room.w,room.d,room.doorX,room.doorZ],['dirt',3.8,4.16,X,Z+dir*2.08],label)
+  assert.ok(land.lights.some(l=>l.x===X&&l.z===Z+dir*.192&&l.y===h.floor+1.726&&[0xffc16c,0xa7e8e5,0xffebb9].includes(l.color)),label)
   for(const height of [1.77,1.21]){
    for(const wall of tent.userData.walls)assert.ok(phys.blocked(X+dir*wall.x,Z+dir*wall.z,.315,0,height),label)
    for(const u of [-.3,0,.3]){

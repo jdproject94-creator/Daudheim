@@ -6,13 +6,13 @@ import {auditFactory} from './m01-surface.mjs'
 import assert from 'node:assert/strict'
 const density=process.argv.includes("--dense")?36:6
 const V=(...v)=>new T.Vector3(...v),mm=n=>Math.round(n*1e4)/10
-const isEar=q=>q>=1084&&q<1112
+const isEar=q=>q>=1092&&q<1120
 const weld=new Map(),cases=new Map(),e=new T.Ray(),s=V(),h=V(),i=V(),dirs=[-1,1].map(sign=>V(sign,0,0))
 function tris(mesh){
  const {index,attributes:{position}}=mesh.geometry,pts=Array.from({length:position.count},(_,i)=>V().fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld))
  const tri=[]
  for(let k=0;k<(index?.count??position.count);k+=3){
-  const ids=[k,k+1,k+2].map(j=>index?index.getX(j):j),q=824+Math.floor(k/6),vs=ids.map(j=>pts[j])
+  const ids=[k,k+1,k+2].map(j=>index?index.getX(j):j),q=832+Math.floor(k/6),vs=ids.map(j=>pts[j])
   tri.push({vs,q,ids,box:new T.Box3().setFromPoints(vs)})
  }
  return {pts,tri}
@@ -35,7 +35,7 @@ function check(head,gear){
   const vmap=new Map()
   let gap=0,blank=0
   for(let j=0;j<pts.length;j++){
-   const q=824+Math.floor(j/4),id=faces[q][j%4]
+   const q=832+Math.floor(j/4),id=faces[q][j%4]
    if(vmap.has(id))gap=Math.max(gap,vmap.get(id).distanceTo(pts[j]))
    vmap.set(id,pts[j])
    if(!isEar(q))continue

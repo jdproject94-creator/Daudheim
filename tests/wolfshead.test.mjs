@@ -9,11 +9,13 @@ import {issued,layers,kitFor} from '../dist/wardrobe.js'
 import {issueFor} from '../dist/field-issue.js'
 import {raiderFlag} from '../dist/standards.js'
 
-test('Wolfshead identification follows each post, the field guide and camp standard',()=>{
- assert.equal(banners[7],'Wolfshead')
+test('Wulfshead identification follows each post, the field guide and camp standard',()=>{
+ assert.equal(banners[7],'Wulfshead')
  assert.equal(publicFaction('Pale Hounds'),banners[7])
+ assert.equal(publicFaction('Wolfshead'),banners[7])
+ assert.equal(publicFaction('Wulfshead'),banners[7])
  assert.doesNotMatch(fieldGuide({}),/Pale Hounds/)
- assert.match(fieldGuide({}),/Wolfshead.*freight/)
+ assert.match(fieldGuide({}),/Wulfshead.*freight/)
  const flag=raiderFlag(7)
  assert.equal(flag.userData.team,7)
  const pixels=flag.material.map.image.data

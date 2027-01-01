@@ -40,6 +40,21 @@ function transform(node){
   else w.copy(m)
  }
 }
+// Opt in only closed sets of rigid children. Their instance streams and
+// material uniforms may animate independently of these local matrices.
+const fixed=Symbol('fixed transforms')
+export function fixedBranch(root){
+ const previous=new Matrix4()
+ let valid=false
+ const invalidate=()=>{valid=false}
+ root.addEventListener('childadded',invalidate)
+ root.addEventListener('childremoved',invalidate)
+ root[fixed]=()=>{
+  if(valid&&previous.equals(root.matrixWorld))return
+  previous.copy(root.matrixWorld);valid=true
+  for(const child of root.children)child.updateMatrixWorld(true)
+ }
+}
 function refresh(node){
  if(!node.visible&&!node.isBone)return
  if(node.isSkinnedMesh||node.isBone){
@@ -50,6 +65,7 @@ function refresh(node){
  transform(node)
  node.matrixWorldNeedsUpdate=false
  const children=node.children
+ if(node.isGroup&&node[fixed]){node[fixed]();return}
  for(let i=0;i<children.length;i++)refresh(children[i])
 }
 

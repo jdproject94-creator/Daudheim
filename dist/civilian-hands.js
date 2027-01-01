@@ -58,6 +58,18 @@ export function cupHand(shell,part,color,side){
  },side>0,'cup')
 }
 
+// The beer bottle is narrower than the old tankard. Wrap around its 31 mm
+// body while retaining the measured wrist socket of the original service rig.
+export function bottleHand(shell,part,color,side){
+ staticHand(shell,part,color,(x,y,z)=>{
+  const a=(z-.045)/.052,close=Math.max(0,Math.min(1,(z-.055)/.045)),r=.058-.015*close+y
+  // The wrist root remains at the fixed cuff socket; the fingers close
+  // around the smaller glass diameter without scaling the hand itself.
+  const w=1-Math.max(0,Math.min(1,(z+.006)/.07))
+  return [side*(r*cos(a)+.026*w),x-.004,r*sin(a)-.005*w]
+ },side>0,'cup')
+}
+
 // Device-local grip. The fingers support the underside, the thumb
 // rests above the bevel. Keep the wrist anchored outside the case.
 export function slateHand(side,half,h){

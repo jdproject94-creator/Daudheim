@@ -57,8 +57,8 @@ test('three guests stand separately, walk to the stone, wait offscreen, and retu
  const scene=new Scene();scene.fog={density:.01}
  const town=buildVillage(scene,regions().ruins.slice(0,2))
  const seats=[],bar=tavern(scene,town.walls,false,seats)
- const oak=bar.root.getObjectByName('Eighth Horn · dark oak table and stools')
- assert.equal(oak.material,bar.root.getObjectByName('Eighth Horn · courtyard shelter').material)
+ const oak=bar.root.getObjectByName('Ninth Horn · dark oak table and stools')
+ assert.equal(oak.material,bar.root.getObjectByName('Ninth Horn · courtyard shelter').material)
  assert.ok(oak.material.isMeshLambertMaterial&&oak.material.map.magFilter===NearestFilter)
  const uv=oak.geometry.attributes.uv
  for(let i=0;i<uv.count;i++)assert.ok(uv.getX(i)>=0&&uv.getX(i)<=1&&uv.getY(i)>=0&&uv.getY(i)<=1)

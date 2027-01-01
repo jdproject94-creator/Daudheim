@@ -1,3 +1,5 @@
+import {loadTime,inserted} from './ward-motion.js'
+import {swingClips,swordStudy} from './sword-timing.js'
 import {lightAttacks,lightDuration,joinLights} from './knife-combo.js'
 // An isolated copy of the player's rigs. The Blender assets, materials, fitting
 // rules and animation tracks all come from the game. Never change the player's
@@ -85,6 +87,10 @@ function entry(id, name, detail, clips, sample, {
       const rig = shared ??= makeRig()
       const playback = {}
       return {
+        ...(gun==='wardbore'?{
+          audition:(sound,clip,duration,from,to)=>audition(sound,clip,duration,from,to,gun),
+          rest:{Reload:.42,'Empty reload':.42}
+        }:{}),
         ...(gun==='val'||gun==='pm'||gun==='stk47'?{
           markers:gun==='stk47'?stkStages:gun==='pm'?kbpStages:{Reload:tacticalStages,'Empty reload':talonStages},
           audition:(sound,clip,duration,from,to)=>audition(sound,clip,duration,from,to,gun),
@@ -130,12 +136,14 @@ function firearm([id, g]) {
   for (const part of [id==='stk47'?'holo1':'arc1','tube','front','rail','longmag','stock'])
     if (compatible(id,part)) mounts[fittings[part][0]] = part
   const clips = {Profile:0, Held:0, Aim:0, Reload:id==='stk47'?stkTactical:id==='val'?talonTactical:id==='pm'?kbpTactical:g.reload, 'Empty reload':g.reload, ...movement}
+  if(id==='wardbore')Object.assign(clips,{Idle:4.28,Equip:.62,'Raise sights':1.6,Fire:1.48,Reload:loadTime(3)})
   if (id === 'stk47') {Object.assign(clips,{Idle:4.27,Equip:.62,'Raise sights':1.6});clips.Fire = 1.4; clips.Burst = clips['Aimed burst'] = 1.8; clips.Inspect = 5.06; clips['H-1 aim'] = 0}
   if (id === 'pm') Object.assign(clips,{Idle:4.27,Equip:.62,'Raise sights':1.6,Fire:1.3})
   if (id === 'val') Object.assign(clips,{Idle:4.27,Equip:.62,'Raise sights':1.6,Fire:1.3,Burst:1.78,'Aimed burst':1.78,Inspect:5.06})
   if (Object.keys(mounts).length) clips.Fitted = 0
   return entry('gun-'+id, g.name, g.label + ' · ' + g.cap + ' rounds', clips, (rig, clip, t, phase) => {
     const empty = clip === 'Empty reload'
+    const count=id==='wardbore'?(empty?g.cap:clip==='Reload'?3:0):0
     const inspect = clip === 'Inspect'
     // The same linear recoil recovery as game.js, sampled without timers.
     const aimedBurst = clip==='Aimed burst'
@@ -150,7 +158,7 @@ function firearm([id, g]) {
       equip:clip==='Equip'?Math.min(1,t*3.9):undefined,
       ads:clip==='Raise sights'?T.MathUtils.smoothstep(t,.18,.41)*(1-T.MathUtils.smoothstep(t,1.12,1.39)):aimedBurst || clip === 'Aim' || clip === 'H-1 aim' ? 1 : 0,
       reload:clip === 'Reload' || empty ? phase : 0,
-      rounds:empty ? 0 : g.cap-n, mounts:clip === 'Fitted' || clip === 'H-1 aim' ? mounts : undefined
+      insertCount:count||undefined,rounds:count?g.cap-count+inserted(t,count):empty ? 0 : g.cap-n, mounts:clip === 'Fitted' || clip === 'H-1 aim' ? mounts : undefined
     })
     if (clip === 'Profile' || clip === 'Fitted') rig.profile(id)
   }, {gun:id, group:'Weapons', yaw:side, orbitOnly:['Profile','Fitted']})
@@ -200,6 +208,12 @@ const knife = entry('gun-knife', 'FM-500', 'Slash, forward thrust and reverse-gr
     }
   }, {group:'Weapons', yaw:side})
 
+const sword = entry('gun-zweihander','Zweihänder','Two-handed greatsword · leather wrap and swept quillons',
+  {Profile:0,Held:0,...swingClips,...movement},(rig,clip,t,phase)=>{
+    rig.equip('zweihander',{time:t,...swordStudy(clip,phase),...gait(clip,phase)})
+    if(clip==='Profile')rig.isolate(rig.find('Zweihänder'))
+  },{group:'Weapons',yaw:.12})
+
 const gloves = entry('gear-hands', 'Player hands', 'First-person gloves, cuffs and sleeves',
   {Arms:0, 'Left hand':0, 'Right hand':0, 'Rifle grip':0, 'Pistol grip':0, 'Knife grip':0, Reload:stkTactical},
   (rig, clip, t, phase) => {
@@ -236,7 +250,7 @@ function equipment([id, name, detail, action, duration]) {
   if(id==='water')clips.Refill=durations.water
   return entry('gear-'+id, name, detail, clips, (rig, clip, t, phase) => {
     const consume = clip==='Refill' ? {id,phase,held:true,refill:true,water:0}
-      : id === 'kit' || id === 'water' || action === 'Eat' ? (clip === action ? {id, phase, held:true} : null)
+      : id === 'kit' || id === 'water' || id === 'coffee' || action === 'Eat' ? (clip === action ? {id, phase, held:true} : null)
       : durations[id] ? {id, phase:clip === action ? phase : .15} : null
     rig.tool({
       tool:id, time:t, consume, signal:.67, throwPhase:id === 'echo' ? phase : null,
@@ -268,7 +282,7 @@ function attachment([part, [slot, , name]]) {
 }
 
 export const arms = [
-  ...Object.entries(guns).map(firearm), knife, gloves, tablet,
+  ...Object.entries(guns).map(firearm), knife, sword, gloves, tablet,
   clothing('vest','Sleeve colors',['vest','scout','heavy','ghost','eclipse','winter','bastion','ion','reeds']),
   ...[
     ['echo','Echo detector','Tracks nearby Wunders. Comes with a bolt.','Throw',.82],
@@ -276,7 +290,7 @@ export const arms = [
     ['kit','Trauma kit','A7 field stimpack · SPEC-2047','Inject'],
     ['ale','Horn Helles','Brown glass · 5.2% ABV · The Tor','Drink'],
     ['water','Field canteen','Dornwald · 0.75 L · Two drinks','Drink'],
-    ['coffee','Tinned coffee','Pull-tab can','Drink'],
+    ['coffee','Tinned coffee','No. 7 · Black · 250 ml','Drink'],
     ['ration','Field ration','Pressed meat between rye crackers','Eat'],
     ['roast','Smoked boar','Smoked boar in rye flatbread','Eat',durations.ration],
     ['porridge','Barley porridge','Barley cooked in stock with onions','Eat',durations.stew],
@@ -298,6 +312,14 @@ export async function carriedGun(id,mounts){
   bow.shaft.removeFromParent()
   item.scale.setScalar(.01)
   item.rotation.x=Math.PI/2
+  return out
+ }
+ if(id==='wardbore'){
+  const out=new T.Group(),prop=new T.Group()
+  const {wardModel}=await import('./wardbore.js')
+  wardModel(prop)
+  prop.scale.setScalar(.01);prop.rotation.y=-Math.PI/2
+  prop.position.x=-.148;out.add(prop)
   return out
  }
  await prepareArmory(id)

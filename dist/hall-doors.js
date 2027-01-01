@@ -43,8 +43,10 @@ function paint(horn,boar){
  }
  for(const side of signs){
   const x=side<0?13:158
-  fill(dark,x,118,21,47);fill(ink,x+2,120,17,43)
-  for(let j=0;j<3;j++)fill(gold,x+4,129+9*j,13,3)
+  if(!horn){
+   fill(dark,x,118,21,47);fill(ink,x+2,120,17,43)
+   for(let j=0;j<3;j++)fill(gold,x+4,129+9*j,13,3)
+  }
   const u=side<0?68:105
   fill(dark,u,115,19,47);fill('#655346',u+1,116,17,43);fill(metal,u+2,117,15,42)
   for(const y of [120,155])rivet(u+9,y)
@@ -102,7 +104,7 @@ function fittings(mat,side){
 export function hallDoors(scene,land,sound){
  const doors=[]
  for(const room of land.rooms){
-  const horn=room.name==='The Eighth Horn'
+  const horn=room.name==='The Ninth Horn'
   if(!horn&&room.name!=='Feast Hall')continue
   const x=room.doorX+Math.sign(room.x-room.doorX)*.256,z=room.doorZ
   const point={x,y:1.14,z},mat=paint(horn,land.feastInk)
@@ -190,7 +192,7 @@ export function hallDoors(scene,land,sound){
 export function hallView(entries,land,bar,emil,broker){
  const hidden=[],casters=[]
  const rooms=entries.doors.map(door=>{
-  const {room}=door,horn=room.name==='The Eighth Horn'
+  const {room}=door,horn=room.name==='The Ninth Horn'
   const min=new T.Vector3(room.x-room.w/2,0,room.z-room.d/2)
   const max=new T.Vector3(room.x+room.w/2,room.ridge-room.rise,room.z+room.d/2)
   const bounds=new T.Box3(min,max)

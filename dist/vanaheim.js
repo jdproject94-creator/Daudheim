@@ -32,18 +32,23 @@ vec3 vanaheim(vec3 sky,vec3 ray,float mist){
  vec2 west=vec2(-line.x,line.y);
  vec2 up=vec2(-.342898,.939373);
  vec2 plane=vec2(-line.z,dot(west,up))/dot(west,vec2(up.y,-up.x));
+ float foot=(up.x+ridgeFoot*up.y)/(up.y-ridgeFoot*up.x);
+ plane=rangePlane(plane,zoneRange.w,foot);
  vec2 p=westAnchor+westFocal*vec2(plane.x,-plane.y);
  vec2 uv=p/westSize;
  uv.y=1.-uv.y;
  if(uv.x<=0.||uv.x>=1.||uv.y<=0.||uv.y>=1.)return sky;
- vec4 ridge=textureLod(westPlate,uv,0.);
+ uv=realmPixel(uv,vec2(235.,105.));
+ p=vec2(uv.x,1.-uv.y)*westSize;
+ vec4 ridge=textureLod(westPlate,uv,1.45);
+ ridge.rgb=realmPigment(ridge.rgb);
  if(ridge.a<.005)return sky;
  float edge=smoothstep(0.,.093,min(uv.x,1.-uv.x));
  float cover=edge*smoothstep(.08,.94,ridge.a)*smoothstep(.0,.095,uv.y);
  float luma=dot(ridge.rgb,vec3(.29,.60,.11));
  float facets=floor(luma*17.+.5)/17.;
  // Recover stone and roof edges from the coarser mip before the field print.
- float broadTone=dot(textureLod(westPlate,uv,2.65).rgb,vec3(.29,.60,.11));
+ float broadTone=dot(textureLod(westPlate,uv,3.3).rgb,vec3(.29,.60,.11));
  vec3 albedo=clamp(mix(ridge.rgb,vec3(facets),.36)+.24*(luma-broadTone),0.,1.);
  vec3 stone=albedo*albedo*vec3(1.04,1.18,1.29)+vec3(.006,.01,.014);
  if(p.y>417.&&p.x>600.&&p.x<1520.){

@@ -41,9 +41,9 @@ export function hornPaint(k,image,rand){
    for(const y of [45,94])rect(136,y,271,1,'#a27242')
    drinkingHorn(g,69,68,44)
    text('G A S T H A U S     /     T H E   T O R',272,39,12,'#d7a365',260)
-   text('THE EIGHTH HORN',273,85,40,'#120d0b',272,'serif')
-   text('THE EIGHTH HORN',271,83,40,'#efd29b',272,'serif')
-   for(let i=0;i<8;i++)rect(213+i*16,101,9,5,i===7?'#994b32':'#ad8151')
+   text('THE NINTH HORN',273,85,40,'#120d0b',272,'serif')
+   text('THE NINTH HORN',271,83,40,'#efd29b',272,'serif')
+   for(let i=0;i<9;i++)rect(205+i*16,101,9,5,i===8?'#994b32':'#ad8151')
    border(w,h,'#ae7643');wear(w,h,3400)
   })
   for(let bay=0;bay<2;bay++)tile('rack'+bay,304*bay,146,298,148,(w,h)=>{
@@ -151,9 +151,9 @@ export function hornPaint(k,image,rand){
   tile('firebox',752,196,160,112,(w,h)=>{
    rect(0,0,w,h,'#191313')
    for(let j=0;j<72;j++){
-    const x=rand()*138+7,v=rand()*rand()*65+9
-    rect(x,90-v,4+rand()*9,v,rand()<.65?'#ae3e19':'#e97022')
-    rect(x,90-v*.5,5,v*.5,'#ffbf53')
+    const x=rand()*138+7,v=rand()*rand()*38+4
+    rect(x,94-v,4+rand()*9,v,rand()<.65?'#72301c':'#b94e20')
+    rect(x,94-v*.38,4,v*.38,'#eaa047')
    }
    for(let i=0;i<40;i++)rect(rand()*145,79+rand()*18,6+rand()*13,5+rand()*7,'#3c1918')
    border(w,h,'#6c4632');wear(w,h,1033)

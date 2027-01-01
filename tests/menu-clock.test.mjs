@@ -12,13 +12,13 @@ import {initRun,finances} from '../dist/orders.js'
 import {conditions} from '../dist/sector.js'
 
 function player(){
- const p=fresh(),elapsed=2080
+ const p=fresh(),elapsed=5200
  initRun(p);stats(p)
  return Object.assign(p,{x:8,z:6,seen:new Set(),known:new Set(),ledger:[],elapsed,climate:conditions(elapsed)})
 }
 
 test('Muninn, conversation, receipts and radio reports redraw without changing source timestamps',t=>{
- const p=player(),overlay={},who={name:'Lynx',faction:'Merc',role:'Field Operative'}
+ const p=player(),overlay={querySelector:()=>null},who={name:'Lynx',faction:'Merc',role:'Field Operative'}
  t.after(()=>setDisplayUnits({clockFormat:'12h'}))
  finances(p,'Intake',80)
  p.life={news:[{date:p.climate.date,clock:'19:20',unit:'Whistle',urgent:true,desc:'Contact.'}]}
@@ -42,9 +42,9 @@ test('Muninn, conversation, receipts and radio reports redraw without changing s
 test('Wire timestamps, confirmation and price expiry use clock preferences while ages stay relative',t=>{
  const p=player()
  t.after(()=>setDisplayUnits({clockFormat:'12h'}))
- p.life={at:p.elapsed,prices:{spire:{rate:1.08,until:2200}},
-  wire:[{kind:'loss',from:'vesna',to:'spire',unit:'Fox',at:2060,checked:2070,
-   lastCall:{place:'spire',at:2050}}]}
+ p.life={at:p.elapsed,prices:{spire:{rate:1.08,until:5500}},
+  wire:[{kind:'loss',from:'vesna',to:'spire',unit:'Fox',at:5150,checked:5175,
+   lastCall:{place:'spire',at:5125}}]}
  assert.match(broadcast(p),/10:50 PM<span>10m ago.*Checked 10:55 PM.*at 10:45 PM.*Until 12:00 AM/)
  setDisplayUnits({clockFormat:'24h'})
  assert.match(broadcast(p),/22:50<span>10m ago.*Checked 22:55.*at 22:45.*Until 00:00/)

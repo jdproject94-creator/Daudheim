@@ -24,7 +24,7 @@ test('The complete roster uses role-specific slots, including repeat names and r
    assert.deepEqual(issued({group,name,team}),kitFor(team,b,h,r),group+' '+name)
   }
  }
- assert.equal(count,648)
+ assert.equal(count,646)
  const actor=patrolModel(3)
  try{
   for(const shift of [0,1,0]){

@@ -18,7 +18,7 @@ export function camMeter(node,gain){
    if(starter){
     const due=payout(p,personalTape.price)
     if(due!==standbyAmount){
-     standbyAmount=due;node.classList.add('standby')
+     standbyAmount=due;node.classList.add('tapeStandby')
      light.textContent='Intake due';total.textContent=money(due)
     }
    }
@@ -27,8 +27,8 @@ export function camMeter(node,gain){
   standbyAmount=null
   if(node.hidden)node.hidden=false
   const active=!p.inMessel
-  if(!last||node.classList.contains('standby')===active){
-   node.classList.toggle('standby',!active)
+  if(!last||node.classList.contains('tapeStandby')===active){
+   node.classList.toggle('tapeStandby',!active)
    light.textContent=active?'Tape':'Stored'
   }
   if(rec!==last||priorRate!==p.identity?.faction){

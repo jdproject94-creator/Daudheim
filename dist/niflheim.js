@@ -23,11 +23,13 @@ float snowSlip(vec2 uv,float lip,float seed){
 vec3 niflheim(vec3 sky,vec3 ray,float mist){
  vec3 iceRay=ray+cameraPosition/31800.;
  if(iceRay.z>-.53||iceRay.y<.025)return sky;
- vec2 plane=iceRay.xy/-iceRay.z;
+ vec2 plane=rangePlane(iceRay.xy/-iceRay.z,zoneRange.x,ridgeFoot);
  vec2 uv=(plane-vec2(0.,.047))/vec2(1.64,.563)+vec2(.50,0.);
  if(uv.x<0.||uv.x>1.||uv.y>1.1)return sky;
  float endFade=smoothstep(0.,.11,min(uv.x,1.-uv.x));
- vec4 face=textureLod(glacier,uv,1.48);
+ uv=realmPixel(uv,vec2(176.,64.));
+ vec4 face=textureLod(glacier,uv,1.85);
+ face.rgb=realmPigment(face.rgb);
  vec2 flow=vec2(uv.x*2.38-.007*gust-.002*t,uv.y*.85+.003*t);
  float grit=vapour(flow*3.7+vec2(-.015*t,.018*t));
  float curl=vapour(flow+grit*.084);
@@ -64,7 +66,7 @@ vec3 niflheim(vec3 sky,vec3 ray,float mist){
   float drift=(.42*spill+.53*spread)*(1.-smoothstep(.73,.92,uv.y));
   body=mix(body,powder,drift*pale);
  }
- float fogBank=.19+.27*cloud+.09*dust+.53*(1.-smoothstep(.12,.58,uv.y));
+ float fogBank=.19+.27*cloud+.09*dust+.14*clamp(air.x,0.,1.)+.53*(1.-smoothstep(.12,.58,uv.y));
  body=mix(body,haze,clamp(fogBank,0.,.98));
  float transmission=(1.-.98*mist)*(1.-.62*rainfall)*(1.-.075*pale);
  float coverage=endFade*transmission*smoothstep(.10,.255,plane.y);

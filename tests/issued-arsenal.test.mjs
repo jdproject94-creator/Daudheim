@@ -14,6 +14,7 @@ import {recover} from '../dist/drop.js'
 
 const land={features:[],ruins:[],dens:[],indoors:()=>null}
 const issued=['pm','stk47','val']
+const saleArms=[...issued,'wardbore']
 const retired='falcon kestrel vektor grom berkut jackal wraith volk lynx ulf norn brine lance rook eiger'.split(' ')
 function player(){
  const p=fresh()
@@ -22,12 +23,12 @@ function player(){
 }
 test('All weapon offers, inspection models and archive rewards use the issued arsenal',()=>{
  const p=player()
- assert.deepEqual(Object.keys(guns).sort(),['bow',...issued])
- assert.deepEqual(arms.filter(a=>a.id.startsWith('gun-')).map(a=>a.id.slice(4)).sort(),['bow','knife',...issued])
+ assert.deepEqual(Object.keys(guns).sort(),['bow',...saleArms])
+ assert.deepEqual(arms.filter(a=>a.id.startsWith('gun-')).map(a=>a.id.slice(4)).sort(),['bow','knife',...saleArms,'zweihander'])
  for(const vendor of places){
   const offer=stock(p,vendor,'guns')
   assert.ok(offer.some(id=>issued.includes(id)))
-  for(const id of offer)assert.ok(issued.includes(id)||id==='knife')
+  for(const id of offer)assert.ok(issued.includes(id)||id==='wardbore'&&vendor.id==='vesna'||id==='knife'||id==='zweihander')
  }
  for(const [,prize] of trails)assert.ok(issued.includes(prize)||prize==='arc1')
  for(const id of retired){

@@ -1,11 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {stanceFrame,fillLine,paintVitals,followStance,thermalTitle} from '../dist/field-vitals.js'
+import {stanceFrame,fillLine,paintVitals,drainTracker,drainTier,followStance,thermalTitle} from '../dist/field-vitals.js'
 import {plateInfo} from '../dist/stance-plate.js'
-import {insignia} from '../dist/allegiances.js'
-import {fresh,stats,xpNext} from '../dist/gear.js'
-import {applyColdCap} from '../dist/thermal.js'
+import {fresh,stats} from '../dist/gear.js'
 
 test('the whole-body percentage survives the entire crouch and different health caps',()=>{
  for(let i=0;i<plateInfo.tops.length;i++){
@@ -63,38 +61,109 @@ test('one health display, hit feedback, hotbar and field readouts remain in the 
  assert.doesNotMatch(html,/id="(?:fieldPortrait|nutrition|hpText|stText)"|class="vitals"/)
  for(const name of ['fieldVitals','hotbar','status','fieldCam','wound','aim','ammo'])assert.equal(html.split('id="'+name+'"').length,2)
 })
-test('no visible HP text, actionable exposure warnings and no writes to player state',()=>{
- const messages=[],nop=()=>{},gradient={addColorStop:nop}
- const ctx=new Proxy({canvas:{width:700,height:392},fillText:t=>messages.push(String(t)),createRadialGradient:()=>gradient,createLinearGradient:()=>gradient},{get(o,k){return k in o?o[k]:nop}})
- const draw=paintVitals(ctx,{}, {getContext:()=>ctx},class {},insignia[3])
- for(const [n,warnings,v,title] of [[95,0,0,'TEMPERATE'],[21,0,.4,'HOT'],[20,3,-1,'FROSTBITE RISK'],[0,3,1,'EXHAUSTION RISK']]){
-  const p=fresh();stats(p);Object.assign(p,{hunger:n,thirst:n,sleep:n,stance:1,hp:47})
-  p.thermal.value=v;applyColdCap(p)
-  const snapshot=structuredClone(p)
-  messages.length=0;draw(p,'Operative',xpNext(p))
-  assert.equal(messages.filter(t=>t==='!').length,2*warnings)
-  assert.ok(!messages.includes('47')&&!messages.includes('/ '+p.maxHP))
-  assert.ok(messages.includes(title))
-  assert.deepEqual(p,snapshot)
- }
+test('each warning measures the thermal multiplier at the same exertion',()=>{
+ assert.deepEqual([1,1.2499,1.25,1.7499,1.75,2].map(r=>drainTier(20,r)),[0,0,1,1,2,2])
+ const update=drainTracker(),p=fresh()
+ Object.assign(p,{sprint:1,hunger:20,thirst:12,sleep:87})
+ const step=(v,ms)=>{p.thermal.value=v;return update(p,ms)}
+ assert.equal(step(0,0),0)
+ assert.equal(step(0,1000),0)
+ assert.equal(step(-.25,1010),0)
+ assert.equal(step(-.25,1710),1)
+ assert.equal(step(-.75,1800),1)
+ assert.equal(step(-.74,2200),1)
+ assert.equal(step(-.75,2300),1)
+ assert.equal(step(-.75,3000),2)
+ p.hunger=0
+ assert.equal(step(-1,3001),0)
+ step(.25,3100)
+ assert.equal(step(.25,3800),1<<2)
+ step(.75,3900)
+ assert.equal(step(.75,4600),2<<2)
+ p.thermal.exhausted=true
+ step(1,4700)
+ assert.equal(step(1,5400),(2<<2)|(2<<4))
+ p.thirst=0
+ assert.equal(step(1,5401),2<<4)
+ assert.equal(update(structuredClone(p),5402),0)
+})
+function recorder(){
+ const calls=[],nop=()=>{}
+ let x,y
+ const ctx={setTransform(a,b,c,d,u,v){x=u;y=v},resetTransform:nop,clearRect:nop,
+  fill(){calls.push([this.fillStyle,x,y])},
+  fillRect(x,y,w,h){calls.push([this.fillStyle,x,y,w,h])},
+  drawImage(...args){calls.push(['pose',...args.slice(-4)])}}
+ const draw=paintVitals(ctx,{},class {rect(){}})
+ return (p,drain=0)=>{calls.length=0;draw(p,true,stanceFrame(p),drain);return calls}
+}
+test('Watch Marks shows exact low values alongside the warning, never HP text or a false shelter mark',()=>{
+ const draw=recorder(),p=fresh();stats(p)
+ Object.assign(p,{hunger:90,thirst:20,sleep:21,hp:47})
+ p.thermal.value=.4
+ const snapshot=structuredClone(p)
+ let calls=draw(p,1<<2)
+ assert.deepEqual(calls.filter(([k])=>k==='#ff913d'),[['#ff913d',74,40]])
+ assert.deepEqual(calls.filter(([k,x,y])=>k==='#ff6241'&&y===50).map(a=>a[1]),[63,69])
+ assert.equal(calls.filter(([k])=>k==='pose').length,2)
+ assert.ok(!calls.some(([k,x,y])=>k==='#c3d998'&&y===18))
+ assert.deepEqual(p,snapshot)
+ p.thermal.value=.85
+ calls=draw(p,2<<2)
+ assert.deepEqual(calls.filter(([k])=>k==='#ff503d'),[['#ff503d',74,38]])
+ assert.ok(!calls.some(([k,x,y])=>k==='#c3d998'&&y===18))
+ p.thermal.shaded=true
+ assert.ok(draw(p).some(([k,x,y])=>k==='#c3d998'&&y===18))
  assert.equal(thermalTitle({exhausted:true,value:.82}),'HEAT EXHAUSTION')
  assert.equal(thermalTitle({frostbite:true,value:-.83}),'FROSTBITE')
 })
-
-test('stamina uses only the segmented arc and leaves the surplus area clear',()=>{
- const labels=[],symbols=[],arcs=[],nop=()=>{},gradient={addColorStop:nop}
- let currentArc
- const ctx=new Proxy({canvas:{width:700,height:392},fillText:t=>labels.push(String(t)),
-  fill:shape=>{if(shape)symbols.push(shape)},arc:(x,y,r)=>{currentArc=r},beginPath:()=>{currentArc=0},
-  stroke(){if(currentArc===72)arcs.push(this.strokeStyle)},
-  createRadialGradient:()=>gradient,createLinearGradient:()=>gradient},{get(o,k){return k in o?o[k]:nop}})
- const draw=paintVitals(ctx,{}, {getContext:()=>ctx},class {constructor(d){this.d=d}},insignia[3])
- const p=fresh();stats(p);p.maxSt=114
- for(const [st,n] of [[114,32],[57,16],[0,0]]){
-  p.st=st;arcs.length=labels.length=symbols.length=0
-  draw(p,'Operative',xpNext(p))
-  assert.equal(arcs.filter(v=>v==='#c0d69b').length,n)
-  assert.ok(!labels.includes(String(st))&&!labels.includes('114'))
-  assert.equal(symbols.length,3) // fork, water and rest
+test('ten stamina marks scale with the current cap and stay legible through exhaustion',()=>{
+ const draw=recorder(),p=fresh();stats(p);p.maxSt=114
+ for(const [st,n,color] of [[114,10,'#c3d998'],[57,5,'#c3d998'],[1,1,'#ff6241'],[0,0,'#ff6241']]){
+  p.st=st
+  assert.equal(draw(p).filter(([k,x,y,w,h])=>k===color&&w===5&&h===3).length,n)
  }
+})
+test('all 37 Watch Marks poses have aligned healthy, locked and damaged pixels',async()=>{
+ const {default:sharp}=await import('sharp')
+ const {data,info}=await sharp('dist/watch-stance.png').ensureAlpha().raw().toBuffer({resolveWithObject:true})
+ const {columns,tops}=plateInfo,rows=Math.ceil(tops.length/columns)
+ assert.equal(info.width,columns*47)
+ assert.equal(info.height,rows*47*3)
+ const stride=data.length/3
+ for(let i=0;i<tops.length;i++){
+  let count=0
+  for(let y=0;y<47;y++)for(let x=0;x<47;x++){
+   const j=4*((Math.floor(i/columns)*47+y)*info.width+(i%columns)*47+x)+3
+   assert.equal(data[j],data[j+stride])
+   assert.equal(data[j],data[j+2*stride])
+   if(data[j])count++
+  }
+  assert.ok(count>250)
+ }
+})
+test('a delayed change invalidates a stationary HUD and updates its accessible description',async t=>{
+ const {fieldVitals}=await import('../dist/field-vitals.js')
+ let now=0,label
+ const nop=()=>{}
+ const c={fill:nop,fillRect:nop,clearRect:nop,setTransform:nop,resetTransform:nop,drawImage:nop}
+ const canvas={getContext:()=>c,setAttribute:(key,v)=>{if(key==='aria-label')label=v}}
+ for(const [key,value] of Object.entries({Image:class {},Path2D:class {rect(){}},window:{}})){
+  const prior=Object.getOwnPropertyDescriptor(globalThis,key)
+  Object.defineProperty(globalThis,key,{value,configurable:true})
+  t.after(()=>prior?Object.defineProperty(globalThis,key,prior):delete globalThis[key])
+ }
+ t.mock.method(performance,'now',()=>now)
+ const update=fieldVitals(canvas,()=>'Péter',()=>300)
+ const p=fresh();stats(p);p.thirst=12;p.thermal.value=.75
+ assert.equal(update(p),true)
+ assert.match(label,/water 12%, rest/)
+ now=699;assert.equal(update(p),false)
+ now=700;assert.equal(update(p),true)
+ assert.match(label,/water 12%, draining rapidly, rest/)
+ now=800;assert.equal(update(p),false)
+ p.thermal.value=0
+ update(p)
+ now=1500;assert.equal(update(p),true)
+ assert.doesNotMatch(label,/draining/)
 })

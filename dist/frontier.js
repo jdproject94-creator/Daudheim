@@ -24,7 +24,7 @@ export function frontier(scene,kit){
  const sites=[],random=rng(850429)
  const beamTo=(x,y,z,a,b,c,w,col,m)=>beam(V(x,y,z),V(a,b,c),w,w,col,m)
  function solid(x,y,z,w,h,d,col,m){
-  box(x,y+h*.5,z,w,h,d,col,m);wall(x,y,z,w,h,d)
+  box(x,y+h*.5,z,w,h,d,col,m);wall(x,y,z,w,h,d,m)
  }
  function cases(x,z,n){
   kit.repeat('crates',()=>{
@@ -50,30 +50,8 @@ export function frontier(scene,kit){
   box(x,y,z,.32,.11,.23,color,lit)
   flat(x,.047,z,5.6,5.6,color,spill)
  }
- function tent(pal,scale=1){
-  const w=2.12*scale,h=2.54*scale
-  flat(0,.018,0,w*2+2,6.5,0x171512,shade)
-  flat(0,.043,0,w*2-.12,4,0x373835,wood)
-  for(const s of [-1,1]){
-   box(w*s,.57,0,.045,1.14,4,pal.shell,wood)
-   wall(w*s,0,0,.07,1.72,4)
-   rect(V(w*s*.5,(h+1.12)*.5,0),V(0,0,4.4),V(w*s,-h+1.12,0),pal.shell,wood)
-   for(const z of [-2.06,0,2.06]){
-    beamTo(w*s,0,z,w*s,1.18,z,.067,iron,metal)
-    beamTo(w*s,1.14,z,0,h,z,.075,iron,metal)
-    if(z)pipe(V(w*s,1.14,z),V((w+.83)*s,.02,z),.016,0x7c705f)
-   }
-   surface([V(w*s,0,2),V(.85*s,0,2),V(0,h,2),V(w*s,1.14,2)],pal.shell,wood)
-   wall((w+.83)*.5*s,0,2,w-.83,1.56,.06)
-   for(let i=0;i<6;i++)box(s*(w-.63),.093,i*.39-.63,.84,.107,.385,0x656143,wood)
-   pipe(V(s*(w-.99),.157,-.91),V(s*(w-.27),.157,-.91),.152,pal.roof)
-  }
-  box(0,.57,-2,2*w,1.14,.07,pal.shell,wood)
-  wall(0,0,-2,w*2,h,.07)
-  surface([V(-w,1.14,-2),V(w,1.14,-2),V(0,h,-2)],pal.shell,wood)
-  pipe(V(0,h,2.25),V(0,h,-2.25),.055,iron)
-  pipe(V(0,h-.17,1.86),V(0,h,1.86),.016,iron)
-  bulb(0,h-.28,1.86,pal.light)
+ function tent(role,variant){
+  installProp(kit,'patrol/mid/'+role+'/'+variant)
  }
  // Scavenged hardware, bottles, sealed tins and strapped filter boxes.
  // Small items sit on shelf boards and counters, clear of the player route.
@@ -244,12 +222,12 @@ export function frontier(scene,kit){
   pipe(V(0,.971,0),V(0,.992,0),.188,iron)
   wall(0,0,0,1.08,.64,1.08)
   for(const s of [-1,1]){
-   pipe(V(1.95*s,.181,-1.12),V(1.91*s,.181,1.12),.21,slat,wood,9)
+   pipe(V(1.95*s,.181,-1.12),V(1.91*s,.181,1.12),.21,0x755b44,wood,9)
    wall(1.93*s,0,0,.41,.41,2.18)
    for(const end of [-1,1]){
     const z=end*1.12,x=(1.93-end*.02)*s
-    pipe(V(x,.181,z),V(x,.181,z+end*.003),.192,0xb08757,wood,9,0)
-    pipe(V(x,.181,z+end*.005),V(x,.181,z+end*.007),.085,0x845a37,wood,7,0)
+    pipe(V(x,.181,z),V(x,.181,z+end*.003),.183,0xbc955f,wood,9,0)
+    pipe(V(x,.181,z+end*.005),V(x,.181,z+end*.007),.078,0x845a37,wood,7,0)
    }
   }
  }
@@ -361,8 +339,8 @@ export function frontier(scene,kit){
  function post(site,pal){
   const lab=site.faction==='Scientist'
   local(6.81,-10.12,0,()=>{lodge(pal,lab);if(lab)radar()})
-  local(-10,5.58,PI*.5,()=>tent(pal,1.37))
-  local(11,4,-PI*.5,()=>tent(pal,1.25))
+  local(-10.55,5.58,PI*.5,()=>tent(8,2))
+  local(11,4,-PI*.5,()=>tent(5,0))
   if(lab)installProp(kit,'bunker',-4.9,-5,0,'Scientist')
   else local(-4.9,-5,0,()=>watch(pal))
   installProp(kit,'generator',-9.75,-2.9,PI/2,site.faction)

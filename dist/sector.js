@@ -1,3 +1,5 @@
+import {hourSeconds,daySeconds,clockMinutes,firstLight,calendarAt,calendarDay} from './world-clock.js'
+import {lodgeSite,oldLodgeSite} from './hunt-layout.js'
 import {biome} from './biomes.js'
 import {reserved} from './hydrology.js'
 import {wunderNames} from './wunder-names.js'
@@ -7,6 +9,8 @@ export const LIMIT=1500, GRID=301, READY=19.45
 export const broker={id:'broker',kind:'hall',faction:'Merc',x:-15.38,z:20.3,name:'Metzger'}
 export const rover={id:'rover',x:5000,z:5000,kind:'camp',name:'Switchback',faction:'Seeker',radius:11}
 export const inTor=(x,z,pad=0)=>abs(x)<42+pad&&z>-98-pad&&z<52+pad
+// Preserve a quiet central woodland. Leave room for the full moving Wunder footprint.
+export const torWunderClearance=400,torWunderAnchorMin=425
 // Hostiles stay off the north pilgrimage route, including the foot of the stairs.
 export const northRoad=(x,z,pad=0)=>z< -45+pad&&x*x+(z+121)**2<(111+pad)**2
 export function safe(x,z){
@@ -24,7 +28,7 @@ export function minimumJerk(start,end,t){
 export function rng(seed){return ()=>((seed=Math.imul(1664525,seed)+1013904223)>>>0)/4294967296}
 const {sin,cos,abs,min,max,PI,hypot,floor}=Math
 // Keep the simulation keys stable for saved reputations and equipment.
-export const publicFaction=f=>({'Pale Hounds':'Wolfshead',Scientist:'Mimir Institute',Merc:'Field Operatives',Seeker:'Trossmen',Seekers:'Trossmen',Remnant:'The Remnant','Red Wire':'Rogues','Hammer Front':'Rogues',Cinders:'Black Toll',Zealots:'Sun Choir'}[f]||f)
+export const publicFaction=f=>({'Pale Hounds':'Wulfshead',Wolfshead:'Wulfshead',Scientist:'Mimir Institute',Merc:'Field Operatives',Seeker:'Trossmen',Seekers:'Trossmen',Remnant:'Daudfolk','Red Wire':'Rogues','Hammer Front':'Rogues',Cinders:'Black Toll',Zealots:'Sun Choir'}[f]||f)
 export const roadX=(z,i)=>i===0?.41*sin(.212*z)+ease(52,175,abs(z))*46*sin(.024*z):i*236+31*sin(.024*z+i*1.4)+12*cos(z*.057)
 export const roadZ=(x,i)=>i*165+21*sin(x*.033+i*2)+16*sin(x*.014)
 export const lanesX=[-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,6]
@@ -80,15 +84,14 @@ for(const [i,z] of [-1280,-922,-550,143,547,980,1270,-1178,-990,1126,1345].entri
  const x=Math.round(roadX(z,i<7?(i%2?-5:5):[-2,2,-1,2][i-7])+19)
  places.push({id:'rim-'+i,name:['Wolfsgrund','Hirschhain','Eisentor','Erlenbruch','Steinlager','Goldweide','Sichelbogen','Mimir Polar Station','Schlehdorn','Aschenpass','Mimir Thermal Station'][i],x,z:verge(x,z)<12?z+25:z,faction:['Seeker','Scientist','Merc'][i%3],kind:'camp',radius:14})
 }
-// Runtime timestamps use seconds. Both calendar and fronts run at 30× real time. Sleep,
-// saves, Muninn and the sky all sample this same timeline.
-export const firstLight=340,hourSeconds=120,daySeconds=24*hourSeconds
+// The calendar runs at 12×. Weather fronts and supernatural events use simulation seconds.
+export {firstLight,hourSeconds,daySeconds,clockMinutes}
 // Only new expeditions receive a cleared perimeter. A saved first day
 // retains the original deadline, including across sleep and Pit visits.
 export const firstDusk=(1220-firstLight)*hourSeconds/60
 export const quietDen=(p,site)=>p.elapsed<p.torClearUntil&&inTor(site.x,site.z,50)
+export const hornDuration=60,damageWindow=16,warningDuration=hornDuration+damageWindow
 export const frontPeriod=1872,emissionAt=1552
-export const clockMinutes=elapsed=>(firstLight+elapsed/2)%1440
 export const emissionIn=elapsed=>emissionAt-elapsed%frontPeriod
 const hours=['Night','First light','Dawn','Morning','Midday','Afternoon','Golden hour','Dusk','Blue hour','Night']
 const changeover=[0,290,344,407,595,820,982,1055,1106,1160]
@@ -107,7 +110,7 @@ function dateAt(day){
 // The dry fronts vary by cycle. No stateful RNG to diverge on load or rest.
 export const weather={
  'Ashfall':       [.58,.022,0,0,1,0,.32],
- 'Broken cloud':  [.39,.014,0,0,0,0,.44],
+ 'Overcast':  [.39,.014,0,0,0,0,.44],
  'Clear':         [.09,.011,0,0,0,0,.16],
  'Niflmist':      [.56,.029,0,0,0,0,1],
  'Low overcast':  [.86,.019,0,0,0,0,.56],
@@ -117,19 +120,22 @@ export const weather={
  'Valley fog':    [.69,.051,0,0,0,0,.08]
 }
 const decks=[
- ['Ashfall','Broken cloud','Clear','Niflmist'],
- ['Broken cloud','Niflmist','Clear','Ashfall'],
- ['Clear','Ashfall','Niflmist','Broken cloud'],
- ['Niflmist','Clear','Broken cloud','Ashfall']
+ ['Ashfall','Overcast','Clear','Niflmist'],
+ ['Overcast','Niflmist','Clear','Ashfall'],
+ ['Clear','Ashfall','Niflmist','Overcast'],
+ ['Niflmist','Clear','Overcast','Ashfall']
 ]
-// Each key is the minute when the incoming front is fully established.
+// Front keys use two real seconds per unit, independent of daylight.
 // Ramp length is the time it takes to arrive. Fog after the emission
 // obscures the forest but lifts before the dry rotation starts over.
+const ordinary=name=>!['Niflmist','Ashfall','Blodrain'].includes(name)
 const forecast=decks.map((dry,i)=>[
  [0,dry[0],0],[105,dry[1],38],[235,dry[2],45],[347,dry[3],43],
  [428,'Low overcast',37],[470,'Rainfall',29],[551,'Blodrain',39],[639,'Thunderstorm',38],
  [776,'Valley fog',49],[887,'Clear',39],[frontPeriod/2,decks[(i+1)%decks.length][0],33]
-].map(([end,name,ramp])=>[2*end,name,2*ramp]))
+].map(([end,name,ramp],j,slots)=>[2*end,name,
+ // Widen ordinary weather blends without moving emission, ash or red rain.
+ Math.round(ramp*(ordinary(name)&&ordinary(slots[j-1]?.[1])?2.65:2))]))
 // Two minutes of recent fallout, weighted toward fresh powder. Bake the
 // whole repeating forecast once, so loading or sleeping needs no simulation.
 const cycle=frontPeriod*forecast.length
@@ -163,7 +169,8 @@ function northernBase(name){
  return name!=='Rainfall'&&name!=='Blodrain'&&name!=='Thunderstorm'
 }
 export function conditions(elapsed,frontTime=elapsed,place){
- const day=floor((firstLight+elapsed/2)/1440),minutes=clockMinutes(elapsed)
+ const calendar=place?calendarAt(place,elapsed):elapsed
+ const day=calendarDay(calendar),minutes=clockMinutes(calendar)
  const a=(minutes/720-.5)*PI,sun=sin(a),light=ease(-.207,.246,sun)
  const warm=1-ease(.038,.39,abs(sun)),evening=ease(-.16,.16,-cos(a))
  const seq=forecast[floor(frontTime/frontPeriod)%decks.length],at=frontTime%frontPeriod
@@ -203,7 +210,7 @@ export function conditions(elapsed,frontTime=elapsed,place){
  const fog=v(1)+warm*.0028+ashfall*(.001+.005*flurry)
  let phase=hours.length-1
  while(minutes<changeover[phase])phase--
- return {minutes,day,daysInside:floor(elapsed/daySeconds),a,light,warm,evening,cloud,fog,rain,storm,ash,cinder,wind,
+ return {valleyFog:amount('Valley fog'),hornLeft:emissionIn(elapsed),minutes,day,daysInside:floor(calendar/daySeconds),a,light,warm,evening,cloud,fog,rain,storm,ash,cinder,wind,
    damp,puddles,pale,blod,stain,sprinkle,effects,stormIndex:floor(frontTime/frontPeriod),powder,ashfall,flurry,erosion,eruption,ventFlash,ventAge,phase:hours[phase],weather:localMist&&pale>=.5?'Niflmist':f<.5?curr:next,date:dateAt(day),
    clock:pad(minutes/60)+':'+pad(minutes%60)}
 }
@@ -214,7 +221,7 @@ export const culls=[
 ]
 export function regions(legacyOnly=false){
  const ruins=[],fields=[],dens=[],random=rng(31401),places=legacy.slice()
- const names=['Nordfunk','Alte Sägemühle','Aschenlager','Dornhof','Altes Pumpwerk','Ziegelei','Schieferlager','Letzte Wache','Forst Ost','Wetterwarte','Kornhaus','Gasthof zur Glut','Westhof','Apfelhof','Kalkwerk','Vermessungsamt','Waldschule','Gleis 9','Silo 16','Südwerk','Jagdhaus','Salzspeicher','Fallholz','Waldklinik','Funkhaus','Bahnwärterhaus','Talposten','Torhaus','Deichwerk','Fährdepot']
+ const names=['Forster’s Camp','Alte Sägemühle','Aschenlager','Dornhof','Altes Pumpwerk','Ziegelei','Schieferlager','Letzte Wache','Forst Ost','Wetterwarte','Kornhaus','Gasthof zur Glut','Westhof','Apfelhof','Kalkwerk','Vermessungsamt','Waldschule','Gleis 9','Silo 16','Südwerk','Jagdhaus','Salzspeicher','Fallholz','Waldklinik','Funkhaus','Bahnwärterhaus','Talposten','Torhaus','Deichwerk','Fährdepot']
  ;[[0,-121],[0,108],[-1,29],[1,-64],[1,225],[-1,-228],[0,239],[0,-316],[2,-30],[-2,-61],[1,404],[-1,436],[-2,263],[2,-255],[-2,-252],[2,410],[-1,-406],[0,-412],[2,-405],[0,563],[0,400],[1,-274],[-2,-407],[-2,430],[-1,193],[1,-425],[2,115],[-1,-80],[1,87],[0,-554]].forEach(([lane,z],i)=>{
   let x=roadX(z,lane)+(i%2?-17:17)
   for(let n=0;n<12&&verge(x,z)<12;n++){z+=z>0?-5:5;x=roadX(z,lane)+(i%2?-17:17)}
@@ -263,7 +270,7 @@ export function regions(legacyOnly=false){
   if(abs(x)>580||abs(z)>580)field(x,z)
  }
  if(legacyOnly)return {ruins,dens,fields}
- ruins[0].x=39;ruins[0].z=-140
+ Object.assign(ruins[0],{...lodgeSite,previous:oldLodgeSite,w:7.4,d:6,hunt:true})
  const oldSites=sites.map(p=>p.previous?{...p,...p.previous}:p)
  places.push(...oldSites)
  // Keep existing indices intact when a new stronghold displaces a den.
@@ -303,8 +310,7 @@ export function regions(legacyOnly=false){
   }
  }
  // Preserve the exploration, search and contract keys of the former buildings.
- // The mill and former brick depots keep their case indices. Only
- // Nordfunk still has an intact building around its cache.
+ // Forster’s lodge and the former brick depots keep their case indices.
  for(const [i,r] of ruins.entries()){
   if(i===1)r.outfit='millCamp'
   else if(i%6===4)r.outfit=['breakdown','burnout','strike'][floor(i/6)%3]
@@ -327,6 +333,23 @@ export function regions(legacyOnly=false){
    Object.assign(p,{x,z});break
   }
  }
+ // Shift only the central Wunder anchors outward, after the existing
+ // map migration. Keep their indices, variants, and original ledger keys.
+ // The separate legacy layout remains unchanged.
+ for(const [key,f] of fields.entries()){
+  if(hypot(f.x,f.z)>=torWunderAnchorMin)continue
+  const prev={x:f.x,z:f.z},angle=Math.atan2(f.z,f.x),pick=rng(Math.imul(key+1,0x19f39)^0x81ad3)
+  for(let j=0;j<2400;j++){
+   const a=angle+(pick()-.5)*1.75+(j>=900?j*2.399963:0)
+   const d=435+pick()*305
+   const x=Math.round(cos(a)*d),z=Math.round(sin(a)*d)
+   if(hypot(x,z)<torWunderAnchorMin||safe(x,z)||northRoad(x,z,16)||inTor(x,z,16)||reserved(x,z,18)||verge(x,z)<9)continue
+   if(places.some(o=>hypot(x-o.x,z-o.z)<o.radius+20)||ruins.some(o=>hypot(x-o.x,z-o.z)<27)||dens.some(o=>hypot(x-o.x,z-o.z)<20)||fields.some(o=>o!==f&&hypot(x-o.x,z-o.z)<24))continue
+   if(f.previous)f.origin??=f.previous
+   f.previous=prev;f.torBoundaryPrevious=prev;Object.assign(f,{x,z});break
+  }
+  if(!f.torBoundaryPrevious)throw new Error('No boundary placement for Wunder '+key)
+ }
  return {ruins,dens,fields}
 }
 export function survey(p,land){
@@ -341,4 +364,39 @@ export function survey(p,land){
   if(abs(obj.x-p.x)>60||abs(obj.z-p.z)>60)continue
   if((obj.x-p.x)**2+(obj.z-p.z)**2<(obj.ruin||obj.kind?52:26)**2)p.known.add(obj)
  }
+}
+
+// Follow the same regional blend as the HUD. A dry slot may produce no
+// change in the north, so skip it and continue into the next rotation.
+export function localForecast(p,count=3){
+ const now=p.elapsed||0,rows=[]
+ const label=t=>conditions(t,t,p).weather
+ let current=label(now)
+ for(let i=floor(now/frontPeriod);i<=floor(now/frontPeriod)+2;i++){
+  const start=i*frontPeriod
+  for(const [end,,ramp] of forecast[i%decks.length]){
+   const finish=start+end
+   if(finish<=now||!ramp)continue
+   // Regional mist can give way to the outgoing front just before
+   // the incoming front takes over. Each half has one mist threshold.
+   let from=Math.max(Math.floor(now),finish-ramp)
+   for(const limit of [Math.ceil(finish-ramp/2)-1,Math.ceil(finish-ramp/2),finish]){
+    if(limit<=from)continue
+    const next=label(limit)
+    if(next!==current){
+     let lo=from,hi=limit
+     while(hi-lo>1){
+      const mid=floor((lo+hi)/2)
+      if(label(mid)===current)lo=mid
+      else hi=mid
+     }
+     rows.push({at:hi,weather:next})
+     current=next
+     if(rows.length===count)return rows
+    }
+    from=limit
+   }
+  }
+ }
+ return rows
 }

@@ -1,3 +1,4 @@
+import {reportedActivity,affiliation} from './contact-activity.js'
 import {formatClock} from './display-units.js'
 import {hint as keyHint} from './key-hints.js'
 import {sideTalk} from './camp-talk.js'
@@ -35,22 +36,37 @@ export function vendorPhoto(p,a,game){
  return '<i aria-hidden="true" class="vendorPhoto" data-team="'+teamTag(a?.faction||'Merc')+'" style="'+photoStyle(seller(p,a,game))+'"></i>'
 }
 const droneSeal='<svg class="luchsMark" aria-hidden="true" viewBox="0 0 32 32"><g stroke="currentColor" fill="none" stroke-width="1.8"><path d="m5 6 22 20M27 6 5 26"/><circle cx="6" cy="6" r="4"/><circle cx="26" cy="6" r="4"/><circle cx="6" cy="26" r="4"/><circle cx="26" cy="26" r="4"/><path d="M16 8l7 8-7 8-7-8z" fill="#101919"/><circle cx="16" cy="16" r="1.5"/></g></svg>'
-let id='',photo=''
-export function observe(p,idTag){
- const c=p.consume?null:p.contact,person=c?c.name+c.faction+c.role+(c.actor?.key??c.actor?.id??''):'',now=person+(c?.range??'')+(c?.reach??'')+(c?.state??'')+(c?.hostile?'!':'')
- if(now!==id){
-  id=now;idTag.hidden=!c
-  if(c){
-   const key=c.hostile?'enemy':c.name==='Metzger'?'Draugr':c.faction
-   idTag.dataset.team=teamTag(key)
-   if(photo!==person){
-    photo=person
-    idTag.firstChild.innerHTML=c.drone?droneSeal:c.undr?'<i class="undrSeal">ᛉ</i>':'<i class="sightPhoto" style="'+photoStyle(c)+'"></i>'+crest(key,c)
-   }
-   idTag.querySelector('strong').textContent=c.drone?c.name+' drone':c.name
-   idTag.querySelector('small').textContent=c.drone?'Altland government · '+c.range+' m\n'+c.detail+'\n'+c.state:c.undr?'Wunder · '+(c.moving?'Drifting':'Anchored')+' · '+c.range+' m · Max reach '+c.reach+' m\n'+c.role:publicFaction(c.hostile?c.faction:key)+'  /  '+c.role+' · '+c.range+' m'
-  }
+// One view per HUD. A reused actor slot can change identity, assignment
+// and allegiance independently of range. Do not redraw a face on each shot.
+const views=new WeakMap()
+export function observe(p,tag){
+ const c=p.consume||p.skin||p.scene||p.opening?null:p.contact
+ if(!c){if(!tag.hidden)tag.hidden=true;return}
+ let view=views.get(tag)
+ if(!view){
+  view={name:tag.querySelector('strong'),meta:tag.querySelector('small'),range:tag.querySelector('.contactRange'),crest:tag.querySelector('.contactCrest'),action:tag.querySelector('.contactAction')}
+  views.set(tag,view)
  }
+ const key=c.hostile?'enemy':c.name==='Metzger'?'Draugr':c.faction
+ if(tag.hidden){tag.hidden=false;view.subject=null}
+ const head=c.actor?.model?.head||c.actor?.head
+ const fitting=head?.children?.[0]??(c.actor?.rest>.5)
+ if(view.fitting!==fitting||view.who!==c.name||view.key!==key||view.role!==c.role||view.faction!==c.faction||view.serial!==c.actor?.serial||view.face!==c.face||view.actor!==c.actor||view.drone!==!!c.drone||view.undr!==!!c.undr){
+  view.fitting=fitting;view.who=c.name;view.key=key;view.faction=c.faction;view.role=c.role;view.serial=c.actor?.serial;view.face=c.face;view.actor=c.actor;view.drone=!!c.drone;view.undr=!!c.undr
+  tag.dataset.team=teamTag(key)
+  tag.firstChild.innerHTML=c.drone?droneSeal:c.undr?'<i class="undrSeal">ᛉ</i>':'<i class="sightPhoto" style="'+photoStyle(c)+'"></i>'
+  view.crest.hidden=!!(c.drone||c.undr)
+  view.crest.innerHTML=view.crest.hidden?'':crest(key,c)
+  const caseNumber=c.role?.match(/#\d+$/)?.[0]
+  view.name.textContent=c.drone?c.name+' drone':c.name+(caseNumber?' '+caseNumber:'')
+ }
+ if(view.rangeValue!==c.range){
+  view.rangeValue=c.range
+  view.range.textContent=c.range<1?'<1 m':c.range+' m'
+ }
+ const meta=affiliation(c),action=reportedActivity(p,c,view)
+ if(view.description!==meta){view.description=meta;view.meta.textContent=meta}
+ if(view.state!==action){view.state=action;view.action.textContent=action}
 }
 
 export function outstanding(p,place){

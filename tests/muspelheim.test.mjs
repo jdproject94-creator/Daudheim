@@ -60,6 +60,32 @@ test('southern vent clears the nearer ridge and reflects on the same bearing',()
   }
  }
 })
+test('the blast leaves a continuous snowless fan below the crater in both ridge resolutions',()=>{
+ for(const soft of [true,false]){
+  const {width,height,data}=highlands(soft).image
+  function crest(angle){
+   const x=Math.round((180+angle)*width/360)
+   let y=height-1
+   while(y>0&&!data[4*(x+y*width)+3])y--
+   if(Math.abs(angle)<=17){
+    for(let k=1;k<=y;k++){
+     const offset=4*(x+k*width)
+     assert.ok(data[offset+3]>0)
+     assert.equal(data[offset+2],0)
+    }
+   }
+   return .75*y/height
+  }
+  const mean=a=>Array.from({length:9},(_,i)=>crest(a+(i-4)*.5)).reduce((a,b)=>a+b)/9
+  const head=mean(0)
+  for(const side of [-1,1]){
+   const foot=mean(15*side)
+   assert.ok(foot>.11&&foot<head-.02)
+   assert.ok(mean(31*side)>head+.06)
+  }
+  for(let a=-17;a<=17;a+=.25)assert.ok(crest(a)<ventSlope-.07)
+ }
+})
 test('ash moves north in world space, yields to Niflmist, and respects shelter',()=>{
  const scene=new Scene(),cam=new PerspectiveCamera()
  const U={t:{value:0},air:{value:new Vector3(1,0,0)},pale:{value:0}}

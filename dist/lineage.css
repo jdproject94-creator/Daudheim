@@ -65,12 +65,7 @@
 .panel.gear .stats9{border-top:1px solid #ad805575}
 .panel.gear footer{border-top:3px double #9e804f85}
 .panel.gear .info9{border:1px solid #b0925d69;background:#080d0dc2}
-#recognition small{white-space:pre-line}
-#recognition[data-team=Altland]{--team:#f1c88d}
-#recognition svg.luchsMark{position:static;display:block;width:2.5em;height:2.5em;border:0;background:transparent}
 #hud #prompt:not(.besideGlass){padding:.42em .79em;gap:.6em;font-size:max(11px,.83em)}
-#recognition[data-team=Wunder]{--team:#9fe6df}
-#recognition .undrSeal{font:400 1.94em/1 Georgia;border:1px solid #a5eee487;background:radial-gradient(#7ee4e746,#0e2121);display:grid;place-items:center;width:1.31em;height:1.31em}
 @media (max-width:750px) and (orientation:portrait){
  .birth{grid-template-columns:1fr;width:min(96vw,520px);font-size:14px}
  .mirror{height:40vh;border:0}
@@ -88,7 +83,7 @@
 .birth .mirror:before{background:linear-gradient(90deg,#a7c6d307 1px,transparent 1px),linear-gradient(#a7c6d307 1px,transparent 1px);background-size:3.7em 3.7em;backdrop-filter:none}
 .birth .knotRing,.birth [hidden]{display:none!important}
 .plates{display:grid;grid-template-columns:repeat(8,1fr);gap:.36em;margin:.35em 0}
-.plates button{aspect-ratio:1;min-width:0;background:#253139 url(cast-faces.webp?v=m01) var(--x) calc((var(--y) + var(--row)) * 100% / 3)/400% 400%;border:1px solid #a8bdc147;box-shadow:inset 0 0 .5em #090d1185}
+.plates button{image-rendering:pixelated;aspect-ratio:1;min-width:0;background:#253139 url(cast-faces.webp?v=ink1) var(--x) calc((var(--y) + var(--row)) * 100% / 3)/400% 400%;border:1px solid #a8bdc147;box-shadow:inset 0 0 .5em #090d1185}
 .plates button[aria-pressed=true]{border-color:#ffdca0;outline:1px solid #dda764;outline-offset:1px;background-color:#604733}
 .birth .swatches>div{gap:.5em;padding-right:.12em;width:66%}
 .birth .swatches button{width:1.42em;height:1.42em;transform:none}

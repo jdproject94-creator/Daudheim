@@ -1,3 +1,6 @@
+import {routineScale} from './world-clock.js'
+import {creditSleep} from './npc-needs.js'
+import {routineLoop,pursue,interruptRoutine} from './decision-watch.js'
 import {chooseIntent,resolveScore} from './life-native.js'
 // Personal state belongs to the saved person, never the pooled mesh.
 // Use elapsed world seconds throughout, including accelerated travel and sleep.
@@ -93,17 +96,21 @@ export function arriveTired(s,meters){
 export function rested(s,seconds){
  for(const q of s.members)if(q.hp){
   const a=q.mind
-  a.fatigue=max(0,a.fatigue-seconds/92)
+  a.fatigue=max(0,a.fatigue-seconds/(92*routineScale))
+  creditSleep(a,seconds)
   a.intent=null
  }
 }
 const intents=['watch','inspect','rest']
-function choose(nerve,tired,alert,u,v,recent,seat,prior){
- if(chooseIntent)return intents[chooseIntent(nerve,tired,alert,u,v,+!!recent,+!!seat,+(prior==='watch'),+(prior==='inspect'))]
- const watch=.26+.4*alert+.45*u+(recent?.55:0)-(prior==='watch'?.24:0)
- const inspect=.37+.43*nerve+.3*(1-u)+(recent?.45:0)-(prior==='inspect'?.32:0)
+export function choose(nerve,tired,alert,u,v,recent,seat,prior){
+ const native=chooseIntent?.(nerve,tired,alert,u,v,+!!recent,+!!seat,0,0)
+ if(native!=null&&(!prior||recent||intents[native]===prior))return intents[native]
+ const watch=.26+.4*alert+.45*u+(recent?.55:0)
+ const inspect=.37+.43*nerve+.3*(1-u)+(recent?.45:0)
  const rest=tired+.21*v+(seat?.42:0)-(recent?.62:0)
- return rest>max(watch,inspect)?'rest':inspect>watch?'inspect':'watch'
+ const candidate=intents[native]??(rest>max(watch,inspect)?'rest':inspect>watch?'inspect':'watch')
+ const current=prior==='watch'?watch:prior==='inspect'?inspect:rest
+ return prior&&!recent&&max(watch,inspect,rest)<current+.12?prior:candidate
 }
 // Choose once, walk to the chosen point, and stay long enough to look.
 // A fresh sighting or injury interrupts immediately. No live target references.
@@ -113,17 +120,30 @@ export function intention(m,now,open){
  const recent=age<12+12*a.alert&&hypot(seen.x-home.x,seen.z-home.z)<40
  const halt=m.road&&m.s.halt>now
  const stop=m.road&&(m.s.wait>0||halt)
- if(m.road&&!m.guard&&!stop&&(!recent||age>8||!(m.s.combat>now)))return null
+ if(m.road&&!m.guard&&!stop&&(!recent||age>8||!(m.s.combat>now))){
+  if(a.intent)a.intent=null
+  routineLoop(m,now,'travel')
+  return null
+ }
  const old=a.intent
- if(old&&old.until>now&&!(m.stuck>.5))return old
- if(m.stuck>.5)m.stuck=0
+ const urgent=recent||halt&&a.recover>now
+ if(urgent&&!old?.urgent)interruptRoutine(m)
+ if(old&&old.until>now&&!!old.urgent===!!urgent){
+  if(old.recovery)return old
+  if(urgent)return old
+  if(!routineLoop(m,now,old.kind)){
+   const next=pursue(m,now,old,open)
+   if(next)return next
+  }
+  return a.intent={kind:'watch',x:m.x,z:m.z,angle:m.angle,until:now+6,recovery:true}
+ }
  a.sequence++
  const n=mix(a.key+a.sequence),u=n/4294967296,v=(n&65535)/65536
  const nerve=resolve(a,m.hp,now)
  const tired=a.fatigue+(1-m.hp/a.health)*.8
  const bearing=recent?atan2(seen.x-m.x,seen.z-m.z):
   m.guard?home.angle+(v-.5)*1.72:atan2(m.x-home.x,m.z-home.z)+(v-.5)*2.8
- let kind=halt&&!recent&&a.recover>now?'rest':m.guard?'watch':choose(nerve,tired,a.alert,u,v,recent,m.seat,old?.kind)
+ let kind=halt&&!recent&&a.recover>now?'rest':m.guard?'watch':choose(nerve,tired,a.alert,u,v,recent,m.seat,old?.urgent||old?.recovery?undefined:old?.kind)
  let x=m.x,z=m.z
  const radius=m.road?5:10
  const outside=hypot(x-home.x,z-home.z)>radius
@@ -133,14 +153,16 @@ export function intention(m,now,open){
   const angle=outside?atan2(home.x-x,home.z-z):bearing
   for(const turn of [0,.78,-.78,1.55,-1.55]){
    const tx=x+sin(angle+turn)*span,tz=z+cos(angle+turn)*span
-   if(hypot(tx-home.x,tz-home.z)>max(radius,hypot(x-home.x,z-home.z)-.6)||!open(m,tx,tz))continue
+   if(hypot(tx-home.x,tz-home.z)>max(radius,hypot(x-home.x,z-home.z)-.6)||!open?.(m,tx,tz))continue
    x=tx;z=tz;break
   }
   if(x===m.x&&z===m.z)kind='watch'
  }
+ if(!urgent&&routineLoop(m,now,kind))return a.intent={kind:'watch',x:m.x,z:m.z,angle:bearing,until:now+6,recovery:true}
  if(!m.road)a.fatigue=min(1,max(0,a.fatigue+(kind==='rest'?-.32:kind==='inspect'?.19:.055)))
- const duration=m.guard?1.7+3*u:kind==='rest'?7+8*u:3.4+5*v
- return a.intent={kind,x,z,angle:bearing,until:now+duration}
+ const duration=urgent?3.4+5*v:routineScale*(kind==='rest'?45+75*u:kind==='inspect'?20+25*v:15+20*u)
+ const goal=a.intent={kind,x,z,angle:bearing,until:now+duration,urgent:!!urgent}
+ return urgent?goal:pursue(m,now,goal,open)
 }
 
 // Each traveller has their own endurance threshold. Check it once per leg,
@@ -149,7 +171,8 @@ export function nextBreak(s){
  let first=Infinity
  for(const q of s.members)if(q.hp){
   const a=q.mind
-  const capacity=(.82+.16*a.stamina-a.fatigue-.26*(1-q.hp/a.health))
+  const sleepDebt=max(0,30-(a.needs?.sleep??100))/30
+  const capacity=(.82+.16*a.stamina-a.fatigue-.26*(1-q.hp/a.health)-.11*sleepDebt)
   first=min(first,max(55,capacity*(365+290*a.stamina)))
  }
  return first
@@ -159,7 +182,8 @@ export function pauseTravel(s,now){
  for(const q of s.members)if(q.hp){
   const a=q.mind
   const strain=a.fatigue+s.meters/(365+290*a.stamina)+.26*(1-q.hp/a.health)
-  if(strain>=.82+.16*a.stamina){
+  const sleepDebt=max(0,30-(a.needs?.sleep??100))/30
+  if(strain>=.82+.16*a.stamina-.11*sleepDebt){
    a.recover=now+4+4*(1-a.stamina)
    a.fatigue=max(0,a.fatigue-.1)
    until=max(until,a.recover)

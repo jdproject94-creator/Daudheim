@@ -15,7 +15,7 @@ test('All issued human identities are stable under a change of hat and all faces
    if(!sealed(issued(row).helmet)) visible[k.gender].add(k.face)
    count++
  }
- assert.equal(count,648)
+ assert.equal(count,646)
  for(const faces of visible) assert.deepEqual(faces,new Set(catalog.face.keys()))
 })
 

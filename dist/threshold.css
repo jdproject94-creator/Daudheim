@@ -1,7 +1,4 @@
 h1{container-type:inline-size}
-.home h1 span{display:flex;align-items:center;white-space:nowrap;gap:.65em;letter-spacing:.23em;text-transform:uppercase;font:800 4.75cqw/1.25 var(--head);color:#ff9e59;text-shadow:0 1px 5px #060907;letter-spacing:.225em;margin-top:.34em}
-.home h1 span i{height:2px;flex:1;background:linear-gradient(90deg,#ffac650f,#ff9c4d)}
-.home h1 span i:last-child{transform:rotate(180deg)}
 #hud.earth>:not(#prompt,#chatMerc,#touch,#brief,#aim,#shade),#hud.earth #touch button:not([data-do=pause]){display:none}
 #hud.earth #brief{display:block}
 #hud.earth #prompt{top:auto;bottom:max(7%,env(safe-area-inset-bottom))}

@@ -34,3 +34,4 @@
 @media(max-height:400px){
  #campHud{padding-block:.25em .6em;row-gap:.13em}
 }
+#campHud :is(span,em,strong){font:normal 12px/1.25 var(--muninn);letter-spacing:0}

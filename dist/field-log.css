@@ -1,16 +1,18 @@
+@font-face{font-family:Muninn;src:url(muninn.woff?v=bfc19f734197) format('woff');font-display:swap}
+:root{--muninn:Muninn,IM,monospace}
 /* One upper-left anchor. Let the scene show through the open edge of the
    log. Acquisitions stay visible while the inventory hides the play HUD. */
 #dispatch{
+ --head:var(--muninn);--mono:var(--muninn);font-synthesis:none;
  position:absolute;top:max(3.6%,env(safe-area-inset-top));left:max(2.3%,env(safe-area-inset-left));
  width:min(31vw,clamp(238px,18vw,282px));z-index:12;pointer-events:none;
  display:flex;flex-direction:column;align-items:flex-start;gap:.25em;container:dispatch / inline-size;
  font:500 clamp(11.5px,.77vw,14px)/1.32 var(--mono);color:#f3efda;
  text-shadow:0 1px 2px #000,0 0 4px #000,1px 1px 1px #040604
 }
-#hud[hidden]~#dispatch #fieldCam,
 #hud[hidden]~#dispatch #fieldLog>:not(header,#gains),
 #hud.earth~#dispatch :is(.fieldAlert,#noticeEvent,#hearth,#tapeEntry),
-#dispatch:has(+ #overlay:not([hidden]) .fieldNote),#dispatch:has(~ #loading:not([hidden])),
+#dispatch:has(+ #overlay:not([hidden]) :is(.fieldNote,.muleGuide)),#dispatch:has(~ #loading:not([hidden])),
 #storyScene:not([hidden])~#dispatch,#cinema:not([hidden])~#dispatch,
 #menu:not([hidden])~#dispatch,#crossing:not([hidden])~#dispatch,#lastLight:not([hidden])~#dispatch{display:none}
 #fieldLog{
@@ -79,7 +81,7 @@
 }
 @media(max-width:710px) and (orientation:portrait){
  #dispatch{width:min(50vw,225px);left:max(3.6%,env(safe-area-inset-left))}
- #hud #compass{left:auto;right:2%;width:40vw;transform:none;top:max(21%,163px)}
+ #hud #navigation{left:auto;right:2%;width:40vw;transform:none;top:max(21%,163px)}
  #hud #awareness{left:78%;top:max(28%,212px)}
 }
 @media(max-width:430px),(max-width:670px) and (orientation:landscape){
@@ -145,3 +147,37 @@
 .fieldNote h2{color:#f7da9d;font:600 1.22em var(--head);letter-spacing:.045em;margin-bottom:.25em}
 .fieldNote p{overflow:auto;white-space:pre-line;overflow-wrap:anywhere;scrollbar-width:thin}
 .fieldNote button{margin-left:auto;color:#f2d5a4;font:1.8em/1 var(--mono);width:1.85em;height:1.85em}
+
+/* Keep small glyphs on their 12px design grid, including loot and route text. */
+#fieldLog,#dispatch #fieldLog :is(header,time,#routeLine,#noticeEvent,.fieldAlert,#notices,.dispatchGain small,.dispatchGain b,.dispatchGain strong){
+ font-family:var(--muninn);font-size:12px;letter-spacing:0;line-height:1.25
+}
+#fieldLog #locationName{font-size:14px;letter-spacing:0}
+#fieldLog{text-shadow:1px 1px #080706,0 0 3px #000,0 0 5px #000}
+@media (min-width:1500px) and (min-height:860px){
+ #fieldLog,#dispatch #fieldLog :is(header,time,#routeLine,#noticeEvent,.fieldAlert,#notices,.dispatchGain small,.dispatchGain b,.dispatchGain strong){font-size:14px}
+ #fieldLog #locationName{font-size:18px}
+}
+
+/* Muninn emergency broadcast. Keep the clock separate from live announcements. */
+#fieldLog:has(#pulseText:not([hidden])){width:100%}
+#dispatch #fieldLog #pulseText{
+ --signal:#ed996e;white-space:normal;margin:3px 0;padding:0;border:0;position:relative;
+ width:min(100%,16.75em);background:#171516 url(alert-grain.svg) center/100% 100% no-repeat;color:#e8d9bd;
+ font-size:inherit;line-height:1;text-transform:uppercase;image-rendering:pixelated
+}
+#dispatch #fieldLog #pulseText[data-phase=active]{--signal:#f68159}
+#fieldLog #pulseText:before{content:none}
+.hornBand,.hornLine{margin-left:19%;white-space:nowrap}
+.hornBand{color:var(--signal);padding-top:.21em}
+.hornLine{padding-top:.35em}
+#dispatch #fieldLog #hornClock{position:absolute;right:2%;top:15%;font:normal 1.46em/1 var(--muninn);color:#f4d4a4}
+.hornOrder{padding:.46em 0 .27em;text-align:center;color:#e0ccae;letter-spacing:.07em}
+@container dispatch (width < 212px){
+ .hornBand{transform-origin:left;transform:scaleX(.80)}
+ #dispatch #fieldLog #hornClock{font-size:1.25em}
+}
+@media (max-height:400px) and (orientation:landscape){
+ #dispatch:has(#pulseText:not([hidden])) #fieldCam{display:none}
+ #dispatch #fieldLog #pulseText{margin:0}
+}

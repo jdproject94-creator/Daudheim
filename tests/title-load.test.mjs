@@ -12,7 +12,7 @@ test('the title module graph does not eagerly import Three or gameplay',()=>{
  function visit(url){
   if(seen.has(url.href))return
   seen.add(url.href)
-  assert.doesNotMatch(url.pathname,/\/(?:three(?:\.core|\.module)?\.min|game|effigy|likeness|model-view)\.js$/)
+  assert.doesNotMatch(url.pathname,/\/(?:three(?:\.core|\.module)?\.min|game|free-aim|effigy|likeness|model-view)\.js$/)
   const code=readFileSync(url,'utf8')
   const links=code.matchAll(/(?:\bfrom\s*|\bimport\s*)['"](\.[^'"]+)['"]/g)
   for(const [,relative] of links)visit(new URL(relative,url))
@@ -45,13 +45,13 @@ test('Model Viewer opens from a public or author menu, survives a cancelled load
  t.after(()=>setDisplayUnits({}))
  const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8')
  assert.match(html,/<button data-do="models">[^]*?Model Viewer<\/button>/)
- const js=readFileSync(new URL('../dist/main.js',import.meta.url),'utf8')
+ const js=['main','main-menus'].map(file=>readFileSync(new URL('../dist/'+file+'.js',import.meta.url),'utf8')).join('\n')
  // Run the actual title handlers with a deferred viewer module in place of WebGL.
  const fragment=(start,end)=>js.slice(js.indexOf(start),js.indexOf(end,js.indexOf(start)))
  const title=fragment('let saves=listSaves()', 'function checkpoint(')
-  +fragment('let inspector=null', 'let faceOnly=').replace("import('./model-view.js')",'loadViewer()')
-  +fragment('function show(next)', 'function storeView(')
-  +fragment('function back(){', 'let cargo=null')
+  +fragment('let inspector=null', 'app.faceOnly=').replace("import('./model-view.js')",'loadViewer()')
+  +fragment('function show(next)', 'return {inspectModels,mannequin,show}')
+  +fragment('function back(){', 'const {refreshBag,bagFeedback}')
  for(const authorMode of [false,true])for(const saved of [false,true]){
   const elements=new Map(),$=id=>{
    if(!elements.has(id))elements.set(id,{querySelector:$,style:{},classList:{toggle(){}},replaceChildren(){this.innerHTML=''}})
@@ -66,7 +66,7 @@ test('Model Viewer opens from a public or author menu, survives a cancelled load
    document:{querySelector:selector=>{assert.equal(selector,'[data-do="models"]');return {focus:()=>events.push('focus')}}},
    loadViewer:async()=>({openViewer(host,back){exit=back;events.push('open');return {destroy:()=>events.push('destroy')}}})
   }
-  const {action,back}=new Function(...Object.keys(env),'let resizeMap,lootKeys;'+title+';return {action,back} ')(...Object.values(env))
+  const {action,back}=new Function(...Object.keys(env),'const app={mode,p,game,preparedKit,lockerPanel};'+title+';return {action,back} ')(...Object.values(env))
   action('models');back();action('models')
   await new Promise(resolve=>setImmediate(resolve))
   assert.equal($('viewer').hidden,false)

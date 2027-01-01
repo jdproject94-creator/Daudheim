@@ -7,7 +7,9 @@ import {grazeAt,walkSteps,runSteps} from '../dist/deer-motion.js'
 import {loadDeer} from '../dist/deer-audio.js'
 import {redDeer} from '../dist/red-deer.js'
 import {ground,water} from '../dist/terrain.js'
-import {safe,broker} from '../dist/sector.js'
+import {safe,broker,regions} from '../dist/sector.js'
+import {districtAt,districts,localityAt} from '../dist/biomes.js'
+import {snapshot,restore} from '../dist/vault.js'
 import {fauna} from '../dist/inspect-fauna.js'
 import {collision} from '../dist/movement.js'
 import {magazine} from '../dist/ballistics.js'
@@ -35,7 +37,14 @@ function meadow(){
 
 test('deer occupy stable dry ranges, share one draw per stag and use no monster slots',()=>{
  const {land,phys,sites,herd,m}=meadow()
- assert.equal(sites.length,178)
+ // This open collision fixture had 25 central and 40 western homes in v230.
+ const central=sites.filter(q=>localityAt(q.x,q.z)==='Dornwald')
+ const west=sites.filter(q=>districts.w.includes(localityAt(q.x,q.z)))
+ assert.equal(central.length+west.length,sites.length)
+ assert.equal(central.length,19)
+ assert.equal(west.length,54)
+ for(const a of sites)for(const b of sites)if(a!==b)
+  assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>=(central.includes(a)&&central.includes(b)?165:123))
  assert.deepEqual(sites,deerSites(land,phys))
  assert.equal(new Set(sites.map(q=>q.id)).size,sites.length)
  for(const q of sites)assert.ok(!safe(q.x,q.z)&&water(q.x,q.z)<.08)
@@ -47,6 +56,61 @@ test('deer occupy stable dry ranges, share one draw per stag and use no monster 
   assert.equal(q.mesh.skeleton.bones.length,19)
  }
 })
+test('an alarm carries a stag across the western boundary and it walks back after a reload',()=>{
+ const {scene,land,phys,sites}=meadow()
+ const home=sites.find(o=>o.id==='deer:-542:-546')
+ assert.equal(districtAt(home.x,home.z),'w')
+ const herd=deerHerd(scene,land,phys,{},[home]),m=herd.list[0]
+ const p={x:home.x-24,z:home.z,elapsed:0}
+ herd.reset(p)
+ m.facing=Math.PI/2
+ herd.alert(p,50)
+ function tick(){
+  const {x,z}=m
+  p.elapsed+=1/30;herd.update(p,1/30,p.elapsed)
+  assert.ok(m.active&&Math.hypot(m.x-x,m.z-z)<.29)
+ }
+ for(let i=0;i<120;i++)tick()
+ assert.equal(districtAt(m.x,m.z),'n')
+ assert.ok(m.alarm>p.elapsed)
+ const {x,z}=m
+ p.wildlife=structuredClone(p.wildlife)
+ herd.reset(p)
+ assert.deepEqual([m.x,m.z],[x,z])
+ for(let i=0;i<1500;i++){
+  tick()
+  if(m.alarm<=p.elapsed&&districtAt(m.x,m.z)==='n')assert.equal(m.mode,'walk')
+ }
+ assert.equal(districtAt(m.x,m.z),'w')
+})
+
+test('coordinate saves retain western wounds and respawn timers while retired ranges stay empty',()=>{
+ const {scene,land,phys,sites}=meadow()
+ const world={...land,ruins:regions().ruins,dens:[],walls:[]}
+ const p=fresh()
+ initRun(p)
+ const west='deer:-1154:-321',east='deer:894:-243'
+ const state=(x,z)=>({x,z,last:50,hp:35,shot:true,facing:1,alarm:0})
+ Object.assign(p,{x:-1154,z:-303,elapsed:50,known:new Set(),seen:new Set(),wildlife:{
+  [west]:state(-1154,-321),[east]:state(894,-243),
+  'deer:-73:90':{...state(-73,90),hp:0,until:600}
+ }})
+ const saved=JSON.parse(JSON.stringify(snapshot(p,world,0)))
+ const q=fresh()
+ initRun(q)
+ restore(q,saved,world,0,()=>{})
+ const herd=deerHerd(scene,land,phys,{},sites)
+ herd.reset(q)
+ assert.equal(herd.list.find(m=>m.active&&m.id===west).hp,35)
+ Object.assign(q,{x:894,z:-243})
+ herd.reset(q)
+ assert.ok(!herd.list.some(m=>m.active))
+ Object.assign(q,{x:-73,z:105})
+ herd.reset(q)
+ assert.ok(!herd.list.some(m=>m.active&&m.id==='deer:-73:90'))
+ assert.equal(q.wildlife['deer:-73:90'].until,600)
+})
+
 test('bites follow the ground, walk and gallop have distinct beats and the feet stay above turf',()=>{
  const d=redDeer(),tip=new Vector3(),v=new Vector3(),mesh=d.mesh
  const hooves=mesh.skeleton.bones.filter(b=>b.name.startsWith('hoof'))

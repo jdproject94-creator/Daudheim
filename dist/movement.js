@@ -86,10 +86,12 @@ export function collision(walls,jobs){
   }
  }
  let boundCount=0
+ const oriented=new Map()
  function addWall(w){
   const n=boundCount,y=w.y+ground(w.x,w.z);boundCount+=6
   bounds[n]=w.x-w.w*.5;bounds[n+1]=y;bounds[n+2]=w.z-w.d*.5
   bounds[n+3]=w.x+w.w*.5;bounds[n+4]=y+w.h;bounds[n+5]=w.z+w.d*.5
+  if(w.oriented||w.panel?.oriented)oriented.set(n,w.panel?.oriented||w.oriented)
  }
  for(const w of walls)addWall(w)
  if(walls.trees)for(const a of walls.trees.values()){
@@ -131,6 +133,12 @@ export function collision(walls,jobs){
    if(!trunk){
     const dx=x-clamp(x,bounds[n],bounds[n+3]),dz=z-clamp(z,bounds[n+2],bounds[n+5])
     if(dx*dx+dz*dz>=r*r)continue
+    const o=oriented.get(n)
+    if(o){
+     const u=x-(bounds[n]+bounds[n+3])*.5,v=z-(bounds[n+2]+bounds[n+5])*.5
+     const a=max(0,abs(o.c*u-o.s*v)-o.w*.5),b=max(0,abs(o.s*u+o.c*v)-o.d*.5)
+     if(a*a+b*b>=r*r)continue
+    }
    }
    floorY??=y+ground(x,z)
    if(bounds[n+1]>=floorY+h||bounds[n+4]<=floorY+.07)continue
@@ -138,13 +146,15 @@ export function collision(walls,jobs){
   }
   return false
  }
- function move(p,dx,dz,r=.315,y=0,h=1.8,occupied=blocked){
+ function move(p,dx,dz,r=.315,y=0,h=1.8,occupied=blocked,drift){
   if(p.stance!=null&&y<.26){
    const depth=water(p.x,p.z)
    const slope=(ground(p.x+dx,p.z+dz)-ground(p.x,p.z))/max(.01,hypot(dx,dz))
    const factor=1-min(.49,depth*.43+max(0,slope)*.31)
    dx*=factor;dz*=factor
   }
+  // The stream carries the swimmer after terrain drag on voluntary strokes.
+  if(drift){dx+=drift.x;dz+=drift.z}
   if(api.crowd?.move(p,dx,dz,r,y,h))return
   const a=clamp(p.x+dx,-LIMIT,LIMIT),b=clamp(p.z+dz,-LIMIT,LIMIT)
   if(!occupied(a,p.z,r,y,h))p.x=a
@@ -153,11 +163,24 @@ export function collision(walls,jobs){
  const player={
   worldBlocked:blocked,clear,
   blocked:(x,z,r,y,h)=>blocked(x,z,r,y,h,boundCount),
-  move:(p,dx,dz,r,y,h)=>move(p,dx,dz,r,y,h,player.blocked)
+  move:(p,dx,dz,r,y,h,drift)=>move(p,dx,dz,r,y,h,player.blocked,drift)
  }
  const tmp=new T.Vector3(),sight=new T.Ray()
- const box=new T.Box3()
- function trace(ray,length){
+ const box=new T.Box3(),localRay=new T.Ray()
+ // Impact callers supply a scratch record. Visibility probes only need distance.
+ function face(hit,n,shape){
+  const a=box.min,b=box.max
+  const dx=min(abs(tmp.x-a.x),abs(tmp.x-b.x)),dy=min(abs(tmp.y-a.y),abs(tmp.y-b.y)),dz=min(abs(tmp.z-a.z),abs(tmp.z-b.z))
+  const nx=dx<dy&&dx<dz?(tmp.x<(a.x+b.x)*.5?-1:1):0
+  const ny=!nx&&dy<dz?(tmp.y<(a.y+b.y)*.5?-1:1):0
+  const nz=!nx&&!ny?(tmp.z<(a.z+b.z)*.5?-1:1):0
+  const c=shape?.c??1,s=shape?.s??0
+  hit.normal.set(c*nx+s*nz,ny,c*nz-s*nx)
+  const wall=walls[n/6]
+  hit.kind=wall.impactKind??(wall.bridge||wall.panel||wall.remnant==='root'?'wood':'stone')
+ }
+ function trace(ray,length,hit){
+  if(hit)hit.kind=null
   const {origin:o,direction:d}=ray
   let prev=-1
   for(let s=0;s<length+.85;s+=.8){
@@ -165,7 +188,7 @@ export function collision(walls,jobs){
    if(abs(x)>LIMIT+30||abs(z)>LIMIT+30)break
    const height=o.y+d.y*s-ground(x,z)
    if(height<=0){
-    if(!s)return 0
+    if(!s){if(hit)hit.kind=null;return 0}
     // Refine the intersection where a terrain triangle changes under the ray.
     let lo=s-.8,hi=s
     for(let j=0;j<9;j++){
@@ -173,6 +196,7 @@ export function collision(walls,jobs){
      if(o.y+d.y*m>ground(o.x+d.x*m,o.z+d.z*m))lo=m
      else hi=m
     }
+    if(hit&&hi<length)hit.kind=null
     return min(length,hi)
    }
    const k=key(x,z)
@@ -181,9 +205,34 @@ export function collision(walls,jobs){
    for(let i=counts[k];i<counts[k+1];i++){
     const n=slots[i]
     if(n>=worldEnd)continue
-    if(stems.exists(n)){length=stems.cast(n,bounds,ray,length);continue}
+    if(stems.exists(n)){
+     const stop=stems.cast(n,bounds,ray,length)
+     if(hit&&stop<length){
+      hit.kind='wood'
+      ray.at(stop,hit.normal)
+      hit.normal.x-=(bounds[n]+bounds[n+3])*.5
+      hit.normal.z-=(bounds[n+2]+bounds[n+5])*.5
+      hit.normal.y=0;hit.normal.normalize()
+     }
+     length=stop;continue
+    }
     box.min.fromArray(bounds,n);box.max.fromArray(bounds,n+3)
-    if(ray.intersectBox(box,tmp))length=min(length,tmp.distanceTo(o))
+    if(!ray.intersectBox(box,tmp))continue
+    const shape=oriented.get(n)
+    if(!shape){
+     const stop=tmp.distanceTo(o)
+     if(stop<length){length=stop;if(hit)face(hit,n)}
+     continue
+    }
+    const x=o.x-(bounds[n]+bounds[n+3])*.5,z=o.z-(bounds[n+2]+bounds[n+5])*.5
+    const {c,s,w,d:depth}=shape
+    localRay.origin.set(c*x-s*z,o.y,s*x+c*z)
+    localRay.direction.set(c*d.x-s*d.z,d.y,s*d.x+c*d.z)
+    box.min.set(-w*.5,bounds[n+1],-depth*.5);box.max.set(w*.5,bounds[n+4],depth*.5)
+    if(localRay.intersectBox(box,tmp)){
+     const stop=tmp.distanceTo(localRay.origin)
+     if(stop<length){length=stop;if(hit)face(hit,n,shape)}
+    }
    }
   }
   return length
@@ -265,8 +314,9 @@ export function collision(walls,jobs){
   for(const i of changed){
    const w=walls[i]
    const ix=round((w.x-cx)*2)+82,iz=round((w.z-cz)*2)+82
+   const reach=w.panel?.oriented?8:w.panel?.w?4:2
    for(let j=max(1,iz-8);j<=min(n-2,iz+8);j++)
-   for(let a=max(1,ix-2);a<=min(n-2,ix+2);a++){
+   for(let a=max(1,ix-reach);a<=min(n-2,ix+reach);a++){
     const k=a+n*j,next=+blocked(x(k),z(k),.34)
     if(next!==solid[k]){solid[k]=next;dirty=true}
    }
@@ -310,11 +360,12 @@ export function collision(walls,jobs){
   if(abs(x(j)-m.x)<.28&&abs(z(j)-m.z)<.28)j=flow[j]
   return {x:x(j),z:z(j)}
  }
- // Sliding panels occupy a fixed track. The original grid cells cover
- // that whole track, while narrow-phase tests see just the current leaf.
+ // Reserve the rail or hinge sweep in the static grid. Narrow-phase
+ // bounds track the live leaf on one or both horizontal axes.
  for(let i=0;i<walls.length;i++)if(walls[i].bindSlide){
   const n=6*i
-  walls[i].bindSlide((z,d)=>{
+  walls[i].bindSlide((z,d,x,w)=>{
+   if(x!==undefined){bounds[n]=x-w/2;bounds[n+3]=x+w/2}
    bounds[n+2]=z-d/2;bounds[n+5]=z+d/2
    for(const g of pending)if(abs(g.cx-walls[i].x)<43&&abs(g.cz-z)<46){
     g.row=0;g.version++;g.ahead=null

@@ -1,3 +1,4 @@
+import {calendarAt} from './world-clock.js'
 import * as T from './lib/three.module.min.js'
 import {ease,hourSeconds,rng} from './sector.js'
 import {stone} from './crossing.js'
@@ -38,7 +39,7 @@ export function drawParty(random,previous=[],pool=regulars){
   chosen.push(c)
   if(chosen.length===3)return chosen
  }
- throw new Error('The Eighth Horn needs three distinct returning operatives')
+ throw new Error('The Ninth Horn needs three distinct returning operatives')
 }
 
 // Never create part of a party while a friend is still visible on either
@@ -89,7 +90,7 @@ export function courtyard(scene,seats,phys,footStairs,sound){
   })
  }
  function reset(p){
-  last=p.elapsed
+  last=calendarAt(p)
   const saved=p.courtyard
   if(saved?.party?.length===3&&saved.party.every(s=>regulars.some(c=>c.name===s.name))){
    state=p.courtyard=structuredClone(saved)
@@ -146,7 +147,7 @@ export function courtyard(scene,seats,phys,footStairs,sound){
     else{
      next(m,'cross',now)
      const dist=hypot(p.x-m.x,p.z-m.z)
-     if(dist<44)sound?.cue('threshold',min(.58,8/(dist+3)),.88,0,m)
+     if(dist<44)sound?.cue('hazeOut',min(.38,7/(dist+3)),.98,0,{x:0,y:m.root.position.y+1.8,z:door})
     }
    }
   }
@@ -178,9 +179,11 @@ export function courtyard(scene,seats,phys,footStairs,sound){
    m.walk=m.travelX=m.travelZ=0
   }
   const c=m.root.userData.contact
+  c.activity=mode==='rise'?'Standing up':mode==='lower'?'Sitting down':mode==='in'?'Heading to the Horn':
+   mode==='out'?'Heading to crossing':mode==='cross'?'Crossing to Altland':'Seated'
   c.enRoute=mode==='in'?'Just in from the field. We’re stopping at the Horn before we go back to Altland.':
    mode==='out'||mode==='cross'?'We’re heading through to Altland. Walk with me if you like.':null
-  c.where=c.enRoute?'The Tor':'The Eighth Horn'
+  c.where=c.enRoute?'The Tor':'The Ninth Horn'
   if(mode!=='away'){
    m.phase=t*1.21+m.i*2.2
    m.root.position.set(m.x,ground(m.x,m.z),m.z);m.root.rotation.y=m.facing
@@ -191,7 +194,7 @@ export function courtyard(scene,seats,phys,footStairs,sound){
   for(const key of fields)saved[key]=m[key]
  }
  function update(p,cam,t){
-  const now=p.elapsed,dt=min(.16,max(0,now-last)),skip=now-last>=hourSeconds-.001
+  const now=calendarAt(p),dt=min(.16,max(0,now-last)),skip=now-last>=hourSeconds-.001
   last=now
   const elapsed=now-state.start,missed=Math.floor(elapsed/period)
   if(skip&&elapsed>=shift)for(const m of walkers)hide(m)

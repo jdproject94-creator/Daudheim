@@ -1,3 +1,4 @@
+import {damageWindow} from './sector.js'
 // The expedition clock supplies seconds, never elapsed time outside play.
 // Negative exposure is cold, positive is heat. Both use the same neutral point.
 export const exposureLimit=45
@@ -55,7 +56,7 @@ export function thermalRelief(p,id){
  return true
 }
 
-// The shortest lodging stay is one hour (120 s), longer than sheltered
+// The shortest lodging stay is one hour (300 s), longer than sheltered
 // recovery. Restore only withheld HP, never the health lost to frostbite.
 export function lodge(p){
  const t=p.thermal
@@ -102,9 +103,13 @@ export function thermalStep(p,dt,north,south,sheltered=false,notify,sound,agains
  const chill=(.4*north+mist*(.2+.4*north)*wind)*(1+.5*wet)
  const flux=sheltered?0:warmth-(p.nearHeat?0:chill)
  // A faint edge of a front cannot keep someone at maximum exposure.
- const target=sign(flux)*unit(abs(flux)*5)
+ // Use the pulse shelter check. Looking down prevents retinal injury,
+ // but only reaching cover interrupts the heat surge.
+ const e=p.emission
+ const surge=e?.left>0&&e.left<=damageWindow&&!e.sheltered
+ const target=surge?1:sign(flux)*unit(abs(flux)*5)
  const recovery=p.nearHeat&&start<0?1/25:sheltered?1/45:(start<0?1-.25*wet:1)/90
- const rate=start*target<0||abs(target)<abs(start)?recovery:abs(flux)/120
+ const rate=surge?1/5:start*target<0||abs(target)<abs(start)?recovery:abs(flux)/120
  const delta=target-start
  const next=t.value=abs(delta)<=rate*dt+1e-10?target:start+sign(delta)*rate*dt
  if(next!==start&&(start<0||next<0))applyColdCap(p)

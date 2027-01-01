@@ -112,7 +112,6 @@ export function feastHall(k,review){
  divide(-.86,.99,1.08,.124)
  divide(-3.16,.99,.7,.124)
  box(-2.106,2.91,.99,1.42,1.5,.12,oak,wood)
- plaque('MEATS',-2.106,2.43,1.104,1.16,.272,'#55271e')
  lamp(-2.49,2.23,-2.48)
  // Clerk counter, sightline to the kitchen and an open service door.
  solid(.98,.055,.135,2.47,.919,.608,0x524031,wood)

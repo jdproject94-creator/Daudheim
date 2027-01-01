@@ -210,3 +210,43 @@ test('The radio tab alone plays through the limiter and master, respecting visib
  assert.equal(decodes.length,1)
  assert.equal(requests.length,1)
 })
+
+test('Radio preserves world and weather gains and mutes only the score through danger, slider changes and exit',async t=>{
+ const {ctx,decodes,starts}=rig(t)
+ const old=globalThis.AudioContext
+ t.after(()=>{globalThis.AudioContext=old})
+ globalThis.AudioContext=class{constructor(){return ctx}}
+ const gains=[]
+ ctx.createGain=()=>{const g=ctx.createDelay();gains.push(g);return g}
+ const mix=soundscape(undefined,undefined,true)
+ mix.unlock()
+ mix.scene('play')
+ mix.music(.8)
+ mix.weather(.4,false,.25)
+ const [score,world]=gains.filter(g=>g.target===ctx.limiter)
+ const weather=gains.find(g=>g.target?.target?.type==='lowpass')
+ const before=[world.gain.value,weather.gain.value]
+ assert.ok(before.every(v=>v>0))
+ assert.equal(score.gain.value,.8*.56)
+ mix.scene('radio');await flush()
+ decodes[0]();await flush()
+ assert.equal(starts.length,1)
+ assert.equal(score.gain.value,0)
+ assert.deepEqual([world.gain.value,weather.gain.value],before)
+ mix.music(.35)
+ mix.weather(.9,false,.5)
+ assert.ok(weather.gain.value>before[1])
+ const camera={position:{x:120,y:1.7,z:20},rotation:{x:0,y:0,z:0}}
+ ctx.currentTime+=1
+ mix.listen({x:120,z:20,alert:1,climate:{light:1}},camera)
+ assert.equal(score.gain.value,0)
+ assert.equal(world.gain.value,1)
+ mix.scene('play')
+ assert.equal(score.gain.value,.35*(.56*.61))
+ assert.ok(starts[0].stopAt>ctx.currentTime)
+ mix.scene('radio')
+ mix.music(0)
+ mix.scene('play')
+ assert.equal(score.gain.value,0)
+ assert.equal(world.gain.value,1)
+})

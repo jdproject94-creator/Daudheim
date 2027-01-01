@@ -44,10 +44,6 @@ kbd{border-radius:0;box-shadow:1px 1px 0 #050707;line-height:1.02}
  filter:var(--print,none);image-rendering:pixelated;
  outline:1px solid #a69a7a;box-shadow:0 0 0 3px #080d0d,0 .64em 1em #03060691;
 }
-.signalPhoto:before{
- content:"";position:absolute;inset:0;background:var(--woven),linear-gradient(160deg,#c3e1c319,transparent 58%,#03090dbf);
- box-shadow:inset 0 0 1.2em #0d0c09c9;
-}
 .signalPhoto:after{
  content:"";position:absolute;inset:-1px;
  --pin:linear-gradient(#eedab2,#eedab2);
@@ -145,8 +141,6 @@ kbd{border-radius:0;box-shadow:1px 1px 0 #050707;line-height:1.02}
 }
 
 /* Title screen. The existing art, weather layer and woodcut lettering stay visible. */
-.home h1 span{font:400 3.36cqw/1.48 var(--stamp);letter-spacing:.21em;margin-top:.71em;color:#ffaf71;gap:.85em}
-.home h1 span i{background:var(--seam) right center/auto 100% repeat-x;height:.65em;mask-image:linear-gradient(90deg,transparent,black 37%)}
 #menu nav button:not(.primary){background:linear-gradient(90deg,#182426e8,#0e191bc9 66%,#12191919);border-left:2px solid #958469;letter-spacing:.074em;text-shadow:1px 2px #0008}
 #menu nav button:not(.primary):before{content:"";position:absolute;inset:0;pointer-events:none;background:var(--woven);opacity:.42}
 #menu nav button:not(.primary) svg{color:#d6c4a2}
@@ -157,7 +151,6 @@ kbd{border-radius:0;box-shadow:1px 1px 0 #050707;line-height:1.02}
 #footerInfo b{width:.52em;height:.52em;border:1px solid #c7a575;background:#11161190;transform:rotate(45deg)}
 #crossing span{font:400 clamp(11px,1vw,17px)/1.5 var(--stamp);letter-spacing:.11em;text-transform:uppercase}
 @media(max-width:475px){
- .home h1 span{font-size:3.95cqw;letter-spacing:.15em;gap:.55em}
  #menu nav{width:min(84vw,295px)}
  #menu nav button,#menu nav [data-do=models]{font-size:clamp(16px,5.2vw,20px);gap:.8em;padding-inline:1em}
 }
@@ -175,14 +168,7 @@ kbd{border-radius:0;box-shadow:1px 1px 0 #050707;line-height:1.02}
 #hud #prompt:not(.besideGlass){background:var(--woven),#0a1011ed;border:1px solid var(--iron);box-shadow:inset 0 -2px #05080a,0 2px 6px #0105078a;color:var(--bone);letter-spacing:.024em}
 #hud #prompt:not(.besideGlass) kbd,#chatMerc{box-shadow:inset 0 1px #fff6cf66,0 1px #090e10;background:#e9b275;color:#191513;border:1px solid #432d18;text-shadow:none}
 #hud #prompt:not(.besideGlass) kbd{font:400 1.04em/1 var(--stamp);padding:.36em .43em .36em .56em}
-#ammo div b{font:400 1.91em/1.15 var(--stamp);letter-spacing:-.035em;filter:drop-shadow(2px 2px 0 #030709)}
-#ammo strong{color:var(--bone)}
-#ammo small{color:#f0cd96}
-#recognition[data-team=Draugr]{--team:#e5bf88}
-#recognition .sightPhoto,.vendorPhoto,.receipt figure:before{image-rendering:pixelated}
-#recognition strong{text-transform:uppercase}
-#recognition svg{transform:none}
-#recognition .sightPhoto{clip-path:none}
+.vendorPhoto,.receipt figure:before{image-rendering:pixelated}
 @media(max-width:680px){#hud #brief:after{display:none}}
 
 /* Equipment cases, notice boards and Mimir field records. */

@@ -1,3 +1,4 @@
+import {fixedBranch} from './field-scene.js'
 import * as T from './lib/three.module.min.js'
 
 // One immutable, position-only occluder per 16 m town cell. The visible
@@ -73,6 +74,7 @@ export function shadowCells(scene,soft=false){
    bounds(mesh);root.add(mesh)
   }
   cells.clear()
+  fixedBranch(root)
   root.visible=false
   scene.add(root)
   return root

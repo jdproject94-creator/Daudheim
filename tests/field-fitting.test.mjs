@@ -110,7 +110,7 @@ test('patrol dye assignments are stable and leave indoor uniforms slate',()=>{
   const sample=group=>dressFace(new Group(),{name:'Road '+i,team:3,group},kitFor(3,1,1,1)).coat
   const dye=sample('Road crews')
   assert.equal(sample('Road crews'),dye)
-  assert.equal(sample('Eighth Horn'),1)
+  assert.equal(sample('Ninth Horn'),1)
   seen.add(dye)
  }
  assert.deepEqual(seen,new Set([0,1]))

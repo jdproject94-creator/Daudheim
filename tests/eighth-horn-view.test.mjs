@@ -6,7 +6,7 @@ import {securityMonitor} from '../dist/tor-camera.js'
 import {dwellings} from '../dist/village.js'
 
 // The west-facing facade swaps the local width and depth in world space.
-const [x,z,d,w,height,rise]=dwellings.find(row=>row.at(-1)==='The Eighth Horn')
+const [x,z,d,w,height,rise]=dwellings.find(row=>row.at(-1)==='The Ninth Horn')
 const room={x,z,w,d,doorX:x-w/2,rise,ridge:height+rise}
 const V=(...p)=>new T.Vector3(...p)
 const eye=V(x,1.55,z)

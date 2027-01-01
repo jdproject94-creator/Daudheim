@@ -9,7 +9,7 @@ import {localityAt} from '../dist/biomes.js'
 test('the Muninn reports the occupied room or surveyed area, independently of a selected route',()=>{
  const read=fieldReadings(),p={x:0,z:0,climate:conditions(0),known:new Set(),elapsed:0,nav:{name:'Somewhere else'}}
  assert.equal(read(p).place,'The Tor')
- for(const name of ['The Eighth Horn','Feast Hall']){
+ for(const name of ['The Ninth Horn','Feast Hall']){
   assert.equal(read(p,{name}).place,name)
   assert.equal(read(p).place,'The Tor')
  }

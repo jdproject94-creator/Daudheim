@@ -1,3 +1,4 @@
+import {seatMimirPatch} from './mimir-gear.js'
 import {printSleeve} from './operative-arms.js'
 import {releaseBatches} from './patrol-batches.js'
 import {pattern} from './m01-patterns.mjs'
@@ -16,6 +17,7 @@ function convoyKit(m){
  const s=m.s
  if(m.guard||s?.team!==4||s.origin!=null||s.members?.length!==4)return null
  if(m.index<2)return 'escort'
+ if(s.missingPack?.includes(m.index===2?'tross-grain':'tross-crate'))return 'tross'
  for(const item in s.cargo)if(s.cargo[item]>0)return m.index===2?'tross-grain':'tross-crate'
  return 'tross'
 }
@@ -77,7 +79,7 @@ export function patrolDress(k,head,torso,resetCloth){
    const mesh=core.children.find(o=>o.isMesh&&!o.name)
    const chest=shell(torso)
    chest.geometry=mesh.geometry
-   chest.material=mat
+   chest.material=kit.k===5&&kit.body?mesh.material:mat
    chest.scale.set(width,.953,.96)
    chest.position.y=.014
    for(const piece of suits)piece.material=mat
@@ -101,6 +103,8 @@ export function patrolDress(k,head,torso,resetCloth){
     const joint=obj.userData.joint
     if(joint?.startsWith('arm')){
      if(kit.k!==4)obj.scale.x=obj.scale.z=sleeveFit(p)
+     const s=Number(joint.slice(3))
+     seatMimirPatch(obj,arms.find(a=>a.s===s)?.upper,s)
      torso.getObjectByName(joint).add(obj)
     }
     else{
@@ -116,7 +120,8 @@ export function patrolDress(k,head,torso,resetCloth){
   const who=m.info
   if(!who?.name||head.userData.operative||m.arrival)return
   const atRest=!!m.seat&&m.rest>.5
-  const convoy=k===4?convoyKit(m):null
+  const stolen=k===7&&!m.guard?m.s?.stolenFreight?.find(q=>q.carrier===m.index):null
+  const convoy=k===4?convoyKit(m):stolen?(stolen.item==='ration'?'tross-grain':'tross-crate'):null
   if(last===who&&seated===atRest&&lastConvoy===convoy&&who.name===head.userData.printName)return
   // A staged raider owns its complete outfit. Only a live assignment
   // registers the portrait, including after a second deployment.
@@ -132,7 +137,7 @@ export function patrolDress(k,head,torso,resetCloth){
    m.road?m.s?.shift&&k===3?'Relief pool':'Road crews':undefined)
   const row={...who,team:k,detail:who.detail??who.role??'',group}
   if(m.staging)row.sample=true
-  const kit=!convoy?issued(row):convoy==='escort'?kitFor(4,1,1,0):{...kitFor(4,1,2,1),pack:convoy}
+  const kit=!convoy?issued(row):stolen?{...issued(row),pack:convoy}:convoy==='escort'?kitFor(4,1,1,0):{...kitFor(4,1,2,1),pack:convoy}
   const p=dress(row,seated?{...kit,helmet:null,pack:null}:kit)
   if(Object.isExtensible(who))who.gender=p.gender
  }

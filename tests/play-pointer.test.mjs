@@ -298,3 +298,24 @@ test('free pointer click still fires if capture is unavailable or denied',async 
   assert.equal(input.fire,false)
  }
 })
+
+test('RMB and touch hold sword guard until release, cancellation or lost lock. Knife still stabs.',()=>{
+ const {input,p,lock,send}=fixture()
+ p.gun='knife';p.gear={knife:'zweihander'}
+ lock(true)
+ send('pointerdown',{button:2,buttons:2})
+ assert.ok(input.aim&&!input.heavy&&!input.fire)
+ send('mouseup',{button:2})
+ assert.equal(input.aim,false)
+ send('mousedown',{button:2})
+ lock(false)
+ assert.equal(input.aim,false)
+ const button={dataset:{do:'ads'},closest:q=>q==='button'?button:null}
+ send('pointerdown',{target:button,pointerType:'touch'})
+ assert.ok(input.aim&&!input.heavy)
+ send('pointercancel',{pointerType:'touch'})
+ assert.equal(input.aim,false)
+ p.gear.knife='knife'
+ send('pointerdown',{button:2,buttons:2})
+ assert.ok(input.heavy&&!input.aim)
+})

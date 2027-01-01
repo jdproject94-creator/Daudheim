@@ -25,7 +25,7 @@ export function hotbarHUD(root){
  let previous=-1,owner,lastKeys
  return (p,keys)=>{
   const bar=slotsFor(p),held=inHand(p)
-  const selected=held?bar.indexOf(held):-1
+  const selected=held?bar.indexOf(held):Number.isInteger(p.hotbarSlot)&&p.hotbarSlot>=0&&p.hotbarSlot<10&&!available(p,bar[p.hotbarSlot])?p.hotbarSlot:-1
   if(owner!==p||lastKeys!==keys){
    owner=p;lastKeys=keys
    root.innerHTML=bar.map((id,i)=>cell(p,id,i,false)).join('')

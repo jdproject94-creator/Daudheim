@@ -5,13 +5,13 @@ import {base} from './rig.js'
 // Projection is independent of the raise. The world setting is user-selectable.
 export const WORLD_FOV=75, EYE_FOV=62
 export const HIP={
- position:{x:11.5,y:-11.25,z:-36},
+ position:{x:6.8,y:-10.5,z:-36},
  rotation:{x:0,y:.16,z:-.055}
 }
 // EFP stance. Every two-handed firearm shares this socket and a fixed
 // viewmodel FOV from hipfire to ADS. The bow has its own draw rig.
 export const EFP={
- position:{x:13.4,y:-14,z:-30.5},
+ position:{x:5.6,y:-11.65,z:-30.5},
  rotation:{x:0,y:.155,z:-.024},
  fov:64,
  ironRelief:22.5
@@ -49,4 +49,16 @@ const rearZ={pm:1.3,val:.77,stk47:-12.68,falcon:.24,berkut:-4.395,ulf:-7.4,
 export function ironDepth(id){
  const key=base(id),relief=carryFor(key).ironRelief
  return (relief==null?ADS.position.z:-relief)-(rearZ[key]??0)
+}
+
+// Hip-fire parallax. Keep the stock by the shoulder and point the bore at
+// the reticle ten metres out. Positions are in receiver centimetres.
+// The authored sight pose takes over as the player raises the weapon.
+export const hipZero=1000
+export function converge(rotation,position,target,ads,weight=1){
+ const u=Math.min(1,ads/.8),blend=(1-u*u*(3-2*u))*weight
+ if(!blend)return
+ const x=target.x-position.x,y=target.y-position.y,z=position.z-target.z
+ rotation.x+=(Math.atan2(y,Math.hypot(x,z))-rotation.x)*blend
+ rotation.y+=(Math.atan2(-x,z)-rotation.y)*blend
 }

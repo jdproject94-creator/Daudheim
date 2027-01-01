@@ -1,3 +1,4 @@
+import {watchCamps} from './camp-watch.js'
 import {banners} from './allegiances.js'
 import {fieldSession,exposure,incident} from './field-history.js'
 import {fallenPost} from './mule-trail.js'
@@ -62,7 +63,7 @@ function defenders(p,h,remote){
  for(let i=0;i<h.count;i++){
   const key=h.id+'-'+i
   let q=ledger?.[key]
-  if(q&&!q.hp&&(q.until>p.life.at||!remote))continue
+  if(q&&!q.hp&&(q.until>p.life.at||!remote||fieldSession(p)||p.life.bases[h.id].cut>p.life.at||p.life.bases[h.id].jam>p.life.at))continue
   if(q?.hp&&q.trip)continue
   if(!q?.hp){
    const pt=h.seats?.[i]||h
@@ -85,6 +86,7 @@ export function advanceCamps(p,dt,asleep,spawn,injure,roll){
  const L=p.life
  // No world or player references in the save. Occupancy is rebuilt from
  // survivors, using actual feet instead of the leader waypoint near camera.
+ watchCamps(p,asleep)
  let groups
  const near=(!asleep&&candidates(L)?.camps)||neighbors(L.squads,campSites,56,asleep?campRadius:-1)
  for(let i=0;i<L.squads.length;i++){
@@ -102,7 +104,7 @@ export function advanceCamps(p,dt,asleep,spawn,injure,roll){
   }
  }
  for(const h of campSites){
-  const b=L.bases[h.id],here=!asleep&&p.hp>0&&!p.inMessel&&!p.opening&&inside(p,h)
+  const b=L.bases[h.id],here=!asleep&&!p.concealed&&p.hp>0&&!p.inMessel&&!p.opening&&inside(p,h)
   const units=groups?.get(h)
   if(!here&&!units&&!b.progress&&b.sent&&!b.contested)continue
   const remote=asleep||dist(p,h)>releaseRange
@@ -110,7 +112,7 @@ export function advanceCamps(p,dt,asleep,spawn,injure,roll){
   if(here)participants.unshift(teams[3])
   const foe=a=>rivals(a,teams[b.owner],L)
   const lead=participants.find(foe)
-  if(lead&&!b.taken){
+  if(lead&&!b.taken&&!b.withdraw){
    const guards=defenders(p,h,remote)
    if(guards.length){
     if(remote&&lead.members)exchange(p,h,b,lead,guards,injure,roll)
@@ -123,12 +125,17 @@ export function advanceCamps(p,dt,asleep,spawn,injure,roll){
   if(b.contested)continue
   if(lead){
    if(b.attacker!==lead.team){b.attacker=lead.team;b.progress=0}
-   b.progress=min(1,b.progress+dt/12)
+   // A passing column cannot repeatedly flip a recently fought-over
+   // post. A deliberate raid or the player can still claim it normally.
+   const passing=!here&&b.taken&&L.at-b.changed<360&&
+    !participants.some(s=>s.team===lead.team&&s.sortie?.kind==='raid'&&s.sortie.home===h.id)
+   b.progress=min(1,b.progress+dt/(passing?48:12))
    if(b.progress<1-1e-8)continue
-   Object.assign(b,{owner:lead.team,player:here&&lead.team===3,taken:true,sent:false,
+   Object.assign(b,{previous:b.owner,changes:(b.changes||0)+1,stage:0,work:0,response:L.at+145+Math.min(260,(b.changes||0)*85),cut:0,jam:0,owner:lead.team,player:here&&lead.team===3,taken:true,sent:false,
     hold:0,waiting:0,attacker:null,progress:0,changed:L.at})
+   L.watchAt=L.at
    incident(p,'Camp taken',h,banners[lead.team])
-   const garrison=units?.find(s=>!s.mimir&&s.team===lead.team&&s.members.length===2&&s.ambush==null)
+   const garrison=units?.find(s=>!s.homeward&&!s.mimir&&s.team===lead.team&&s.members.length===2&&s.ambush==null)
    if(garrison)assign(garrison,h,L,true,136)
    continue
   }
@@ -139,9 +146,11 @@ export function advanceCamps(p,dt,asleep,spawn,injure,roll){
   if(b.sent)continue
   b.hold+=dt
   if(here&&b.player)b.waiting+=dt
-  if(b.hold>=120-1e-8||b.waiting>=60-1e-8){
-   spawn(L,h,b,units)
-   b.sent=true
+  if(!(b.jam>L.at)&&!p.emission&&(b.hold>=120-1e-8||b.waiting>=60-1e-8)){
+   if(!(b.retry>L.at)){
+    b.sent=spawn(L,h,b,units,p,asleep)!==false
+    b.retry=L.at+6
+   }
   }
  }
 }

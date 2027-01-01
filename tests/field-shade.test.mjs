@@ -18,7 +18,7 @@ function field(){
  return {p,land,at}
 }
 
-test('outside the actual Eighth Horn courtyard shelter the morning shadow moves away by midday',t=>{
+test('outside the actual Ninth Horn courtyard shelter the morning shadow moves away by midday',t=>{
  const pixels=(w,h)=>({data:new Uint8ClampedArray(w*h*4)})
  const ctx=new Proxy({createImageData:pixels,getImageData:(x,y,w,h)=>pixels(w,h),
   createLinearGradient:()=>ctx,createRadialGradient:()=>ctx,measureText:()=>({width:20})
@@ -43,9 +43,9 @@ test('outside the actual Eighth Horn courtyard shelter the morning shadow moves 
  p.y=3
  assert.equal(at(111),false)
  p.y=0
- assert.equal(at(700),false)
- assert.equal(at(1380),false)
- assert.equal(at(2240),false)
+ assert.equal(at(1750),false)
+ assert.equal(at(3450),false)
+ assert.equal(at(5600),false)
  assert.equal(U.rainTop.value.version,version)
 })
 
@@ -55,13 +55,13 @@ test('a wall casts shade on opposite sides as the eclipse moves, never at night'
  wall.position.set(-1,2,0);scene.add(wall);tile.bind()
  p.x=-3
  assert.equal(at(100),true)
- assert.equal(at(1380),false)
+ assert.equal(at(3450),false)
  p.x=1
  assert.equal(at(100),false)
- assert.equal(at(1380),true)
- assert.equal(at(2240),false)
+ assert.equal(at(3450),true)
+ assert.equal(at(5600),false)
  p.inMessel=true
- assert.equal(at(1380),false)
+ assert.equal(at(3450),false)
 })
 
 test('packed crowns straddle the forest grid, ignoring a bare snag and a small tree out of reach',()=>{
@@ -79,14 +79,14 @@ test('packed crowns straddle the forest grid, ignoring a bare snag and a small t
  assert.equal(at(103),false)
  land.townTrees=[{x:50,z:2,h:12,type:3}]
  assert.equal(at(104),true)
- assert.equal(at(1380),false)
+ assert.equal(at(3450),false)
 })
 
 test('terrain can shield a player in the south even without structures or trees',()=>{
  const {p,at}=field()
  p.x=-55;p.z=710
  assert.equal(at(100),true)
- assert.equal(at(700),false)
+ assert.equal(at(1750),false)
 })
 
 test('shade is sampled at low frequency, resuming after movement and a time rewind',()=>{

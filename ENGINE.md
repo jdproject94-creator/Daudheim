@@ -22,7 +22,7 @@ python -m http.server 8080 --bind 127.0.0.1 --directory dist
 | F3 | Loads three-perf on first use. Press again to hide. Measurements include the cost of the overlay. |
 | `?tools=1` then F4 | Opens Tweakpane for movement, recoil, fog, sunlight, water and grading. Reset tuning restores unit multipliers. Closing keeps changes in memory until reload. No multiplier is written into the save. |
 | Inspect next frame in Spector.js | Opens an in-page WebGL2 command capture. The first capture imports Spector.js. No browser extension is required. Capture is expensive, so use a test session. |
-| `?physics=1` | Activates Rapier and three-mesh-bvh upon field entry. The Eighth Horn sign swings when a projectile intersects its mesh. Up to 24 spent cases use continuous collision detection on a local patch of terrain and walls. |
+| `?physics=1` | Activates Rapier and three-mesh-bvh upon field entry. The Ninth Horn sign swings when a projectile intersects its mesh. Up to 24 spent cases use continuous collision detection on a local patch of terrain and walls. |
 | `?weather=clear&tools=1&physics=1` | Opens the existing no-save weather study to try both optional systems in the field. Settings still persist. |
 
 The options can be combined. Outside the weather study, normal autosaves still apply. F3 and F4 require keyboard input during play. Unsupported float targets or a detected software renderer retain Standard lighting. The F4 readout shows the actual render path. First-person hands stay on their own layer. The custom character, projectile damage, cover and movement solvers remain authoritative. Do not use cosmetic rigid bodies to decide a hit or change saved world state.
@@ -35,10 +35,12 @@ Author in centimetres with +X right, +Y up and −Z forward. Rotations use YXZ E
 
 | Stance | Hip position | Hip rotation | Vertical HUD FOV | Eye to rear iron |
 | --- | --- | --- | ---: | ---: |
-| EFP | (13.4, −14, −30.5) | (0, 0.155, −0.024) | 64° | 22.5 cm |
-| Sidearm | (11.5, −11.25, −36) | (0, 0.16, −0.055) | 62° | 31.5 cm |
+| EFP | (5.6, −11.65, −30.5) | (0, 0.155, −0.024) | 64° | 22.5 cm |
+| Sidearm | (6.8, −10.5, −36) | (0, 0.16, −0.055) | 62° | 31.5 cm |
 
-To align a new gun, measure the sight height H and rear notch or aperture Z in receiver space. Use `ironDepth` for the aimed root Z. At full ADS the root is at (0, −H, −eyeRelief − rearZ) with zero rotation. Keep the rear and front sights on the centre ray. Glass attachments supply their own eye relief. Neither FOV changes when aiming. The player controls world FOV (75° default). Powered optics sample the scene inside the lens. Binoculars are a separate full-screen tool.
+The table gives the starting rotations. During the opening inspection, blend hip convergence back in with the return from the action pose (18.36–19.33 s). The StK handle must stay seated in the support hand during the pull and have identical world transforms on either side of the handoff at 19.45 s. In hip fire, converge the rendered bore at 10 metres on the reticle ray. Account for carry inertia before recoil and arm IK. Apply the same convergence to the unraised clearance probe. Test tracking with `tests/bore-alignment.test.mjs` and verify both centre and side contact in `tests/cover-tilt.test.mjs`.
+
+To align a new gun, measure the sight height H and rear notch or aperture Z in receiver space. Use `ironDepth` for the aimed root Z. At full ADS the root is at (0, −H, −eyeRelief − rearZ) with zero rotation. Keep both sights on the selected aim ray. Glass attachments supply their own eye relief. Neither FOV changes when aiming. The player controls world FOV (75° default). Powered optics sample the scene inside the lens. Binoculars are a separate full-screen tool.
 
 | Rig | H | Rear Z | Aimed root Z |
 | --- | ---: | ---: | ---: |
@@ -71,12 +73,24 @@ The KBP-9 magazine exchange starts from ACTION plus (−6, −1.15, 1). The over
 
 **Acceptance.** Run `node --test tests/{equipment-transfer,weapon-inertia,weapon-framing,weapon-recoil,shot-motion,cover-tilt}.test.mjs`. Compare starts, braking, strafe reversals, fast turns into aim, jump landings, lean returns and sprint stops against the reference. Check the StK-47, SP-Talon, KBP-9, compound bow and FM-500. Verify stable sight alignment during aimed tracking, no wrist separation, no clipping at cover and no residual movement after settling. Run live combat and frame-pacing checks separately from visual review.
 
+## Ninth Horn architecture · v279
+
+Use the Ninth Horn in The Tor as the primary architectural reference. Chapter 12 shows the approved in-game views. In `village.js` inspect the structural members and their endpoints. In `horn-exterior.js` inspect the shared atlas, grain direction and contact shading. Compare `hall-doors.js` and `tavern.js` for the moving entrance, sign and taproom.
+
+Keep exterior material sampling local to the structure. Preserve the village random sequence, collision and light registrations. Keep the shell in the scenery grid with the shared shadow path. Test with `ninth-horn-polish`, `hall-doors`, `eighth-horn-view`, `scenery` and `illumination`. Compare matched street and close views by day, at dusk and at night.
+
 ## Valley renderer
 
+- Apply Soft wobble in `world-grid.js` after deformation and projection. Scale XY rounding by 0.36 through 10 m of camera depth and fade smoothly to zero at 44 m for all eligible world meshes. Keep depth, shadow cameras, transparent surfaces and the first-person pass unchanged. The 240-line grid stays independent of the render target.
+- Use `field-style.js` for the Soft wobble target (360, 540 or 720 lines, default 540). Store `wobbleLines` separately from `lines`. Respect the frame budget and retain 240p for Cold print alone. Test field-style, display-units, field-render, cpu-pass and weapon-framing. Compare a fixed camera with and without patrols in clear weather and check that cover still occludes them.
+
+- Compute `landmarkRanges` once per frame from the rendered camera’s XZ position. Sky and water share the same `zoneRange` vector of inverse scales in north, east, south, west order. Keep the 150 m Tor framing, blend through 520 m and use 8.8 km only for apparent size. Preserve the individual parallax distances. Sample each plate and its attached effects in the same coordinates about the buried foot, including the west camera tilt. Use `ventPlane` for both the eruption and the reflected ray. Check cardinal walks, corner views and lens changes with `tests/horizon.test.mjs` and `tests/world-camera.test.mjs`.
+- Bake the northern tongue and lateral moraines, eastern inclined rock and western terraces into the existing cylindrical relief in `highlands.js`. Work in signed bearings around each cardinal, returning to the common passes before 45°. Keep tree cover out of the icefall, heath below the high eastern faces and the western basin behind the banks. Surface colour follows the normal and depth in the same texture. Compare both resolution tiers, the north wrap, the western afternoon eclipse and corner views. The painted landmarks retain their own distance scales.
 - Draw the western Vanaheim skyline in the existing sky pass before the near highlands. In `dist/vanaheim.js` keep the 1881 × 836 plate at a single focal length for both axes. The main hall at source x = 1080 faces −X. Keep the afternoon eclipse on the shared solar path. Anchor the seven animated water highlights to the painted ledges. When replacing the plate, check the source coordinates and the lower stair view at 15:36, then check the weather veil under Niflmist.
 - The eastern giant uses a transparent 1536 × 512 WebP in the existing sky pass. Keep the notch facing east, the base behind the nearer spurs and the rock silhouette fixed as clouds move. Use the snow already in the plate to guide the stepped lighting in `dist/jotunheim.js`.
-- Use the world-space bearing in `dist/ash-wind.js` for the southern volcano (+Z), its reflection and its delayed sound. Ash travels down and north (−Z). Integrate cloud motion across weather transitions. Check both horizon resolutions and the opposite Niflmist flow with `node --test tests/muspelheim.test.mjs tests/horizon.test.mjs tests/niflmist-flow.test.mjs`.
+- Use the world-space bearing in `dist/ash-wind.js` for the southern volcano (+Z), its reflection and its delayed sound. The southern breach in the cylindrical relief descends from the cone into a snowless debris fan. Fade out both distant fir belts across the blast zone. Keep erosion in the cone’s projected coordinates and use the terrain relief for the lower basalt ribs. The eruption clock can change the light on these channels, never their outline. Ash travels down and north (−Z). Integrate cloud motion across weather transitions. Check both horizon resolutions and the opposite Niflmist flow with `node --test tests/muspelheim.test.mjs tests/horizon.test.mjs tests/niflmist-flow.test.mjs`.
 - The near mesh packs 16 m terrain cells by visibility. The ground and water share vertex positions and have separate draw ranges. The distant wedges reuse the same water material, with world XZ as the texture and wave coordinates. The 32 m tree sectors and 12 m town cells use camera and fog bounds. The draw index may change each frame. Rain cover, sight and shadow proxies use the immutable geometry instead.
+- Settlement fixtures need a visible source, direction, color, reach and occlusion. Bake static contributions where practical. Check matched night, dusk and day views from the street and at the wall. Compare submissions and frame times before increasing the light budget. Longhouse Logistics uses separate indoor and outdoor channels in `dist/dispatch-light.js`, with a ground slice from the same field. Its blocker tests approximate static shadows. Revisit the bounds if the footprint changes.
 - The directional key covers 55 m and snaps in light space. Four lamps crossfade by distance with hysteresis. One of these lamps contributes to a pooled downlight shadow, independent of the flashlight. A separate flash light covers short firing events. Distant fixtures keep their emissive art and a depth-tested halo. Keep terrain, sky and water out of the caster list.
 - The first transparent water draw copies opaque depth into the idle viewmodel depth attachment. The viewmodel clears its own target after the water has finished. No color surface samples its own framebuffer. Underwater skips the copy, atmospheric post and glow. The camera test uses the mean water plane. The volumetric pass marches six samples in software mode and twelve on hardware.
 - The F4 Water and light folder edits shader parameters for this session. Changing the water level updates rendered shoreline masks, ripples and immersion. It leaves the terrain waterline used by swimming and navigation unchanged. Reset the folder before testing gameplay contacts.
@@ -166,25 +180,58 @@ node --test --test-concurrency=3 tests/{field-works,trader-works,market-industry
 node tools/road-clearance.mjs
 ```
 
-## Patrol shelters · v194
+## Forster’s Camp · v223
 
-Use the original index `i` from `hideouts.entries()` in `expedition.js`. Filtering out shrines before assigning indices changes the placement and equipment at later posts. Skip the 16 Sun Choir shrines, including the one in the woodland.
+The first field site sits at (34, −136), with local +Z facing southwest (yaw −π/4). Use hunt-layout.js as the shared footprint, path and transform. Keep the same room object in the room index, features and ruins. Its camp flag selects `hunting-camp.js`. Use the original clearing centre (39, −140) for the dry patch and shared terrain grading passes in terrain.js. Both use the same list of foundation positions. Keep the lodge, yard, door, footpath and actor transforms at their v223 positions. Preserve the earlier 10 × 8 m clearing for the forest seed stream and filter the new yard and footpath after the previous draws. Preserve the former building’s 1,875 random samples. New construction uses the isolated village stream. The interior is 7.4 × 6 m with a flush timber floor. Neither the floor nor the sill requires a stair profile.
 
-| District | Desk | Charger | Supplies | Duty tents | Second shelters |
-|---|---:|---:|---:|---:|---:|
-| Central woodland | 9 | 7 | 9 | 25 | 5 |
-| North | 4 | 8 | 5 | 17 | 5 |
-| East | 6 | 6 | 7 | 19 | 6 |
-| South | 9 | 6 | 6 | 21 | 3 |
-| West | 5 | 7 | 5 | 17 | 4 |
-| **Total** | **33** | **34** | **32** | **99** | **23** |
+Keep the moving door outside the world-space scenery grid. Its eight short collision sections reserve the sweep in the static broad phase. The hinge and static lodge fixtures use oriented rectangles in the collision narrow phase, retaining enclosing AABBs for the broad phase. The existing gate binding accepts optional X and width for the hinge. Refresh route cells along both axes for moving sections. Use the same pose for visible timber, collision and shot traces. Pause for occupants and start open when restoring in the closed leaf. The two sliding halls still own their own visibility cells.
 
-- **Selection.** `patrolKind(site, i, reserve)` in `field-works.js` combines district, original team, post index, role and exposure. Round four times the strongest regional biome weight to obtain the exposure band. In the north, bands 0–2 retain the woven edge and bands 3–4 carry the snow bank. The index modulo three gives freight (charger), stores (supplies) or ledger (desk) in that order. The second shelter takes the rest role. The table counts duty tents by role. Use the original team on the site for fixed material choices. The original survey gives 33 posts each to the Rogues, Black Toll and Wolfshead. Keep current control in the existing camp state. Changing the banner must leave geometry and collision stable.
-- **Fittings.** Of the 33 original Black Toll posts, 17 have ledger tents with lever presses and 16 have stores tents with receipt racks. The latter use a folding scale arm on the roof. The wall-mounted spring balance in `patrol-fittings.js` requires a Black Toll freight tent. The current survey has none. All 33 Wolfshead posts and one Rogues post have chargers. Keep these fittings independent of current ownership.
-- **Placement.** Use `patrolPitches(i)` from `camp-sites.js` in both the expedition and ground cover passes. The duty tent stands at local Z −4.63 m, with X +2.52 m for odd indices and −2.46 m for even indices. Where `i % 4 === 3`, retain the sleeping shelter at (+2.51, +4.90) facing north. Exclude ground cover at both footprints before room registration. Keep the hearth, seats, gear, alarm wires and both route exits clear.
-- **Interior.** `patrol-shelter.js` builds the outer form. `patrol-fittings.js` hangs equipment clear of the aisle. `expedition-kit.js` supplies the same atlas, floor, two bedrolls, wall boxes and amber lamp as the open tent. Preserve the 2.31 × 3.11 m room with a dirt floor. Check the door centre against the rotated room, the side walls against the canvas and the lamp against the interior. Register each room and lamp once. Keep the shared open and zipped expedition tents available to other sites.
-- **Airborne camera.** In `expedition.js`, register each patrol shell with `patrolCover()` from `patrol-shelter.js`. Use the mesh bounds, including projecting hoods, and reverse the offset for the sleeping shelter. Outside Messel, when `p.y > 0`, `game.js` applies `limitPatrolEye(cam.position)` before `frameAim`. Cap the eye at 1.77 m above the site through the first 0.09 m beyond the bounds. Raise the limit by the additional distance until the eye is 0.84 m clear. Change only the camera height. Preserve the player’s movement, jump trajectory, collision boxes and registered room.
-- **Checks.** Run `node --test tests/{patrol-shelters,camp-control,camp-flags,regional-visits}.test.mjs` and `node tools/road-clearance.mjs`. Walk in and out of both orientations. Check standing and crouched clearance, headroom at the apex of a jump and weather cover at the door. Confirm the banner and saved owner after a capture, a reload and a return from outside drawing range.
+In `hunt-round.js` the fixtures define local frames both for placing the assets and for reaching them. Work positions face back into those frames. Check each leg at the body radius, including the turn behind the fresh meat. Advance footsteps from actual travel over the 1.10 m stride. The character uses one private M01 fit and face, with the same head for conversation prints. In `hunt-shelter.js` take rain from the local climate and use the established Night phase. A wet morning changes sleep to seated shelter. The indoor and yard routes share the movement solver. Use the same door goal, collision sweep and passage tests for the hunter and visitor. The game advances the hinge in simulation ticks and the field survey advances it only when there is no player.
+
+Use the bed anchor for furnishing and motion. Keep the head on the pillow, the lower sleeve against the wool and the higher shin resting on the lower leg. Swap only the private face material for closed eyes. Suppress recognition while he lies down. A visitor in the bedside aisle delays standing. Short absences freeze motion. On first arrival or after 30 seconds out of sight, reconcile shelter with weather and daylight. No chore phase, sleep pose or door angle is serialized.
+
+The old display name occurs in discovery keys and copied job text. Migrate those records before resolving known features without changing the checkpoint, character identity, search index, loot, progress or reward. Keep the case outside the entrance’s right-hand wall, away from the covered wood store. Run `tests/hunt-lodge.test.mjs`, `tests/hunt-round.test.mjs` and the road audit after moving a frame. The field view `river.html?reach=hunt` leads to an unsaved visit.
+
+For the sleep transition, interpolate between fixed hand orientations in chest space. Lead with the lower arm and keep both wrists in front of the torso so the bend direction remains stable. Sample elbows and wrists at 60 Hz during the roll and the reverse motion.
+
+## European hare · v246
+
+- Keep hare homes in dry Dornwald and Eichenmarke meadows. The separate eastern stream uses the live forest grid in Birch Rise only. Require at least three non-bare trees within 18 m. Keep the heath and the northern and southern approaches free of homes. Check the projected landing against terrain, collision and district limits.
+- Five pooled animals share one mesh geometry and one coat. Both viewer and gameplay read the eight W-07 poses. Follow the posed head, ribs and haunches for shooting. Preserve the impact pose for the small-body fall. Keep coordinate keys in wildlife and both items in the stack registry. Exclude passive prey from hostile kill and skin objectives.
+- Run `node art/hare-coat.mjs` after changing the pelt. The 256 × 256 atlas uses 64 colours and separate areas for the torso, limbs, head and ears. Live and fallen hares share the material. Filter distant texels with mipmaps. The shoulder mesh continues into two rings attached to the skull. Check the full grazing arc, whisker clearance and the moving neck hit volume.
+- Run tests/hare.test.mjs and tests/camp-watch.test.mjs after changing the range, rig, trading or cooking.
+
+## Red deer · v233
+
+- Use the same districtAt boundaries for deer homes and Muninn locality names. Replay the v230 site sequence before filtering so retained deer keep their coordinate keys. Keep the meadow outside The Tor. Space central homes at least 165 m apart and retain the 123 m minimum elsewhere. Add up to 14 western meadow sites subject to the existing terrain and obstruction checks.
+- Apply habitat checks to homes and calm browsing. An alarm permits escape across any district line. Keep physical obstacles, water and safe areas in the steering checks. After the alarm, steer displaced deer back toward home without resetting the position or losing a saved wound. Retired keys remain inert. Run tests/red-deer.test.mjs and compare both distributions against the same planted world.
+
+## Patrol shelters · v231
+
+Keep the original index in `hideouts.entries()` including the 16 shrine slots. The 99 working camps keep their saved keys and centres. `camp-profile.js` selects the duty from biome, road proximity and site index. Keep the banner and living crew separate from fixed geometry.
+
+| District | Hunt | Checkpoint | Depot | Lookout | Research | Aid | Outpost | Salvage |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Central woodland | 3 | 4 | 4 | 1 | 2 | 5 | 3 | 3 |
+| North | 0 | 2 | 3 | 3 | 4 | 3 | 2 | 0 |
+| East | 0 | 1 | 1 | 4 | 4 | 0 | 2 | 7 |
+| South | 0 | 5 | 0 | 3 | 2 | 3 | 3 | 5 |
+| West | 2 | 6 | 2 | 0 | 0 | 5 | 0 | 2 |
+
+- `patrolPitches(i)` controls vegetation and placement. Primary tents open south. The 23 second tents face north. The first checkpoint leaves space for the through road. Preserve the approach to the fire, both relief files and the cached locker.
+- `canvasSpec` supplies room dimensions, cloth and the door opening. Use the registered world normal on rotated props. The 1.64 m opening has a flush sill. `tent-doors.js` registers the swept space with the collision grid before play. The leaves update visible width, traces and pathfinding together. Persist only closed goals by door coordinate in `cacheState.closedFlaps`. Camera limits apply to the hood and the sleeping shelter as well as the main room.
+- `camp-interior.js` builds furnishings in local coordinates. `camp-yard.js` keeps the work area and supply stack separate from crew ownership. Add labels, maps and wear to the shared atlas. Match solid equipment to physical bounds. Test walking and crouching from both ends of each aisle.
+- `camp-sleep.js` advances the live ledger up to the requested time or first incident. Sweep living faction members against the same bounded strands as live movement. Keep the time step short near a wire, preserve combat and existing orders, and resume from the contact positions. A player concealed behind closed canvas contributes no capture weight. Sound the contact once after the menu restores play audio. Keep the night cut for uninterrupted sleep.
+- `advanceRest` reverses the weight transfer on a threat. Keep the AI station in front of the log and move the pelvis back onto the bark. Use the same offset in the ring and the leg solver. Check knee separation, planted heels, reversals and yaw on both watches. Set the root height before posing a figure on terrain. Solve the support wrist against the weapon while the trigger hand blends towards the belt and then the mouth. Release the prop and wisps on death, search or reuse. Test sitting, standing, interruption and both sides of a reload.
+- Check `tests/{camp-sleep,camp-gestures,can-alarms,patrol-shelters,npc-aim}.test.mjs`. Run `node tools/road-clearance.mjs` for open and shut doors, unique flap save keys, all roads, camp exits, roadblock routes and lab approaches. Run `node tools/camp-nights.mjs` to inspect sixteen independent watches against the full collision map. The number of incidents is an observation, never a target.
+
+## Camp routes and rendering · v231
+
+- Preserve surveyed post keys. Run `node tools/roadblock-routes.mjs --trees` after regenerating roads, camp exits or vegetation. This offline pass uses the full collision index and writes `dist/blockade-routes.js`. Score route choices against current traffic. Copy each path before stepping it. Never shift the shared data. A patrol on a blockade has left the camp and cannot be counted as a defender.
+- `camp-approach.js` checks the approach of both patrol members against visibility, collision and protected ground. Retry blocked dispatches. A saved relief has a path to the fire, a return path and an owner. Observe on arrival before enabling seated poses. A cancelled walk must finish its physical return before rejoining the road.
+- `camp-watch.js` samples stores, shifts and reports every three seconds. Persist records on the life ledger. `camp-radio.js` reads snapshots and `camp-orders.js` validates commands against live ownership, range and stock. Never use an archived report as permission to spend goods.
+- `camp-art.js` paints a set of 128 × 64 tiles in the 512 × 1024 expedition atlas. Reuse each pitch mesh by district, duty and cut. The fire ring and seating share a 256 × 128 texture and two geometry variants. The fire shader keeps one pass with independently shaded charcoal, flame, ash and sparks. Check actor death before the next pose tick, cloth reuse and the fall snapshot.
+- Run `node --test tests/{camp-sleep,camp-gestures,camp-watch,camp-control,camp-flags,camp-hud,patrol-shelters,convoy-risk,convoy-supply,holdup,newswire,field-jobs,life-native}.test.mjs` for changes in this area.
 
 ## Build and tests
 
@@ -199,11 +246,13 @@ node tools/title-size.mjs
 
 Three.js is pinned to r172 to match the field renderer and its shaders. The build checks both shipped Three files byte for byte. It bundles each optional module separately, shares the local Three entry, copies decoder files and emits notices. `npm run build` removes the local-only Studio bundle. The built-in test runner covers the existing game and new loaders, shader pass setup, physics, camera, effects and lazy module boundaries.
 
+Keep title settings on free-aim-presets.js. Only gameplay should import the free-aim.js rig. On Node 24 the estimated static title payload fell from 536,807 gzip bytes in v226 to 358,301 in v227.
+
 The size report follows static imports from main.js, with gzip level 9 applied to each file independently. On Node 24 the v48 title used 86 scripts, 521,723 gzip bytes. The revised title uses 59 scripts, 206,456 gzip bytes. JavaScript now loads later for character creation, model viewing and world entry. These numbers exclude media, CSS, HTML, request overhead and dynamic imports. They measure neither time to play nor frame rate.
 
 ## Authoring
 
-- `dist/main.js` manages screens, input, settings and transitions. `dist/game.js` owns field updates. Small `dist/field-*.js` adapters control when optional systems load. `dist/figure-loader.js` handles cancelled portrait previews.
+- `dist/main.js` wires the main-* controllers and owns settings and the frame loop. Keep gameplay imports deferred until deployment. `dist/game.js` constructs one field session and calls the game-* systems in simulation order. The controllers share app state per tab and the field systems share runtime state per game. Read the current player at call time because reset can replace it. Small `dist/field-*.js` adapters control when optional systems load. `dist/figure-loader.js` handles cancelled portrait previews.
 - `engine/` contains editable integration code. `tools/build.mjs` generates the optional entries in `dist/lib/`. Change the source and rebuild. Avoid manually editing the minified outputs.
 - `engine/atmosphere.js` runs pmndrs passes directly over existing world buffers. Its CustomShaderMaterial uses the glslify sources under `engine/shaders/` for weathered stone. Use it only for compatible Lambert or standard materials without conflicting shader hooks.
 - `engine/dynamics.js` runs at a bounded 60 Hz fixed step, with pooled case meshes and a revolute joint for the sign. The ordinary game runs without that WASM module.
@@ -258,6 +307,8 @@ The private character workshop has its own project, dependency lock, static dist
 ## Field Operative · v52
 
 Keep the undyed cloth and shared uniform panels in private CPU buffers. Copy their pixels into each new atlas before applying faction dyes and insignia. Test independent textures in `tests/uniforms.test.mjs`.
+
+M01 uses 832 body quads followed by 312 head quads. Preserve the neck patch at [136,172) and the original vertex IDs. Chest vertices 1138–1145 use chest weights. The garment and B.8 sleeve measurements in `m01-fit-reference.js` retain the v263 fit. Compare both builds and run the motion, clearance and ear audits before changing either surface.
 
 The SPEC-2047 Field Operative uses M01 body cuts. The operative modules share a 256 px atlas with a 64 px cloth repeat. field-cut.js supplies separate packed and loose fits for the folded hood, straps, chest shield and six pouches on one 128 px sheet. Print sleeve shields into the arm atlas. Keep the Patrol visor and Respirator liner distinct. Keep the hood on the torso, sleeve patches on the upper arms and the mask and headset on the head. Keep both thigh cuts independent of other uniforms when swapping kit. Both thighs use the same mirrored utility pouch and webbing pattern. Reuse the arm, forearm and hand bind meshes. The radio pack has plain webbing. The separate pelvis follows the hips. Legacy fallen patrols derive that transform from the stored torso when restored.
 
@@ -350,7 +401,9 @@ node tools/operative-model.mjs /absolute/path/Trossman.glb --trossman
 - Keep `dist/player-hurt.wav` and the millisecond ranges in `dist/player-hurt.js` together. Rebuild cache keys with `node tools/stamp-assets.mjs` after changing either. Run `tests/player-hurt.test.mjs` and `tests/field-mix.test.mjs` for routing, repeated hits, decoding, mute and pause.
 
 - Rebuild `dist/wunders.wav` with `art/wunder-mix.py`. Follow the registry order in `wunder-names.js`. Each mono row holds a 6 s loop, a 1.625 s discharge and a 625 ms hit. Keep loop splices continuous and one-shot edges silent. Run `node tools/stamp-assets.mjs` to refresh the bank through the module URL.
-- In `sound.js`, use a field gain of 0.112 before pulse and distance. Use 0.162 for irregular discharges and 0.222 on the rising pulse for Nadel and Rekrut. Apply 0.794 once to both local and spatial hits. Preserve the two closest sources, 60 m fade, cover filter and detector attenuation. Check `tests/field-mix.test.mjs` and `tests/undr.test.mjs`.
+- In `sound.js`, except for decoded Blitz audio, use a field gain of 0.112 before pulse and distance. Use 0.162 for irregular discharges and 0.222 on the rising pulse for Nadel and Rekrut. Apply 0.794 once to both local and spatial hits. Preserve the two closest sources, 60 m fade, cover filter and detector attenuation. Check `tests/field-mix.test.mjs` and `tests/undr.test.mjs`.
+- Blitz uses the saved play clock in `blitz.js`. Resolve each contact inside the rotating boundary against terrain or water in `advance`. Share that result with the cloud, the forked channel, the existing practical light and the sound emitter. A return stroke reuses its channel and report. Keep the continuous contact damage independent of flash timing. Check both detail levels against the pooled vertex limit.
+- Decode `blitz.wav` on approach. Use 0.19 for the six-second electrical bed and 0.54 times strike power for each of four 0.8-second reports before distance and scan attenuation. Keep the original Wunder bank as fallback. Delay each report by range / 343 minus elapsed strike age, clamped at zero. Skip reports older than 190 ms. Leave each tail at its impact location and fade it on departure. Run `tests/blitz.test.mjs` alongside the field and geometry checks.
 
 - `music.js` lists eight tracks in `dist/music` for the game and Sound archive. Six participate in the general shuffle. The title and The Tor share one continuing performance. Keep music gain independent of field effects.
 - **Niflheim Vale · v201.** Reserve *Beneath the Drift* for the Vale during automatic playback. In `sound.js`, exclude `inMessel` and use `inNiflheim(x,z)` from `biomes.js`. It reads `localityAt` in the northern sector beyond a radius of 1,330 m from the world origin. At (0, −1330) expect Glacial Moraine and at (0, −1331) expect Niflheim Vale. Keep weather, light level and the current landmark label out of that decision.
@@ -358,15 +411,25 @@ node tools/operative-model.mjs /absolute/path/Trossman.glb --trossman
 - Require half a second on the new side of either regional boundary before scheduling a seven-second crossfade on the audio clock. Apply this in both directions. Loop `music/drift.mp3` in Niflheim Vale and `music/skardaz.mp3` in Muspelheim at the source during automatic playback. Keep both out of the general shuffle. A manual choice takes priority for one piece. Resume from the current location even if the player crossed the boundary during the selection.
 - Run `node --test tests/music.test.mjs tests/field-mix.test.mjs tests/field-sound.test.mjs`. Check entry, exit, a short reversal, a full repeat, a manual selection and a return to automatic playback. Compare audible warnings with music enabled and muted.
 - `field-bank.js` loads on entry. The contact strip has five adjacent 600 ms mono takes per group. Keep `groups` in the order of the peak table in `art/field_mix.py`. The same bank supplies the player, local human patrols and both kinds of crow call. Wildlife owns AI alerts. Calling the audio interface alone cannot raise an alarm.
+- Clear daytime woodland uses the existing habitat clock and tree sampler. When the weather reads Clear, light exceeds 0.8, rain and ashfall are zero and Niflmist strength stays below 0.1, replace the scheduled single call with one positional exchange. Preserve the calm, canopy and sanctuary checks in `habitat.js`. Fade an active exchange on shots, alarm, shelter, night, weather change, travel, mute or pause. Never call wildlife logic from an audio source.
+- Keep the numeric crow release parameter in `take.fadeSeconds`. Animal and weapon banks store the stop callback in `take.fade`. Passing that function to Web Audio as a duration produces an invalid stop time.
+- Rebuild `dist/field/chatter.mp3` with `python3 art/crow_chatter.py path/to/freesound_community-crow-chatter-77612.mp3`. Keep the nine lengths in `field-bank.js` aligned to the cuts in milliseconds. The optional mono file decodes separately from the six stereo loops. Fall back to a single call while it is missing. Run `node --test tests/habitat.test.mjs tests/field-sound.test.mjs tests/field-mix.test.mjs` and check quiet exchanges against flock alarms.
 - New indoor volumes and stair profiles can supply a `surface` name. Confirm the ground type at contact with `stepSurface` and add coverage in `tests/step-surface.test.mjs`. Elevated planks take precedence over water beneath them. The field and the sound archive share the same playback functions. The archive uses higher ambience gain for isolated listening.
+- Rebuild the wind and forest layers together with `python3 art/wind_mix.py path/to/traian1984-ambience-wind-blowing-through-trees-01-186986.mp3`. Use the stereo passages before 34.65 s and from 54 s onward to exclude the bump and engine-like sweep. Remove low hum and soften the strongest surges offline with matched gain across both channels. After the splice, wind repeats every 28.79 s and forest every 29.84 s. `habitat.js` controls exposure and foliage gains. The wind filter follows room changes without restarting the source. Switch off procedural air and leaf gusts independently as their recordings become available. Keep the rain and Pale Gale paths. Check the canopy, weather, doorway transitions and call clarity using the field mixer.
 - The six decoded stereo buffers loop through equal-power splices after trimming encoder padding. Habitat sampling runs about three times per second. The world mixer owns fade and release. Avoid restarting sources as the listener crosses a cell boundary.
-- To audition the shipped tracks and samples, open `soundcheck.html` from the static site. Rebuild the masters with the command in `art/field_mix.py` and the matching dry takes. The older procedural scoring tools in `art/retired` write to a separate directory.
+- To audition the shipped tracks and samples, open `soundcheck.html` from the static site. Rebuild the remaining field masters with the effects command in `art/field_mix.py` and the matching dry takes. The older procedural scoring tools in `art/retired` write to a separate directory.
 
 ## Deployment and frame pacing
 
+- The main heading uses the preloaded messel-blade-menu.webp with the full game title as its accessible name. Keep buttons and save state out of the illustration. All interface sizes share mark.svg. Refresh its cache key in HTML and interface templates together when replacing the emblem.
 - The title imports gameplay on deployment. Await createGame once, then await reset and ready for every deployment. The game clock remains stopped until the actual spawn frame has been submitted. Percentages measure weighted stages and batch counts. They do not predict elapsed time.
 - Scene builders yield between work units. Synchronous authoring tools drain the same generators with finishSteps. Keep registration order stable for seeded layouts, collision and saved references. Bind shelter coverage after the final static roofs are present.
 - asset-stage.js collects distinct geometry and material variants including hidden equipment. It uploads available textures, compiles using the matching scene lights, then submits tiny offscreen draws using the real buffers. It restores ranges, visibility, instance counts, render target and shadow flags even on errors. The final spawn frame runs the real shadows and post passes. A bounded, nonblocking WebGL fence poll precedes the transition to play.
+- Messel Obelisk. Preserve the surveyed foot, apron and 51 m height in `monument.js`. In `obelisk.js` each broad face carries eight sealed doorways and a recessed arch. Keep the jambs clear of the last two treads. Use the same `gate-walk.js` profile for both meshes, the two foot registries, the first-person camera and NPC gait. Round the shoulders outside the walking lane. Check the tread centres and rear joints against both the frame and the stone.
+- Mirror the side bevel triangles across both axes. Keep the original taper and suppress horizontal grid snapping in profile. The three haze cues use the effects bus. Check both gates across the Messel clock wrap and after a time jump.
+- Field arrivals. Stage one smoke mesh with the incoming rig. The cloud and sound stay at the original landing coordinates. Transfer the same walker to ecology after 3.6 seconds. Count eligible field seconds only (69.6–156 initially, 174–328.8 subsequently). Preserve the eight-second retry and one occupied slot. Run field-arrival and crowd after changes.
+- Gate travel. Only an inward grounded step at the north or south opening starts a crossing. Keep the player on the safe side during the 1.94 s walk, prepare the destination and transfer once under cover of smoke. Fade back over 0.72 s. Let an occupied lane clear before entering. At Messel, deployments enter north and returnees emerge south. Keep the two smoke responses independent. Run gate-walk, obelisk, stair-steps, tor-relays, tor-return and messel-rim after changes.
+- Messel rim. Keep both gates, car, player and scheduled cohorts on the same 88-second pit clock. Restore the ride from the saved start time before checking ground collision. Use the upper collision map only on the rim. Bridge, lookout and coach apron are flush with the 280 m landing. Keep the expedition and crossing counters frozen on both levels. Run the Messel rim, crowd and watershed save tests after timetable edits.
 - Messel Pit, crew and tape exchange warm separately on first travel or pit save restore. They remain resident across subsequent crossings. Individual face variants, newly acquired aftermarket models and extended zoom terrain may still load on demand.
 - The field scene skips hidden branches on normal draws. Explicit full updates, skeletons and the hidden first-person shadow rig retain full matrix evaluation. Keep colliders and gameplay queries independent of the last visible pose.
 - frame-budget.js caps accumulated simulation debt at three 26 ms steps. Extended low frame rates can slow simulation. Resolution changes require sustained pressure and a four-second cooldown. Primary sun and lamp map dimensions remain unchanged. The secondary ground shade mask uses 192² texels on hardware and 128² on software.
@@ -404,6 +467,12 @@ node tools/operative-model.mjs /absolute/path/Trossman.glb --trossman
 - Keep the original JS paths in sync. The loader falls back when WebAssembly is unavailable. Queries exceeding 256 squads or sites and field searches exhausting the 16,384-node store retry in JS. Local and field path outputs are copied immediately. Spatial matches are scratch views consumed before another scan. Never retain them in state.
 - JS owns the simulation clock, random sequence, personal memory, guard duties, affiliations, combat outcomes and inventory. Apply changes in roster order. Keep the two local cell probes in order, the midpoint retry rule, float32 heap ranks, the field search's lowest-slot tie break, and the exact JS distance and clearance callbacks. No fast math.
 - Run `node --test tests/life-native.test.mjs` for the compiled module and disabled-WASM fallback. Run `node tests/life-compare.mjs /absolute/path/to/reference/dist 15` to compare decisions, steering, detours and hourly world state with save/restore. It times main-thread CPU work when supported, otherwise elapsed time. Use `node tests/life-bench.mjs` on each distribution in alternating fresh processes for Tor, contact and sleep. These are simulation benchmarks and exclude display FPS.
+
+## Routine commitment · v226
+
+- The native and fallback scorers receive neutral previous-task flags. After a routine expires, a rival needs a 0.12 advantage. Fresh threats bypass that margin. Keep squad timetables and expedition progress independent.
+- Inspect `decisionStats` in `dist/decision-watch.js` for retry and incident counts and the last incident. Four switches in six seconds within 45 cm trigger recovery. For a personal movement goal, 1.6 seconds without 24 cm of net improvement triggers each of two side probes, then another stall triggers recovery. The ordinary collision planner validates movement. No teleport or squad reset.
+- The monitor runs on personal decision ticks, outside saves. Actor reuse, clock reversal and long gaps discard history. The contact tag filters routine activity separately. Run `node --test tests/decision-commitment.test.mjs tests/individuals.test.mjs tests/life-native.test.mjs tests/field-identification.test.mjs`.
 
 ## A-Life persistence and Mule Drops · v212
 
@@ -445,13 +514,19 @@ Store ten inventory IDs in the character save. Keep bindings in browser settings
 
 Sample the northern biome at the player and blend each dry forecast endpoint toward Niflmist before interpolating the weather front. Preserve rain and storm timing and calculate wind cost from travel direction. See tests/hotbar.test.mjs, tests/camera-input.test.mjs and tests/niflmist-pace.test.mjs.
 
-## Exposure and field HUD · v204
+## Exposure and field HUD · v219
 
 Advance the signed thermal value on the simulation clock in dist/thermal.js. Keep baseHP separate from the cold cap and the HP actually displaced. Restore only displaced HP and preserve subsequent damage. Persist wetness, exposure and condition timers in the character snapshot. A missing thermal entry defaults to neutral. Recompute local shelter, shade and travel direction after loading.
 
 Use resolved horizontal travel for wind exposure. In heat, sample the world-space solar direction from torso height against fixed roof tiles, terrain and nearby tree cells. Cache the 32 m test for up to one sixth of a second during ordinary travel. Keep the result independent of camera orientation, rain texture uploads and shadow settings.
 
-Regenerate the universal 37-frame plate and its fill bounds together with node tools/vital-plates.mjs. The field HUD reads the interpolated crouch state and one health pool. Preserve the same percentage through a stance reversal. Stamina appears only on the arc. Keep the accessible description and inventory values. Use the input clock for the compact desktop hotbar, including wheel selections and rapid taps between rendered frames. Touch targets remain available while aiming.
+Regenerate the universal 37-frame plate and its fill bounds together with node tools/vital-plates.mjs, then bake the three aligned 47-pixel Watch Marks palettes with node tools/watch-plate.mjs. The field HUD reads the interpolated crouch state and one health pool. Preserve the same percentage through a stance reversal. Stamina uses ten marks scaled to maxSt. Use foodRate, waterRate and sleepRate from thermal.js directly. Change a need’s arrow after 700 ms in the same tier (1.25× orange, 1.75× double red), clear immediately at zero and reset on player replacement. Include settled tiers in the redraw check even when rounded percentages are unchanged. Keep the accessible description and inventory values. Use the input clock for the compact desktop hotbar, including wheel selections and rapid taps between rendered frames. Touch targets remain available while aiming.
+
+### Contact identification · v221
+
+Use the existing recognition pass for people, drones and Wunders. Leave monsters and wildlife unidentified. Test against terrain and opaque scenery. Read current AI state without advancing the planner or saving view data. Keep status, contact and Watch Marks on the same left inset. Give the faction crest, name, range and action priority. Preserve case numbers.
+
+Build a 72 × 72 still from the actor’s head and collar in likeness.js. For distant silhouettes, use the member’s assigned cast profile and kit. Keep print colours and ordered dithering in portrait-ink.js. Cache by fitting, invalidate on a wardrobe change and leave the live pose and full-body renderer untouched. The creator sheet has four columns and four rows in saved face order, eight presets per gender. Use tests/field-identification.test.mjs, tests/portrait-ink.test.mjs and tests/title-load.test.mjs.
 
 ## Muninn field log · v205
 
@@ -466,13 +541,15 @@ Pass the tape counter and clip entry separately to camMeter. Write message text 
 - Drive `stim-injector.js` from the action phase. The needle extends before contact and retracts by 75.9%. Compress the guard independently of the piston and fluid level. Keep the dose spent through release at 82.4%. Carry the wrist velocity into the throw without creating world loot.
 - `field-audio.js` sets the pop, stim and cloth cues at 32.3%, 55.8% and 81% respectively. Fire each once on crossing. Run `node --test tests/stim-injector.test.mjs tests/hotbar.test.mjs tests/thermal.test.mjs` and check both sleeve profiles during forward and reverse playback.
 
-## Field tablet and convoy contracts · v207
+## Field tablet and convoy contracts · v207 and v230
 
-- The gameplay instance of fieldTablet in tablet.js mounts in its own scene. The wardrobe materials are shared. Key the reader’s B.8 grip by that scene, so the paused weapon and tool keep their wrist bindings. The Model Viewer still mounts the broadcast version under the equipment rig.
-- Reuse the last world, light and weather buffers. ash-print.js redraws the near layer only during the raise and on a viewport change. Reproject scope magnification during stow and clear it when drawing the terminal. Keep the last world targets until the Muninn closes. A resize while paused refits the display immediately and defers any world buffer reallocation until play resumes.
-- Project the accessible HTML terminal at the glass plane in centimetres. At rest remove its transform, keeping mouse, touch, wheel and map coordinates in CSS pixels. On close cancel scheduled frames. Preserve the remapped M action, Escape, pointer capture and reduced motion.
-- holdup.js uses the saved intercept order and the two participants’ identities. Both streamed and distant decisions feed the same handover. Only a completed spoilFreight transfer in provisions.js can post a robbery. Reserve a single salvage slot, remove the actual freight and retain the stolen share through rest and unloading. Reset the shipment flag on fresh loading. A completed body search is a separate offence.
+- Use the normal game update and render loop for Muninn. Continue simulation, weather, threats, reloads and autosaves with neutral player input. Refresh the clock and conditions in place. Keep radio reception exclusive to the radio tab. Pause on loss of focus. A lethal hit must dismiss the terminal before the fall.
+- The equipment and the terminal own separate B.8 grips. Use the signed travel time in tablet.js to select exactly one near scene per frame. On the equipment side only the render camera moves. On the terminal side project the HTML at the glass plane and solve both grips. Never reset the held slot, freeze the world buffers or start a second render loop. Preserve the Model Viewer training broadcast.
+- Refit the glass at the current pose on resize. At rest remove its transform for exact chart picking. Keep the terminal inert in transit. Request pointer capture in the close gesture, restore play input after the hands return and allow the remapped Muninn key to reverse the motion. Preserve Escape, touch and reduced motion.
+- holdup.js uses the saved intercept order and the two participants’ identities. Both streamed and distant decisions feed the same handover. Only a completed spoilFreight transfer in provisions.js can post a robbery. Ordinary robberies reserve a single salvage slot and retain the stolen share through rest and unloading. Desperate Wulfshead exchanges in v270 can take a complete needed provision lot; record the actual quantities in one bounty incident and debit the convoy’s Orum. Persist the stolen manifest on its living carrier, consume from it only once and deposit the remainder at an owned camp. The convoy must physically travel to a stocked supplier, debit its actual ledger and carry the replacement to its original destination. Reset the shipment flag on fresh loading. A completed body search is a separate offence.
 - Record an attributable lethal hit at the combat source. Use roadTeam for a survey escort. Keep the case serial on the saved person. Neither a reused render actor nor a repeated callsign grants identity. Snapshot the location at the time of the offence and bound each case to three reports and the closed history to five. Pay via finances on a lethal player hit after retiring the case. Other deaths and replacements close the case without payment. Older saves have empty optional fields until a qualifying event.
+- npc-needs.js stores bounded meters per provisioned mind. Camp stock and shortage history persist independently of replacement crews. Use existing road links for the re-supply trip; only plan at a stop, keep ordinary combat interruption and avoid adding convoys. patrol.js eases raised wrists through the shared fixed-length solver, hides only receiver branches, and restores both local glove transforms before the next grip solve. patrol-dress.js attaches the existing freight bundle to its recorded carrier until delivery or death.
+- Run node --test tests/{freight-robbery-return,farm-freight,npc-needs,wulfshead-desperation,wulfshead-provisions}.test.mjs and node tests/freight-stress.mjs 4 72.
 - Run node --test tests/{field-tablet,bounties,holdup,holdup-cargo,convoy-risk,convoy-supply,camera-input,weapon-framing}.test.mjs and check the chart and radio in landscape and portrait.
 
 ## Field readouts · v208
@@ -493,6 +570,20 @@ Pass the tape counter and clip entry separately to camMeter. Write message text 
 - Decode `field/canteen.wav` once. Split the 48 kHz mono master at cumulative millisecond offsets using the decoded sample rate. Alternate two takes independently per gesture. Play the sip and gulp at 56% and 70% for drinking, the dip at 44.4% for refilling and the separate pour for a vendor purchase. The creator approved Sound for these effects. See manual chapter 13 for the outstanding physical listening checks.
 - Run `node --test tests/{field-bottle,canteen-refill,canteen-stock,canteen-audio,hotbar,field-logistics,pricebook,thermal}.test.mjs`. Check a bank, cart tap and open barrel in play. Verify obstruction, interrupted use, both sleeve profiles, a final drink, a full canteen at the counter and an older save with spare portions.
 
+## Falkenrot cigarette action · v245
+
+- Verify new weapons and items against active smoking at several burn lengths. Run `node --test tests/smoke-clearance.test.mjs` to check the projected edges of the weapon and cigarette through aim and return. Check optic fittings, free aim and bow draw. Review hands, sleeves, UI, stowing and any item outside the registry separately. Keep geometry scans in tests.
+
+- Metzger and general supply counters sell cigarettes in packs of 20 and lighters individually. Keep these goods separate from squad provisions. Only the lighting action spends a unit, at phase 0.78 after checking the ignition source again. Store the expiry on the player clock. The active burn leaves both hands free and survives weapon changes and saved games.
+- Blend the low left carry into the extraction pose by phase 0.16. Keep the palm low and seat both thumb pad rings under the F and A. Share grain maps across the filter, paper, ash and coal instances. Modulate emission with the coal map so the crust stays dark. Begin lifting the filter after 30 seconds so the tip stays in view at the standard field of view. Keep the final ash length through handoff. Keep the lettering off the lid and fold. The dark steel lighter has a vented chimney, a sprung cap and four flame layers. After the burn, wait for free hands. Seat the pinch before removing the filter and release at phase 0.68 of the 1.66 second discard.
+- Keep the right pinch attached through phase 0.55, then release and withdraw before the lighter enters. The ember uses one noise-driven transparent plane. Sample in plume-local pixel cells. Delay the first wisp by 0.45 seconds and grow it through 2.1 seconds. Swing left while aiming and reduce smoke opacity with the turn. The equipment rig owns the pack, loose cigarette and lighter. The eye owns a separate burning cigarette after ignition. The HUD uses the fourth rest indicator state for recovery. Test with `node --test tests/smoking.test.mjs tests/hotbar.test.mjs tests/field-vitals.test.mjs`.
+
+## Tinned coffee · v214
+
+- Keep `coffee` on the 2.75 s clock. Use the same phase for the B.8 grips, ring pull and seal in both play and the Model Viewer. Rewind all three on a new draw. Keep the rim seated through both swallows. Only the field kit applies the benefit and spends the tin at 78%.
+- At audio unlock, load `field/coffee.wav` via `coffee-audio.js`. Split the mono 48 kHz strip at cumulative millisecond boundaries. Key alternation by bank and contact so the canteen and coffee never advance one another's takes. Re-stamp the module when the strip changes.
+- Run `node --test tests/{coffee-tin,field-mix,armory-geometry,sleeve-motion}.test.mjs`. Check the grip in portrait and landscape, both elbow guides, interrupted drinking and the last tin.
+
 ## Field meals · v210
 
 - Keep the actual item in `consume.item` for the mesh, sound and inventory. Use `consume.id` for duration. Smoked boar shares the 3.5 s ration clock and porridge shares the 4.1 s stew clock. Apply the portion and checkpoint once when crossing 78%.
@@ -503,12 +594,108 @@ Pass the tape counter and clip entry separately to camMeter. Write message text 
 ## Mimir Muninn FT-12 · v211
 
 - Use Muninn for the player-facing name. Retain the internal `pda` action and saved bindings. Keep the maker’s plate on the case in both the viewer and play.
+- In drone-chart.js sample the terrain on a two-metre grid with north along negative Z. Base the shaded relief on bed elevations. Interpolate contour crossings on the same two triangles as bed(). Ground observations alone expose freight roads, bridge decks and discovered sites. Keep the survey in the same metre coordinates as map picking. Run tests/atlas-watershed.test.mjs after changes.
+- Keep chart-lettering.js in CSS pixels after the metre transform. Reserve the player and controls before resolving labels, with the tracked target first. Use the FT-12’s IBM Plex Mono face in capitals and load it with the terrain sheet. Give ordinary names a thin halo and reserve the filled tag for the tracked destination. Sample regional names from the visible map window. Use known sites, charted tiles and the same room visibility checks for the local index and symbols. Select existing objects for routing and prefer recorded entrances. Run tests/chart-lettering.test.mjs and check The Tor at building scale.
+- Budget 300 ms for equipment travel and 530 ms for the case. Use tabletFit for both the housing and HTML. Scale the original width to 94% on desktop and 97% on portrait or narrow displays.
 - Prepare the static terrain chart in slices during equipment loading. Surveyed routes, markers and case locations remain live overlays. Stage the tablet meshes and texture alongside the other first-person assets.
 - Lower the paused equipment over 185 ms with a separate camera using the same projection. Leave the gameplay eye, wrist constraints, reload and ammunition alone. Skip this step when there is no held rig in Messel. Lift and settle the reader over 530 ms. Apply one pose to the case, grips and HTML projection. Limit the time step after a stall to 40 ms. Reduced motion and resize go directly to the reading pose.
 
-## Muninn radio · v211
+## Muninn radio · v211 and v231
+
+- Treat Radio as a receiver over the play mix. Fade only the score to zero for the entire tab, including gaps. Preserve current effects, ambience, weather, player reactions, NPC contacts and alarm cues. Continue tracking the region and danger under the mute. When leaving, apply the latest music setting and threat trim. Hidden pages and master mute still silence the receiver.
 
 - Load `muninn-radio.mp3` once on demand. The cache key follows `muninn-receiver.js` and includes the recording’s digest. In `muninn-calls.js` each row gives one burst’s start time and duration in seconds, followed by its operator ID. Include the static in the burst and leave silence on both sides. The wire’s written reports stay independent of playback.
 - Route one source through the limiter and master. Schedule the next burst on the audio clock when the previous source ends. Keep German speech at the recorded speed and pitch. Vary gain between 0.215 and 0.28. Request single calls, pairs and triples with 52%, 38% and 10% probability. Alternate operators between turns. If no reply is available, end the group and preserve the shuffle. Keep the gaps between groups longer than the gaps between replies.
 - Shuffle once through the pool before recycling any burst. Exclude the latest third, rounded up, across the boundary and retain this queue between visits. Only count bursts that started. Cancel pending replies and ignore late decode or completion callbacks after exit.
 - Run `node --test tests/{muninn,muninn-receiver,field-tablet,atlas-watershed,field-mix,hotkey-page}.test.mjs`. Check the first draw, an interrupted draw, the returned weapon and silence outside Radio in a browser.
+
+## Paired field replay
+
+Run `node tools/combat-bench.mjs /path/to/baseline/dist 3412 combat dist` and repeat with `tor` in place of `combat`. Use separate directories. The harness alternates ten-frame blocks, records the same seeded battle or northbound Tor walk, and checks roster samples, poses, route, fire and drops before reporting results. The main-thread measurements exclude browser UI, GPU work and audio output.
+
+## NPC arrival and gameplay timing · v215
+
+- Keep forecast buffers separate from live cast materials. Queue at most eight candidates, transfer one map at a time and retain at most eight ready buffers. Match the complete head key. A late or failed worker must never delay a spawn. Preserve the v214 texture pixels on both paths.
+- With `?profile=1`, Shift+F7 restarts the active minute and F7 exports the window. Use nearest-rank P99 over browser intervals, including stalls. Treat missing GPU queries as unavailable. Compare the same route with fixed display settings and report peak intervals alongside the 16.67 ms target.
+- Run the cast-ahead, play-metrics and combat-profile tests, then compare the paired Tor and combat replays when changing these paths.
+
+## Woodland shadows · v253
+
+- Keep the full unzoomed near forest independent of camera direction. Use the same radius for near detail and shadow retention (40 m, or 32 m on the software path). Add 23 m to the sector test to include corners. Magnification extends visible detail only in the view cone.
+- Check the instance transforms in tests/woodland.test.mjs and compare the sun depth map while turning at W0172 S0154 with the clock and wind frozen.
+
+## Frame preparation · v218
+
+- Use fixedBranch only for closed groups of rigid children such as the town tree geometry and baked shadow cells. Moving parents and child membership invalidate the cached pass. Animated sockets, doors and articulated rigs stay live.
+- The rigid patrol palette copies existing world matrices directly. Only identity inverse binds qualify. Preserve fallback draws on visibility, hierarchy or material changes. Keep the existing character batching option.
+- Forecast only appearances. Reuse candidate storage, invalidate by member, assignment and name, and limit prediction to 18 m beyond live range. Do not wait for a portrait or modify the simulation from forecast code.
+- Compare both replay orders with a yielding warmup. Report GC pauses separately from positive heap deltas. Keep the same seed, rendering settings, scripted inputs and full NPC roster.
+
+## Free aim · v222 and v229
+
+- Keep freeAim and ironAim independent, both defaulting to balanced. Store preferences with the other control settings. Keep angular offsets transient and reset on unequip and world reset.
+- Split mouse motion once per frame. Project the resulting gameplay ray into the hand camera before wrist IK and cover tests. Use the same gameplay ray for projectile spread, laser and identification. Keep movement camera-relative.
+- Free aim blur (aimBlur, on by default) belongs only to the hands in the final composite. Derive a centred exposure of up to 8 ms from the change in bounded hip offset. Cap each side at 0.45% of frame height. Keep the centre texel exact and clear the sweep on stops, handling, aiming, optical views and tablet draws. Never sample previous frames or change the gameplay ray, hand pose, world, HUD or input timing for blur.
+- Check both sights at separate depths through firing and strafe. Rotate axial movement with the sight line. Run the free-aim, cover-tilt, field-identification, weapon and display-units tests when changing these paths.
+
+## Ouroboros current (v225)
+
+Use the shared metre grid in river-current.js for the main channel. Each RGBA8 texel stores X and Z velocity in units of 1/80 m/s biased by 128, wake intensity and coverage. Match bilinear CPU samples to texture centres. Use the bed under bridges for visible flow and the supporting ground for player depth. Apply drift after stroke drag and before collision, excluding passive travel from stride. Keep local debris in one batch and skip the flow lookup away from the river.
+
+## Gjallarhorn · v232
+
+Derive the field log, tablet, horn offset and sky rupture from the campaign emission clock. Weather studies may scrub the front independently. Use the 60-second lead and 16-second damage window in sector.js. Keep pulse deadlines across load and derive shelter from emission.js. Only the damage window permits open-sky injury. Test sightlines with sky-gaze and shelter heat with thermal. Keep the vignette separate from the alert and update the FT-12 header without replacing its active tab. Test with celestial, emission, camera-input, field-log and muninn.
+
+## Ouroboros mist · v234
+
+Reuse the ground mist batch and the current texture in the vertex shader. Keep the distance fog used for visibility culling independent of altitude. Use continuous weather weights from sector.js. Test with river-mist and river-current.
+
+## Field simulation and materials · v242
+
+Use living shooters and their actual targets for the remote hold decision. Preserve the two directional visibility tests, including the case where only one side can fire. After 90 seconds of sustained aim, allow 36 seconds of movement under fire on the assigned route. Measure stationary combat separately from laboratory rest and scheduled roadblocks. Debit kitchen meals once. Save the kitchen credit in the store record and the next full smoking benefit on the player clock. A repeat burn keeps normal fatigue and suppresses the recovery chevron.
+
+Measure checkpoint coverage against freight paths with real destinations at both ends. Retain the roadside yard footprint after changing a duty. Run the route clearance sweep after changing an installation or erratic. Keep distant terrain grain at a lower spatial frequency than the near pixel texture. Paint ground marks into the existing surface pass. Use the Muninn alphabet for compact controls and quantities.
+
+## Calendar and independent event time
+
+Use world-clock.js for hours (300 seconds), days, shifts and dated reports. Convert simulation timestamps with calendarAt(state, timestamp) before calculating calendar dates and ages. Persist clockStart on the player and propagate it to road life. Older saves switch pace at their saved elapsed time. Never multiply the raw simulation clock during migration. Keep emissions, weather front keys, Wunder pulses, movement, combat and animation on simulation seconds. Use localForecast for Radio predictions so the HUD and reports share the same regional weather calculation.
+
+## Road patrols returning through the Tor
+
+- Retire sentry slot 1002 on load. Preserve all other post IDs and keep the Ninth Horn schedule independent of field arrivals.
+- Only regular Field Operative road patrols accrue duties. Count completed watches, field legs and successful freight or search stops. Decide at the stop before recovery reduces fatigue. A pair can finish after two to four duties, or sooner for exhaustion, injury or loss of a partner.
+- Keep the decision on the squad and each operative’s progress on their saved record. Follow the baked roads through the Tor supply stop. Keep combat and crowd movement active. Do not redirect a returning pair to take a camp.
+- Transfer one living operative at a time at the Obelisk. The crossing effect reads the actual position, name, outfit and weapon. A rendered operative must be within 0.46 m of the threshold. Sleep and distant travel use the same route and walking speed. Crossed members retain health but leave active strength, observation and targeting. Permit an unseen relief shift one game hour after the last crossing.
+- Exercise the return, save boundary and courtyard separately with tor-return, individuals, crowd, horn-cycle and horn-table.
+
+## Bullet contacts and ground stains · v256
+
+- Supply a reusable {normal, kind} record as the optional third argument to collision.trace. The nearest blocking surface owns the record. A null kind at a terminal hit selects terrain. Distances, player-only obstacles, damage, plate transfer and line-of-sight rules retain their existing paths.
+- Set impactKind on authored colliders. The render mesh and its visual detail level do not select the hit. Untagged hard cover defaults to stone, village joinery to timber and expedition equipment to metal. Use the same clipped segment for water entry. Keep the subsequent submerged bed quiet.
+- Use the shared fragment and dust pools. The impact strip has 36 mono 48 kHz cuts, three per surface in strikeKinds order. Use strikeMs for the duration of each take. Hash the WAV with field-bank.js for cache invalidation. Route impacts directly to the world mix with positional filtering and a return delay of distance / 343 seconds. Skip unavailable material samples while the bank loads. Keep the gun report and creature reactions separate. Cluster only near-simultaneous contacts on the same material within 1.5 m.
+- Use elapsed time minus born and the original bleed contact for the stain. Preserve the existing loot and fall state. Keep the grain field fixed as coverage advances, and cache each settled ground grid. Test with material-impact, field-render, field-mix, ballistics and stray-remains before release.
+
+## Zweihänder · v257
+
+- Use the item ID `zweihander` in the existing `knife` slot. The FM-500 alone permits skinning. Keep both weapons as single equipment items. Stock the sword only at permanent arms counters.
+- Keep the 177 cm mesh in local centimetres with the guard at zero and the tip at +130 Y. Rebuild the portrait with `node tools/zweihander-icon.mjs` after a mesh change.
+- Use the shared player rig and B.8 contact meshes. Solve the hilt before the elbows. Lock both palms through idle, guard and recovery. Keep the 185.6 ms commitment window independent of the 1.38 s cycle. Trigger the air cue 180 ms before the centre crossing at phase 0.61 in sword-timing.js. In zweihander.wav, the four 520 ms takes follow the descending, backhand, rising and thrust order. Sample the same paths in the viewer and in combat. One press can resolve at most one hit, including across long frames. A wall checks the weapon before a direct withdrawal.
+- At commitment draw one independent uniform index into cutNames for a cut. Allow consecutive repeats. The overhead uses the negative X edge and the centred first sweep. Use swordKg for inertia while the sword is equipped. Blend carry into the filtered turn by commitment and restore carry in the last 13% of recovery. Fade out the turn for a thrust. Keep the camera under player control and leave firearm free aim independent.
+- Drive cut traces and the rig from sword-path.js. Sample the blade 95 cm above the guard every 6.9 ms from phase 0.58 through 0.65. Apply the shared turn quaternion before converting from the weapon lens to the world lens. Interpolate the view and turn between simulation steps. Check the body line and stop at the first hit or obstruction. Start the reaction at hitPhase. Never extend the sweep into recovery or let walking sway steer a hit.
+- Hold attack to thrust. Right mouse and touch Block raise the guard. Call intercept only at confirmed player melee contacts. Preserve rear attacks, firearms, hazards, delayed shock and the FM-500 controls.
+- Key the four angles for each arm in the same pose as the blade. Measure wrist deviation and flexion from the glove’s heel to the middle knuckle. Roll about the forearm with the cuff and track the elbow plane through blocked contacts. Check the binding on both sides at intermediate frames. For the rising cut, sample velocity at the heel, middle and tip against the local +X bevel and Z face.
+- Run zweihander, armory-geometry, sleeve-motion, knife-combo, issued-arsenal and equipment-transfer. Review the grip from both sides and at normal speed in the equipment viewer.
+
+## Wardbore-12 · v278
+
+Keep the 256 × 256 painted atlas on the shared rifle finish. Compare steel, grain and wear under the same light as the StK-47 and SP-Talon. The left stamp must never appear in reverse through the opposite flank.
+
+Load the Wardbore banks at deployment or on demand in the viewer. Keep close and positional shot selection independent. Each unpitched stroke has 180 ms of travel before the impact. Use wardStroke in the game and inspection clips so both actions cross the same contacts. Drive the seat from the actual ammunition transfer. Use wardHandling for the guide and sleeve cues. If a recording bank is unavailable, keep the existing fallback sounds and gameplay clocks intact.
+
+Keep the inventory key `wardbore`. Use the B.8 fore-end grip and its existing mitten mesh. `ward-grip.js` blends a wrist-relative carry pose on that mesh. Keep the index pad clear of the prop end and the thumb on the shell through the handoff. Release and return below the fore-end. Restore the original grip on interruption. Never tie the inventory transfer to the visual shell position.
+
+Keep the prop in `wardbore.js` shared by the B.8 receiver, the M01 carrier and the inspection views. Use `ward-motion.js` for clip length, hand contacts and fore-end travel. The brace is attenuated at full aim. The pump still moves. Apply the shared cover and handling transforms before solving the wrists.
+
+`ward-field.js` owns the shot cycle and the reload contact counter. Advance both on the simulation clock. Every crossed contact transfers one shell, capped by capacity and reserve. Skip the generic refill on completion. Use the actual inventory ID for mag and queued actions, and the base ID for dispatch. Only the existing magazine and reserve counts persist. Clear transient animation state on reset and cancel pending work on weapon change. Keep field issue independent of the M01 viewer entry.
+
+Run `node --test tests/{wardbore,ward-audio,wardbore-framing,player-body,weapon-recoil,cover-tilt,smoke-clearance,smoking}.test.mjs` after changes to the handoff or timing.

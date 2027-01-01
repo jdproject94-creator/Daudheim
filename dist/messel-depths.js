@@ -5,20 +5,9 @@ import {monument} from './monument.js'
 import * as T from './lib/three.module.min.js'
 const V=(...p)=>new T.Vector3(...p),{sin,cos,PI,abs,max,min}=Math
 const tar=0x1a2427,steel=0x677675,iron=0x414d4f,ochre=0xc88834,red=0xd84420,lit=0xffdc99
-export const pitDepth=280
+import {liftState,pitDepth,shaftX as X,shaftZ as Z} from './messel-route.js'
+export {liftState,pitDepth}
 const top=pitDepth,N=100,az=i=>i*PI*2/N
-const X=13.4,Z=-14.3
-
-// The staff hoist runs on the checkpoint clock. There is no player control.
-const ease=u=>u<=0?0:u>=1?1:u*u*(3-2*u)
-export function liftState(t){
- const cycle=Math.floor(t/88),phase=t-cycle*88
- // Four seconds of acceleration at either end of a constant-speed haul.
- const travel=u=>top/31*(u<4?u*u/8:u>31?31-(35-u)**2/8:u-2)
- const deck=phase<5?travel(5-phase):phase<17?0:phase<52?travel(phase-17):phase<58?top:travel(93-phase)
- const gate=ease((phase-5.3)/1.2)*(1-ease((phase-15)/1.3))
- return {cycle,phase,deck,gate}
-}
 export const atLift=p=>Math.hypot(p.x-X,p.z-Z)<5.7
 export function atSamples(p){
  const d=p.z-10.3
@@ -74,6 +63,11 @@ export function cut(k,random,scene){
   wall.push(edge)
   if(j<levels.length-2)ring(j,1,widths[j+1]-widths[j],0x463f3b,true)
  }
+ // Continue the top bench beneath the visitor road and tree belt.
+ for(let i=0;i<N;i++){
+  const outer=j=>V(395*sin(az(j)),top-.64,395*cos(az(j)))
+  face([prev[i],prev[next(i)],outer(next(i)),outer(i)],0x31392c,slate,6,20)
+ }
  // Loose, broken beds just outside the return fence.
  for(let i=0;i<N;i++)for(let n=0;n<4;n++){
   const a=az(i+random()),r=max(27.2,base[i].length()-random()*6),s=.65+random()*1.95
@@ -85,7 +79,7 @@ export function cut(k,random,scene){
   if(j>5&&!(j%2))continue
   const e=wall[j],raise=(i,h)=>e[i%N].clone().add(V(0,h,0))
   for(let i=0;i<N;i++){
-   if((i+7*j)%37>18&&j!==4)continue
+   if((i+7*j)%37>18&&j!==4||j===wall.length-1&&i>=47&&i<=51)continue
    for(const h of [.43,1.23])beam(raise(i,h),raise(i+1,h),.082,.082,iron)
    pipe(raise(i,-.39),raise(i,1.36),.071,steel)
    if((i+j*2)%7!==0)continue
@@ -109,10 +103,16 @@ export function cut(k,random,scene){
  spruce.distant()
  for(let i=0;i<N;i++)for(let j=0;j<4;j++){
   const p=prev[i].clone().lerp(prev[next(i)],j*.25)
-  if(abs(p.x-X)<5&&p.z<0)continue
+  if(p.z<0&&p.x> -4&&p.x<22)continue
   const scale=(5+random()*10)/17.2
   p.y-=.45
   trees.push(new T.Matrix4().makeRotationY((4*i+j)*2.4).scale(V(scale,scale,scale)).setPosition(p))
+ }
+ for(let i=0;i<420;i++){
+  const x=random()*225-110,z=-163-random()*145
+  if(x> -56&&x<62&&z> -250)continue
+  const scale=.38+random()*.93
+  trees.push(new T.Matrix4().makeRotationY(i*2.4).scale(V(scale,scale,scale)).setPosition(x,top-.9,z))
  }
  for(const [geometry,material] of treeGeometry(bins,paint.wood)){
   const mesh=new T.InstancedMesh(geometry,material,trees.length)
@@ -204,9 +204,11 @@ export function lift(k,scene){
  }
  for(let j=0;j<28;j++){
   const z=-3.22-5*j
-  bar(0,top-.16,z-2.5,3.53,.33,5,steel)
+  bar(0,top-.16,z-2.5,3.53,.33,5,steel,k.surfaces.tread)
+  for(const side of sides)bar(side*1.47,top+.009,z-2.5,.12,.007,4.88,ochre,k.surfaces.plate)
   for(const s of sides){
    const x=s*1.78
+   if(j===1&&s===1)continue
    for(const y of [top-3.48,top-.18,top+1.22])bar(x,y,z-2.5,.24,.195,5.04,iron)
    bar(x,top-1.07,z,.16,4.79,.16,iron)
    beam(P(x,top-.18,z),P(x,top-3.5,z-2.5),.184,.183,steel)
@@ -234,7 +236,7 @@ export function lift(k,scene){
   panel(X,2.04,Z+s*width,4.29,2.7,0xb9c4c2,k.fence,s>0?0:PI,19,13)
  }
  bar(-2.45,3.431,0,.643,1.27,4.82,tar)
- notice(front-.412,3.475,Z,4.46,1.02,angle,'RIM LIFT    ↑','ALTLAND    /    STAFF ONLY    •    '+top+' m')
+ notice(front-.412,3.475,Z,4.46,1.02,angle,'RIM LIFT    ↑','ALTLAND    /    FIELD CREWS    •    '+top+' m')
  bar(-2.48,2.869,0,.564,.12,3.67,iron)
  panel(front-.369,2.869,Z,3.66,.12,0xffffff,tape,angle,21)
  bar(-2.42,.012,0,.496,.025,3.42,steel)
@@ -261,7 +263,7 @@ export function lift(k,scene){
 // Batch each moving part independently, leaving the fixed truss in the
 // quarry mesh. All the clearance dimensions are measured from deck level.
 function hoistCar(scene,k){
- const cube=new T.BoxGeometry(),lambert=new T.MeshLambertMaterial()
+ const cube=new T.BoxGeometry(),lambert=new T.MeshLambertMaterial({map:k.surfaces.plate.map})
  const shaft=new T.Group(),car=new T.Group()
  shaft.name='Altland • personnel hoist';car.name='Lift cage'
  shaft.position.set(X,0,Z);shaft.add(car);scene.add(shaft)
@@ -294,6 +296,8 @@ function hoistCar(scene,k){
    [0,3.22,s*1.09,1.16,.21,.33,iron],
    [0,3.34,s*1.09,.47,.23,.29,steel],
    [-1.42,2.792,s*.842,.386,.121,1.39,iron])
+  parts.push([0,.12,s*1.716,3.6,.18,.055,iron],[0,.785,s*1.716,3.6,.047,.055,steel],
+   [1.79,1.89,s*.87,.056,1.41,.067,iron],[1.79,.67,s*.87,.056,.047,1.69,iron])
   for(let j=-2;j<=2;j++)parts.push([j*.566,1.645,s*1.768,.051,1.917,.072,steel])
   lights.push([-1.42,2.712,s*.842,.316,.052,1.278,0xffe1ac],[-1.63,2.749,s*.842,.051,.121,1.25,lit])
   for(const g of sides)lights.push([s*1.782,-.27,g*1.49,.13,.09,.28,0xffbb56])
@@ -319,7 +323,7 @@ function hoistCar(scene,k){
  for(const s of sides)for(let j=0;j<3;j++){
   const holder=new T.Group()
   holder.position.x=-2.222-j*.131;shaft.add(holder)
-  sliders.push({holder,s,j})
+
   const a=[]
   a.push([0,.411,0,.063,.745,.537,0x81572b],[0,.168,0,.101,.149,.547,iron])
   for(const d of sides)a.push([0,1.41,d*.253,.079,2.79,.056,steel])
@@ -329,18 +333,24 @@ function hoistCar(scene,k){
   const gate=new T.Mesh(wire,k.fence)
   gate.rotation.y=-PI/2;gate.position.y=1.764;gate.scale.set(.471,1.937,1)
   holder.add(gate)
+  const upper=holder.clone()
+  upper.position.y=top;shaft.add(upper)
+  sliders.push({holder,upper,s,j})
  }
  // Entry interlock. Red while travelling, amber while unlocking, green
- // only when both leaves are recessed. The scanner stays badge-controlled.
+ // only when both leaves are recessed. Both landings follow the cage clock.
  const lamps=new T.MeshBasicMaterial({color:0xe43519})
  for(const s of sides){
   const lens=new T.Mesh(cube,lamps)
   lens.scale.set(.05,.314,.239);lens.position.set(-2.952,2.509,s*1.99);shaft.add(lens)
  }
- function sync({phase,deck,gate}){
+ function sync({phase,deck,gate,rimGate}){
   car.position.y=deck;cables.position.y=deck+3.34;cables.scale.y=top+5.12-cables.position.y
-  for(const {holder,s,j} of sliders)holder.position.z=s*((.267+j*.535)*(1-gate)+1.931*gate)
-  const rimGate=ease((phase-52.1)/.9)*(1-ease((phase-57)/.9))
+  for(const {holder,upper,s,j} of sliders){
+   holder.position.z=s*((.267+j*.535)*(1-gate)+1.931*gate)
+   upper.position.z=s*((.267+j*.535)*(1-rimGate)+1.931*rimGate)
+  }
+
   grille.position.set(-1.849,1.137+1.634*max(gate,rimGate),0)
   lamps.color.setHex(gate>=.999?0x80eead:phase>=4&&phase<17?0xffb030:0xf13f21)
  }

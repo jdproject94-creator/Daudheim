@@ -1,5 +1,7 @@
+import {fitActor} from './ward-carrier.js'
 import {bindPlayerLook} from './field-look.js'
 import {prepareCast} from './identities.js'
+import {inkPortrait} from './portrait-ink.js'
 import {easel,woodcut} from './likeness.js'
 import {kbpStatic} from './kbp-model.js'
 import {patrolModel} from './patrol.js'
@@ -15,7 +17,8 @@ export function hideFigure(){
  cancelAnimationFrame(frame);ticket++;stamp='';release()
 }
 function bodyFor(p,open){
- const gun=p.gear.val||p.gear.second||p.gear.pm,id=base(gun)
+ const equipped=p.gear[p.gun]
+ const gun=base(equipped)==='wardbore'?equipped:p.gear.val||p.gear.second||p.gear.pm,id=base(gun)
  const b=patrolModel(3,id),chest=b.root.getObjectByName('torso')
  const weapon=chest.getObjectByName('weapon')
  const native=id==='val'||id==='stk47'||id==='pm'
@@ -24,12 +27,14 @@ function bodyFor(p,open){
  bindPlayerLook(b)({identity:p.identity,gear:open?{...p.gear,hood:null}:p.gear})
  // The radio mast projects through the hair in close-up at some angles.
  if(open)chest.getObjectByName('Backpack')?.removeFromParent()
- b.pose(m,0)
+ const fitted=id==='wardbore'&&!open?fitActor(b):null
+ const animate=fitted?t=>fitted({equip:1,ads:0,walk:0,kick:0,r:0,shot:2},t,0):t=>b.pose(m,t)
+ animate(0)
  if(!native){
   for(const piece of weapon.children)if(piece.isMesh)piece.visible=false
   if(!gun)weapon.visible=false
  }
- return {...b,base,primary:gun,chest,weapon,native,lower:b.root.getObjectByName('hips'),animate:t=>b.pose(m,t)}
+ return {...b,base,primary:gun,chest,weapon,native:native||!!fitted,lower:b.root.getObjectByName('hips'),animate}
 }
 export function hudPrint(p){
  const b=bodyFor(p,true)
@@ -38,8 +43,9 @@ export function hudPrint(p){
 export async function showFigure(canvas,p,creating=false,close=false,unmask=false,view=null){
  if(!canvas)return
  cancelAnimationFrame(frame)
+ close=close||unmask
  const token=++ticket
- const key=JSON.stringify([p.identity,p.gear,p.mounts,creating,unmask,view])
+ const key=JSON.stringify([p.identity,p.gear,p.gun,p.mounts,creating,unmask,view])
  await prepareCast()
  if(token!==ticket||!canvas.isConnected)return
  if(!figure||key!==stamp){
@@ -56,8 +62,9 @@ export async function showFigure(canvas,p,creating=false,close=false,unmask=fals
   const gun=b.primary
   if(b.base(gun)==='bow')add(gun,[-.083,-.055,.268],[0,0,0],b.weapon)
   else if(!b.native)add(gun,[-.083,0,gun===p.gear.pm?.365:.48],[0,0,0],b.weapon)
-  if(p.gear.second&&gun!==p.gear.second&&b.base(p.gear.second)==='bow')add(p.gear.second,[-.14,.316,-.348],[1.57,.64,0],b.chest)
-  else if(p.gear.second&&gun!==p.gear.second)add(p.gear.second,[-.18,.305,-.358],[.03,.074,-1.15],b.chest)
+  const spare=gun===p.gear.second?p.gear.val:p.gear.second
+  if(spare&&b.base(spare)==='bow')add(spare,[-.14,.316,-.348],[1.57,.64,0],b.chest)
+  else if(spare)add(spare,[-.18,.305,-.358],[.03,.074,-1.15],b.chest)
   if(p.gear.pm!==gun&&b.base(p.gear.pm)==='pm'){
    const pistol=kbpStatic(b.lower.getObjectByName('thigh-1'))
    pistol.scale.setScalar(.01)
@@ -78,11 +85,16 @@ export async function showFigure(canvas,p,creating=false,close=false,unmask=fals
   last=t
   const aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight)
   if(!aspect)return
-  const h=creating?608:356,w=Math.max(1,Math.round(h*aspect))
+  const h=close?180:creating?608:356,w=Math.max(1,Math.round(h*aspect))
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
   const time=t*.001
   b.animate(time)
-  easel()(b.root,close?1.598:.927,close?Math.max(.583,.406/aspect):Math.max(2.25,1.08/aspect),canvas,turn,close?.08:.14)
+  easel()(b.root,close?1.598:.927,close?Math.max(.583,.406/aspect):Math.max(2.25,1.08/aspect),canvas,turn,close?.08:.14,close)
+  if(close){
+   const g=canvas.getContext('2d'),image=g.getImageData(0,0,w,h)
+   inkPortrait(image,'Merc',true)
+   g.putImageData(image,0,0)
+  }
  }
  paint(performance.now()+50)
 }

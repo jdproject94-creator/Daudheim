@@ -1,3 +1,5 @@
+import {wardStroke,wardHandling,wardInsert} from './ward-audio.js'
+import {inserted} from './ward-motion.js'
 import {guns} from './arsenal.js'
 import {welcomeCues} from './homecoming.js'
 import {drawRifle} from './rifle-clock.js'
@@ -9,8 +11,22 @@ export function audition(sound,clip,duration,from,to,id='stk47'){
   audition(sound,clip,duration,from,duration,id)
   from=0
  }
- if(id==='val'&&clip==='Equip'){
-  if(from===0&&to>0)sound.cue('talon-equip')
+ if(id==='wardbore'){
+  if(clip==='Reload'||clip==='Empty reload'){
+   const n=clip==='Reload'?3:5
+   wardHandling(sound,from,to,n)
+   for(let i=inserted(from,n);i<inserted(to,n);i++)wardInsert(sound)
+  }else if(clip==='Fire'){
+   if(from<.28&&to>=.28)sound.shot(id)
+   wardStroke(sound,from-.28,to-.28)
+  }
+  return
+ }
+ if(clip==='Equip'&&(id==='val'||id==='stk47')){
+  if(from===0&&to>0){
+   if(id==='val')sound.cue('talon-equip')
+   else sound.cue('stk-equip',.20)
+  }
  }else if(clip==='Draw'||clip==='Nock'){
   if(clip==='Draw'){
    if(from<.23&&to>=.23)sound.cue('bowDraw',.21)

@@ -90,3 +90,7 @@ export function bridgeAt(x,z,pad=0,apron=0){
 }
 // Reserve the embankments, including the run out on either side.
 for(const b of bridges)register(b.x,b.z,b.ew?b.half+8:6,b.ew?6:b.half+8)
+
+// Shared by the timber mesh and the river wake field.
+export const bridgeBays=b=>b.half>30?12:8
+export const pierInset=b=>b.width-.4

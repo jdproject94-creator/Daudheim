@@ -1,3 +1,4 @@
+import {calendarAt,restoreClock} from './world-clock.js'
 import {strFromU8,strToU8,zlibSync,unzlibSync} from './lib/m01-fflate.js'
 import {formatClock} from './display-units.js'
 import {newThermal} from './thermal.js'
@@ -20,13 +21,14 @@ import {stats,stackIds,items,register,restoreReserves} from './gear.js'
 import {currentArms} from './arsenal-migration.js'
 import {guns} from './arsenal.js'
 import {registerTime} from './registry.js'
-const keys='legalNotice identity x z y vy yaw pitch st hp locker torClearUntil hollowPacks lensSettings mounts stkModes serial positions boltLog boltFinds gear bag gun mag level xp kills credits lit ledger job side chosen pin elapsed hunger thirst sleep skills points firstTape recorder event nextEvent eventNo drops searched harvest detector factions work reputation calls learned discovered mods scanning attrition bivouac wildlife crouch cacheState fieldCases lore condition life inMessel crossings lastLanding courtyard'.split(' ')
+const keys='chainSmoke nextFullSmoke smokeUntil skyDose skyBurn burnU burnV legalNotice identity x z y vy yaw pitch st hp locker torClearUntil hollowPacks lensSettings mounts stkModes serial positions boltLog boltFinds gear bag gun hotbarSlot mag level xp kills credits lit ledger job side chosen pin elapsed hunger thirst sleep skills points firstTape recorder event nextEvent eventNo drops searched harvest detector factions work reputation calls learned discovered mods scanning attrition bivouac wildlife crouch cacheState fieldCases lore condition life inMessel rim pitTime hoist crossings lastLanding courtyard'.split(' ')
 const serialFields=['hp','shot','x','z','chase','cool','facing','walk','stride','cloak','veilTime','veilDelay','flankTime','hunting','angle','spin','reveal']
 const pick=(obj,names)=>Object.fromEntries(names.map(k=>[k,obj[k]]))
 function featureKey(o,pos=o){return (o.core?.kind!=null?'wunder':o.id||o.name)+'@'+Math.round(pos.x*10)+','+Math.round(pos.z*10)}
 export function snapshot(p,land,t){
  if(!p||p.opening||p.hp<=0)return
  const data=pick(p,[...keys,...stackIds])
+ data.clockStart=p.clockStart||0
  if(p.courtyard)data.courtyard=structuredClone(p.courtyard)
  data.thermal=newThermal(p.thermal)
  data.hotbar=readBar(p,p.hotbar)
@@ -226,16 +228,40 @@ function watershed(p,land,found){
   j.desc=describeJob(j)
  }
 }
+// This field site predates stable feature IDs. The name was embedded in
+// job text as well as the discovery key. Do not touch character names,
+// case contents, search clocks, rewards, progress or the source snapshot.
+function lodgeRecord(data,site){
+ if(!site?.hunt)return data
+ const prior='Nordfunk'
+ const records=data=>[data.pin,data.side,data.job,data.event,data.fieldCases?.[0],
+  ...(data.calls||[]),...(data.lore||[]),...(data.ledger||[]),...(data.life?.news||[])]
+ const keys=['name','title','goal','desc','text','detail','body','where']
+ const owns=s=>typeof s==='string'&&s.includes(prior)
+ const edits=records(data).some(o=>keys.some(k=>owns(o?.[k])))
+ const moved=site.previous&&data.known.includes(featureKey(site,site.previous))
+ const pinMoved=data.pin?.name===site.name&&site.previous&&matches(data.pin,site.previous)
+ const known=data.known.some(s=>s.startsWith(prior+'@'))
+ if(!edits&&!known&&!moved&&!pinMoved)return data
+ const copy=structuredClone(data)
+ if(known||moved)copy.known=[...new Set(copy.known.map(s=>s.startsWith(prior+'@')||moved&&s===featureKey(site,site.previous)?featureKey(site):s))]
+ if(pinMoved)Object.assign(copy.pin,{x:site.x,z:site.z})
+ for(const row of records(copy))
+  for(const key of keys)if(owns(row?.[key]))row[key]=row[key].replace(/\bNordfunk\b/g,site.name)
+ return copy
+}
 export function restore(p,s,land,t,spawn){
  // A single checkpoint can be retried several times before the next save.
  // Never rescale a route or move a nested pin in the source checkpoint.
- const d=currentArms(s.data.watershed?s.data:structuredClone(s.data))
+ const d=currentArms(lodgeRecord(s.data.watershed&&s.data.clockStart!=null?s.data:structuredClone(s.data),land.ruins[0]))
  Object.assign(p,pick(d,[...keys,...stackIds].filter(k=>Object.hasOwn(d,k))))
  // Older snapshots contain authored place names. Leave identity and user input alone.
  for(const entry of [p.pin,p.side,p.job,p.event,p.cacheState?.parcel,...(p.calls||[]),...(p.lore||[]),
   ...(p.life?.news||[]),...(p.ledger||[]),...Object.values(p.fieldCases||{})]){
   for(const k of ['name','singular','desc','title','text','detail','body','faction']){
    if(typeof entry?.[k]==='string')entry[k]=entry[k].replace(/\bAldland(?=s?\b)/gi,m=>m===m.toUpperCase()?'ALTLAND':'Altland')
+    .replace(/Eighth Horn/g,'Ninth Horn')
+    .replace(/(?:The |the )?Remnant(?=\b)/g,m=>k==='faction'&&m==='Remnant'?'Remnant':m.startsWith('the ')?'the Daudfolk':'Daudfolk')
     .replace(/\bPale Winds?\b/g,'Niflmist')
     .replace(/\bstray dogs?\b/gi,m=>/s$/i.test(m)?'Corpse Hounds':'Corpse Hound')
     .replace(/\bstray hide\b/gi,'Corpse Hound hide').replace(/\bDog den\b/g,'Corpse Hound den')
@@ -254,9 +280,13 @@ export function restore(p,s,land,t,spawn){
  // An old character never inherits the new recruit’s reserve ammunition.
  restoreReserves(p,d)
  if(p.pin?.name==='Odin’s Ravens'&&p.pin.x===-16&&p.pin.z===68)p.pin=null
- if(p.pin?.name==='The Ward'&&p.pin.x===-12&&p.pin.z===32)p.pin.z=38
+ if(p.pin?.name==='The Ward')p.pin=null
+ p.lore=(p.lore||[]).filter(o=>o?.id!=='ward'&&o?.title!=='The Ward')
  if(p.pin?.name==='The Seven Voices'&&p.pin.x===42&&p.pin.z===94)Object.assign(p.pin,{x:527,z:438})
- p.identity=savedIdentity(d);registerTime(p)
+ restoreClock(p,d)
+ p.identity=savedIdentity(d)
+ if(p.identity.faction==='Draugr'&&!p.legalNotice)p.legalNotice='read'
+ registerTime(p)
  p.firstTape=d.firstTape??2
  // Previous builds already paid these players. Start the next tape blank.
  p.recorder=p.firstTape===2?loadRecorder(d.recorder):null
@@ -296,10 +326,10 @@ export function restore(p,s,land,t,spawn){
  if(!(d.daudheim>=7))sandbox(p)
  if(!(d.daudheim>=9))trossmenRecords(p)
  // Earlier patrols used the old display name in saved reports and cargo records.
- const wolfName=text=>text.replace(/\bPale Hounds\b/g,'Wolfshead')
+ const wolfName=text=>text.replace(/\b(?:Pale Hounds|Wolfshead)\b/g,'Wulfshead')
  for(const row of [p.pin,p.side,p.job,p.event,p.cacheState?.air,p.cacheState?.husk,p.cacheState?.parcel,
   ...(p.calls||[]),...(p.lore||[]),...(p.ledger||[]),...(p.drops||[]),...(p.life?.news||[]),
-  ...(p.life?.squads||[]),...(p.factions?.raids||[]),...Object.values(p.fieldCases||{}),...Object.values(p.cacheState?.trails||{})]){
+  ...(p.life?.squads||[]),...(p.life?.bounties||[]),...(p.life?.closedBounties||[]),...(p.factions?.raids||[]),...Object.values(p.fieldCases||{}),...Object.values(p.cacheState?.trails||{})]){
   for(const key of ['name','desc','faction','unit','title','text','body','contender','claimedBy','where'])
    if(typeof row?.[key]==='string')row[key]=wolfName(row[key])
  }
@@ -318,6 +348,7 @@ export function restore(p,s,land,t,spawn){
  p.locker??=[];for(const row of p.locker)register(row.id)
  p.thermal=newThermal(d.thermal)
  p.hotbar=readBar(p,d.hotbar)
+ p.hotbarSlot=Number.isInteger(d.hotbarSlot)&&d.hotbarSlot>=0&&d.hotbarSlot<10?d.hotbarSlot:null
  p.gear.second??=null;p.tool=p.scanning?'echo':null;p.consume=null;p.opticZoom=0
  if(!(d.healthRevision>=10)&&p.wildlife){
   p.wildlife=Object.fromEntries(Object.entries(p.wildlife).map(([id,q])=>[id,q?.hp>0?{...q,hp:migratedHP(id.split(':')[0],q.hp)}:q]))
@@ -383,6 +414,7 @@ function valid(s){
 function checked(s){
  if(!s?.data)return null
  const save={...s,data:currentArms(s.data)}
+ if(save.location==='Nordfunk')save.location='Forster’s Camp'
  return valid(save)?save:null
 }
 // localStorage is shared by the four slots and their previous checkpoints.
@@ -421,9 +453,9 @@ export function writeSave(slot,s){
  }catch{return false}
 }
 export function saveMenu(){
- return '<section class="panel dispatch"><header><img src="mark.svg" alt=""><h2>Load game</h2><button data-do="back" aria-label="Close">×</button></header><article>'+
+ return '<section class="panel dispatch"><header><img src="mark.svg?v=blade2" alt=""><h2>Load game</h2><button data-do="back" aria-label="Close">×</button></header><article>'+
  listSaves().map(({slot,data:d,stamp})=>{
-  const a=conditions(d.elapsed)
+  const a=conditions(calendarAt({clockStart:d.clockStart??d.elapsed},d.elapsed))
   return '<button class="offer" data-load="'+slot+'"><span><b>'+labels[slot]+'</b><em>'+identity(d.identity).name+' · Lv '+d.level+' · '+orum(d.credits)+'</em></span><span>'+a.date+' &nbsp; '+formatClock(a.clock)+' &nbsp; / &nbsp; '+(d.inMessel?'Messel Pit':Math.round(d.x)+', '+Math.round(d.z))+'</span><i>'+new Date(stamp).toLocaleString()+'</i></button>'
  }).join('')+'<p>Your saves stay in this browser. A new game replaces your autosave after the rifle check.</p><button class="secondary" data-do="restart">New game</button></article></section>'
 }

@@ -62,7 +62,10 @@ export function lastContact(m){
  return s?.blocked&&s.lock&&s.t-s.lastSeen<.29?s.memory:null
 }
 export function turnTowards(m,dt,engaged){
- const delta=m.angle-m.facing
+ // A seated guard looks around without pivoting both boots through
+ // the log. Resume turning as the pelvis clears the front edge.
+ const facing=m.rest>.12&&m.seat?.angle!=null?m.seat.angle:m.angle
+ const delta=facing-m.facing
  const arc=Math.atan2(Math.sin(delta),Math.cos(delta))
  const rate=engaged?4.4:3.25
  m.facing+=Math.sign(arc)*Math.min(Math.abs(arc)*(1-Math.exp(-(engaged?10:6)*dt)),dt*rate)

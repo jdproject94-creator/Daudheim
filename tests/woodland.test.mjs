@@ -160,3 +160,22 @@ test('the regional tree line, blast forest and solid erratics spare every road a
   assert.match(shader.fragmentShader,/grove.r/)
  }
 })
+
+test('turning at W0172 S0154 keeps the same nearby trees in the sun pass',t=>{
+ globalThis.document={createElement:canvas}
+ t.after(()=>{delete globalThis.document})
+ const x=-172,z=154,cam=new T.PerspectiveCamera(60,768/366,.045,192)
+ cam.position.set(x,ground(x,z)+1.68,z)
+ const walls=[],trees=forest(new T.Scene(),walls,[],false)
+ const batches=trees.root.children.filter(m=>m.name.startsWith('Dornwald • near')&&m.material.userData.treeSway)
+ function turn(angle,pitch){
+  cam.rotation.set(-pitch*Math.PI/180,-angle*Math.PI/180,0,'YXZ')
+  trees.update(x,z,1,cam,.014,365,0)
+  return batches.map(m=>m.instanceMatrix.array.slice(0,m.count*16))
+ }
+ const first=turn(212,31)
+ assert.ok(first.some(a=>a.length))
+ for(const [yaw,pitch] of [[166,31],[0,24],[90,39],[290,26],[212,31]]){
+  assert.deepEqual(turn(yaw,pitch),first)
+ }
+})

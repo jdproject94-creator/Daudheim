@@ -1,3 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56">
-<g stroke="#ff984f" stroke-width="2.7" fill="none"><path d="M15 10a21 21 0 0 0 4 38m22-38a21 21 0 0 1-4 38M1 29h13m28 0h13M8 11l9 9m31-9-9 9M8 46l8-8m32 8-8-8"/></g>
-<path d="M27 1 21 12l-2 40 8-4zm2 0 6 11 2 40-8-4zM28 51l4 4h-8z" fill="#ff984f"/></svg>
+ <title>Daudheim: The Messel Blade</title>
+ <circle cx="28" cy="28.5" r="21" fill="#000"/>
+ <g fill="none" stroke="#ee994c" stroke-width="2.6">
+  <path d="M17 11a21 21 0 0 0-1 35m23-35a21 21 0 0 1 1 35M1 28h13m28 0h13M8 10l8 8m32-8-8 8M8 46l7-7m33 7-7-7"/>
+ </g>
+ <path fill="#ffae55" d="M28 11Q21 19 18 45l2 8h16l2-8Q35 19 28 11Z"/>
+ <path fill="#ffe2a0" d="M28 11Q21 19 18 45l4-3Q24 22 28 11Z"/>
+ <path fill="#ca672a" d="M28 11Q35 19 38 45l-4-3Q32 22 28 11Z"/>
+ <path fill="#261710" d="M28 15l1.5 25h-3zM23.5 53v-5a4.5 5 0 0 1 9 0v5z"/>
+</svg>

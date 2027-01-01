@@ -39,7 +39,7 @@ function encounter(p,r,pack,spec,injure){
  const L=p.life,world=fieldSession(p)
  for(const s of L.squads){
   if(!s.hp||Math.abs(s.x-r.x)>24||dist(s,r)>24||!world.sleeping&&dist(p,s)<releaseRange)continue
-  const i=s.members.findIndex(q=>q.hp&&!dry(q)),j=i<0?s.members.findIndex(q=>q.hp):i
+  const i=s.members.findIndex(q=>q.hp&&q.crossedAt==null&&!dry(q)),j=i<0?s.members.findIndex(q=>q.hp&&q.crossedAt==null):i
   const pt=world.locate(s,j),animal=pack.find(a=>a.hp)
   if(!animal||dist(pt,animal)>32)continue
   const view=exposure(p,pt,animal)

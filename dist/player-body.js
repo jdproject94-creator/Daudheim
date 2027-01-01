@@ -1,3 +1,5 @@
+import {fitActor} from './ward-carrier.js'
+import {walkView} from './gate-walk.js'
 import {bindPlayerLook} from './field-look.js'
 import {torStairs} from './stair-profile.js'
 import {MathUtils} from './lib/three.module.min.js'
@@ -9,22 +11,31 @@ import {base} from './rig.js'
 export function playerBody(scene,cam,ground,stands,footStairs=torStairs,illumination){
  const m={playerBody:true,poseNear:true,footStairs,phase:0,death:0,id:0,walk:0,stride:0}
  let body,last,previous,gun,look,lowerAt=0
+ // A dedicated cached cast instance keeps the ordinary issue rig untouched.
+ let standard,wardBody,wardPose
  function update(p,t){
   if(p.hp<=0||p.inMessel||p.fall){
    illumination?.playerRig(null)
    last=null
    return
   }
-  if(!body){
-   body=patrolModel(3)
+  const x=m.x,z=m.z,id=p.gear[p.gun],rifle=base(id)
+  const ward=rifle==='wardbore'&&!p.blade&&!p.consume&&!p.tool&&!p.skin
+  if(!body||body!==(ward?wardBody:standard)){
+   if(body)scene.remove(body.root)
+   if(ward){
+    wardBody??=patrolModel(3)
+    wardPose??=fitActor(wardBody)
+    body=wardBody
+   }else body=standard??=patrolModel(3)
+   last=null
    look=bindPlayerLook(body)
    m.root=body.root;m.root.visible=false
    gun=m.root.getObjectByName('weapon')
    scene.add(m.root)
   }
   if(look(p)||last!==p)illumination?.playerRig(m.root)
-  const x=m.x,z=m.z,id=p.gear[p.gun],rifle=base(id)
-  gun.visible=!p.blade&&!p.consume&&!p.tool&&!p.skin&&(rifle==='val'||rifle==='stk47'||rifle==='pm')
+  gun.visible=ward||!p.blade&&!p.consume&&!p.tool&&!p.skin&&(rifle==='val'||rifle==='stk47'||rifle==='pm')
   if(last!==p||t<previous||!gun.visible||m.rifle!==rifle)lowerAt=0
   m.rifle=gun.visible?rifle:undefined
   m.optic=m.rifle==='stk47'?p.mounts?.[id]?.optic:undefined
@@ -35,6 +46,12 @@ export function playerBody(scene,cam,ground,stands,footStairs=torStairs,illumina
   // Release planted feet on a jump or fall, but keep the physical treads
   // and observation decks as supports even above the terrain.
   m.footGround=p.vy||p.y>0&&Math.abs((stands?.floor(p)||0)-p.y)>.001?null:ground
+  if(p.scene?.gate){
+   const v=walkView(p.scene)
+   m.x=cam.position.x;m.z=cam.position.z
+   m.root.position.set(m.x,ground(0,p.scene.z)+v.lift,m.z)
+   m.footGround=ground;m.duck=0
+  }
   if(last!==p||t<previous||t-previous>.25||Math.hypot(m.x-x,m.z-z)>2){
    m.id++;m.stride=0;m.walk=p.gait||0;m.travelX=m.travelZ=0
   }else if(m.footGround)patrolTravel(m,x,z,t-previous)
@@ -48,7 +65,10 @@ export function playerBody(scene,cam,ground,stands,footStairs=torStairs,illumina
   m.shotAge=(1-m.recoil)/8.4
   m.partialReload=p.mag?.[id]>0
   m.reloadProgress=p.reload&&p.reloadTime?1-p.reload/p.reloadTime:0
-  body.pose(m,t)
+  if(ward){
+   const shot=p.wardShot===id?1-(p.wardCycle||0):2
+   wardPose({r:m.reloadProgress,n:p.wardLoad?.n,shot,equip:1,ads:p.ads||0,kick:m.recoil,walk:m.walk},t,m.stride,m)
+  }else body.pose(m,t)
  }
  return {update}
 }

@@ -51,7 +51,7 @@ export function sceneryGrid(){
  const draws=[],frustum=new T.Frustum(),view=new T.Matrix4(),p=new T.Vector3()
  function add(mesh,indoorCount=null){
   const g=mesh.geometry,attr=g.attributes.position,idx=g.index.array
-  if(mesh.material.transparent||g.boundingSphere.radius<14)return false
+  if(mesh.material.transparent||(g.boundingSphere.radius<14&&!mesh.material.userData.gridCull))return false
   const cells=new Map()
   for(let i=0;i<idx.length;i+=3){
    const a=idx[i],b=idx[i+1],c=idx[i+2]

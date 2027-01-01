@@ -1,5 +1,6 @@
 import {paintedLength} from './m01-hair.mjs'
 import * as T from './lib/three.module.min.js'
+import {castAhead} from './cast-ahead.js'
 import {person} from './appearance.js'
 import {points,faces,indices,uv} from './m01-mesh.js'
 import {fitPoint} from './shape-fit.mjs'
@@ -23,13 +24,33 @@ function shared(cache,key,limit,build,release){
  return next
 }
 const profile=p=>p.skin!=null&&p.seed!=null?p:person({...p,player:p.player??true})
+function skinKey(p,headOnly=true,asleep=false,nightshirt=false){
+ return [p.gender,p.face,p.skin,p.toneIndex,p.eyes,p.color,p.hair,p.beard,p.mustache,
+  asleep,nightshirt,!headOnly&&!!p.gloves].join('/')
+}
+let ahead
+export function prepareHeads(stats){
+ if(typeof Worker==='undefined')return
+ ahead??=castAhead(heads,stats)
+ if(!ahead)return
+ // Forecast profiles are immutable and replaced on reassignment.
+ const entries=[],keys=new WeakMap()
+ return profiles=>{
+  entries.length=0
+  for(const profile of profiles){
+   let entry=keys.get(profile)
+   if(!entry){entry={key:skinKey(profile),profile};keys.set(profile,entry)}
+   if(!heads.has(entry.key))entries.push(entry)
+  }
+  ahead.plan(entries)
+ }
+}
 export function castSkin(source,{headOnly=false,asleep=false,nightshirt=false}={}){
  const p=profile(source)
- const key=[p.gender,p.face,p.skin,p.toneIndex,p.eyes,p.color,p.hair,p.beard,p.mustache,
-  asleep,nightshirt,!headOnly&&!!p.gloves].join('/')
+ const key=skinKey(p,headOnly,asleep,nightshirt)
  return shared(headOnly?heads:bodies,key,headOnly?96:8,()=>{
-  const makeMap=headOnly?m01HeadMap:m01Map
-  const map=makeMap({...p,asleep,nightshirt})
+  const spec={...p,asleep,nightshirt}
+  const map=headOnly?m01HeadMap(spec,ahead?.take(key)):m01Map(spec)
   const mat=new T.MeshLambertMaterial({map,vertexColors:true,flatShading:true,side:T.DoubleSide})
   mat.userData.shared=true
   return mat
@@ -89,7 +110,7 @@ function cut(shape,covered,part){
    for(const k of indices[q])ix.push(offset+k)
   }
  }
- if(part!=='socket')patch(824,faces.length)
+ if(part!=='socket')patch(832,faces.length)
  if(part!=='head')patch(136,172)
  const g=new T.BufferGeometry()
  for(const [key,data,n] of [['position',pos,3],['uv',tex,2],['color',colors,3]])

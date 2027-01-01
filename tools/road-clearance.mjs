@@ -64,15 +64,51 @@ function buildWorld(vegetation,groups){
  mark('landmark or wreck')
  hunting(scene,land)
  mark('hunting stand')
+ if(groups)groups.land=land
  return walls
+}
+
+export function fieldSurvey(){
+ const groups=[],walls=headless(()=>buildWorld(true,groups))
+ return {land:groups.land,phys:collision(walls)}
 }
 
 export function staticClearance({vegetation=false}={}){
  return collision(headless(()=>buildWorld(vegetation)))
 }
 
+// Check a standing player down the aisle and through each doorway. Run
+// before the route audit so stale broad-phase doors also break that audit.
+function entrances(doors,phys){
+ const closed={},failures=[]
+ function inspect(shut){
+  for(const d of doors.entries){
+   const {x,z,room}=d,u=Math.round(Math.sin(d.frame.rotation.y)),v=Math.round(Math.cos(d.frame.rotation.y))
+   const at=(s,w=0)=>({x:x+u*s+v*w,z:z+v*s-u*w})
+   const fault=reason=>failures.push(room.name+' at '+d.key+' · '+reason)
+   if(!shut){
+    if(closed[d.key])fault('duplicate save key')
+    closed[d.key]=1
+    for(const w of [-.14,0,.14])for(let i=-23;i<=16;i++){
+     const q=at(i/10,w)
+     if(phys.blocked(q.x,q.z,.315,0,1.77)){fault('approach at '+i/10+' m');break}
+    }
+   }else if(!phys.blocked(x,z,.315))fault('walkable while shut')
+   if(phys.clear(at(1),at(-1))===shut)fault(shut?'visible while shut':'blind while open')
+  }
+ }
+ const p={x:Infinity,z:Infinity}
+ inspect(false)
+ doors.reset({...p,cacheState:{closedFlaps:closed}})
+ inspect(true)
+ doors.reset(p)
+ console.log(doors.entries.length+' entrances, '+failures.length+' faults')
+ if(failures.length){console.error(failures.join('\n'));process.exitCode=1}
+}
+
 async function audit(){
  const groups=[],walls=headless(()=>buildWorld(true,groups)),phys=collision(walls)
+ entrances(groups.land.tentDoors,phys)
  const radius=.34,spacing=.1
  let failures=0,count=0,samples=0
  // Only look up the source of an obstruction on a failing sample. The pass
@@ -118,13 +154,21 @@ async function audit(){
    [h.x,h.z+2.6,...lane.path.flatMap(p=>[p.x,p.z])])
  }
  const branches=count-paths.length
+ const {roadblocks}=await import('../dist/blockade-routes.js')
+ for(const h of campSites){
+  const lanes=roadblocks[h.id]
+  if(!lanes?.length)throw Error('Missing watch route for '+h.id)
+  for(const lane of lanes)check(h.id+' → blockade on '+lane.from+'/'+lane.to,
+   [h.x,h.z+2.6,...lane.path.flatMap(p=>[p.x,p.z])])
+ }
+ const blockades=count-branches-paths.length
  const {surveys,stations}=await import('../dist/mimir-routes.js')
  for(const [lab,trips] of Object.entries(surveys)){
   for(const trip of trips)check(lab+' → '+trip.label,trip.line)
   for(const seat of stations[lab])check(lab+' standby',[...trips[0].line.slice(0,2),...seat])
  }
  console.log('Outside The Tor: '+paths.length+' links, '+branches+' camp exits, '+
-  (count-branches-paths.length)+' lab approaches and stations, '+samples+
+  blockades+' roadblock routes, '+(count-blockades-branches-paths.length)+' lab approaches and stations, '+samples+
   ' samples at ≤'+spacing+' m, '+radius+' m clearance radius, '+failures+' obstructed stretches.')
  if(failures)process.exitCode=1
 }

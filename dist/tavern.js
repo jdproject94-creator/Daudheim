@@ -1,4 +1,4 @@
-// The Eighth Horn, The Tor. World coordinates keep the bartender, the table
+// The Ninth Horn, The Tor. World coordinates keep the bartender, the table
 // animation and the exterior house builder on the same floor plane.
 import * as T from './lib/three.module.min.js'
 import {drinkingHorn as crest} from './eighth-horn.js'
@@ -13,7 +13,7 @@ const ink=0x151719,iron=0x464847,brass=0xad8450,flax=0xc3b18d,cream=0xffdf93
 const teal=0x2d3c3a,rust=0x813b2a,red=0x612725
 const pints=[0x553122,0x493329,0x23211b,0x573123,0x263834,0x263b29]
 const shades=[0x785039,0x614132,0x805638,0x683f30,0x80553b,0x50372f]
-const glow=[[11.73,1.04,22.23,1.86],[11.12,2.08,18.4,2.65],[14.24,2.06,18.4,2.67],[16.34,2.22,21.39,2.22],[9.36,1.85,24.54,1.23],[15.69,1.15,24.34,1.93],[20.16,2.16,19.61,2.32],[20.2,2.18,25.46,2.63],[11.82,2.15,27.37,2.48],[16.48,2.21,28.42,1.93],[19.33,1.04,16.67,1.64],[21.91,1.56,22.51,1.73],[9.73,1.19,27.28,1.21]]
+const glow=[[11.73,1.04,22.23,1.86],[11.12,2.08,18.4,2.65],[14.24,2.06,18.4,2.67],[16.34,2.22,21.39,2.22],[9.36,1.85,24.54,1.23],[15.41,.73,24.34,.86],[20.16,2.16,19.61,2.32],[20.2,2.18,25.46,2.63],[11.82,2.15,27.37,2.48],[16.48,2.21,28.42,1.93],[19.33,1.04,16.67,1.64],[21.91,1.56,22.51,1.73],[9.73,1.19,27.28,1.21],[15.41,.73,25.574,.86]]
 function image(w,h,draw,repeat=false){
  const c=document.createElement('canvas')
  c.width=w;c.height=h
@@ -150,7 +150,7 @@ function craft(root,rand,walls){
  }
  const flat=(x,y,z,w,d,m,yaw=0)=>plaque(x,y,z,w,d,m,yaw,true)
  function wall(x,z,w,d,h=1){
-  walls.push({x,y:0,z,w,h,d})
+  walls.push({x,y:0,z,w,h,d,impactKind:"wood"})
   flat(x,.072,z,w*2.32,d*2.1,shadow)
  }
  // Match the centre convention of wood() and block up to the fixture top.
@@ -179,7 +179,7 @@ function craft(root,rand,walls){
    geo.setIndex(b.idx)
    if(parent!==root)geo.translate(-parent.position.x,-parent.position.y,-parent.position.z)
    geo.computeBoundingSphere()
-   const mesh=new T.Mesh(geo,m);mesh.name='The Eighth Horn • fittings';parent.add(mesh)
+   const mesh=new T.Mesh(geo,m);mesh.name='The Ninth Horn • fittings';parent.add(mesh)
   }
   groups.clear()
  }
@@ -269,6 +269,21 @@ function structure(k,art,cells){
    for(const u of [3.141,4.757])beam(side*u,6.814,1.834,.09,1.78,.104,oakShade)
   }
  }
+ // In the sliding-door recess the structural limewash shell used to be
+ // exposed. Continue the interior finish on the shell side of the sliding
+ // leaves (x=8.606), without obstructing the 1.68 m doorway or track.
+ if(cells){
+  const x=8.478,doorEdge=.84,edge=1.82,w=edge-doorEdge
+  const crop=(tile,u,v,a,b)=>({...tile,u:tile.u+tile.w*u,v:tile.v+tile.h*v,w:tile.w*a,h:tile.h*b})
+  for(const side of [-1,1]){
+   const z=23+side*(edge+doorEdge)*.5
+   plaque(x,.491,z,w,.853,crop(art.iron,.2,0,.47,1),PI/2)
+   plaque(x,1.843,z,w,1.78,crop(art.plaster,.24,0,.48,1),PI/2)
+  }
+  // The original upper lintel stays exposed as timber; only its wall
+  // backing receives the same grain and muted colour as adjoining panels.
+  plaque(x,2.662,23,edge*2,.514,crop(art.plaster,0,.70,1,.30),PI/2)
+ }
  // Heavy steel shades with an amber rim and a protected glass tube.
  for(const i of [1,2,3,6,7,8]){
   const [x,level,z]=glow[i],y=Math.max(2.209,level)
@@ -320,7 +335,13 @@ function counter(k,art,rand){
  wood(13.361,1.824,16.41,6.85,1.84,.122,dark)
  for(const [u,w,bay] of [[10.405,1.04,1],[12.444,2.89,0],[15.373,2.82,1]]){
   const middle=bay===0
-  plaque(u,middle?1.349:1.806,16.496,w,middle?.559:1.435,art['rack'+bay])
+  // Use only as many rows/columns of the shared bottle atlas as fit this
+  // opening in metres. A narrow bay no longer stretches a whole wide rack;
+  // the single middle shelf uses one row, not three crushed together.
+  const full=art['rack'+bay],height=middle?.559:1.435
+  const uvH=full.h*(middle?1/3:1),uvW=Math.min(full.w,uvH*w/height)
+  const rack={...full,u:full.u+(full.w-uvW)*.5,v:full.v+(middle?full.h/3:0),w:uvW,h:uvH}
+  plaque(u,middle?1.349:1.806,16.496,w,height,rack)
   for(const y of middle?[1.048,1.642]:[1.048,1.529,2.01,2.489]){
    wood(u,y,16.572,w,.053,.212,oakShade)
    box(u,y+.021,16.673,w,.019,.03,brass)
@@ -342,7 +363,7 @@ function counter(k,art,rand){
  wood(17.329,1.617,16.402,.901,1.9,.153,oakShade)
  for(const s of [-1,1]){
   const u=17.345+s*.197
-  rod(V(u,.18,16.554),V(u,2.836,16.554),.071,s<0?rust:iron)
+  rod(V(u,.18,16.554),V(u,2.86,16.554),.071,s<0?rust:iron)
   for(const y of [.45,1.64,2.295])cyl(u,y,16.554,.099,.135,ink)
  }
  box(17.351,1.89,16.614,.68,.302,.136,iron)
@@ -446,10 +467,15 @@ function booth(k,art,rand){
  const x=15.41,z=24.957
  wall(x,z,1.051,.953,2.22)
  for(const a of [-1,1])for(const b of [-1,1])box(x+a*.41,.178,z+b*.361,.144,.259,.125,iron)
- box(x,.847,z,1.011,1.113,.903,0x252828)
+ // An open shell with actual recessed firebrick, not a lantern decal over
+ // a solid metal box. The two faces retain their original safety bars.
+ for(const side of [-1,1])box(x+side*.46575,.847,z,.0795,1.113,.903,0x252828)
+ box(x,.40125,z,.852,.2215,.903,0x252828)
+ box(x,1.28375,z,.852,.2395,.903,0x252828)
+ box(x,.838,z,.852,.652,.090,0x1e1b19)
  for(const s of [-1,1]){
   for(let j=0;j<5;j++)box(x+s*.505,.855,z+.16*(j-2),.074,.865,.062,iron)
-  plaque(x,.838,z+s*.461,.852,.652,art.firebox,s>0?0:PI)
+  plaque(x,.838,z+s*.315,.852,.652,art.firebox,s>0?0:PI)
   for(const y of [.38,1.255])box(x,y,z+s*.46,.965,.135,.049,iron)
   for(let j=-3;j<=3;j++)box(x+j*.104,.845,z+s*.486,.024,.724,.048,ink)
   for(const y of [.452,1.219])for(const a of [-1,1])box(x+a*.441,y,z+s*.49,.044,.044,.024,brass)
@@ -469,8 +495,10 @@ function booth(k,art,rand){
  }
  cyl(x,1.456,z,.148,1.478,iron)
  for(const h of [1.603,2.292,2.813])cyl(x,h,z,.167,.071,dark)
- flat(x,.092,z-.581,2.67,2.113,sheen)
- for(const s of [-1,1])bulb(x,.792,z+s*.587,1.952,.68)
+ // Low, soft spill on the floor beside the firebox openings. No
+ // camera-facing bloom plane crosses the heater or its silhouette.
+ const emberSpill=sheen.clone();emberSpill.opacity=.19
+ for(const s of [-1,1])flat(x,.092,z+s*.83,1.37,1.2,emberSpill)
  wood(16.538,.35,z,.907,.578,.758,pine)
  for(const u of [16.196,16.891])box(u,.355,z,.069,.605,.787,iron)
  for(let j=0;j<4;j++)rod(V(16.231+j*.214,.633,z-.37),V(16.231+j*.214,.633,z+.38),.101,oakShade)
@@ -525,7 +553,7 @@ function testChest(k){
   cyl(u,.551+h,v,.035,.002,0xe2af54)
  }
  const lid=new T.Group()
- lid.name='Eighth Horn • Orum chest lid'
+ lid.name='Ninth Horn • Orum chest lid'
  lid.position.set(x-.32,hinge,z)
  articulated(lid,()=>{
   wood(x,.65,z,.657,.11,1.125,oakShade)
@@ -593,8 +621,11 @@ function commonRoom(root,k,art,rand){
    box(x,h,z,.293,.071,.293,iron)
    for(const s of [-1,1])box(x+s*.146,h,z,.016,.035,.036,brass)
   }
+  // The transverse knee braces land in a ceiling bearer instead of hanging
+  // below the roof boards. It spans between the adjacent principal joists.
+  wood((16.83+19.47)/2,2.865,z,2.64,.115,.16,oakShade)
   for(const s of [-1,1]){
-   link(V(x,2.205,z),V(x+s*.596,2.778,z),.133,oakShade,.16,timber)
+   link(V(x,2.205,z),V(x+s*.596,2.835,z),.133,oakShade,.16,timber)
    link(V(x,2.205,z),V(x,2.778,z+s*.608),.133,oakShade,.16,timber)
   }
  }
@@ -615,14 +646,21 @@ function commonRoom(root,k,art,rand){
  for(const [x,z,h] of [[19.331,16.693,.795],[20.155,16.71,.938],[20.942,16.737,.808],[21.83,16.767,1.06],[21.824,17.61,.893],[9.176,28.022,1.033],[9.16,27.193,.948],[9.91,28.486,.784]])keg(x,z,h)
  oilLamp(k,19.331,.886,16.693)
  oilLamp(k,9.16,1.039,27.193)
- // The obelisk mural is framed in a retired steel sign tray.
- k.playerBounds(22.19,1.938,22.985,.22,1.58,3.44)
- wood(22.24,1.938,22.985,.112,1.53,3.326,dark)
- plaque(22.172,1.938,22.985,3.246,1.46,art.mural,-PI/2)
- for(const y of [1.182,2.693])box(22.15,y,22.985,.14,.067,3.416,iron)
- for(const s of [-1,1])box(22.151,1.937,22.985+s*1.673,.138,1.575,.096,brass)
- box(22.051,2.734,22.985,.263,.057,3.487,ink)
- box(21.986,2.69,22.985,.068,.038,2.992,0xd89050,k.fire)
+ // The painting is framed in dark stained oak, clear of the end rafter.
+ // Keep its bottom edge above the existing shelf and its top below the iron
+ // tie plate. No separate amber picture light or metal tray remains.
+ const muralY=1.914,muralH=1.30,frameH=1.44,muralW=muralH*320/144,frameW=muralW+.20
+ k.playerBounds(22.19,muralY,22.985,.22,frameH,frameW)
+ wood(22.24,muralY,22.985,.112,frameH,frameW,0x32251f)
+ plaque(22.172,muralY,22.985,muralW,muralH,art.mural,-PI/2)
+ for(const y of [muralY-(muralH+.065)/2,muralY+(muralH+.065)/2]){
+  wood(22.147,y,22.985,.14,.075,frameW,0x38271f)
+  wood(22.072,y,22.985,.015,.018,muralW+.025,0x51382b)
+ }
+ for(const side of [-1,1]){
+  wood(22.147,muralY,22.985+side*(frameW-.066)*.5,.14,frameH,.066,0x38271f)
+  wood(22.072,muralY,22.985+side*(muralW+.018)*.5,.015,muralH,.018,0x51382b)
+ }
  wood(22.031,1.135,22.52,.521,.091,2.446,malt)
  wall(22.034,22.52,.57,2.465,1.183)
  oilLamp(k,21.9,1.181,22.03)
@@ -668,9 +706,8 @@ function forecourt(root,k,rand,patrons,dynamic,seats){
  box(7.181,2.592,23,.043,.123,2.96,tar)
  box(7.152,2.633,23,.024,.026,2.968,rim)
  box(7.159,2.561,23,.018,.033,2.93,oxide)
- box(7.247,2.51,23,.135,.067,.816,steel)
- box(7.214,2.466,23,.103,.056,.716,0xf1ae59,fire)
- for(const d of [-.356,-.18,0,.18,.356])box(7.214,2.465,23+d,.115,.075,.018,tar)
+ // The canopy retains its frame and the existing wall lantern; the
+ // redundant fluorescent-style strip fixture has been removed.
  const sign=board(image(224,180,(g,w,h)=>{
   const paint=(x,y,a,b,c)=>{g.fillStyle=c;g.fillRect(x,y,a,b)}
   // Flaked enamel, folded steel corners and eight punch marks around
@@ -702,7 +739,7 @@ function forecourt(root,k,rand,patrons,dynamic,seats){
    }
   }
   g.textAlign='center'
-  for(const [text,y,font] of [['THE EIGHTH',113,'bold 23px Georgia,serif'],['H O R N',158,'bold 49px Georgia,serif']]){
+  for(const [text,y,font] of [['THE NINTH',113,'bold 23px Georgia,serif'],['H O R N',158,'bold 49px Georgia,serif']]){
    g.font=font
    g.fillStyle='#0c0d0d';g.fillText(text,114,y+3,173)
    g.fillStyle='#edc98a';g.fillText(text,112,y,173)
@@ -716,8 +753,6 @@ function forecourt(root,k,rand,patrons,dynamic,seats){
  box(7.089,3.984,z,2.46,.035,.157,rim)
  box(7.089,3.846,z,2.46,.023,.156,steel)
  link(V(8.187,3.047,z),V(7.921,3.866,z),.083,steel)
- box(6.032,3.812,z,.19,.071,.179,steel)
- box(6.032,3.738,z,.097,.095,.108,0xffb151,fire)
  function drawSign(){
   for(const x of [6.35,7.53]){
    rod(V(x,3.515,z),V(x,3.926,z),.027,steel)
@@ -733,11 +768,10 @@ function forecourt(root,k,rand,patrons,dynamic,seats){
  let blade
  if(dynamic){
   blade=new T.Group()
-  blade.name='The Eighth Horn • hanging sign'
+  blade.name='The Ninth Horn • hanging sign'
   blade.position.set(6.94,2.86,z)
   k.articulated(blade,drawSign)
  }else drawSign()
- bulb(6.032,3.738,z,.73,.42)
  // Bench circle on the square, with a clear lane from the bar to the road.
  const X=4.76,Z=18.36
  shelter(root,k,X,Z)
@@ -757,7 +791,7 @@ function forecourt(root,k,rand,patrons,dynamic,seats){
 
 export function tavern(scene,walls,dynamic=false,seats=null,cells=false){
  const root=new T.Group()
- root.name='The Eighth Horn • The Tor'
+ root.name='The Ninth Horn • The Tor'
  scene.add(root)
  let seed=213576
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
@@ -791,7 +825,7 @@ export function tavern(scene,walls,dynamic=false,seats=null,cells=false){
  const lamp=new T.PointLight(0xffb56f,2.85,4.95,1.92)
  lamp.position.set(12.41,2.199,18.802)
  if(cells){
-  inside.name='Eighth Horn • taproom';yard.name='Eighth Horn • courtyard'
+  inside.name='Ninth Horn • taproom';yard.name='Ninth Horn • courtyard'
   for(const child of root.children.slice())inside.add(child)
   root.add(inside,yard)
  }

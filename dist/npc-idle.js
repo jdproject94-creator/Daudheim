@@ -17,9 +17,9 @@ function support(t){
  return 1-1.86*ease(.21,.39,u)+1.86*ease(.67,.82,u)
 }
 export function standingIdle(out,m,t,seed=m.phase||0,amount=1){
- if(m.playerBody||m.transit||m.death||m.rest||m.tapeHand||m.searchProgress||
+ if(m.playerBody||m.transit||m.death||m.rest>=1||m.tapeHand||m.searchProgress||
     m.reloadProgress||m.run||m.hit||m.recoil||!amount)return null
- const mix=amount*(1-ease(0,.45,m.walk))*(1-ease(0,.22,m.duck))*(1-ease(.02,.82,m.ready||0))
+ const mix=amount*(1-(m.rest||0))*(1-ease(0,.45,m.walk))*(1-ease(0,.22,m.duck))*(1-ease(.02,.82,m.ready||0))
  if(!mix)return null
  const pace=sin(seed*2.19)
  const cycle=t*(.234+.019*pace)+seed*.17+.038*sin(t*.62+seed)

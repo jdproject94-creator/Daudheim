@@ -350,6 +350,13 @@ export function illumination(scene,cam,U,sun,hemi,torch,lights,fields,floor,soft
    const c=f.core
    if(!c||!Number.isFinite(c.y)){glow.power=0;continue}
    glow.x=c.x;glow.z=c.z;glow.y=c.y+(c.height?1.58:.81);glow.color=c.color
+   if(c.blitz){
+    const hit=c.blitz
+    glow.x+=hit.dx;glow.z+=hit.dz;glow.y=hit.yGround+1.13
+    glow.radius=10.8
+    glow.power=1.55+25*hit.flash+7*hit.heat
+    continue
+   }
    glow.radius=6+(c.radius??0)
    glow.power=c.height?2.45+6.4*c.pulse+3*c.warn:1.3+3.9*c.pulse
   }

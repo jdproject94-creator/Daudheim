@@ -35,7 +35,7 @@ test('compound bow uses one sharp atlas and keeps the shaft on the nock through 
  }
  assert.equal(guns.bow.ammo,'arrows')
  assert.equal(guns.bow.cap,1)
- assert.match(icon('bow'),/circle/)
+ assert.match(icon('bow'),/bow-portrait\.png/)
  assert.match(icon('arrows'),/path/)
 })
 

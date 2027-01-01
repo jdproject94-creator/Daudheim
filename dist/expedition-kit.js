@@ -4,8 +4,10 @@
 import * as T from './lib/three.module.min.js'
 import {rng} from './sector.js'
 import {inkAt,rogueInk,rogueTrim} from './allegiances.js'
+import {campPaint} from './camp-art.js'
+import {workYard} from './camp-yard.js'
 import {fieldAssembly,fieldPaint} from './regional-kit.js'
-import {patrolShelter} from './patrol-shelter.js'
+import {patrolShelter,canvasSpec} from './patrol-shelter.js'
 import {brush} from './pigment.js'
 
 const {PI,sin,cos,round,floor,min,max,abs}=Math
@@ -42,10 +44,10 @@ const uv={},models=new Map()
 let pigment,light
 function atlas(){
  if(pigment)return
- const N=512,d=new Uint8ClampedArray(N*N*4),R=rng(10544)
+ const N=512,H=1024,d=new Uint8ClampedArray(N*H*4),R=rng(10544)
  let n=0,ox=0,oy=0
  const pixel=(x,y,c,l=1)=>{
-  const i=((ox+x)+(N-1-y-oy)*N)*4
+  const i=((ox+x)+(H-1-y-oy)*N)*4
   d[i]=(c>>16)*l;d[i+1]=(c>>8&255)*l;d[i+2]=(c&255)*l;d[i+3]=255
  }
  function panel(x,y,w,h,c){
@@ -60,12 +62,12 @@ function atlas(){
  }
  function tile(key,c,draw){
   ox=(n%4)*128;oy=floor(n/4)*64;n++
-  uv[key]=[(ox+2)/N,1-(oy+62)/N,124/N,60/N]
+  uv[key]=[(ox+2)/N,1-(oy+62)/H,124/N,60/H]
   panel(0,0,128,64,c)
   draw?.()
   // Salt stains, scuff lines and bright lip on a battered edge.
   for(let y=0;y<64;y++)for(let x=0;x<128;x++){
-   const k=((ox+x)+(N-1-y-oy)*N)*4
+   const k=((ox+x)+(H-1-y-oy)*N)*4
    const m=sin(x*.15+sin(y*.24))+sin(y*.22+x*.17)+sin(x*.33-y*.08)
    const v=round((m*.16+R()-.84-(y>57?.26:0))*5)*.037
    const fold=key==='web'||key==='pack'||key==='zips'
@@ -76,7 +78,7 @@ function atlas(){
   for(let i=0;i<82;i++){
    const x=floor(R()*121),y=floor(R()*63)
    for(let j=0;j<1+R()*5;j++){
-    const k=((ox+x+j)+(N-1-y-oy)*N)*4
+    const k=((ox+x+j)+(H-1-y-oy)*N)*4
     for(let q=0;q<3;q++){d[k+q]*=.69;d[k+q-4*N]+=16}
    }
   }
@@ -166,8 +168,41 @@ function atlas(){
   }
  })
  fieldPaint({tile,panel,pixel,word,R})
- if(n*128*64>N*N)throw new Error("Expedition atlas overflow")
- const map=new T.DataTexture(new Uint8Array(d.buffer),N,N)
+ campPaint({tile,pixel,panel,word,R})
+ // Sewn canvas. Pull creases towards the corner ties and darken the
+ // hem where water and grit collect. Independent of camp simulation RNG.
+ for(const name of ['fly','mud','patch','groundsheet','flap']){
+  tile(name,0xe7e0cf,()=>{
+   const stain=name==='mud',repair=name==='patch',flooring=name==='groundsheet'
+   for(let x=0;x<128;x++)for(let y=0;y<64;y++){
+    const u=x-64,v=y-32,pull=u/(1+.005*abs(v))
+    const fold=sin(.236*pull+.11*v+.82*sin(.05*x))+.58*sin(.59*x-.2*y)
+    const fray=sin(.27*x)+sin(.61*x)+R()*1.8
+    const shade=.89+.038*fold+.033*sin(1.4*x)+.025*sin(.07*x*y)-.12*(abs(v)>26)
+    const grit=y+fray*2>(stain?38:58)
+    pixel(x,y,grit?0x958779:0xfffbed,shade*(flooring?.76+.11*sin(x*.31):1))
+   }
+   for(const x of [4,122]){
+    panel(x,2,2,60,0x938d82)
+    for(let y=3;y<62;y+=4)panel(x+2,y,1,2,0xf3edcc)
+   }
+   if(repair){
+    panel(16,33,34,19,0x846957);panel(17,34,32,17,0xc3a684)
+    for(let i=18;i<48;i+=4)for(const y of [34,49])panel(i,y,2,1,0x534a42)
+   }
+   if(name==='flap'){
+    for(const x of [6,115])panel(x,2,6,61,0x413c34)
+    panel(103,27,14,5,0x282f2c);panel(104,28,10,2,amber)
+   }
+  })
+ }
+ for(const [key,msg,line,bg] of [
+  ['field','FELD','07 / 2M',0x3c4531],['aid','SAN','VERBAND',0x87332a],
+  ['hide','JAGD','REVIER',0x56432b],['repair','WERK','SERVICE',0x4e4443],
+  ['halt','HALT','KONTROLLE',0x803626],['bunk','LAGER','02',0x504733]
+ ])tile(key,bg,()=>{word(msg,8,ivory,5);word(line,42,ivory,2)})
+ if(n*128*64>N*H)throw new Error("Expedition atlas overflow")
+ const map=new T.DataTexture(new Uint8Array(d.buffer),N,H)
  map.colorSpace=T.SRGBColorSpace;map.magFilter=T.NearestFilter
  map.minFilter=T.NearestFilter;map.generateMipmaps=false;map.needsUpdate=true
  pigment=brush(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map}),'prop')
@@ -190,8 +225,10 @@ function make(kind,theming){
   draw()
   ;[X,Y,Z,A,B]=prev
  }
- function wall(x,y,z,w,h,d){
-  const v=W(x,y,z);walls.push({x:v.x,y:v.y,z:v.z,w:w*abs(A)+d*abs(B),h,d:w*abs(B)+d*abs(A)})
+ function wall(x,y,z,w,h,d,m){
+  const impactKind=m==='masonry'?'stone':m==='wood'||m==='boards'||kind==='timber'?'wood':
+   kind==='tent'||kind==='zipped'||kind.startsWith('patrol/')?'cloth':'metal'
+  const v=W(x,y,z);walls.push({impactKind,x:v.x,y:v.y,z:v.z,w:w*abs(A)+d*abs(B),h,d:w*abs(B)+d*abs(A)})
  }
  function lamp(x,y,z,color){
   const q=W(x,y,z);lamps.push({x:q.x,y:q.y,z:q.z,color})
@@ -490,7 +527,7 @@ function make(kind,theming){
  }
 
 
- function shelter(zipped,patrol=false){
+ function shelter(zipped){
   // Five transverse ribs tension the double-walled fly. The slight sag of
   // each panel and the wide snow skirt break up the faceted arch.
   const edge=[[1.43,-.3],[1.43,.12],[1.341,.43],[1.17,1.33],[.812,1.91],[.485,2.148],[0,2.241]]
@@ -499,21 +536,20 @@ function make(kind,theming){
    return [(x-k*(i===6?0:i===3?.44:.63))*s,y-k*.74,[-1.574,-.77,0,.77,1.574][j]]
   }
   slab(tar,0,-.126,0,2.838,.328,3.148,.035,'web')
-  flat(0,.039,0,2.81,3.12,0x555842,'web')
+  flat(0,.039,0,2.81,3.12,0x555842,'groundsheet')
   wall(0,0,-1.545,2.793,2.04,.09)
   if(zipped)wall(0,0,1.544,2.793,2.06,.098)
   for(const s of both){
    wall(s*1.23,0,0,.211,1.865,3.10)
    if(!zipped)wall(.983*s,0,1.542,.614,1.93,.116)
-   if(patrol)continue
    for(let i=0;i<6;i++){
     for(let j=0;j<4;j++){
      const p=point(i,j,s),q=point(i+1,j,s)
-     quad(i<=1?webbing:i===4?badge:fabric,[p,point(i,j+1,s),point(i+1,j+1,s),q],'web')
+     quad(i<=1?webbing:i===4?badge:fabric,[p,point(i,j+1,s),point(i+1,j+1,s),q],i<2?'mud':i===3&&j===(s>0?1:3)?'patch':'fly')
      if((j===0||j===2)&&i)run(tar,p,q,.024)
     }
     if(i)run(tar,point(i,4,s),point(i+1,4,s),.025)
-    quad(i<=1?webbing:fabric,[point(i,0,s),point(i+1,0,s),[0,.022,-1.574]],'web')
+    quad(i<=1?webbing:fabric,[point(i,0,s),point(i+1,0,s),[0,.022,-1.574]],'fly')
    }
    if(s>0)run(ash,[0,2.245,-1.587],[0,2.245,1.587],.018)
    for(const j of both){
@@ -532,7 +568,7 @@ function make(kind,theming){
     [s*.578,1.813,1.574],[s*.396,1.961,1.574],[0,1.969,1.574]]
    for(let i=0;i<6;i++){
     const a=jamb[i],b=jamb[i+1]
-    quad(i<=1?webbing:fabric,[point(i,4,s),point(i+1,4,s),b,a],'web')
+    quad(i<=1?webbing:fabric,[point(i,4,s),point(i+1,4,s),b,a],i<=1?'mud':'fly')
     run(black,a,b,.02,.02,4)
     if(zipped){
      quad(i<1?webbing:fabric,[a,b,[0,.024,1.612]],'web')
@@ -551,9 +587,8 @@ function make(kind,theming){
     run(webbing,p(-.366,.797),p(.366,.797),.018,.018,4)
    }
   }
-  const support=patrol?patrolShelter(kind,{at,box,slab,quad,front,tag,wall,pot,run,hose}):2.21
-  if(!patrol)tag('shelter',-.925,1.254,1.58,.352,.181)
-  if(theming==='mimir')tag('eye',.934,1.041,1.58,.345,.179)
+  const support=2.21
+  tag('bunk',-.925,1.254,1.58,.352,.181)
   if(zipped){
    front(0,.99,1.632,.065,1.972,0xffffff,'zips')
    for(const s of both)front(s*.057,.964,1.624,.029,1.882,webbing)
@@ -561,9 +596,18 @@ function make(kind,theming){
    slab(steel,0,.133,1.645,.074,.101,.021,.014)
    box(tar,0,.142,1.659,.044,.008,.018)
   }else{
+   // Small bivouacs at ruins keep two mats and the surveyed footprint.
+   flat(0,.044,.06,.754,2.953,0x8a8171,'patch')
+   run(tar,[-.826,1.578,-1.506],[.826,1.578,-1.506],.014)
+   tag('terrain',-.22,1.173,-1.492,.993,.787)
+   tag('straps',.607,1.212,-1.488,.46,.703)
+   for(const x of [-.61,.178,.471,.731])box(olive,x,1.572,-1.472,.031,.081,.025)
    for(const s of both){
-    slab(olive,s*.805,.117,-.111,.74,.159,2.162,.069,'web')
-    for(let j=0;j<5;j++)slab(webbing,s*.808,.223,.679-j*.311,.719,.112,.309,.051,'web')
+    slab(olive,s*.805,.117,-.111,.74,.159,2.162,.069,'mud')
+    const felt=s<0?0x886742:0x576965
+    slab(felt,s*.808,.223,.121,.719,.112,1.52,.051,'fly')
+    flat(s*.808,.281,.117,.699,1.441,0xffffff,'clothroll')
+    slab(0xb9a883,s*.808,.242,-.952,.668,.139,.399,.056,'fly')
     run(fog,[s*.513,.262,-.924],[s*1.081,.262,-.925],.116,.123,7,true)
     for(const x of [.612,1.01])run(tar,[s*x,.262,-.925],[s*(x+.041),.262,-.925],.126)
    }
@@ -751,12 +795,26 @@ function make(kind,theming){
  }
  const draw={struck,embers,timber,cargo,desk,supplies,coffee,charger,generator,tent:()=>shelter(false),zipped:()=>shelter(true),bunker,stationSix:bunker}[kind]
  if(draw)draw()
- else if(kind.startsWith('patrol/'))shelter(false,true)
+ else if(kind.startsWith('yard/'))workYard(kind,{at,hose,box,slab,quad,front,tag,wall,pot,run,flat,led})
+ else if(kind.startsWith('patrol/'))patrolShelter(kind,{at,hose,waterSource,box,slab,quad,front,tag,wall,pot,run,flat,led,lamp})
+ else if(kind.startsWith('curtain/')){
+  const [,color]=kind.split('/')
+  // Shallow accordion pleats sit inside the thickness of the zipped jamb.
+  for(let i=0;i<8;i++){
+   const a=i/8,b=(i+1)/8,z=i%2?.013:-.013
+   quad(Number(color),[[a,0,z],[b,0,-z],[b,1,-z],[a,1,z]],i===7?'flap':'fly')
+  }
+  for(const s of both){
+   front(.96,.52,s*.022,.036,.089,tar)
+   front(.96,.53,s*.023,.019,.069,amber)
+  }
+ }
  else fieldAssembly(kind,{at,box,slab,quad,front,tag,wall,pot,run,hose,waterSource})
  return {panels,walls,lamps,waterSources}
 }
 function plan(kind,faction){
- const key=kind+'-'+colors(faction)
+ if(kind.startsWith('patrol/')||kind==='tent'||kind==='zipped')faction='Merc'
+ const key=kind.startsWith('patrol/')?kind:kind+'-'+colors(faction)
  if(!models.has(key))models.set(key,make(kind,colors(faction)))
  return models.get(key)
 }
@@ -768,15 +826,20 @@ export function installProp(kit,kind,x=0,z=0,yaw=0,faction='Merc',y=0){
    const lit=mark==='@'
    kit.surface(y?points.map(p=>V(p.x,p.y+y,p.z)):points,color,lit?kit.lit:pigment,...(uv[mark]||unit))
   }
-  for(const w of walls)kit.wall(w.x,w.y+y,w.z,w.w,w.h,w.d)
+  for(const w of walls)kit.wall(w.x,w.y+y,w.z,w.w,w.h,w.d,w.impactKind)
   for(const l of lamps)kit.lights?.push({...kit.world(l.x,l.y+y,l.z),color:l.color})
   for(const b of waterSources)kit.waterSources?.push(kit.world(b.x,b.y+y,b.z))
+  if(kit.rooms&&kind.startsWith('patrol/')){
+   const {w,d,name}=canvasSpec(kind),p=kit.world(0,y,0),door=kit.world(0,y,d/2)
+   const side=abs(door.x-p.x)>abs(door.z-p.z)
+   kit.rooms.push({surface:'dirt',x:p.x,z:p.z,w:side?d:w,d:side?w:d,name,fly:kind,doorX:door.x,doorZ:door.z})
+  }
   if(kit.rooms&&(kind==='bunker'||kind==='tent')){
    // Interior bounds drive the map and weather. The zipped fly is sealed.
    const lab=kind==='bunker',p=kit.world(0,y,0),door=kit.world(0,y,lab?2.23:1.574)
    const side=abs(door.x-p.x)>abs(door.z-p.z),w=lab?5.35:2.31,d=lab?4.43:3.11
    kit.rooms.push({surface:lab?'metal':'dirt',x:p.x,z:p.z,w:side?d:w,d:side?w:d,
-    name:lab?'Mimir • Lab 04':'Feld 07 • Shelter',doorX:door.x,doorZ:door.z})
+    fly:kind,name:lab?'Mimir • Lab 04':'Feld 07 • Shelter',doorX:door.x,doorZ:door.z})
   }
  })
 }

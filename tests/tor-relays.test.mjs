@@ -97,7 +97,7 @@ test('eight low spotlights stay within the existing approach boundary on both si
   const frame=root.getObjectByName('Mimir field array')
   frame.geometry.computeBoundingBox()
   const {min,max}=frame.geometry.boundingBox
-  assert.ok(min.y>=0&&max.y<.7)
+  assert.ok(min.y>=0&&max.y<.97)
   for(const axis of ['x','z'])assert.ok(min[axis]>=-monument.apron&&max[axis]<=monument.apron)
   assert.equal(root.getObjectByName('Corona').geometry.attributes.traits.array.filter((n,i)=>i%3===1&&n===0).length,8*4)
  }

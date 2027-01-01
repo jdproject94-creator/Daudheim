@@ -12,7 +12,7 @@ export const patrons=[
 export function guestEntries(){
  return patrons.map(([name,role],index)=>({
   id:'npc-'+name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replaceAll(' ','-'),
-  name,detail:'The Eighth Horn · '+role,group:'NPCs',
+  name,detail:'The Ninth Horn · '+role,group:'NPCs',
   async create(){
    const [{guest},{prepareCast},{patrolSteps},clips]=await Promise.all([
     import('./raben-guests.js'),import('./identities.js'),import('./patrol-steps.js'),import('./patrol-clips.js')

@@ -1,29 +1,48 @@
 import {redDeer} from './red-deer.js'
 import {grazeAt,walkLength,runLength,walkSteps,runSteps} from './deer-motion.js'
 import {LIMIT,dist,rng,safe,verge,ease} from './sector.js'
+import {districtAt} from './biomes.js'
 import {ground,water,meadow} from './terrain.js'
 import {clamp} from './movement.js'
 const {sin,cos,atan2,min,max,abs,hypot,floor,PI}=Math
 const offsets=[0,.45,-.45,.93,-.93,1.42,-1.42,2,-2,2.65,-2.65,PI]
 const clear=(x,z)=>abs(x)<LIMIT-2&&abs(z)<LIMIT-2&&!safe(x,z)&&water(x,z)<.08
+function habitat(x,z){
+ const region=districtAt(x,z)
+ return region==='mid'||region==='w'
+}
 export const deerMeadow={x:-73,z:90}
 
 // The ordinary stag is prey. Keep it out of the combat director's
 // monster registry and use an independent, stable set of save keys.
 export function deerSites(land,phys){
- const random=rng(217806),sites=[]
- function plant(x,z){
+ // Replay the original draw order before filtering. Retired homes used
+ // to consume a facing roll and affect spacing, so skipping them earlier
+ // would move unrelated stags and lose their saved wounds and timers.
+ const random=rng(217806),legacy=[]
+ function plant(sites,x,z){
   if(!clear(x,z)||verge(x,z)<7||phys.blocked(x,z,1.1))return
   if(land.ruins?.some(r=>hypot(r.x-x,r.z-z)<22)||land.fields?.some(f=>hypot(f.x-x,f.z-z)<(f.reach||12)+12))return
   if(sites.some(q=>abs(q.x-x)<123&&hypot(q.x-x,q.z-z)<123))return
   sites.push({x,z,id:'deer:'+x+':'+z,facing:random()*2*PI})
  }
- plant(deerMeadow.x,deerMeadow.z)
- for(let i=0;i<2500&&sites.length<178;i++){
+ plant(legacy,deerMeadow.x,deerMeadow.z)
+ for(let i=0;i<2500&&legacy.length<178;i++){
   const x=floor((2*random()-1)*(LIMIT-48)),z=floor((2*random()-1)*(LIMIT-48))
-  if(meadow(x,z)>54||random()<.19)plant(x,z)
+  if(meadow(x,z)>54||random()<.19)plant(legacy,x,z)
  }
- return sites
+ const homes=[]
+ for(const site of legacy){
+  const {x,z}=site,key=districtAt(x,z)
+  if(key==='w'||key==='mid'&&!homes.some(q=>hypot(q.x-x,q.z-z)<165))homes.push(site)
+ }
+ // Add dry western grazing grounds without displacing a surviving home.
+ const target=homes.length+14
+ for(let i=0;i<2400&&homes.length<target;i++){
+  const x=-floor(random()*(LIMIT-48)),z=floor((2*random()-1)*(LIMIT-48))
+  if(districtAt(x,z)==='w'&&meadow(x,z)>54)plant(homes,x,z)
+ }
+ return homes
 }
 
 export function deerHerd(scene,land,phys,sound,sites=deerSites(land,phys)){
@@ -117,14 +136,14 @@ export function deerHerd(scene,land,phys,sound,sites=deerSites(land,phys)){
  }
  // Probe ahead before turning, including both shoulders at a tree line.
  // Actual movement still goes through the shared crowd and wall solver.
- function choose(m,heading,fast){
+ function choose(m,heading,fast,returning){
   const sign=m.seed>7?1:-1
   for(const a of offsets){
    const yaw=heading+a*sign,x=sin(yaw),z=cos(yaw)
    let ok=true
    for(let i=1;i<=(fast?5:2);i++){
     const u=m.x+x*i*.81,v=m.z+z*i*.81
-    if(!clear(u,v)||phys.blocked(u,v,.52)||abs(ground(u,v)-m.base)>i*.39){ok=false;break}
+    if((!fast&&!returning&&!habitat(u,v))||!clear(u,v)||phys.blocked(u,v,.52)||abs(ground(u,v)-m.base)>i*.39){ok=false;break}
    }
    if(ok)return yaw
   }
@@ -135,7 +154,13 @@ export function deerHerd(scene,land,phys,sound,sites=deerSites(land,phys)){
   if(d<(p.sprint>.4?21:p.stance>.5||p.crouch?6.5:12.5)||m.hit){flee(m,p);m.hit=0}
   const fast=m.alarm>now
   m.age+=dt
-  if(!fast&&m.age>=m.duration){
+  // Borders guide browsing, never a sprint. A displaced animal walks
+  // back under normal collision and steering, including after a reload.
+  const returning=!fast&&!habitat(m.x,m.z)
+  if(returning){
+   if(m.mode!=='walk')action(m,'walk')
+   m.heading=atan2(m.home.x-m.x,m.home.z-m.z)
+  }else if(!fast&&m.age>=m.duration){
    action(m,m.mode==='graze'?'idle':m.mode==='walk'?'graze':m.roll()<.68?'walk':'graze')
   }
   if(!fast&&m.mode==='idle'&&now>=m.voice&&d<81){
@@ -159,7 +184,7 @@ export function deerHerd(scene,land,phys,sound,sites=deerSites(land,phys)){
    const away=atan2(m.x-p.x,m.z-p.z)
    if(now>=m.probe){
     m.probe=now+(fast?.12:.34)
-    m.steer=choose(m,fast?away+.24*sin(t*1.51+m.seed):m.heading,fast)
+    m.steer=choose(m,fast?away+.24*sin(t*1.51+m.seed):m.heading,fast,returning)
    }
    const error=atan2(sin(m.steer-m.facing),cos(m.steer-m.facing))
    const turn=(fast?6.25:1.47)*dt

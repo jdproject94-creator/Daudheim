@@ -209,6 +209,6 @@ export function winterKit(){
   binding(p,x,y,8,9);r(x+1,y-1,5,12,ink);r(x+2,y+1,3,7,lit)
  }
  trim=new T.MeshLambertMaterial({map:p.texture(),vertexColors:true,flatShading:true,side:T.DoubleSide})
- trim.name='Wolfshead / hood, patches and field pack'
+ trim.name='Wulfshead / hood, patches and field pack'
  return trim
 }

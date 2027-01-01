@@ -69,9 +69,12 @@ test('StK bank contains distinct audible cuts with bounded peaks and silent bord
   for(const v of cut)peak=Math.max(peak,Math.abs(v))
   assert.ok(peak>12000&&peak<32767,name)
   assert.ok(Math.abs(cut[0])<200&&Math.abs(cut.at(-1))<200,name)
+  // Catch truncated decays even if the final sample happens to cross zero.
+  for(const v of cut.slice(-128))assert.ok(Math.abs(v)<330,name+' tail')
   cuts.add(cut.slice(320,960).join())
  }
- assert.equal(cuts.size,14)
+ assert.equal(cuts.size,17)
+ for(const name of ['equip','dry','selector'])assert.ok(slices['stk-'+name])
  for(const [,key] of stkHandling.emptyCues)assert.ok(slices['stk-'+key])
  const saved=globalThis.fetch
  t.after(()=>globalThis.fetch=saved)
@@ -82,6 +85,23 @@ test('StK bank contains distinct audible cuts with bounded peaks and silent bord
  }
  const bank=new Map([['stk-pull',null]])
  await loadStK(ctx,bank)
- assert.equal(bank.size,14)
+ assert.equal(bank.size,17)
  for(const [key,clip] of bank)assert.equal(clip.getChannelData().length,32*slices[key][1])
+})
+
+test('StK reports leave headroom through a full magazine with overlapping tails',async()=>{
+ const data=await readFile(new URL('../dist/stk47.wav',import.meta.url))
+ const signal=new Int16Array(data.buffer,data.byteOffset+44,(data.length-44)/2)
+ const gap=Math.round(guns.stk47.delay*32000)
+ for(const family of ['stk','stkfar']){
+  const mix=new Float32Array(30*gap+48000)
+  for(let i=0;i<30;i++){
+   const [start,ms]=slices['report:'+family+(i%3)]
+   const clip=signal.subarray(start*32,(start+ms)*32)
+   const rate=[.962,1.036,1,.986,1.014][i%5]
+   for(let j=0;j*rate<clip.length;j++)mix[i*gap+j]+=clip[Math.floor(j*rate)]/32768
+  }
+  const peak=mix.reduce((p,x)=>Math.max(p,Math.abs(x)),0)
+  assert.ok(peak<1,family+' peak '+peak)
+ }
 })

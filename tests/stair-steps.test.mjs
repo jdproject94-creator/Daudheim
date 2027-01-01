@@ -176,3 +176,27 @@ test('new curbs and adjacent runs share a world registry and honour the physical
  }
  rig.dispose()
 })
+
+test('the two Obelisk stairways support boots on ascent and descent in each realm',async()=>{
+ const {gateStairs,steps,ascent}=await import('../dist/gate-walk.js')
+ for(const [origin,base] of [[-80,16],[0,0]]){
+  const stairs=gateStairs(origin,base)
+  const rig=actor(stairs,()=>base)
+  for(const face of [-1,1])for(const dir of [-1,1]){
+   rig.m.travelZ=face*dir;rig.m.facing=rig.m.travelZ<0?Math.PI:0
+   for(let i=0;i<=160;i++){
+    const d=steps.edge-(dir>0?160-i:i)*steps.run/32
+    const z=origin+face*d
+    rig.pose(0,z,i*.01,base+ascent(d))
+    checkContact(rig,(x,z)=>stairs(x,z)?.y??base)
+    if(i%32===16){
+     const {index,flight}=stairs(0,z)
+     const swing=rig.boots[1-(index&1)].ankle
+     near(swing.getWorldPosition(new Vector3()).y-swing.userData.sole,
+      Math.min(flight.top(index+1),flight.deck)+.11)
+    }
+   }
+  }
+  rig.dispose()
+ }
+})

@@ -18,10 +18,23 @@ function prepare(m){
    uniform vec3 retroGrid;
    void main(){
     fieldPosition();
-    if(retroGrid.z>0. && gl_Position.w>0.045){
+    // Perspective W is forward depth in metres. Keep the full snap
+    // nearby, then settle thin silhouettes and their cover together.
+    float depth=gl_Position.w;
+    if(retroGrid.z>0. && depth>0.045 && depth<44.){
+     float snap=retroGrid.z*(1.-smoothstep(10.,44.,depth));
+     #ifdef CARVED_GATE
+      snap*=mix(.08,1.,smoothstep(5.45,8.,position.y));
+     #endif
      vec2 q=(gl_Position.xy/gl_Position.w*.5+.5)*retroGrid.xy;
      vec2 error=floor(q+.5)-q;
-     gl_Position.xy+=2.0*gl_Position.w*error*retroGrid.z/retroGrid.xy;
+     #ifdef BLADE_PROFILE
+      // Independent rounding along a thin edge kinks its centreline.
+      // Keep vertical wobble and restore horizontal snap toward the gates.
+      vec2 eyeXZ=abs(cameraPosition.xz-modelMatrix[3].xz);
+      error.x*=smoothstep(0.,max(.001,eyeXZ.x),eyeXZ.y);
+     #endif
+     gl_Position.xy+=2.0*depth*error*snap/retroGrid.xy;
     }
    }`
  }

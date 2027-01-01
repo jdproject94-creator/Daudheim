@@ -2,7 +2,7 @@ import {hostGLSL} from './frozen-host.js'
 // Linear albedos mixed before the normal, deposit, flood, ash and lamp passes.
 export const regionalSoil=`
  vec4 belts=texture2D(landBelts,p/3456.+.5);
- float exposed=smoothstep(.18,.53,length(topo.xy)+.13*(grain.g-.5));
+ float exposed=smoothstep(.15,.59,length(topo.xy)+.41*(a-.5)+.19*(b-.5));
  float reach=length(p);
  float wash=way.g;
  float lode=smoothstep(.41,.67,.58*a+.22*b+.20*grit.r);
@@ -32,6 +32,9 @@ export const regionalSoil=`
  vec3 siltpan=mix(vec3(.085,.047,.027),vec3(.28,.218,.163),.48+.48*b);
  ash=mix(ash,siltpan*stipple*(.58+.42*smoothstep(.003,.037,fracture)),wash);
  ash=mix(ash,vec3(.31,.235,.065)*stipple,smoothstep(.64,.82,lode*.34+.66*scourLine)*lee*.54);
+ // Broken pale rims on the sulphur flats.
+ float crust=abs(.67*scourLine+.33*b-.57);
+ ash=mix(ash,vec3(.43,.343,.167)*stipple,(1.-smoothstep(.01,.045,crust))*wash*.48);
  float host=0.;
  if(p.y< -1170.&&abs(p.x+86.)<234.){
   float edge=1.-length((p+vec2(86.,1320.))/vec2(182.,111.))+.054*sin(p.x*.039+p.y*.018)+.03*cos(p.y*.066-p.x*.04);
@@ -47,5 +50,14 @@ export const regionalSoil=`
  float wild=.44+.56*soil;
  ground=ground*(1.-total*wild)+local*wild;
  ground*=1.-.22*tire*total;
+ // Ghost sleepers along the abandoned alignment through Hasel yard.
+ vec2 rail=p-vec2(-680.,1210.);
+ if(abs(rail.x)<4.&&abs(rail.y)<19.){
+  float u=abs(rail.x+.07*rail.y+.04*(grain.g-.5));
+  float scar=step(.67,fract(rail.y*1.22))*step(u,1.34);
+  float iron=1.-smoothstep(.04,.11,abs(u-.72));
+  float wear=(1.-smoothstep(8.,18.,abs(rail.y)))*smoothstep(.23,.65,b+.15*bed);
+  ground=mix(ground,vec3(.035,.022,.017)*stipple,wear*max(.72*scar,.9*iron));
+ }
  water*=1.-clamp(belts.b*.94+belts.r*.68,0.,1.);
 `

@@ -10,7 +10,7 @@ import {trails} from '../../dist/recordings.js'
 import {fittings} from '../../dist/rig.js'
 import {EFP,HIP,ADS,EYE_FOV} from '../../dist/viewmodel.js'
 import {inertiaPresets,inertiaMode} from '../../dist/inertia-presets.js'
-import {printHeight} from '../../dist/field-style.js'
+import {printHeight,wobbleHeights} from '../../dist/field-style.js'
 import {fileURLToPath} from 'node:url'
 import assert from 'node:assert/strict'
 import {resolve,relative} from 'node:path'
@@ -27,26 +27,36 @@ const groups=[
  ['Rig and apparel','body-fit wolfshead m01-roster human-appearance packed-gloves arm-constraints sleeve-motion field-arms'],
  ['Gait and navigation','npc-handling npc-aim npc-idle npc-walk npc-run npc-crouch posture tactical-gait stair-steps step-surface guest-gait actor-contact life-native'],
  ['First-person view','muninn field-tablet camera-input player-body look-input play-pointer hotkey-input hotkey-page ballistics hall-doors patrol-shelters woodland'],
- ['EFP and combat','homecoming weapon-framing weapon-inertia equipment-transfer cover-tilt weapon-recoil shot-motion discharge combat-scheduling issued-arsenal field-issue stk-motion talon-rig kbp-rig knife-combo bow'],
- ['Settlement','hall-doors horn-cycle horn-table eighth-horn-seats orum-chest tor-defenses tor-fringe field-works'],
+ ['EFP and combat','homecoming wardbore ward-audio wardbore-framing weapon-framing weapon-inertia equipment-transfer cover-tilt weapon-recoil shot-motion discharge combat-scheduling issued-arsenal field-issue stk-motion talon-rig kbp-rig knife-combo bow'],
+ ['Settlement','ninth-horn-polish hall-doors horn-cycle horn-table eighth-horn-seats tor-return crowd orum-chest tor-defenses tor-fringe field-works'],
  ['A-Life and trade','field-life bounties holdup holdup-cargo camp-control camp-flags camp-hud convoy-pack convoy-risk convoy-supply can-alarms field-logistics field-command'],
  ['Recording and travel','recorder field-recorder tape-swap'],
  ['River, travel and saves','watershed bridge-walk atlas-watershed watershed-save'],
  ['Regional terrain','woodland remnant-stone frozen-host ground-cover'],
- ['Survival and field HUD','field-meal field-packet mess-tin meal-audio field-bottle canteen-refill canteen-stock canteen-audio thermal field-shade field-vitals field-log field-readings ambient-temperature display-units display-options menu-clock belt-visibility hotbar hotkey-input hotkey-page camera-input sandbox-dialogue'],
+ ['Survival and field HUD','coffee-tin field-meal field-packet mess-tin meal-audio field-bottle canteen-refill canteen-stock canteen-audio thermal field-shade field-vitals field-log field-readings ambient-temperature display-units display-options menu-clock belt-visibility hotbar hotkey-input hotkey-page camera-input sandbox-dialogue'],
  ['Weather and world','niflmist-flow niflmist-forecast niflmist-pace undr water-surface regional-air emission'],
  ['Creatures','boar-model boar-motion boar-combat barrows paw-steps stray-motion ragdoll-audit'],
- ['Rendering and release','loading title-load field-style field-mix muninn-receiver player-hurt field-render field-loop combat-cache tor-batch']]
+ ['Rendering and release','loading title-load field-style field-mix field-sound habitat muninn-receiver player-hurt field-render field-loop combat-cache tor-batch']]
 const tests=readdirSync('tests').filter(s=>s.endsWith('.test.mjs'))
+// Approved field frames live with the manual, outside the game download.
+const hornFrame=(key,caption)=>`<figure class="horn-frame"><img width="960" height="540" loading="lazy" src="ninth-horn/${key}.png" alt="${esc(caption)}"><figcaption>${esc(caption)}</figcaption></figure>`
 const a={
+hornDay:hornFrame('day','Courtyard in daylight. Dark posts divide the limewash into bays. The frame remains readable from across the fire.'),
+hornAwning:hornFrame('awning','At the entrance, follow the canopy braces back to the post collars. The lantern picks out the worn door crest and the rim of the sign.'),
+hornDetails:[
+ ['window','Shutter and ironwork','The hinge straps reach the casing. The brace rises from the lower hinge to the far corner.'],
+ ['dormer','Roof and dormer','The tile courses run down to the eave. The dormer ridge meets the roof without a gap.'],
+ ['night','Courtyard at night','The same courtyard after dark. The upper gable recedes while the lamp, windows and fire retain separate pools of light.'],
+ ['interior','Taproom','The bar carries the same dark framing, restrained metal highlights and visible wood grain into the room.']
+].map(([key,label,caption])=>`<details class="horn-detail"><summary>${label}</summary>${hornFrame(key,caption)}</details>`).join('\n\n'),
 skills:table(['Skill','Per rank or unlock'],Object.values(skills).map(x=>[x.name,x.desc])),
 rates:table(['Clip','Orum','Per tape','Cooldown'],Object.values(rates).map(([n,v,l,t])=>[n,v,l||'—',t?t+' s':'—'])),
 places:table(['Site','Affiliation','X','Z'],places.map(p=>[p.name,publicFaction(p.faction),p.x,p.z])),
 trails:table(['Recording set','Completion item'],trails.map(([name,id])=>[name,guns[id]?.name??fittings[id][2]])),
-guns:table(['Weapon','Capacity','Damage','Reload · s','Base Orum'],Object.entries(guns).map(([id,g])=>[g.name,g.cap,g.dmg,tactical[id]?tactical[id]+' / '+g.reload:g.reload,g.price])),
+guns:table(['Weapon','Capacity','Damage','Reload · s','Base Orum'],Object.entries(guns).map(([id,g])=>[g.name,g.cap,g.pellets>1?g.dmg+' × '+g.pellets:g.dmg,tactical[id]?tactical[id]+' / '+g.reload:g.reload,g.price])),
 inertia:table(['Preset','Response time','Hands','Camera'],Object.entries(inertiaPresets).map(([id,p])=>[p.label+(id===inertiaMode()?' (default)':''),p.response+'×',p.hands+'×',p.camera+'×'])),
 stance:table(['Pose','Position · cm','Rotation · rad','FOV','Relief'],[['EFP',pos(EFP.position),pos(EFP.rotation),EFP.fov+'°',EFP.ironRelief+' cm'],['Sidearm',pos(HIP.position),pos(HIP.rotation),EYE_FOV+'°',-ADS.position.z+' cm']]),
-print:table(['Soft wobble','Cold print','Render height'],[[true,false],[false,true],[true,true],[false,false]].map(([softWobble,coldPrint])=>[softWobble?'On':'Off',coldPrint?'On':'Off',printHeight({softWobble,coldPrint})||'Saved detail'])),
+print:table(['Soft wobble','Cold print','Target height'],[[true,false],[false,true],[true,true],[false,false]].map(([softWobble,coldPrint])=>[softWobble?'On':'Off',coldPrint?'On':'Off',softWobble?wobbleHeights.map(n=>n+'p').join(' / '):coldPrint?printHeight({coldPrint})+'p':'Saved detail'])),
 tests:'Run a named test with `node --test tests/NAME.test.mjs`. These are recommended checks by area. The list is not a test report.\n\n'+table(['Area','Test names'],groups.map(([k,v])=>[k,v.split(' ').filter(x=>tests.includes(x+'.test.mjs')).join(' · ')]))
 }
 let pages=[]
@@ -79,6 +89,7 @@ const body=pages.map((p,i)=>'<article id="'+p.id+'"><small>'+esc(p.group)+' &nbs
 const b64=f=>read('dist/'+f).toString('base64')
 const items={nav,body,records,count,mark:b64('mark.svg'),hero:b64('threshold-stairs.webp'),font:b64('lib/barlow-condensed-latin-800-normal.woff2'),license:esc(src('dist/lib/barlow-condensed-LICENSE.txt')),revision:get('edition.txt').trim()}
 const html=get('layout.html').replace(/@@(\w+)@@/g,(_,k)=>{assert(items[k]);return items[k]})
+ .replace(/src="ninth-horn\/([a-z]+)\.png"/g,(_,key)=>`src="data:image/png;base64,${read(dir+'ninth-horn/'+key+'.png').toString('base64')}"`)
 assert(!html.includes('undefined°')&&!html.includes('@@')&&!html.includes('{{'))
 assert(pages[13].title==='Writing and continuity')
 write(file,html)

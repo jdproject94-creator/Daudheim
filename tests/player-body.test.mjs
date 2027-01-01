@@ -137,3 +137,15 @@ test('Shadow boots follow Tor stair contacts in both directions and release on a
  update(t+=1/60)
  for(const s of [-1,1])near(foot(s),ground(p.x,p.z)+p.y)
 })
+test('Wardbore shadow follows the equipped serial and restores the previous silhouette',()=>{
+ const {p,update,scene}=setup()
+ const original=update(1)
+ p.gear.second='wardbore';p.gun='second'
+ const ward=update(1.1)
+ assert.ok(ward.getObjectByName('Wardbore-12 · body').visible)
+ assert.equal(original.parent,null)
+ p.gun='val'
+ assert.equal(update(1.2),original)
+ assert.equal(ward.parent,null)
+ assert.equal(original.parent,scene)
+})

@@ -1,3 +1,4 @@
+import {smokingRig,mouthRig} from './cigarette-rig.js'
 // Camera-space field equipment, in centimetres. Palms follow the objects,
 // then elbows solve from the two wrist sockets. Use the weapon rig's sleeves,
 // gloves and materials.
@@ -6,13 +7,14 @@ import {equipmentHand} from './field-arms.js'
 import {group,kit,surface,stencil} from './weapon.js'
 import {seatWrist} from './sleeve-motion.js'
 import {consumable,implementsById,provisions} from './hotbar.js'
+import {makeCoffee} from './coffee-tin.js'
 import {makeFlask} from './field-bottle.js'
 import {makeInjector} from './stim-injector.js'
 import {s,mix,pulse,place,motionTrack} from './hand-motion.js'
 import {isMeal,mealRig} from './field-meal.js'
 import {playerRig} from './player-rig.js'
 
-export const durations={ale:5.8,kit:1.48,water:3.15,coffee:2.75,ration:3.5,stew:4.1}
+export const durations={discard:1.66,cigarettes:3.6,ale:5.8,kit:1.48,water:3.15,coffee:2.75,ration:3.5,stew:4.1}
 // Roast and porridge reuse animation timings but have their own held meshes.
 const equipment=new Set(['ale',...Object.keys(implementsById),...Object.keys(provisions)])
 const {sin,cos,PI,min,max,floor}=Math,q=PI/2,tau=2*PI
@@ -40,7 +42,24 @@ function roundPalm(g,r,side){
   [x-.25*side,-.06,.35,4.12,1.66],[x-.53*side,.05,-.83,3.8,1.32]
  ]
 }
-function wrap(parent,mats,r,side=-1,release=false,webRows=4){
+// The pack has a broad flat front and a narrow edge. The palm sits
+// outside the left fold, with the thumb pad resting under the first two letters.
+function packGrip(box,mats){
+ const g=group(box,'Pack grip')
+ const rows=roundPalm(g,3.32,-1)
+ g.userData.thumbWebRows=3
+ equipmentHand(g,mats,rows,[0,-1,0],digit=>{
+  for(let i=0;i<4;i++){
+   const y=3.44-1.78*i
+   digit([[-3.71,y,0],[-3.58,y,-1.37],[-2.69,y,-2.18],[-1.33,y,-2.3],
+    [.14,y,-2.28],[1.32-.22*i,y-.19,-2.21],[1.62-.22*i,y-.23,-2.17]],1.01-.05*i)
+  }
+  digit.thumb([[-4.18,-.58,2.89],[-3.5,.18,3.29],[-2.68,1.29,3.03],
+   [-2.23,2.61,2.43],[-1.76,3.75,2.143],[-1.46,4.24,2.11],[-1.24,4.58,2.04]],1.12)
+ },false)
+ return place(g,0,-3.7,0)
+}
+function wrap(parent,mats,r,side=-1,release=false,webRows=4,thumbRise=1){
  const g=group(parent,'Wrapped glove')
  g.userData.thumbWebRows=webRows
  g.userData.gripRadius=r-.045
@@ -50,7 +69,7 @@ function wrap(parent,mats,r,side=-1,release=false,webRows=4){
    const p=(u,dy=0)=>open?[side*(d-.2*u),y+dy,-d*.89*u]:[side*d*cos(u),y+dy,-d*sin(u)]
    digit([p(.01),p(.64),p(1.26,.03),p(1.79,-.08),p(2.18-.13*i,-.32),p(2.31-.12*i,-.43),p(2.38-.12*i,-.44)],1.04-.043*i)
   }
-  const x=r+1.06,P=(u,y)=>open?[side*x*(.88-.46*u),y,x*(.435+.59*u)]:[side*x*cos(u),y,x*sin(u)]
+  const x=r+1.06,P=(u,y)=>open?[side*x*(.88-.46*u),y,x*(.435+.59*u)]:[side*x*cos(u),y*thumbRise,x*sin(u)]
   digit.thumb([P(.65,-.42),P(.98,.8),P(1.22,1.95),P(1.54,3.14),P(1.91,3.65),P(2.03,3.68),P(2.1,3.66)],1.22)
  },release)
  if(release)g.open=openHand
@@ -302,41 +321,15 @@ function glassRig(root,mats){
   return grips
  }
 }
-function coffeeLabel(g,r,y,h){
- const [title,band,paper,sub,lot]=['KAFFEE','#743b25','#d0b98d','SCHWARZ   •   250 ML','Nº7']
- const map=surface((c,w,h)=>{
-  c.fillStyle=paper;c.fillRect(0,0,w,h)
-  c.fillStyle=band;c.fillRect(0,12,w,7);c.fillRect(0,h-19,w,7)
-  c.fillRect(0,38,w,h*.45)
-  c.fillStyle=paper
-  c.beginPath();c.arc(78,108,47,0,tau);c.fill()
-  c.fillStyle=band;c.textAlign='center';c.font='bold 46px monospace';c.fillText(lot,78,124,84)
-  c.fillStyle=paper;c.font='bold 92px sans-serif';c.fillText(title,309,136,323)
-  c.font='bold 33px monospace';c.fillStyle=band;c.fillText(sub,235,216,354)
-  for(let j=0;j<22;j++)c.fillRect(429+j*3,169,j%4===1?2.4:1.1,54)
-  let seed=682
-  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
-  for(let j=0;j<3100;j++){
-   c.fillStyle=j%2?'#efdbb85c':'#3725144b'
-   c.fillRect(rand()*w,rand()*h,.66+rand()**7*14,.38+rand()**5*2.76)
-  }
-  for(let j=0;j<23;j++){
-   const x=w*rand()
-   c.fillStyle='#45221129';c.fillRect(x,0,rand()*4,h)
-   c.fillStyle='#ebdcc141';c.fillRect(x+3,0,rand()*3,h)
-  }
- },512,256)
- const shape=new T.CylinderGeometry(r,r,h,32,1,true,-1.265,2.53)
- const o=new T.Mesh(shape,new T.MeshPhongMaterial({map,specular:0x222222,shininess:9}))
- o.position.set(0,y,0);g.add(o)
-}
 // A returnable Steinie bottle. The whole animation pivots about the
 // uncapped lip. The grip and thumb follow it in local coordinates.
 export function raben(g){
  let seed=6136
  const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
  const atlas=(draw,w,h)=>{
-  const m=surface(draw,w,h)
+  // Geometry-only automated tests also construct the bottle without a DOM.
+  const m=typeof document==='undefined'?new T.DataTexture(new Uint8Array([184,160,119,255]),1,1):surface(draw,w,h)
+  m.needsUpdate=true;m.colorSpace=T.SRGBColorSpace
   m.magFilter=T.NearestFilter
   return m
  }
@@ -416,7 +409,7 @@ export function raben(g){
   cut(gold,[[102,72],[127,58],[134,58],[119,65]])
   c.fillStyle=paper;c.fillRect(140,30,5,4)
   c.textAlign='center'
-  c.fillStyle=black;c.font='900 49px serif';c.fillText('VIII HORN',128,128,205)
+  c.fillStyle=black;c.font='900 49px serif';c.fillText('IX HORN',128,128,205)
   c.fillStyle=red;c.font='bold 23px serif';c.fillText('H E L L E S',128,152,166)
   c.fillStyle=black;c.font='bold 14px monospace';c.fillText('0,33 L   ·   5,2 % vol.',128,172,207)
   for(let j=0;j<960;j++){
@@ -427,7 +420,7 @@ export function raben(g){
  const neck=atlas((c,w,h)=>{
   c.fillStyle=red;c.fillRect(0,0,w,h)
   c.fillStyle=gold;c.fillRect(0,1,w,3);c.fillRect(0,h-4,w,3)
-  c.fillStyle=paper;c.textAlign='center';c.font='bold 17px serif';c.fillText('VIII HORN',w/2,22,56)
+  c.fillStyle=paper;c.textAlign='center';c.font='bold 17px serif';c.fillText('IX HORN',w/2,22,56)
   for(const x of [18,w-18]){
    c.fillStyle=gold;c.beginPath();c.arc(x,16,3,0,tau);c.fill()
   }
@@ -641,58 +634,80 @@ function waterRig(root,mats){
  }
 }
 
-function coffeeTin(g,mats){
- const k=kit(g,mats)
- barrel(k,-12.13,.56,2.52,rim,3.11)
- barrel(k,-11.57,10.58,3.11,0x623323)
- barrel(k,-.99,.61,3.11,metal,2.73)
- barrel(k,-.38,.3,2.73,rim)
- ring(k,0,0,0,2.66,.135,rim)
- ring(k,0,-11.89,0,2.76,.12,0x84888a)
- ring(k,0,-.04,0,2.26,.065,metal)
- k.oval(0,-.06,1.23,.89,.048,.88,metal)
- k.finish();coffeeLabel(g,3.14,-3.31,4.25)
- const tab=group(g,'Ring pull'),t=kit(tab,mats)
- t.box(0,0,.16,1.05,.135,.91,rim,.061)
- t.pin([0,0,0],[0,.2,0],.25,metal)
- t.put(new T.TorusGeometry(.59,.176,6,18),0,0,-.75,rim,0,[q,0,0],[1,1.35,1])
- t.finish()
- const hole=group(g,'Opened tab'),h=kit(hole,mats)
- h.oval(0,-.032,1.23,.86,.066,.85,0x17130e);h.finish()
- return {tab,hole}
+// Brace the shoulder with the thumb. The index rolls up with the back
+// edge of the tab. Its knuckle and the other fingers stay on the same grip.
+function pullGrip(root,mats){
+ const g=group(root,'Pinch grip')
+ g.wrist=V(9.62,-2.37,5.86)
+ g.userData.thumbWebRows=2
+ g.lift=equipmentHand(g,mats,[
+  [10.48,-2.86,6.89,2.74,2.77],[...g.wrist.toArray(),3.18,2.87],
+  [8.65,-1.93,3.98,3.78,2.69],[7.85,-1.52,2.15,4.12,2.33],
+  [7.2,-1.41,.37,4.05,1.84],[7.02,-1.48,-1.13,3.73,1.41]
+ ],[0,1,0],(digit,v)=>{
+  digit([[7.09,1.21,-.45],[5.81,1.63,-1.93],[4.38,1.84+.38*v,-2.87+.4*v],
+   [2.53,1.66+.86*v,-2.95+.91*v],[1.12,1.02+1.2*v,-2.46+1.18*v],
+   [.36,.78+1.43*v,-2.09+.97*v],[.09,.66+1.54*v,-1.79+.91*v]],1.01)
+  for(let i=0;i<3;i++){
+   const y=-.86-1.91*i,x=.29*i
+   digit([[7.24,y,-.32],[6.24,y,-2.18],[4.75+x,y,-3.26],[3.3+x,y,-3.2],
+    [2.87+x,y-.29,-2.65],[3.08+x,y-.44,-2.28],[3.38+x,y-.46,-1.94]],1.02-.061*i)
+  }
+  digit.thumb([[7.26,-1.91,3.57],[5.91,-1.01,3.94],[4.55,-.59,3.55],
+   [3.4,-.39,3],[2.61,-.38,2.7],[2.19,-.49,2.63],[1.93,-.64,2.47]],1.195)
+ })
+ return g
 }
 function coffeeRig(root,mats){
- const g=group(root,'Provision • coffee')
- const grip=place(wrap(g,mats,3.14),0,-8.07,0)
- const hand=pinch(root,mats,.53)
- const {tab,hole}=coffeeTin(g,mats)
- const socket=V(),rot=new T.Quaternion(),euler=new T.Euler()
- return ({consume:{phase:p},bob,step,time,carry=0,drop=0})=>{
-  const down=1-s(0,.139,p)+s(.875,1,p)
-  const sip=pulse(.321,.501,.695,.884,p)
-  const gulp=pulse(.498,.54,.554,.6,p)+pulse(.629,.68,.699,.74,p)
-  place(g,mix(-5.21+.46*bob+.69*sin(8*p),-.94+.41*gulp,sip),
-   mix(-3.57+.43*step+.27*sin(2*time),-5.96+.32*gulp,sip)-down*33,
-   mix(-36.96+.32*step,-7.71,sip),mix(.59-.37*down,1.625+.134*gulp,sip),
-   .073+.027*cos(11*p),-.134+.021*sin(14*p))
-  g.position.x-=carry*(5.25-.37*bob)
-  g.position.y-=drop+carry*(4.9-.32*step)
-  g.rotation.z+=carry*(.18+.018*bob+.02*sin(1.45*time))
-  g.rotation.y+=carry*.16
-  const pull=pulse(.178,.257,.27,.323,p)
-  tab.rotation.x=.07+1.11*pull+.17*s(.229,.264,p)
-  hole.visible=p>.231
-  socket.set(0,1.42+pull,-1.12+.68*pull).applyQuaternion(g.quaternion).add(g.position)
-  rot.setFromEuler(euler.set(.15,-.23,-.04,'YXZ')).premultiply(g.quaternion)
-  place(hand,21,-26,-21,-.17,.28,0)
-  const reach=pulse(.043,.167,.277,.397,p)
-  hand.position.lerp(socket,reach);hand.quaternion.slerp(rot,reach)
-  hand.open(.57*(1-s(.102,.176,p)+s(.254,.353,p)))
-  if(carry){
-   hand.position.lerp(socket.set(21,-29+.41*step,-21),carry)
-   hand.rotation.z+=carry*.28
-  }
-  hand.position.y-=drop
+ const {can,actuate}=makeCoffee(root)
+ const grip=place(wrap(can,mats,3.08,-1,false,3,.68),0,-8.36,0,0,-.47,0)
+ const hand=pullGrip(root,mats),free=new T.Object3D(),lip=V()
+ const drink=motionTrack([
+  [0,-8.18,-.61,-25.31,.19,.315,.148],
+  [.066,-7.47,-1.32,-26.43,.28,.11,.132],
+  [.153,-3.46,-2.46,-28.27,.576,.04,.038],
+  [.196,-3.24,-2.77,-28.81,.61,.016,.021],
+  [.221,-3.3,-2.41,-28.65,.556,.028,.006],
+  [.252,-3.38,-2.95,-28.96,.622,.04,.038],
+  [.318,-3.62,-2.65,-28.74,.536,.085,.047],
+  [.375,-4.13,-1.24,-27.83,.38,.165,.104],
+  [.426,-3.05,.11,-22.43,.518,.122,.09],
+  [.481,-1.05,-2.16,-11.54,1.011,.058,.05],
+  [.528,-.17,-5.05,-5.64,1.394,.038,-.036],
+  [.577,-.15,-5.17,-5.54,1.622,.052,-.079],
+  [.617,-.2,-5.17,-5.57,1.48,.064,-.062],
+  [.698,-.12,-5.04,-5.54,1.771,.079,-.058],
+  [.732,-.22,-5.18,-5.68,1.56,.076,-.066],
+  [.759,-.51,-4.55,-7.67,1.307,.032,-.032],
+  [.822,-3.93,-1.38,-24.42,.557,.11,.135],
+  [.875,-6.55,-1.91,-28.16,.53,.21,.16],
+  [.92,-7.62,-4.18,-27.87,.46,.14,.23],
+  [1,-13.94,-25.32,-23.1,.28,-.11,.37]
+ ])
+ const reach=motionTrack([
+  [0,18,-29,-22,-.08,.22,-.61],[.05,17,-23,-23,.05,.24,-.55],
+  [.12,5.72,-3.25,-26,.37,.25,-.17],[.16,-2,-2,-28,.59,.024,.01],
+  [.32,-3,-2,-28,.56,.09,.04],[.365,1.42,.69,-26,.43,.2,-.18],
+  [.421,14.5,-12,-24,.17,.38,-.29],[.497,19,-29,-22,-.08,.22,-.61]
+ ])
+ return ({consume:{phase:p},bob,step,time,drop,aspect})=>{
+  drink(can,p)
+  const idle=1-s(.01,.143,p),narrow=max(0,min(1,(1.16-aspect)/.64))
+  can.position.x+=idle*(.39*bob+.12*sin(1.8*time)+4.66*narrow)
+  can.position.y+=idle*(.32*step+.18*sin(1.95*time))-drop
+  can.rotation.z+=idle*(.014*bob+.013*sin(time*1.6))
+  // Keep the rolled front edge seated through both swallows.
+  const contact=pulse(.48,.528,.732,.775,p)
+  lip.set(0,.1,2.65).applyQuaternion(can.quaternion)
+  can.position.y=mix(can.position.y,-7.74-lip.y,contact)
+  can.position.z=mix(can.position.z,-5.62-lip.z,contact)
+  const pull=actuate(p)
+  hand.lift(pull)
+  reach(free,p)
+  free.position.y-=drop
+  const weight=pulse(.071,.165,.318,.409,p)
+  hand.position.copy(free.position).lerp(can.position,weight)
+  hand.quaternion.copy(free.quaternion).slerp(can.quaternion,weight)
   return [grip,hand]
  }
 }
@@ -876,14 +891,15 @@ export function makeTools(eye){
   seatWrist(arm,hand)
   const glass=hand.focus!=null
   dir.set(glass?elbow*1.17:elbow,glass?-36:-29.1,1)
-  if(active==='water'||isMeal(active))dir.y=min(dir.y,arm.position.y-18)
+  if(active==='water'||active==='coffee'||isMeal(active))dir.y=min(dir.y,arm.position.y-18)
+  if(hand.name==='Pack grip')dir.set(arm.position.x-5,arm.position.y-11,arm.position.z+21)
   limb.solve(dir)
   limb.bind(hand,true)
  }
  function build(id){
   if(!cache.has(id)){
    const root=group(unit,id);root.visible=false
-   const pose=id==='ale'?aleRig(root,mats):id==='kit'?stimRig(root,mats):id==='water'?waterRig(root,mats):id==='echo'?echoRig(root,mats):id==='binoculars'?glassRig(root,mats):id==='coffee'?coffeeRig(root,mats):mealRig(root,mats,id,wrap)
+   const pose=id==='cigarettes'?smokingRig(root,mats,wrap,pinch,packGrip):id==='ale'?aleRig(root,mats):id==='kit'?stimRig(root,mats):id==='water'?waterRig(root,mats):id==='echo'?echoRig(root,mats):id==='binoculars'?glassRig(root,mats):id==='coffee'?coffeeRig(root,mats):mealRig(root,mats,id,wrap)
    cache.set(id,{pose,root})
   }
  }
@@ -909,16 +925,9 @@ export function makeTools(eye){
   const bob=walk*sin(stride),step=walk*cos(2*stride)
   const lower=1-s(0,1,draw)
   const pose={...data,time,bob,step,lower:27*lower,aspect:eye.aspect}
-  if(id==='kit'||id==='water'||isMeal(id)){
+  if(consumable(id)){
    pose.consume=consume||{phase:0}
    pose.drop=34*(held||consume?.held?lower:1-s(0,.19,consume.phase))
-  }else if(held||consume?.held){
-   // Blend into the normal use clip after its draw. Keep the original
-   // clock for interaction, sound cues and the one inventory debit.
-   const start=.139,u=consume?.phase||0
-   pose.carry=1-s(0,start,u)
-   pose.drop=34*lower*pose.carry
-   pose.consume={phase:max(start,u)}
   }
   const animate=cache.get(id).pose
   const [a,b]=animate(pose)
@@ -927,5 +936,6 @@ export function makeTools(eye){
   if(b&&b.visible)sleeveAt(right,b,27.1)
   else right.cuff.visible=false
  }
- return {update,prime(){for(const id of equipment)build(id)}}
+ let mouth
+ return {update,smoke(left,ads=0,dt,weapon){if(left||mouth)(mouth??=mouthRig(eye))(left,ads,dt,weapon)},prime(){for(const id of equipment)build(id)}}
 }

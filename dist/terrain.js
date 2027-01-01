@@ -5,7 +5,7 @@ import {biome,hostMargin,muspelheimRift} from './biomes.js'
 import {LIMIT,places,regions,ease,rng} from './sector.js'
 import {hill,ascent,descent} from './tor-profile.js'
 import {myths} from './myths.js'
-const {abs,sin,cos,max,min,floor,ceil,sqrt,hypot,PI}=Math
+const {abs,sin,cos,max,min,floor,ceil,sqrt,hypot}=Math
 export const waterline=-.10
 const edge=ceil((LIMIT+232)/2)*2,side=edge+1
 const heights=new Float32Array(side*side),strata=new Uint8Array(side*side)
@@ -173,7 +173,7 @@ function meadows(){
  fieldStrip(-100,-21,58,46,-.91)
  fieldStrip(87,-82,47,39,.27)
 }
-function shape(){
+function shape(ruins){
  shoulders()
  const R=rng(65413)
  for(let z=-edge;z<edge;z+=111)for(let x=-edge;x<edge;x+=128){
@@ -219,7 +219,6 @@ function shape(){
    heights[i]=h*(1-f)+f*heights[i]
   })
  }
- const ruins=regions().ruins
  for(const {x,z} of ruins)dryPatch(x,z,17,0,hypot(x,z)<235?32:20)
  for(const site of myths)dryPatch(site.x,site.z,site.radius+3,0,34)
  dryPatch(0,0,76,0,39)
@@ -259,7 +258,10 @@ function shape(){
  // the final eroded heightfield, with the original beds at both approaches.
  stamp(0,-82,44,50,(i,u,v)=>{heights[i]=hill(u,v-82,heights[i])})
 }
-shape()
+// Keep the historic clearing for both terrain passes. Moving the lodge
+// within it must not move the grade of the northern approach.
+const foundations=regions().ruins.map(r=>r.hunt?r.previous:r)
+shape(foundations)
 
 // Matched to the terrain index order (NW, SW, NE) and (NE, SW, SE).
 export function bed(x,z){
@@ -295,7 +297,6 @@ export function ground(x,z){
 // Register once, after the final map positions are known and before the
 // landscape bakes the tree transforms, cover, collisions and distant tiles.
 export const clearings=[]
-const foundations=regions().ruins
 export function levelSite(x,z,r,apron=13){
  // Where two foundations meet, keep their shared grade at road level.
  const shared=foundations.some(p=>hypot(p.x-x,p.z-z)<r+apron+10)
@@ -332,36 +333,6 @@ export function sample(x,z,target,topo,offset,cover){
 
 let treeSurvey=null
 export function surveyTrees(fn){treeSurvey=fn}
-export function mapRelief(c,left,right,top,bottom,s){
- c.save()
- left=max(left,-LIMIT);right=min(right,LIMIT)
- top=max(top,-LIMIT);bottom=min(bottom,LIMIT)
- // Short scanline runs keep the full-sector view cheap on a low-end tablet.
- const jump=max(2,2*ceil(.86/s)),palette=['','#a5925822','#c4ad682e','#cab26844','#dabe7455','#dabe746b','#236679','#154557','#a18a4b69',...seams.map(o=>o.ink+'89')]
- for(let z=floor(top/jump)*jump;z<bottom;z+=jump){
-  let start=left,ink=0
-  for(let x=floor(left/jump)*jump;x<right+jump;x+=jump){
-   const i=index(x,z),y=heights[i]
-   const tone=x>=right?0:y<-.53?7:y<waterline?6:strata[i]>80?8+province[i]:field[i]>122?8:max(0,min(5,floor(y*.165)))
-   if(tone===ink)continue
-   if(ink){c.fillStyle=palette[ink];c.fillRect(start,z,x-start+.13/s,jump+.13/s)}
-   start=x;ink=tone
-  }
- }
- if(s>.86&&treeSurvey){
-  c.beginPath()
-  treeSurvey(left,right,top,bottom,(x,z,a)=>{
-   const r=a*1.73
-   c.moveTo(x+r,z);c.arc(x,z,r,0,PI*2)
-  })
-  c.fillStyle='#132929ba';c.fill()
-  if(s>1.2){
-   c.beginPath()
-   treeSurvey(left,right,top,bottom,(x,z,a)=>{
-    c.moveTo(x+a-.21,z-.33);c.arc(x-.21,z-.33,a,0,PI*2)
-   })
-   c.fillStyle='#52694f';c.fill()
-  }
- }
- c.restore()
+export function surveyCrowns(left,right,top,bottom,draw){
+ treeSurvey?.(left,right,top,bottom,draw)
 }

@@ -1,4 +1,5 @@
-import {solarRadius} from './eclipse.js'
+import {riverCurrent,size,scale} from './river-current.js'
+import {solarRadius,fractureGLSL} from './eclipse.js'
 import {ventGLSL} from './muspelheim.js'
 import * as T from './lib/three.module.min.js'
 
@@ -58,6 +59,8 @@ void main(){
 }`
 
 export const waterFragment=varying+`
+uniform sampler2D uCurrent;
+uniform bool uOnRiver;
 uniform sampler2D uSceneDepth,uFrothA,uFrothB,disturbance;
 uniform bool uDepthMode;
 uniform vec2 uClip,uInvSize;
@@ -67,6 +70,7 @@ uniform vec4 uRipples[16];
 uniform int uRippleCount;
 uniform float flash,fog,day,cloud,rainfall,amber,pale,blod,stain;
 ${ventGLSL}
+${fractureGLSL}
 uniform vec3 haze,solar,pearl,lamp,air;
 uniform vec3 reflectionLamps[4];
 uniform vec4 practicalLight[4];
@@ -110,8 +114,29 @@ void main(){
  // nearest-filtered, so no texture gradients cross the depth discard.
  float detail=(1.-smoothstep(13.,43.,d))*smoothstep(.005,.15,abs(eye.y));
  vec2 p=mix(vUv,(floor(vUv*uPixelSnap)+.5)/max(.01,uPixelSnap),step(.01,uPixelSnap)*detail);
- vec4 a=texture2D(uFrothA,p*vec2(.137,.285)-uTime*vec2(.011,.026));
- vec4 b=texture2D(uFrothB,vec2(p.y*.28-p.x*.13,p.x*.32+p.y*.071)+uTime*vec2(.021,-.015));
+ // Two offset phases conceal the wrap and bound shearing on tight bends.
+ // Reuse both original noise fetches. Waves remain independent of drift.
+ vec4 flow=vec4(0.);
+ if(uOnRiver&&d<43.)flow=texture2D(uCurrent,(vUv+.5)/${size}.+.5);
+ vec2 velocity=(flow.rg*255.-128.)/${scale}.;
+ float stream=flow.a*detail;
+ float flecks=0.;
+ vec4 a,b;
+ if(stream>0.){
+  vec2 phase=fract(uTime*.4+vec2(0.,.5));
+  vec2 q=p-velocity*(phase.x-.5)*2.5;
+  vec2 r=p-velocity*(phase.y-.5)*2.5;
+  a=texture2D(uFrothA,q*.142);
+  b=texture2D(uFrothB,r*.174);
+  float blend=abs(2.*phase.x-1.);
+  flecks=mix(smoothstep(.60,.79,a.r)*smoothstep(.66,.96,a.a),
+             smoothstep(.60,.79,b.r)*smoothstep(.66,.96,b.a),blend);
+  a=mix(a,b,blend);
+  b=a;
+ }else{
+ a=texture2D(uFrothA,p*vec2(.137,.285)-uTime*vec2(.011,.026));
+ b=texture2D(uFrothB,vec2(p.y*.28-p.x*.13,p.x*.32+p.y*.071)+uTime*vec2(.021,-.015));
+ }
  float sediment=.54*a.r+.46*b.r;
  vec2 shift=((a.gb-.5)*(.137+.08*pale)+(b.bg-.5)*(.15+.18*rainfall))*detail;
  float froth=0.,chop=0.;
@@ -147,11 +172,17 @@ void main(){
  vec3 oxide=mix(vec3(.073,.007,.011),vec3(.156,.041,.017),shoal);
  peat=mix(peat,oxide*(.16+.84*day)*(.54+.93*sediment),stain*(.61+.17*shoal+.16*sediment));
  vec3 sky=haze*(.52+.35*max(.0,r.y)+.22*detail*(a.r-.5));
+ if(rupture.z+rupture.w>0.&&r.y>0.)sky+=fracture(r,uTime)*.78;
  sky*=mix(vec3(1.),vec3(.13,.18,.16),1.-smoothstep(-.05,.15,r.y));
  sky*=1.-blod*(.17+.59*day*pow(max(.0,dot(r,solar)),7.))*vec3(.06,.84,.74);
  // Narrow glints break on the water normals, with no reflection pass.
  if(eruption>.01 && dot(r.xz,ventBearing)>.54 && r.y>0.){
-  vec3 diff=r-normalize(vec3(ventBearing.x,ventSlope+.043,ventBearing.y)-cameraPosition/ventDistance);
+  // Project the reflected ray through the same southern plate as the
+  // eruption. Its hot centre and its spread follow the painted crater.
+  vec3 line=r+cameraPosition/ventDistance;
+  float depth=dot(line.xz,ventBearing);
+  vec2 slope=ventPlane(line,depth);
+  vec3 diff=normalize(vec3(slope,1.))-normalize(vec3(0.,ventSlope+.043,1.));
   float hot=exp2(-156.*dot(diff,diff));
   float red=exp2(-34.*dot(diff,diff));
   sky+=ventTransmission()*(eruption*(.39+.22*ventPulse(uTime))+.30*ventFlash)*(vec3(1.06,.31,.061)*hot+vec3(.33,.051,.012)*red);
@@ -180,6 +211,10 @@ void main(){
  float bubbles=smoothstep(.52,.69,sediment);
  float crest=smoothstep(.018,.037,vWaveHeight)*smoothstep(.76,.97,b.a);
  float foam=detail*(bank*bubbles+.19*crest)+froth;
+ if(stream>0.){
+  float rapid=smoothstep(.88,1.22,length(velocity));
+  foam+=stream*(flecks*(.38+.4*rapid)+flow.b*(.14+.65*bubbles+.27*a.a));
+ }
  col=mix(col*(1.-.48*chop),haze*1.24,min(.83,foam*uFoamIntensity));
  col*=1.+flash;
  gl_FragColor=vec4(mix(haze,col,clarity),opacity);
@@ -187,8 +222,12 @@ void main(){
 }`
 
 export function waterSurface(U,level){
+ const current=new T.DataTexture(riverCurrent().pixels,size,size)
+ current.magFilter=current.minFilter=T.LinearFilter
+ current.needsUpdate=true
  const ripples=Array.from({length:capacity},()=>new T.Vector4(0,0,0,0))
  Object.assign(U,{
+  uCurrent:{value:current},uOnRiver:{value:false},
   uTime:U.t,uWaterLevel:{value:level},uWaveScale:{value:1},uFoamIntensity:{value:.79},
   uDensity:{value:1.38},uPixelSnap:{value:36},
   uShallowColor:{value:new T.Color(.18,.22,.20)},uDeepColor:{value:new T.Color(.03,.05,.06)},

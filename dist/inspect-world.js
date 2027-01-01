@@ -2,7 +2,7 @@ import * as T from './lib/three.module.min.js'
 import {cacheModel} from './cache-props.js'
 import {disturbance, materialKit} from './anomaly-effects.js'
 import {survey, advance} from './anomaly-fields.js'
-import {places,regions,publicFaction} from './sector.js'
+import {places,regions} from './sector.js'
 import {dwellings} from './village.js'
 import {myths} from './myths.js'
 import {mythModel} from './myth-mesh.js'
@@ -202,27 +202,26 @@ function village(id,name,detail,yaw=.48,pitch=.2){
 }
 function settlements(ruins){
  const byID=id=>places.find(o=>o.id===id)
- const homes=['Metzger’s counter, dining room and kitchen','The Tor · Building 2','The Tor’s pharmacy and sickroom','Where the barrels are made','A roof for the forest patrol','Lodging for the water crew','The village woodworker’s home','Fresh linen for the village','Personal cot and footlocker','Where the maps come together','Bread for the morning shift','Quarters by the south gate']
+ const homes=['Metzger’s counter, dining room and kitchen','The Tor · Building 2','The Tor’s pharmacy and sickroom','Where the barrels are made','A roof for the forest patrol','Lodging for the water crew','The village woodworker’s home','Fresh linen for the village','Personal cot and footlocker','Where the maps come together','Trossmen dispatch and receiving','Quarters by the south gate']
  return [
   ...dwellings.map(([x,,,,,,,,,name],i)=>village('home-'+i,name,homes[i],x<0?1.12:-1.12)),
   village('tower','Water tower','The Tor · Reservoir'),
   village('barrel','Watch fire','The night watch warms its hands here.'),
   village('gate','South gate','The Tor · Perimeter wall',.21),
-  village('lines','Power lines','The Tor · Utilities',1.26,.36),
   village('fences','Yard fence','The Tor · Wooden pickets',1.17),
   settlement(byID('vesna'),'Quartermaster stall',-1.1),
   settlement(byID('train'),'Sawmill and bunkhouses',-.45),
   settlement(byID('quarry'),'Timber mine hoist',-.69),
   settlement(byID('radio'),'Relay mast',.61),
   settlement(byID('depot'),'Timber market',-.5),
-  settlement(byID('hall'),'Remnant sawmill'),
+  settlement(byID('hall'),'Daudfolk sawmill'),
   settlement(byID('pump'),'Pumping station'),
   settlement(byID('green'),'Greenhouse'),
   settlement(byID('spire'),'The laboratory where Dr. Lis works',-1.1),
   settlement(byID('haven'),'Trossmen base',1.08),
-  ...['camp-1','camp-2','camp-3'].map(id=>{
+  ...['camp-1','camp-2','camp-3'].map((id,i)=>{
    const site=byID(id)
-   return settlement(site,publicFaction(site.faction)+' camp',-.51)
+   return settlement(site,['Supply depot','Research post','Salvage yard'][i],-.51)
   }),
   ...ruins.slice(0,2).map(r=>settlement({...r,id:'ruin-'+r.style},['Plaster ruin','Brick ruin'][r.style]))
  ]
@@ -398,11 +397,6 @@ export const props=[
    return {root:expeditionProp(id,'Scientist'),yaw:.54}
   }
  })),
- world('ward-resonator','The Ward','Its pulse keeps Wunders out of The Tor.',async()=>{
-  const {wardModel}=await import('./ward.js')
-  const {root,pulse}=wardModel()
-  return {root,yaw:-.35,clips:{Pulse:2.8},pose(clip,t){pulse(t)}}
- }),
  world('obelisk','Messel Obelisk','Walk into the Obelisk in The Tor to travel to Messel Pit.',async()=>{
   const {obelisk}=await import('./obelisk.js')
   const {root,update}=obelisk(null,0,0)
@@ -429,9 +423,9 @@ export const props=[
  cache('trader','Chalk-marked parcel','Trader delivery',.39),
  cache('casualty','Lost surveyor','The survey ended here.',1.06),
  cache('nest','Crow nest','What the crows carried home',.52),
- post(7,'hounds-post','Wolfshead post'),
- post(0,'rogues-post','Rogues post'),
- post(1,'cinders-post','Black Toll post'),
+ post(7,'hounds-post','Wulfshead standard'),
+ post(0,'rogues-post','Rogues standard'),
+ post(1,'cinders-post','Black Toll standard'),
  post(2,'zealots-shrine','Sun Choir shrine'),
  ...structures,
  ...seams.map(formation),

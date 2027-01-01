@@ -1,7 +1,7 @@
 // Clothing is the visible substitution for the covered M01 surface. Read
 // diameters on the original bind loops before the service or combat pose
 // rotates the limbs. Keep seams, joint pivots and hard gear in garment space.
-import {points} from './m01-mesh.js'
+import {points} from './m01-fit-reference.js'
 import {fitPoint} from './shape-fit.mjs'
 
 function section(first,count=8,gender=0){

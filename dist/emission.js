@@ -1,11 +1,11 @@
-import {emissionIn,LIMIT,places,rover,safe,dist} from './sector.js'
+import {emissionIn,warningDuration,damageWindow,LIMIT,places,rover,safe,dist} from './sector.js'
 import {nearFire} from './records.js'
 import {water} from './terrain.js'
 
 export const pulseInterval=3.9
 export function warningLeft(elapsed){
  const left=emissionIn(elapsed)
- return left>0&&left<=55?left:0
+ return left>0&&left<=warningDuration?left:0
 }
 export const sheltered=(point,land)=>!!land.indoors(point.x,point.z)||safe(point.x,point.z)||nearFire(point)
 
@@ -13,7 +13,7 @@ export const sheltered=(point,land)=>!!land.indoors(point.x,point.z)||safe(point
 // navigation target after the new world's collision and camp data are ready.
 export function restoredPulse(data){
  const left=warningLeft(data.elapsed)
- if(!left||left>16||data.inMessel)return 0
+ if(!left||left>damageWindow||data.inMessel)return 0
  const next=data.nextPulse
  if(Number.isFinite(next)&&next>=data.elapsed&&next<=data.elapsed+pulseInterval)return next
  // Pre-fix saves have no pulse timestamp. Give one interval to react,
@@ -27,7 +27,7 @@ export function updateEmission(p,land){
  const e=p.emission??={next:0}
  e.left=left
  e.sheltered=sheltered(p,land)
- if(left>16||p.elapsed<e.next)return false
+ if(left>damageWindow||p.elapsed<e.next)return false
  e.next=p.elapsed+pulseInterval
  return true
 }
@@ -77,5 +77,23 @@ export function shelterGuide(land,phys){
    if(gap<d){d=gap;best=q}
   }
   return best
+ }
+}
+
+// Use the same validated approaches as the HUD. Pick once per warning and
+// actor lifetime, outside the movement loop. Recheck cover at each decision.
+export function shelterOrders(land,guide){
+ const orders=new WeakMap()
+ return (m,p)=>{
+  if(!p.emission||m.target||m.battle?.plan||m.chase)return null
+  if(sheltered(m,land))return m
+  let order=orders.get(m)
+  if(order?.alarm!==p.emission||order.serial!==m.serial||order.record!==m.record){
+   const goal=guide(m)
+   order={alarm:p.emission,serial:m.serial,record:m.record,
+    goal:goal&&dist(m,goal)<=Math.min(115,3.2*p.emission.left)?goal:null}
+   orders.set(m,order)
+  }
+  return order.goal
  }
 }

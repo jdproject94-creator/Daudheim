@@ -11,7 +11,7 @@ const flat=()=>0
 
 // Use the original baked sign, hangers and brass corners. Only canvas
 // painting is stubbed. The default path must retain the static batch.
-test('Eighth Horn sign hinges on its original bracket and reacts only to unobstructed triangle hits',async t=>{
+test('Ninth Horn sign hinges on its original bracket and reacts only to unobstructed triangle hits',async t=>{
  const pixels=(w,h)=>({data:new Uint8ClampedArray(w*h*4)})
  const ctx=new Proxy({createImageData:pixels,getImageData:(x,y,w,h)=>pixels(w,h),
   createLinearGradient:()=>ctx,createRadialGradient:()=>ctx,measureText:()=>({width:20})

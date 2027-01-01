@@ -63,7 +63,7 @@ function recording(t){
 export function intakeScreen(p){
  const {list,count,total}=holdings(p),first=list[0]
  return `<section class="ft-desk" aria-label="Field Tape trade">
- <header><img src="mark.svg" alt=""><div><small>Altland &nbsp; / &nbsp; Messel Pit &nbsp; • &nbsp; 01</small><h2>Field Cam Intake</h2></div>
+ <header><img src="mark.svg?v=blade2" alt=""><div><small>Altland &nbsp; / &nbsp; Messel Pit &nbsp; • &nbsp; 01</small><h2>Field Cam Intake</h2></div>
  <div class="ft-credit"><small>Balance</small><b>${orum(p.credits)}</b></div>
  <button data-do="back" aria-label="Leave counter">×</button></header>
  <div class="ft-body"><aside>

@@ -210,7 +210,7 @@ function stairs(k){
 }
 
 // Improvised defences, allotments and work in progress. Keep clear of all
-// four exit lines, the surgical station, the Ward and the bar's threshold.
+// four exit lines, the surgical station, the freight yard and the bar's threshold.
 function yards(k){
  const {V,wall,local,box,beam,pipe,surface,rect,face,flat,wood,metal,tin,
   shade,lit,lantern,halo,plaster,wire,range,pick,planks}=k
@@ -316,7 +316,9 @@ function yards(k){
  for(const [x,z,a] of [[-22.6,19,H],[20,-21,H],[30,20,0],[-30,26,0]])local(x,z,a,laundry)
  k.historic?.(true)
  // Raised planting beds around the south gate. Leaves use clipped facets.
- for(const [x,z] of [[-17,46],[22,39]])local(x,z,.08,()=>{
+ // Retain the planting sequence on the opposite side of the road.
+ for(let i=0;i<352+10*6*2;i++)range(0,1)
+ for(const [x,z] of [[22,39]])local(x,z,.08,()=>{
   for(const s of sides){
    const Z=s*.91
    box(0,.14,Z,4.88,.277,1.49,0x583c2a,plaster)
@@ -334,28 +336,9 @@ function yards(k){
    }
   }
  })
- // Preserve the layout seed after retiring the garden beside the Ward.
+ // Preserve the layout seed after retiring the garden on the west approach.
  for(let i=0;i<352;i++)range(0,1)
- // The square's two festoons are suspended high enough to frame the climb.
- for(const z of [13.38,-10.6]){
-  const point=t=>V(15*t,3.95+4.5*t*t,z+.47*t)
-  for(let j=-10;j<10;j++){
-   const t=j/20,a=point(t),b=point(t+.05)
-   beam(a,b,.024,.022,0x332d27)
-   if(j%2===0){
-    box(a.x,a.y-.075,a.z,.067,.16,.067,dark)
-    pipe(V(a.x,a.y-.143,a.z),V(a.x,a.y-.273,a.z),.042,0xffd382,lit,5,.084)
-    pipe(V(a.x,a.y-.273,a.z),V(a.x,a.y-.327,a.z),.084,0xffda8b,lit,5,.013)
-    halo(a.x,a.y-.264,a.z,.96,0xff9a4d,.54)
-   }else{
-    const m=a.clone().lerp(b,.59);m.y-=.54;m.z+=.16
-    surface([a,b,m],j%3?0xae5834:0xe4d5aa,plaster)
-   }
-  }
-  for(const s of sides){
-   const a=point(s*.5)
-   pipe(V(a.x,-.23,a.z),V(a.x,a.y+.26,a.z),.124,worn,wood,6,.069)
-   wall(a.x,0,a.z,.241,a.y,.241)
-  }
- }
+ // The street festoons and their supporting poles were part of the
+ // decommissioned street-light network. Building lanterns and watch
+ // lighting remain independent.
 }

@@ -24,7 +24,7 @@ function cut(name,build){
 }
 export function hood(){
  const root=new T.Group()
- root.name='Wolfshead / winter hood'
+ root.name='Wulfshead / winter hood'
  root.add(cut('Skull respirator',grid=>{
   // The aperture is a separate, returned seam. Cross sections of the
   // shell run from the mouth of the hood to the nape.

@@ -111,6 +111,11 @@ function objective(L,s,edge,strength,from){
 }
 export function plan(L,s,edge,from=0){
  const order=objective(L,s,edge,fit(s)*readiness(s),from)
+ // Desperate Wulfshead prefer the already-indexed trade approaches on
+ // their virtual route graph. Do not create a new destination, extend
+ // encounter range, or override recovery/avoidance decisions.
+ if(s.team===7&&s.desperation>0&&!['recover','evade'].includes(order.kind)&&edge.posts.some(p=>p.meters>from))
+  order.bias-=.65*min(1,s.desperation)
  order.from=edge.from;order.to=edge.to
  return order
 }
@@ -184,9 +189,10 @@ export function control(L){
   f.owner=team;f.until=L.at+620;f.progress=0;f.taken=L.at;f.contested=0
  }
 }
-const tasks={recover:'Regrouping',deliver:'Delivering supplies',patrol:'Patrolling',evade:'Passing through without stopping',
+const tasks={resupply:'Returning to resupply',recover:'Regrouping',deliver:'Delivering supplies',patrol:'Patrolling',evade:'Passing through without stopping',
  search:'Searching for a missing crew',secure:'Securing',contest:'Challenging control of',reinforce:'Reinforcing',relieve:'Relieving the watch on'}
 export function orders(s){
+ if(s?.homeward)return s.homeward.climb!=null?'Leaving for Messel':'Returning to The Tor'
  const d=s?.mimir
  if(d){
   const search=d.kind==='search'

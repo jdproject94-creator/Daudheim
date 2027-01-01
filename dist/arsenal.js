@@ -1,3 +1,4 @@
+import {ward} from './ward-field.js'
 import {kbpDuration} from './kbp-cycle.js'
 import {talonDuration} from './talon-cycle.js'
 // Shared by the armorer, loadout, world pickups, firing simulation and view models.
@@ -30,6 +31,7 @@ for(const [id,g] of Object.entries(guns)){
  Object.assign(g,{velocity,pen,drag})
 }
 guns.bow.label='SINGLE · ARROW'
+guns.wardbore=ward
 // The StK fallback layers existing mechanical cues on platforms without
 // the field sound bank. Only issued weapons have gameplay sound profiles.
 const impulse={stk47:[.78,.98,.58,.89]}

@@ -24,7 +24,7 @@ test('frame limit and both visual switches remain independent',()=>{
  assert.match(html,/id="softWobble"[^>]* checked/)
  assert.doesNotMatch(html,/id="coldPrint"[^>]* checked/)
  assert.match(html,/value="72" selected>72 FPS/)
- assert.match(html,/360p · PSX/)
+ assert.match(html,/value="540" selected>540p · PSX/)
 })
 test('packed hand normals match Three including shared and degenerate triangles',()=>{
  for(const g of [new T.IcosahedronGeometry(1,1),new T.SphereGeometry(1,13,12),new T.TorusGeometry(),new T.BoxGeometry()]){

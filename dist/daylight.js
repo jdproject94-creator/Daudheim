@@ -1,4 +1,5 @@
 import * as T from './lib/three.module.min.js'
+import {rupture} from './eclipse.js'
 import {ease} from './sector.js'
 const {sin,cos,max}=Math
 
@@ -16,6 +17,9 @@ export function daylight(U,sun,hemi){
  const rime=new T.Color(0xc0d9e9),iceMist=new T.Color(0x97adb9),frost=new T.Color(0x526873)
  const bruise=new T.Color(0x4c343c),pitch=new T.Color(0x241a28)
  const oxide=new T.Color(0xa36c68),wine=new T.Color(0x4e303b),bone=new T.Color(0xf7f8fa)
+ U.rupture={value:new T.Vector4()}
+ U.riftAxis={value:new T.Vector3()}
+ const firelight=new T.Color(0xff551b)
  U.skyKey={value:sun.position.clone().normalize()}
  U.totality={value:0};U.aurora={value:0}
  U.pale={value:0};U.blod={value:0};U.stain={value:0}
@@ -33,6 +37,8 @@ export function daylight(U,sun,hemi){
   const dusk=evening*low,cover=ease(.36,.98,cloud)
   // Share the umbra weight with the sky. At low sun the dusk gradient
   // already supplies most of the effect. Dense fronts scatter the rim.
+  rupture(climate.hornLeft,U.rupture.value)
+  const {x:dark,z:fire}=U.rupture.value
   const umbra=U.totality.value=ease(.025,.46,altitude)*(1-.93*cover)*(1-.54*fall)
   const dt=t-last
   // Integrate only the ash contribution so changes in weather never
@@ -70,6 +76,7 @@ export function daylight(U,sun,hemi){
   const lift=ease(-.21,-.065,altitude)*.34*(1-max(0,altitude))
   U.solar.value.set(east,altitude*.62932+lift,altitude*.77715).normalize()
   U.pearl.value.set(-.72*east,.25-.59*altitude,-.87).normalize()
+  U.riftAxis.value.copy(U.solar.value).lerp(U.pearl.value,1-ease(-.23,-.09,altitude)).normalize()
   key.copy(U.solar.value);key.y=max(.105,key.y)
   U.skyKey.value.copy(U.pearl.value).lerp(key,direct).normalize()
   sun.position.copy(sun.target.position).addScaledVector(U.skyKey.value,15)
@@ -101,7 +108,14 @@ export function daylight(U,sun,hemi){
    hemi.intensity*=1+k*(.069*n-.055*s-.048*w)
    sun.intensity*=1-k*(.047*n+.086*s+.04*w)
   }
-  const glow=U.aurora.value=(.63+.21*sin(t*.074)+.14*sin(t*.157))*(1-light)*(1-.88*cloud)*(1-blod)
+  if(dark+fire>0){
+   haze.multiplyScalar(1-.8*dark).lerp(firelight,.008*dark+.225*fire)
+   sun.color.lerp(firelight,fire)
+   sun.intensity=sun.intensity*(1-.76*dark)+fire*(1.36+.13*sin(t*2.9)+.1*sin(t*5.2))
+   hemi.color.lerp(firelight,.84*fire)
+   hemi.intensity=hemi.intensity*(1-.66*dark)+.84*fire
+  }
+  const glow=U.aurora.value=(1-dark)*(.63+.21*sin(t*.074)+.14*sin(t*.157))*(1-light)*(1-.88*cloud)*(1-blod)
   hemi.color.g+=glow*.089;hemi.color.b+=glow*.056;hemi.intensity+=.15*glow
  }
 }

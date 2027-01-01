@@ -34,11 +34,8 @@
 .gear .quick9 button[data-ref]{display:flex;align-items:center;gap:.4em;margin:0;border:none}
 .gear .quick9 .part9{width:auto}
 .gear .beltRow [data-drag=true]{touch-action:none}
-#hud #ammo{bottom:2.8%;max-width:23%}
 .weatherStudy #hotbar{display:none}
 @media(max-width:1000px){
- #hud #ammo>svg{display:none}
- #hud #ammo{display:flex;flex-direction:column;align-items:flex-end;gap:.2em;font-size:.85em}
  .beltEditor{grid-template-columns:1fr auto;gap:.45em}
  .beltHelp{display:flex;align-items:center;gap:1em;grid-column:1/-1}
 }
@@ -46,9 +43,7 @@
  #hotbar{width:min(94vw,86vh,590px);bottom:max(6px,env(safe-area-inset-bottom))}
  #hud #touchTools{bottom:calc(min(9.4vw,8.6vh,59px) + 13px + env(safe-area-inset-bottom))}
  #hud #touch{--tool-row:max(27% + 73px,195px)}
- #hud #ammo{bottom:calc(min(9.4vw,8.6vh,59px) + 13px + env(safe-area-inset-bottom));max-width:43%;width:auto}
- #hud #ammo small,#hud #ammo strong,.beltHelp span:last-child{display:none}
- #hud #ammo{flex-direction:row}
+ .beltHelp span:last-child{display:none}
  #hud #touch [data-do=swap],#hud #touch [data-do=reload]{bottom:max(15%,calc(min(9.4vw,8.6vh,59px) + 59px + env(safe-area-inset-bottom)))}
  #hud #touch [data-do=attack],#hud #touch [data-do=ads]{bottom:max(27%,calc(min(9.4vw,8.6vh,59px) + 102px + env(safe-area-inset-bottom)))}
  #hud,#dispatch{--stick-base:max(15vh,calc(min(9.4vw,8.6vh,59px) + 59px + env(safe-area-inset-bottom)))}

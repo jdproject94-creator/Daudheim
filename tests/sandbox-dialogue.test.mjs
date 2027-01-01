@@ -13,7 +13,7 @@ import {restore,snapshot} from '../dist/vault.js'
 
 const player=()=>({x:12,z:19,elapsed:0,hp:100,climate:conditions(0),known:new Set(),identity:{name:'Lea Vogel'},hunger:80,thirst:70,sleep:90,cacheState:{}})
 const guard={name:'Lynx',faction:'Merc',role:'Field Operative'}
-const patron={name:'Kurt Stein',faction:'Draugr',seated:true,where:'The Eighth Horn'}
+const patron={name:'Kurt Stein',faction:'Draugr',seated:true,where:'The Ninth Horn'}
 const forbidden=/50[ ,]?000|voiceprint|proof of life|last transmission|lost (?:a[n]? )?(?:hour|time)|touch(?:es|ing)? (?:the )?(?:stone|obelisk)|glove|first (?:field )?tape|field cam intake|data-story|undefined|\bNaN\b/i
 
 test('all named conversations have matching replies without old story prompts or a premature tape hint',()=>{
@@ -87,12 +87,13 @@ test('dialogue follows live warnings and reports without inventing a missing pat
 
 test('recognition updates without a thought display, even with old player data',()=>{
  const p={...player(),contact:{...guard,range:9},thought:{text:'legacy line',until:20}}
- const labels={strong:{},small:{}}
- const tag={dataset:{},firstChild:{},querySelector:key=>labels[key]}
+ const labels={strong:{},small:{},'.contactCrest':{},'.contactRange':{},'.contactAction':{}}
+ const tag={hidden:true,dataset:{},firstChild:{},querySelector:key=>labels[key]}
  observe(p,tag)
  assert.equal(tag.hidden,false)
  assert.equal(labels.strong.textContent,guard.name)
- assert.match(labels.small.textContent,/Field Operative.*9 m/)
+ assert.equal(labels.small.textContent,'Field Operatives')
+ assert.equal(labels['.contactRange'].textContent,'9 m')
  assert.match(tag.firstChild.innerHTML,/sightPhoto/)
  p.consume={item:'water'}
  observe(p,tag)
@@ -100,7 +101,7 @@ test('recognition updates without a thought display, even with old player data',
  p.consume=null;p.contact.range=6
  observe(p,tag)
  assert.equal(tag.hidden,false)
- assert.match(labels.small.textContent,/6 m/)
+ assert.equal(labels['.contactRange'].textContent,'6 m')
  p.contact=null
  observe(p,tag)
  assert.equal(tag.hidden,true)

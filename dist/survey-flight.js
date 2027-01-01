@@ -99,7 +99,7 @@ function smooth(a,b,x){const u=clamp((x-a)/(b-a));return u*u*(3-2*u)}
 
 // Reuse the rifle's swept projectile pool. The player proxy follows
 // crouching and jumping, with armour applied to the actual impact region.
-function countermeasure(scene,phys,sound,d){
+function countermeasure(scene,phys,sound,d,strikes,waterFX){
  const torso=V(),forward=V(0,0,-1)
  const ray=new T.Ray(),sphere=new T.Sphere(),hit=V(),muzzle=V(),initial=V()
  const pose={position:V(),quaternion:new T.Quaternion()}
@@ -126,7 +126,9 @@ function countermeasure(scene,phys,sound,d){
   p.shotFrom={x:initial.x,z:initial.z,damage:before-p.hp}
   sound.hurt(p,before-p.hp,'shot')
  }
- const rounds=magazine(phys,[pilot],ray,test,()=>{},hurt)
+ const rounds=magazine(phys,[pilot],ray,test,(distance,blood,head,hit)=>{
+  strikes?.surface(ray,distance,hit,.72,blood||hit.kind==='plate')
+ },hurt,(ray,length)=>waterFX?.crossing?.(ray,length))
  function tick(player,dt){
   if(!d.active&&air<=0)return
   p=pilot.player=player
@@ -202,7 +204,7 @@ export function surveyFlight(scene,land,sound,ui){
  scene.add(root)
  const aim=V(),pos=V(),goal=V()
  let weapon,phys,hum=0,check=0
- function bind(collision){phys=collision;weapon=countermeasure(scene,phys,sound,d)}
+ function bind(collision,strikes){phys=collision;weapon=countermeasure(scene,phys,sound,d,strikes,land.waterFX)}
  function reset(){
   root.visible=d.active=cargo.visible=false
   d.hp=0;hum=check=0

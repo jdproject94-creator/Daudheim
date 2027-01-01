@@ -1,5 +1,5 @@
 // Local, opt-in browser diagnostics. Never record inputs, save data or URLs.
-// Keep frame sampling allocation-free. Percentiles use the last 2048 samples.
+// Legacy series retain 2048 samples. The separate pace report spans one minute.
 function series(){
  const values=new Float32Array(2048)
  let count=0,sum=0,peak=0
@@ -45,14 +45,69 @@ export function gpuTimers(gl,accept){
   }
  }
 }
+// One minute of active gameplay at up to 240 Hz. Pair each rAF gap with
+// the work submitted by its opening callback. GPU results arrive later.
+// These timestamps are browser cadence, never a scanout measurement.
+export function paceWindow(){
+ const size=16384,period=60000,targetMs=16.67
+ const gaps=new Float64Array(size),update=new Float32Array(size),gpu=new Float32Array(size)
+ const ids=new Float64Array(size)
+ let first=0,count=0,durationMs=0
+ function trim(){
+  durationMs-=gaps[first];first=(first+1)%size;count--
+ }
+ function add(id,gap,cpu){
+  if(count===size)trim()
+  const i=(first+count)%size
+  ids[i]=id;gaps[i]=gap;update[i]=cpu;gpu[i]=NaN
+  durationMs+=gap;count++
+  while(count>1&&durationMs-gaps[first]>=period)trim()
+ }
+ function resolve(id,ms){
+  // A backed-up query can outlive many skipped samples. Never attach
+  // its result to a different frame after a menu or a reset.
+  for(let j=count-1;j>=0;j--){
+   const i=(first+j)%size
+   if(ids[i]===id){gpu[i]=ms;return}
+   if(ids[i]&&ids[i]<id)return
+  }
+ }
+ function read(detail=false){
+  const frames=new Float64Array(count),updates=new Float32Array(count),draws=new Float32Array(count)
+  let late=0,over25=0,n=0,m=0
+  const samples=detail?[]:undefined
+  for(let j=0;j<count;j++){
+   const i=(first+j)%size,ms=gaps[i]
+   frames[j]=ms
+   if(ms-targetMs>1e-8)late++
+   if(ms>25)over25++
+   if(Number.isFinite(update[i]))updates[n++]=update[i]
+   if(Number.isFinite(gpu[i]))draws[m++]=gpu[i]
+   if(detail)samples.push([ids[i],ms,update[i],gpu[i]])
+  }
+  frames.sort()
+  const at=q=>count?frames[Math.ceil(count*q)-1]:null
+  const tail=(a,len)=>len?a.subarray(0,len).sort()[Math.ceil(.99*len)-1]:null
+  const p99=at(.99),complete=durationMs>=period-1e-7
+  return {targetMs,count,durationMs,complete,p50:at(.5),p95:at(.95),p99,max:at(1),
+   overBudget:late,over25,pass:complete?p99-targetMs<=1e-8:null,
+   updateSamples:n,updateP99:tail(updates,n),gpuSamples:m,gpuP99:tail(draws,m),
+   columns:detail?['id','frameMs','updateMs','gpuMs']:undefined,samples}
+ }
+ return {add,resolve,read,reset(){first=count=durationMs=0}}
+}
+
 export function playMetrics(clock=()=>performance.now()){
+ const minute=paceWindow()
  const frames=series(),update=series(),stalls=[],events=[],longTasks=[]
  const slow=[],gpu=series(),phases={},counters={}
  let timers,worker,id=0,stamp,active=false,previous=false,elapsed=0,heap,heapDelta
- function connect(gl,jobs){
+ let context,settings
+ function connect(gl,jobs,cfg){
+  context=gl;settings=cfg
   worker=jobs?.stats
   timers=gpuTimers(gl,(frame,ms)=>{
-   gpu.add(ms)
+   gpu.add(ms);minute.resolve(frame,ms)
    const entry=slow.findLast(e=>e.id===frame)
    if(entry)entry.gpuMs=ms
   })
@@ -74,7 +129,9 @@ export function playMetrics(clock=()=>performance.now()){
   phases[name]=(phases[name]||0)+now-stamp;stamp=now
  }
  function capture(ms){
-  if(!previous||ms<=33&&elapsed<=33)return
+  // Keep detailed phase snapshots for real hitches. Millisecond clock
+  // quantization near 60 Hz must not allocate a snapshot every other frame.
+  if(!previous||ms<=17&&elapsed<=16.67)return
   const entry={id,at:startMs,frameMs:ms,updateMs:elapsed,phases:{...phases},gl:{...counters},
    heapDeltaBytes:heapDelta,graphics:{...graphics},worker:worker?{...worker}:null}
   log(slow,entry)
@@ -85,6 +142,7 @@ export function playMetrics(clock=()=>performance.now()){
   if(last!==null&&now>last){
    const ms=now-last
    frames.add(ms)
+   minute.add(previous?id:0,ms,previous?elapsed:NaN)
    capture(ms);previous=false
    if(ms>50)over50++
    if(ms>100){
@@ -132,7 +190,10 @@ export function playMetrics(clock=()=>performance.now()){
   start(name){span=name;start=clock()},
   finish(ok=true){if(span)record(span,start,ok);span=null},
   task(at,ms){log(longTasks,{at,ms})},
-  report:()=>({slowFrames:slow.slice(),gpuMs:timers?gpu.read():null,worker:worker?{...worker}:null,framesMs:frames.read(),updateMs:update.read(),over50,over100,droppedMs,
+  resetMinute(){minute.reset();last=null;previous=false;slow.length=0},
+  report:(detail=false)=>({pace:minute.read(detail),
+   renderPx:context?[context.drawingBufferWidth,context.drawingBufferHeight]:null,fpsLimit:settings?.fpsLimit,
+   slowFrames:slow.slice(),gpuMs:timers?gpu.read():null,worker:worker?{...worker}:null,framesMs:frames.read(),updateMs:update.read(),over50,over100,droppedMs,
    graphics:graphics?{...graphics}:null,stalls:stalls.slice(),events:events.slice(),longTasks:longTasks.slice()})
  }
 }
@@ -140,12 +201,13 @@ export function installProfiler(){
  const sample=playMetrics(),panel=document.createElement('div')
  panel.style.cssText='position:fixed;z-index:4050;pointer-events:none;bottom:8px;right:8px;padding:6px 9px;background:#111d;color:#ddd;font:12px/1.4 monospace;white-space:pre'
  document.body.append(panel)
- window.daudheimProfile=sample.report
+ window.daudheimProfile=()=>sample.report(true)
  document.addEventListener('keydown',event=>{
-  if(event.code!=='F7'||event.repeat)return
+  if(event.repeat||event.code!=='F7')return
+  if(event.shiftKey){event.preventDefault();sample.resetMinute();next=0;return}
   event.preventDefault()
   const a=document.createElement('a')
-  a.href=URL.createObjectURL(new Blob([JSON.stringify(sample.report(),null,2)],{type:'application/json'}))
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(sample.report(true))],{type:'application/json'}))
   a.download='Daudheim-profile.json';a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),5000)
  })
@@ -166,17 +228,19 @@ export function installProfiler(){
   sample.frame(now,playing&&!document.hidden)
   if(now<next||document.hidden)return
   next=now+1000
-  const {framesMs:f,updateMs:u,graphics:g,over100,events,gpuMs,slowFrames,worker}=sample.report()
+  const {pace:f,graphics:g,events,slowFrames,worker}=sample.report()
   const slow=slowFrames.at(-1)
   const dominant=slow&&Object.entries(slow.phases).sort((a,b)=>b[1]-a[1])[0]
   const event=events.at(-1),load=events.findLast(e=>!e.name.includes(' → '))
-  panel.textContent='Frame ms  P50 '+f.p50.toFixed(1)+'  P95 '+f.p95.toFixed(1)+'  P99 '+f.p99.toFixed(1)+
-   '\nUpdate P95 '+u.p95.toFixed(1)+' ms  /  >100 ms frames '+over100+
+  const fmt=x=>x==null?'—':x.toFixed(2)
+  const state=f.complete?(f.pass?'PASS':'ABOVE TARGET'):Math.floor(f.durationMs/1000)+' / 60 s'
+  panel.textContent='Frame P99  '+fmt(f.p99)+' / 16.67 ms    '+state+
+   '\n'+f.count+' frames  /  '+f.overBudget+' over budget  /  '+f.over25+' over 25 ms'+
+   '\nUpdate P99  '+fmt(f.updateP99)+' ms  /  GPU P99  '+(f.gpuSamples?fmt(f.gpuP99)+' ms':'unavailable')+
    (g?'\nDraws '+g.calls+'  /  Triangles '+g.triangles+'  /  Textures '+g.textures:'')+
-   '\nGPU P95 '+(gpuMs?.count?gpuMs.p95.toFixed(1)+' ms':'unavailable')+'  /  Programs '+(g?.programs??'—')+
    (worker?'\nWorker '+(worker.failed?'fallback':worker.world+' surveys / '+worker.hits+' route hits'):'')+
    (dominant?'\nLast hitch '+slow.frameMs.toFixed(1)+' ms  /  '+dominant[0]+' '+dominant[1].toFixed(1)+' ms  /  links '+(slow.gl.linkProgram||0):'')+
-   '\nF7  Save local profile'+
+   '\nF7  Export   /   Shift+F7  Restart minute'+
    (load?'\n'+load.name+'  '+Math.round(load.ms)+' ms'+(load.ok?'':'  failed'):'')+
    (event&&event!==load?'\n'+event.name+'  '+Math.round(event.ms)+' ms':'')
  }

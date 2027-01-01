@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from '../dist/lib/three.module.min.js'
 import {wunderNames,wunderText,wunderViewerId} from '../dist/wunder-names.js'
-import {regions,safe} from '../dist/sector.js'
+import {regions,safe,torWunderClearance,torWunderAnchorMin} from '../dist/sector.js'
 import {disturbance,materialKit} from '../dist/anomaly-effects.js'
 import {advance,boundary,clearance,position,surface} from '../dist/anomaly-fields.js'
 import {anomalies} from '../dist/anomalies.js'
@@ -38,6 +38,22 @@ test('Wunders preserve survey pins and keep their entire sweep away from protect
    }
   }
  }
+})
+test('Tor and central woodland remain Wunder-free while field identities and outer distribution persist',()=>{
+ const rebuilt=regions()
+ assert.equal(rebuilt.fields.length,639)
+ assert.deepEqual(rebuilt.fields.map(f=>[f.x,f.z,f.variant]),map.fields.map(f=>[f.x,f.z,f.variant]))
+ const moved=map.fields.filter(f=>f.torBoundaryPrevious)
+ assert.ok(moved.length>0)
+ for(const f of map.fields){
+  assert.ok(Math.hypot(f.x,f.z)>=torWunderAnchorMin)
+  assert.ok(Math.hypot(f.x,f.z)-f.reach>=torWunderClearance)
+  if(f.torBoundaryPrevious){
+   assert.ok(Math.hypot(f.torBoundaryPrevious.x,f.torBoundaryPrevious.z)<torWunderAnchorMin)
+   assert.ok(Math.hypot(f.x,f.z)<742)
+  }
+ }
+ assert.ok(regions(true).fields.some(f=>Math.hypot(f.x,f.z)<torWunderClearance))
 })
 test('Pulse warnings lead expansion and replay identically after time jumps',()=>{
  for(const f of samples.slice(6)){
@@ -285,7 +301,13 @@ test('Blitz keeps the lightning origin inside dense black smoke across detail le
   assert.ok(soot.getY(0)>.7*c.height&&soot.getY(0)<.78*c.height)
   assert.ok(color.getW(0)>.9&&color.getZ(0)<.025)
   assert.ok(Math.hypot(spread.getX(0),spread.getY(0))>2)
-  assert.ok(bolt.geometry.drawRange.count>0)
+  const count=bolt.geometry.drawRange.count
+  assert.ok(count>0&&count<=v.count)
+  // Read the tip of the last crossed ribbon of the primary channel.
+  const k=((distance<56?32:16)-1)*24
+  const tip=['getX','getY','getZ'].map(axis=>(v[axis](k+2)+v[axis](k+5))*.5)
+  const {dx,dz,yGround}=c.blitz
+  assert.ok(Math.hypot(tip[0]-dx,tip[1]+c.y-yGround,tip[2]-dz)<.001)
   // The centre billow undulates vertically by up to 8 cm.
   for(const axis of ['getX','getY','getZ'])
    assert.ok(Math.abs(soot[axis](0)-(v[axis](0)+v[axis](1))*.5)<(axis==='getY'?.081:.001))

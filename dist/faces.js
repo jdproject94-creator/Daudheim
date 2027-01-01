@@ -7,5 +7,5 @@ export function photoStyle(contact){
  if(styled)return styled
  const {face,gender}=person(contact??{})
  const row=(gender?2:0)+Math.floor(face/4)
- return '--film:url(cast-faces.webp);--enlarge:400% 400%;--cut:'+(face%4*100/3)+'% '+(row*100/3)+'%;'
+ return '--film:url(cast-faces.webp?v=ink1);--enlarge:400%;--cut:'+(face%4*100/3)+'% '+(row*100/3)+'%;'
 }

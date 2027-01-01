@@ -12,6 +12,10 @@ Read and follow skills/self-refine-skill/SKILL.md
 
 ## Grimdark PS1
 
+For architecture, the Ninth Horn in The Tor is the #1 visual reference. Inspect its v279 exterior, doors, hanging sign and taproom in chapter 12 of the design manual and in the game before designing or revising any structure. Preserve the Germanic industrial, grimdark late-PS1 style. Follow the load path of every brace and bracket, align the timber grain and keep plaster, ironwork, wear and brightness consistent. Vary buildings by purpose and setting. Compare the result directly with the Ninth Horn before approval.
+
+For all architecture and settlement work, tie every visible light to a fixture with deliberate color, direction and reach. Follow its falloff across adjacent materials to the ground. Preserve dark intervals and check occlusion at eaves, posts, floors and closed doors. Prefer baked or shared contributions and profile additional dynamic lighting. Review matched near and gameplay views at night, dusk and daylight.
+
 Use the wild boar, revised Corpse Hounds and Barrowmen as visual and sound references for new Daudheim content. Keep the guide current as the art direction develops.
 
 - Use Soft wobble by default across playable scenes. Cold print defaults off. Respect saved choices. Apply vertex snapping after world deformation. Keep sights, first-person equipment, shadow maps and interface geometry steady. Test both effects independently and together, and preserve the saved pixel detail when both are off.
@@ -27,6 +31,8 @@ Use the wild boar, revised Corpse Hounds and Barrowmen as visual and sound refer
 - Render showcases at native 1920 × 1080. Stage them in Daudheim environments with natural ambience, close detail and readable action. End with the Daudheim logo.
 
 ## First-person firearm clearance
+
+- For every new or changed weapon, sight or held item, check clearance against the cigarette, HUD and sight picture with fresh, half-burned and nearly spent cigarettes. Review equip, aim, lower, action and stow in motion. Run tests/smoke-clearance.test.mjs and tests/smoking.test.mjs. Add a pose case for new rigs outside the gun registry. Keep these checks out of the runtime.
 
 - Every firearm inherits automatic cover tilt and hold-H high ready through the shared weapon rig. Supply the fitted muzzle tip and bore in receiver centimetres, forward along −Z, and the normal grip and sight sockets. Use weightKg when known. New muzzle devices must update the fitted tip.
 - Keep the probe based on the unraised firing pose after crouch and lean. Transform the receiver before solving both wrists. Keep optics, reload contacts, camera and recoil independent. Never fire or spend ammunition with the muzzle obstructed.

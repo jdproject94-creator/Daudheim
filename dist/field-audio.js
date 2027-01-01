@@ -8,7 +8,7 @@ export const reports={
  pm:['pistol',.98,.93],falcon:['pistol',1.13,.91],
  stk47:['stk',1,1],wraith:['rifle',1.11,.88],ulf:['rifle',.94,1],berkut:['rifle',.88,.98],
  vektor:['rifle',1.04,.96],lance:['rifle',.91,1.04],
- grom:['scatter',1,1.13],norn:['scatter',.88,1.19],brine:['scatter',1.09,1.1],
+ wardbore:['scatter',.95,1.08],grom:['scatter',1,1.13],norn:['scatter',.88,1.19],brine:['scatter',1.09,1.1],
  jackal:['heavy',1.08,1.05],lynx:['heavy',.96,1.12],eiger:['heavy',.84,1.16]
 }
 // Match hand contact in the view model. Crossing a keyframe, even on a
@@ -27,7 +27,8 @@ export const eating={
  kit:[[.323,'pop',.15,1.28],[.558,'stim',.3],[.81,'cloth',.15,.84]],
  water:[...openCanteen,[.394,'tilt',.116],[.56,'sip',.3],[.70,'gulp',.25],...closeCanteen],
  refill:[...openCanteen,[.444,'dip',.30],...closeCanteen],
- coffee:[[.23,'tab',.235],[.54,'glug',.19,1.18],[.68,'glug',.16]],
+ coffee:[[.024,'grip',.052],[.156,'pull',.251],[.387,'tilt',.089],
+  [.526,'sip',.14],[.658,'gulp',.135],[.797,'lower',.053]],
  stew:tinned('broth'),porridge:tinned('oats'),
  ration:packed('rye'),roast:packed('roll')
 }
@@ -84,34 +85,27 @@ function discharge(ctx,kind,render){
  })
 }
 
-function hit(ctx,key,render){
- const hard=key==='chip'||key==='ricochet',head=key==='crack'
- return render(ctx,hard?.63:.38,(tone,noise,steel)=>{
+// Retain the original body impact. Trim the sustained low end and dry
+// scatter in the mix so that a burst never acquires a second report.
+function hit(ctx,render){
+ const buffer=render(ctx,.38,(tone,noise)=>{
   const t=.016
-  noise(t,.077,268,hard?6850:2410,1.32)
-  noise(t,.103,81,hard?1530:585,2.51)
-  noise(t+.005,.166,39,268,hard?2.26:4.23)
-  if(hard){
-   // Fragments settle at successively smaller intervals.
-   for(let i=0;i<24;i++){
-    const at=t+.008+Math.random()**1.79*.41,hz=rnd(509,3790)
-    noise(at,rnd(.007,.049),650,7010,rnd(.29,.99)*(1-2*at))
-    tone(at,.043,hz,hz,rnd(.069,.23)*(1-2*at),.16)
-   }
-   if(key==='ricochet'){
-    steel(t,1.1,.84)
-    for(const hz of [1683,2536,4122])tone(t,.169,hz,hz,.16,.11)
-    noise(.041,.37,742,3570,.43,.033)
-   }
-  }else{
-   if(head)for(const at of [.018,.031,.044])noise(at,.027,618,7750,1.37)
-   for(let i=0;i<18;i++){
-    const at=t+.01+Math.random()**1.86*.173
-    noise(at,rnd(.005,.058),218,rnd(790,3860),rnd(.13,.57))
-   }
-   noise(.065,.247,182,1330,.71,.041)
+  noise(t,.077,268,2410,1.32)
+  noise(t,.103,81,585,2.51)
+  noise(t+.005,.166,39,268,4.23)
+  for(let i=0;i<18;i++){
+   const at=t+.01+Math.random()**1.86*.173
+   noise(at,rnd(.005,.058),218,rnd(790,3860),rnd(.13,.57))
   }
+  noise(.065,.247,182,1330,.71,.041)
  })
+ const data=buffer.getChannelData(0)
+ let low=0
+ for(let i=0;i<data.length;i++){
+  low+=.053*(data[i]-low)
+  data[i]=(data[i]-.67*low)*Math.exp(-Math.max(0,i/buffer.sampleRate-.032)*35)
+ }
+ return buffer
 }
 
 function handling(ctx,key,render){
@@ -337,6 +331,6 @@ export function fieldClip(ctx,key,render){
  if(key.startsWith('report:'))return discharge(ctx,key.slice(7,-1),render)
  if(key.startsWith('drone:'))return drone(ctx,Number(key.slice(6)),render)
  if(key.startsWith('surge:'))return surge(ctx,Number(key.slice(6)),render)
- if(key==='crack'||key==='chip'||key==='ricochet'||key==='flesh')return hit(ctx,key,render)
+ if(key==='flesh')return hit(ctx,render)
  return handling(ctx,key,render)
 }

@@ -8,6 +8,9 @@ import {regions,safe,conditions} from '../dist/sector.js'
 import {factions} from '../dist/factions.js'
 import {ecology} from '../dist/ecology.js'
 import {settlement} from '../dist/actors.js'
+import {stone} from '../dist/crossing.js'
+import {torStairs} from '../dist/stair-profile.js'
+import {startLife,locate} from '../dist/roadlife.js'
 import {transit} from '../dist/transit.js'
 import {buildVillage} from '../dist/village.js'
 import {tavern} from '../dist/tavern.js'
@@ -114,7 +117,7 @@ test('stride uses measured travel, including a stop. Reload animation fits an ex
  assert.equal(m.poseNear,false)
 })
 
-test('the four Tor patrols, a stationary guard and an Obelisk traveller share actual town geometry',t=>{
+test('the four Tor patrols pass a guard without triggering a scripted departure',t=>{
  const pixels=(w,h)=>({data:new Uint8ClampedArray(w*h*4)})
  const ctx=new Proxy({createImageData:pixels,getImageData:(x,y,w,h)=>pixels(w,h),
   createLinearGradient:()=>ctx,createRadialGradient:()=>ctx,measureText:()=>({width:20})
@@ -134,11 +137,11 @@ test('the four Tor patrols, a stationary guard and an Obelisk traveller share ac
  const p={x:8,z:3,hp:100,elapsed:0}
  const [departure]=travellers.travellers
  town.update(0,false,p)
- let passed=false,around=false
+ let around=false
  for(let tick=0;tick<4350;tick++){
   const t=p.elapsed=tick/30
   index(p);patrol(p,t);travellers(p,t)
-  if(departure.atGate!=null)passed=true
+  assert.equal(departure.alive,false)
   for(const a of patrol.walkers){
    const [x,z]=a.route(t)
    const error=distance(a,{x,z})
@@ -147,10 +150,45 @@ test('the four Tor patrols, a stationary guard and an Obelisk traveller share ac
    assert.equal(phys.blocked(a.x,a.z,.309),false)
    near(a,guard)
    for(const b of patrol.walkers)if(b!==a)near(a,b)
-   if(departure.alive&&departure.body.visible)near(a,departure)
   }
  }
- assert.ok(around&&passed)
+ assert.ok(around)
+ // Use the real streamed road actors and the same geometry on the stairs.
+ town.walls.push(stone)
+ const walls=collision(town.walls)
+ const land={fields:[],walls:town.walls,features:[],indoors:()=>false,shadow:()=>new Group(),footStairs:torStairs}
+ const cues=[],sound={cue(name){if(name==='hazeOut')cues.push(name)}},ui={notify(){}}
+ const enemies=factions(scene,land,walls,sound,ui)
+ const road=ecology(scene,land,walls,sound,enemies,{}, {list:[]})
+ const crossing=transit(scene,walls,sound,ui,road),[out]=crossing.travellers
+ const player={x:4,z:-63,y:0,yaw:0,elapsed:0,hp:100,climate:conditions(0),stance:0,sprint:0,known:new Set(),walk:0,alert:0,drops:[]}
+ startLife(player)
+ const [s,...others]=player.life.squads
+ for(const other of others)other.brake=500
+ Object.assign(s,{from:'camp-1',to:'vesna',meters:106,homeward:{reason:'work'},brake:0,order:{kind:'home'}})
+ locate(s,0,s)
+ const crowd=bindCrowd(walls,ground,a=>!!a.ally,road.list,staff,patrol.walkers,crossing.travellers)
+ enemies.reset(player);road.reset(player)
+ const walked=new Set(),departures=new Set()
+ for(let tick=0;tick<240*15;tick++){
+  const dt=1/15,t=player.elapsed+=dt
+  crowd(player);patrol(player,t);road.update(player,dt,t,[]);crossing(player,t)
+  const onRoad=road.list.filter(m=>m.active&&m.s===s)
+  for(const m of onRoad){
+   if(m.z< -40&&m.z> -60)walked.add(m.name)
+   assert.equal(walls.blocked(m.x,m.z,.309),false)
+  }
+  if(out.alive){
+   assert.ok(out.z< -74&&out.z>stone.z+1.04)
+   assert.ok(Math.abs(out.x)<.47)
+   assert.ok(!onRoad.some(m=>m.name===out.info.name))
+   departures.add(out.info.name)
+  }
+  if(departures.size===2&&!out.alive)break
+ }
+ assert.deepEqual([...walked],s.members.map(q=>q.name))
+ assert.deepEqual([...departures],s.members.map(q=>q.name))
+ assert.equal(cues.length,2)
 })
 
 test('overlapping raid arrivals separate on hydration and stay clear of active road crews',()=>{
@@ -190,7 +228,7 @@ test('the separate Messel lift, filing queue, clerk and departing crew stay clea
  const clerk=scene.getObjectByName('Marta Dietz · Altland processing clerk')
  const workers=[]
  scene.traverse(body=>{if(body.userData.contact)workers.push(body)})
- assert.equal(workers.length,12)
+ assert.equal(workers.length,16)
  // The Pit has no free-roaming AI. Check its authored clock directly so
  // the transfer, lift and filing desk remain in lockstep after seeking.
  for(let tick=0;tick<176*30;tick++){

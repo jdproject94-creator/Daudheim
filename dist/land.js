@@ -1,3 +1,7 @@
+import {riverMist,valleyMistScale} from './river-mist.js'
+import {size as currentSize} from './river-current.js'
+import {lodgeLocal,lodgePath} from './hunt-layout.js'
+import {riverDrift} from './river-drift.js'
 import {hostTexture} from './frozen-host.js'
 import {biomeTexture} from './biome-texture.js'
 import {wayTexture,gateRadius} from './wayprint.js'
@@ -8,15 +12,15 @@ import {ashAxisGLSL} from './ash-wind.js'
 import {westernRange} from './vanaheim.js'
 import {easternRange} from './jotunheim.js'
 import {iceFront} from './niflheim.js'
-import {coronaPlate,solarRadius} from './eclipse.js'
+import {coronaPlate,riftPlate,solarRadius} from './eclipse.js'
 import {caldera} from './muspelheim.js'
 import {earthPrint} from './earth-print.js'
 import {shorelife} from './shorelife.js'
 import * as T from './lib/three.module.min.js'
 import {stairProfile} from './stair-profile.js'
 import {villageSteps} from './village.js'
-import {highlands,horizonGLSL} from './highlands.js'
-import {LIMIT,places,regions,conditions,verge,rng} from './sector.js'
+import {highlands,horizonGLSL,landmarkRanges} from './highlands.js'
+import {LIMIT,places,regions,conditions,verge,rng,ease} from './sector.js'
 import {crest} from './rift-crowns.js'
 import {ground,bed,sample,seams,mineral,waterline} from './terrain.js'
 import {waterSurface,bedOffset} from './water-surface.js'
@@ -254,6 +258,10 @@ void main(){
 
  sky=mix(sky,vec3(dot(sky,vec3(.26,.62,.12))),.14*night);
  sky=mix(haze,sky,1.-.75*mist);
+ sky*=1.-rupture.x*vec3(.945,.963,.96);
+ if(rupture.z+rupture.w>0.){
+  sky+=fracture(dir,t)*(.96-.23*mass)+rupture.z*vec3(.225,.021,.003)*mass*mass;
+ }
  sky=blackSun(sky,dir,mist,density*(1.-blod*.64*(1.-shroud*.59)));
  gl_FragColor=vec4(summits(sky,dir,mist,night),1.);
  #include <colorspace_fragment>
@@ -627,7 +635,7 @@ function hinterland(root,n,soft,groundMat,waterFX){
   }
  }
 }
-function valley(U,soft,walls,fields,waterFX){
+function valley(U,soft,walls,fields,waterFX,yard){
  // Refill a shared snapped window only after sixteen metres of movement.
  // Ground and river share vertices. Only submerged cells have water triangles.
  const n=soft?142:194,stride=n+1
@@ -640,6 +648,8 @@ function valley(U,soft,walls,fields,waterFX){
  flood.setAttribute('position',xyz)
  // Inherit subsequent lighting bindings while keeping the soil print local.
  const soilUniforms=Object.create(U)
+ soilUniforms.yardLight={value:yard.map}
+ soilUniforms.yardBounds={value:yard.bounds}
  soilUniforms.hostPrint={value:hostTexture()}
  soilUniforms.landBelts={value:biomeTexture()}
  soilUniforms.ways={value:wayTexture(T)}
@@ -675,6 +685,8 @@ uniform vec3 handOrigin;
 varying vec2 soilMask;
 varying float bankMask;
 uniform float uWaterLevel;
+uniform sampler2D yardLight;
+uniform vec4 yardBounds;
 uniform sampler2D pastShade,nextShade,tread,landBelts,ways,hostPrint;
 uniform float powder,scour,totality;
 uniform sampler2D rainTop;
@@ -693,12 +705,19 @@ void main(){
  float dist=length(d);
  float nd=abs(d.y)/dist;
  vec2 cell=floor(p*28.)/28.;
+ // Rotate and stretch distant sampling across the grain. A one-metre
+ // repeating texture becomes a visible grid on bare settlement slopes.
+ vec2 driftUV=mat2(.58,.37,-.37,.58)*p;
+ float distant=smoothstep(10.,44.,dist);
  vec2 pigment=mix(cell,p,smoothstep(6.,17.,dist));
  vec3 grain=texture2D(tex,pigment*.23).rgb;
  vec3 grit=texture2D(tex,pigment*.92).rgb;
+ vec3 sweep=texture2D(tex,driftUV*.027).rgb;
+ grain=mix(grain,vec3(.48)+.52*(sweep-.48),distant*.86);
+ grit=mix(grit,vec3(.49)+.36*(sweep.gbr-.49),distant*.84);
  float stones=smoothstep(.68,.78,grit.g*.53+grit.r*.47);
  float bed=grit.r+.7*grit.g+.37*grit.b-1.035;
- float a=n(p*.047),b=n(p*.109+.84),c=n(p*.52);
+ float a=mix(n(p*.047),sweep.r,distant*.76),b=mix(n(p*.109+.84),n(driftUV*.049),distant*.72),c=n(p*.52);
  // The north approach follows the original lane up to the foot of
  // the earthworks and then bends east to meet the gate on the crown.
  float bend=1.-smoothstep(-154.,-126.,p.y)+smoothstep(-34.,-32.,p.y);
@@ -711,6 +730,14 @@ void main(){
  x=abs(x+.38*(a-.5)+.14*(grain.g-.5));
  x+=7.*smoothstep(30.9,33.,-p.y)*(1.-smoothstep(89.,96.,-p.y))*(1.-smoothstep(36.,42.,abs(p.x)));
  float soil=smoothstep(2.2,4.3,x+1.5*(b-.5));
+ if(p.x>0.&&p.x<36.&&p.y> -138.&&p.y< -127.){
+  float path=100.;
+  ${lodgePath.slice(1).map((q,i)=>{
+   const a=lodgePath[i],v=(n)=>n.toFixed(4)
+   return `{vec2 start=vec2(${v(a.x)},${v(a.z)}),edge=vec2(${v(q.x-a.x)},${v(q.z-a.z)});vec2 d=p-start;path=min(path,length(d-edge*clamp(dot(d,edge)/dot(edge,edge),0.,1.)));}`
+  }).join('\n')}
+  soil*=mix(.22,1.,smoothstep(.34,.93,path+.32*(c-.5)+.2*(a-.5)));
+ }
  float rut=abs(x-1.04+.18*sin(.34*p.y+.7));
  float tire=1.-smoothstep(.07,.32,rut+.07*(c-.5));
  float depth=(a*.29+b*.46+grain.r*.17+c*.08)+.107*tire-.158*soil;
@@ -790,8 +817,8 @@ void main(){
  float seam=smoothstep(.19,.92,topo.z+(a-.5)*.44);
  float fault=abs(.42*grain.r+.58*b-.57);
  float crack=(1.-smoothstep(.003,.016,fault))*seam*smoothstep(.36,.62,a);
- float layer=fract(pt.y*2.75+.26*b+sin(.062*p.x+.027*p.y)*.3);
- float striation=.59+.39*smoothstep(.08,.22,layer)+.14*step(.86,layer);
+ float layer=fract(pt.y*.68+1.43*b+.49*a+sin(.062*p.x+.027*p.y)*.3);
+ float striation=mix(.67+.31*smoothstep(.08,.22,layer)+.09*step(.86,layer),.85+.25*b,distant);
  vec3 sandstone=mix(vec3(.092,.064,.055),vec3(.25,.111,.074),a)*striation;
  float province=soilMask.y;
  vec3 vein=province<1.5?vec3(.27,.77,.94):province<2.5?vec3(.76,.34,1.):
@@ -871,6 +898,13 @@ void main(){
  }
  col*=1.-(.21+.32*day*(1.-.57*cloud))*groundOcclusion(pt);
 
+ // Only the freight apron samples this small static field.
+ vec2 yardUV=(pt.xz-yardBounds.xy)*yardBounds.zw;
+ if(all(lessThan(abs(yardUV-.5),vec2(.5)))){
+  vec2 yard=texture2D(yardLight,yardUV).rg;
+  col+=localPigment*vec3(.92,.48,.19)*yard.r*(1.-.46*day);
+  col*=1.-.48*yard.g;
+ }
  col*=1.+flash;
  // Add the hand lamp after the sky shadow and lightning passes.
  col+=groundLight(pt,normal)*(.035+min(localPigment,.23)*1.19);
@@ -895,7 +929,9 @@ void main(){
 const driftVS=`
 varying vec2 vUv;
 varying float weight;
-uniform float gust,ashGust;
+uniform float gust,ashGust,riverVapour,uWaterLevel,mist;
+uniform sampler2D uCurrent;
+uniform bool uOnRiver;
 void main(){
  vec2 shift=(gust-ashGust)*vec2(.52,-.17)+ashGust*.547*${ashAxisGLSL};
  vec2 delta=mod(position.xz+shift-cameraPosition.xz+54.,108.)-54.;
@@ -904,14 +940,28 @@ void main(){
  float h=position.y;
  vec2 center=cameraPosition.xz+delta+side*(uv.x-.5)*(21.+h*12.);
  weight=smoothstep(10.,20.,r)*(1.-smoothstep(38.,53.,r));
+ float y=cameraPosition.y+uv.y*(2.7+h*2.5)-1.93;
+ float pool=0.;
+ if(uOnRiver&&riverVapour>.001){
+  // Sample at the strip centre, never per fragment. The outer taps let
+  // vapour thin into riverside trees even where the current is zero.
+  vec2 at=(cameraPosition.xz+delta+.5)/${currentSize}.+.5;
+  vec2 tap=vec2(12./${currentSize}.,0.);
+  float bank=texture2D(uCurrent,at+tap.xy).a+texture2D(uCurrent,at-tap.xy).a
+            +texture2D(uCurrent,at+tap.yx).a+texture2D(uCurrent,at-tap.yx).a;
+  pool=min(1.,.55*texture2D(uCurrent,at).a+.18*bank);
+  float low=uWaterLevel-.58+uv.y*(2.65+h*1.5);
+  y=mix(y,low,smoothstep(0.,.18,pool)*smoothstep(0.,.18,riverVapour));
+ }
+ weight*=mist+riverVapour*pool*.94;
  vUv=uv;
- gl_Position=projectionMatrix*viewMatrix*vec4(center.x,cameraPosition.y+uv.y*(2.7+h*2.5)-1.93,center.y,1.);
+ gl_Position=projectionMatrix*viewMatrix*vec4(center.x,y,center.y,1.);
 }`
 const driftFS=`
 varying vec2 vUv;
 varying float weight;
 uniform vec3 haze;
-uniform float t,mist;
+uniform float t;
 uniform sampler2D tex;
 void main(){
  vec2 u=vUv;
@@ -919,7 +969,7 @@ void main(){
  layer+=texture2D(tex,u*vec2(.87,.32)+vec2(.034*t,.45)).r*.47;
  float band=1.-smoothstep(.055,.5,abs(u.x-.5));
  band*=smoothstep(.057,.29,u.y)*(1.-smoothstep(.28,.96,u.y));
- float alpha=band*weight*mist*smoothstep(.26,1.26,layer);
+ float alpha=band*weight*smoothstep(.26,1.26,layer);
  gl_FragColor=vec4(haze*1.19,alpha);
  #include <colorspace_fragment>
 }`
@@ -955,7 +1005,7 @@ export function* landscapeSteps(scene,cam,soft,cells=false,aimEye=cam){
  yield 'Building the villages'
  const {ruins,dens,fields}=regions()
  const footStairs=stairProfile()
- const {rooms,walls,lights,chimneys,relays,update:anim,feast,feastInk,outskirts}=yield* villageSteps(scene,ruins,null,footStairs,cells)
+ const {rooms,walls,lights,chimneys,hunt,freight,relays,update:anim,feast,feastInk,outskirts}=yield* villageSteps(scene,ruins,null,footStairs,cells)
  yield 'Raising the bastions'
  const mounts=bastions(scene,walls)
  const showBridges=trestles(scene,walls,footStairs)
@@ -964,14 +1014,17 @@ export function* landscapeSteps(scene,cam,soft,cells=false,aimEye=cam){
  yield 'Mapping the sky'
  const haze=new T.Color(0x85949b),fog=.0176
  scene.fog=new T.FogExp2(haze,fog);scene.fog.color=haze;scene.background=haze
- const U={westPlate:{value:westernRange()},giants:{value:easternRange()},glacier:{value:iceFront()},ventFlash:{value:0},streamers:{value:coronaPlate()},caldera:{value:caldera()},eruption:{value:0},stormShift:{value:new T.Vector2()},puddles:{value:0},skyFog:{value:fog},skyFrame:{value:new T.Matrix3()},stars:{value:starAtlas(soft)},highlands:{value:highlands(soft)},mist:{value:0},cloud:{value:0},day:{value:1},amber:{value:0},rainfall:{value:0},solar:{value:v()},pearl:{value:v(0,.4,-1)},reflectionLamps:{value:Array.from({length:4},()=>v())},t:{value:0},flash:{value:0},haze:{value:haze},tex:{value:noise()},fog:{value:fog},lamp:{value:v()},handOrigin:{value:v()}}
+ const U={westPlate:{value:westernRange()},giants:{value:easternRange()},glacier:{value:iceFront()},ventFlash:{value:0},streamers:{value:coronaPlate()},rifts:{value:riftPlate()},caldera:{value:caldera()},eruption:{value:0},stormShift:{value:new T.Vector2()},puddles:{value:0},skyFog:{value:fog},skyFrame:{value:new T.Matrix3()},stars:{value:starAtlas(soft)},highlands:{value:highlands(soft)},mist:{value:0},cloud:{value:0},day:{value:1},amber:{value:0},rainfall:{value:0},solar:{value:v()},pearl:{value:v(0,.4,-1)},reflectionLamps:{value:Array.from({length:4},()=>v())},t:{value:0},flash:{value:0},haze:{value:haze},tex:{value:noise()},fog:{value:fog},lamp:{value:v()},handOrigin:{value:v()}}
+ U.zoneRange={value:new T.Vector4(1,1,1,1)}
  const airborne=fallout(scene,U,chimneys,soft)
  const shade=shadeMap(U,walls,rooms,soft)
+ U.riverVapour={value:0}
  const wisps=groundMist(scene,U)
  const sky=new T.Mesh(new T.SphereGeometry(154,32,20),new T.ShaderMaterial({uniforms:U,vertexShader:vertex,fragmentShader:skyFS,side:T.BackSide,depthWrite:false}))
  const waterFX=waterSurface(U,waterline),shallows=shorelife(scene,waterFX,trees.plants)
+ const drift=riverDrift(scene,waterFX,walls)
  yield 'Tracing the riverbanks'
- const terrain=valley(U,soft,walls,fields,waterFX),floorMesh=terrain.root
+ const terrain=valley(U,soft,walls,fields,waterFX,freight.yard),floorMesh=terrain.root
  yield 'Preparing the weather'
  const gale=paleWind(scene,cam,soft)
  const shelterMap=rainCover(scene,U,[floorMesh,sky,trees.root])
@@ -1001,8 +1054,10 @@ export function* landscapeSteps(scene,cam,soft,cells=false,aimEye=cam){
  rain.frustumCulled=false;scene.add(rain)
  const seeds=Float32Array.from({length:rainPos.length},random)
  const buildings=new Map(),roomKey=(x,z)=>x+z*512
- function indexRoom(r){for(let x=floor((r.x-r.w/2)/32);x<=floor((r.x+r.w/2)/32);x++){
-  for(let z=floor((r.z-r.d/2)/32);z<=floor((r.z+r.d/2)/32);z++){
+ function indexRoom(r){
+  const c=Math.abs(Math.cos(r.yaw||0)),s=Math.abs(Math.sin(r.yaw||0)),w=(c*r.w+s*r.d)/2,d=(c*r.d+s*r.w)/2
+  for(let x=floor((r.x-w)/32);x<=floor((r.x+w)/32);x++){
+  for(let z=floor((r.z-d)/32);z<=floor((r.z+d)/32);z++){
    const k=roomKey(x,z)
    if(!buildings.has(k))buildings.set(k,[])
    buildings.get(k).push(r)
@@ -1013,11 +1068,14 @@ export function* landscapeSteps(scene,cam,soft,cells=false,aimEye=cam){
  function addRoom(r){rooms.push(r);indexRoom(r)}
  function indoors(x,z){
   const list=buildings.get(roomKey(floor(x/32),floor(z/32)))
-  if(list)for(const r of list)if(abs(x-r.x)<r.w/2&&abs(z-r.z)<r.d/2)return r
+  if(list)for(const r of list){
+   const p=r.yaw?lodgeLocal(r,x,z):{x:x-r.x,z:z-r.z}
+   if(abs(p.x)<r.w/2&&abs(p.z)<r.d/2)return r
+  }
  }
  const lightSky=daylight(U,sun,hemi)
  const illumination=lightRig(scene,cam,U,sun,hemi,torch,lights,fields,floorMesh,soft,indoors,aimEye)
- bindSurface(scene,{illumination,waterFX})
+ bindSurface(scene,{illumination,waterFX,riftMap:U.rifts.value})
  const colors=seams.map(s=>new T.Color(s.ink)),localTint=new T.Color()
  function bloom(light){
   // Keep the sky, fog, Lambert surfaces, ground and water in one palette.
@@ -1056,20 +1114,23 @@ export function* landscapeSteps(scene,cam,soft,cells=false,aimEye=cam){
   const stormIndex=climate.stormIndex||0
   U.stormShift.value.set((stormIndex*.618034)%1,(stormIndex*.414214)%1)
   if(level>.001||U.puddles.value>.001||climate.pale>.002)shelterMap.update(cam.position)
-  const base=U.skyFog.value=max(.0105,climate.fog*(.95-.13*warm))*(tuning?.fog??1)
+  const oldBase=U.skyFog.value=max(.0105,climate.fog*(.95-.13*warm))*(tuning?.fog??1)
+  // Extend clear-weather visibility without flattening fog, storms or Niflmist.
+  const base=oldBase*(.66+.34*ease(.013,.025,climate.fog))
   const distant=(soft?.356:.31)*max(.011,climate.fog)*(tuning?.fog??1)
   scene.fog.density=U.fog.value=zoom?1/((1-zoom)/base+zoom/distant):base
-  sky.scale.setScalar(1+zoom*2.28)
+  sky.scale.setScalar(2.2+zoom*1.08)
   lightSky(t,f,climate)
   sun.intensity*=tuning?.key??1
   bloom(light)
-  fall(t,climate,enclosed)
+  fall(t,climate,enclosed,U.rupture.value.z,U.rupture.value.w)
   snow(t,climate,enclosed);trail.update(t,cam.position,climate);deposits.update(t,climate,cam.position,enclosed)
   U.ventFlash.value=climate.ventFlash??0
   U.eruption.value=U.caldera.value.image?(climate.eruption??climate.ashfall??0):-1
   U.day.value=light;U.cloud.value=cloud;U.amber.value=warm;U.rainfall.value=level
   orientChart(U.skyFrame.value,a)
   U.t.value=t;U.flash.value=f;sky.position.copy(cam.position)
+  landmarkRanges(U.zoneRange.value,cam.position)
   if(lit){
    torch.getWorldPosition(U.handOrigin.value)
    torch.target.getWorldPosition(U.lamp.value).sub(U.handOrigin.value).normalize()
@@ -1078,19 +1139,23 @@ export function* landscapeSteps(scene,cam,soft,cells=false,aimEye=cam){
   if(wisps){
    U.mist.value=.073+warm*.16+level*.11+climate.ash*.096+climate.cinder*.095+max(0,climate.fog-.025)*9
    U.mist.value*=(1-.71*(climate.blod||0))*(1-(climate.pale||0))
+   // Preserve the distance fog used to cull trees, bridges and terrain.
+   U.mist.value*=valleyMistScale(climate,cam.position.y-waterline)
+   U.riverVapour.value=riverMist(climate)
    wisps.visible=!enclosed&&!indoors(cam.position.x,cam.position.z)
   }
-  anim(t,enclosed,cam.position,cam,wind,climate.phase==='Night')
+  anim(t,enclosed,cam.position,cam,wind,climate.phase==='Night',level)
   if(!illumination.bound)illumination.update(t)
   airborne(cam.position,enclosed||!!indoors(cam.position.x,cam.position.z))
   waterFX.tick(t)
   wake(t,cam.position,enclosed)
   showBridges(cam.position,enclosed?0:min(cam.far,2.65/U.fog.value))
   shallows.update(t,cam.position,enclosed,cam)
+  drift(t,cam.position,enclosed)
   if(enclosed){gale(t,climate,true,indoors,shelterMap);return}
   const {x,y,z}=cam.position
   shade(x,z,a,cloud,light)
-  terrain.update(x,z,cam,zoom>0?min(cam.far,2.27/U.fog.value):0)
+  terrain.update(x,z,cam,min(cam.far,2.27/U.fog.value))
   trees.update(x,z,light,cam,scene.fog.density,t,level,wind,climate.pale)
   gale(t,climate,enclosed,indoors,shelterMap)
   if(!rain.visible)return
@@ -1104,5 +1169,5 @@ export function* landscapeSteps(scene,cam,soft,cells=false,aimEye=cam){
   }
   rain.geometry.attributes.position.needsUpdate=true
  }
- return {solar:U.solar.value,townTrees:trees.townTrees,feast,feastInk,outdoors:[sky,trees.root,floorMesh,outskirts],relays,illumination,waterFX,shallows,footStairs,mounts,shelterMap,coatProps:deposits.bind,footfall:trail.footfall,clearTracks:trail.clearTracks,walls,rooms,addRoom,lights,shadow,update,indoors,dens,ruins,fields,places,features:[...ruins,...fields,...places]}
+ return {freight,riftAxis:U.riftAxis.value,solar:U.solar.value,townTrees:trees.townTrees,feast,feastInk,hunt,outdoors:[sky,trees.root,floorMesh,outskirts],relays,illumination,waterFX,shallows,footStairs,mounts,shelterMap,coatProps:deposits.bind,footfall:trail.footfall,clearTracks:trail.clearTracks,walls,rooms,addRoom,lights,shadow,update,indoors,dens,ruins,fields,places,features:[...ruins,...fields,...places]}
 }

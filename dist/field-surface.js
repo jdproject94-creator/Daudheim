@@ -35,7 +35,7 @@ export function shoreDepth(renderer,world,front){
 // viewer. No extra draw or shadow pass is needed for the ground receiver.
 export function bindSurface(scene,land){
  const {waterFX,illumination}=land
- scene.userData.fieldRendering={waterFX,illumination}
+ scene.userData.fieldRendering={waterFX,illumination,riftMap:land.riftMap}
 }
 export function submerged(camera,water){
  return !!water&&camera.position.y<water.uniforms.uWaterLevel.value

@@ -1,6 +1,9 @@
+import {messelFinish} from './messel-finish.js'
 // The surface side has no anomaly fields, wildlife, quest spawners or world
 // collision grid. It is built on the first return and reused across crossings.
 import * as T from './lib/three.module.min.js'
+import {rimYard} from './messel-rim.js'
+import {pitDepth} from './messel-route.js'
 import {cut,lift,atLift,atSamples} from './messel-depths.js'
 import {samples} from './messel-samples.js'
 import {forecourt} from './field-signs.js'
@@ -151,8 +154,9 @@ function weather(scene,rand){
     vec3 point=cameraPosition+p;
     bool office=point.x>9.87&&point.x<16.35&&point.z> -7.46&&point.z<5.46&&point.y<3.46;
     bool porch=point.x>8.48&&point.x<10.25&&abs(point.z)<1.61&&point.y<2.74;
+    bool cage=abs(point.x-13.4)<1.85&&abs(point.z+14.3)<1.77&&abs(cameraPosition.x-13.4)<1.85&&abs(cameraPosition.z+14.3)<1.77;
     bool specimens=abs(point.x-7.)<2.21&&abs(point.z-10.25)<.73&&point.y<2.27;
-    pos.x=(office||porch||specimens?0.:1.)*step(.04,point.y)*step(${monument.foot+.1},max(abs(point.x),abs(point.z)))*(.42+.58*position.y)*(1.-smoothstep(5.,12.,length(p)))*smoothstep(.7,2.,length(p));
+    pos.x=(office||porch||specimens||cage?0.:1.)*step(.04,point.y)*step(${monument.foot+.1},max(abs(point.x),abs(point.z)))*(.42+.58*position.y)*(1.-smoothstep(5.,12.,length(p)))*smoothstep(.7,2.,length(p));
     gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*p,1.);
    }`,
   fragmentShader:code+`
@@ -165,7 +169,7 @@ function weather(scene,rand){
  return t=>{uniforms.clock.value=t}
 }
 
-function workshop(scene,rand){
+function workshop(scene,rand,surfaces=messelFinish(canvasMap)){
  const core=brush(new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true}),'prop')
  const direct=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
  const strata=canvasMap(128,128,g=>{
@@ -227,7 +231,11 @@ function workshop(scene,rand){
    v.push(point.x,point.y,point.z)
    const tint=mat===direct?1:(.91+.08*rand())*(.68+.32*min(1,max(0,point.y*.87)))
    c.push(ink.r*tint,ink.g*tint,ink.b*tint)
-   uv.push(t.getX(i),t.getY(i))
+   const tile=mat.userData.tile
+   if(tile&&g===cube){
+    const n=g.attributes.normal
+    uv.push(t.getX(i)*(n.getX(i)?d:w)/tile,t.getY(i)*(n.getY(i)?d:h)/tile)
+   }else uv.push(t.getX(i),t.getY(i))
   }
   if(g.index)for(const id of g.index.array)ix.push(k+id)
   else for(let i=0;i<p.count;i++)ix.push(k+i)
@@ -300,7 +308,7 @@ function workshop(scene,rand){
   }
   groups.clear()
  }
- return {box,beam,pipe,shape,stone,face,panel,floorPanel,flare,blocker,walls,wire,notice,core,direct,fence,tape,slate,pins,finish}
+ return {surfaces,occlusion,box,beam,pipe,shape,stone,face,panel,floorPanel,flare,blocker,walls,wire,notice,core,direct,fence,tape,slate,pins,finish}
 }
 
 function cordon(k){
@@ -596,16 +604,23 @@ export function* messelSteps(handMats){
  k.walls.push({x:0,z:0,w:2*monument.apron,d:2*monument.apron,y:0,h:monument.height})
  k.finish()
  yield 'Preparing the crew'
+ const terrace=new T.Group()
+ terrace.name='Grube Messel • visitor terrace'
+ terrace.position.y=pitDepth;scene.add(terrace)
+ const upper=rimYard(workshop(terrace,rand,k.surfaces),rand)
  const shift=pitActors(scene,k.walls,handMats)
  const inside=p=>insideIntake(p.x,p.z)
  yield 'Preparing the obelisk'
  const gate=obelisk(scene,0,0,true)
- function update(t,cam,proximity,swap,sound){
+ function update(t,cam,proximity,swap,sound,walk){
+  terrace.visible=cam.position.y>100
   rain(t)
   shift.update(t,cam,swap,sound);hoist.update(t,cam);office.update(t,cam)
-  gate.update(t,proximity,.45)
+  gate.update(t,proximity,.45,Math.hypot(cam.position.x,cam.position.z),
+   max(shift.wakes.south,walk?.side===1?walk.wake:0),
+   max(shift.wakes.north,walk?.side===-1?walk.wake:0))
   const pulse=.21+.76*max(0,sin(4.4*t))**5
   for(const pin of k.pins)pin.opacity=pulse
  }
- return {scene,update,walls:k.walls,atLift,atSamples,inside,atReader:office.atReader,submit:office.submit,inspect:p=>shift.inspect(p)}
+ return {scene,update,gateBusy:shift.gateBusy,rim:upper,depth:pitDepth,walls:k.walls,atLift,atSamples,inside,atReader:office.atReader,submit:office.submit,inspect:p=>shift.inspect(p)}
 }

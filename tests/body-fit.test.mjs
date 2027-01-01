@@ -12,7 +12,7 @@ test('M01 waist keeps shoulder volume across both builds and the full seed range
   const body=bareBody({...p,seed})
   const a=body.geometry.attributes.position
   assert.equal(body.geometry.userData.rig,'RIG_BASE_M01_SPEC')
-  assert.equal(body.geometry.index.count,824*6)
+  assert.equal(body.geometry.index.count,832*6)
   assert.ok(a.array.every(Number.isFinite))
   // Follow the M01 bind loops, excluding the arms on either side.
   const radius=(lo,hi,limit)=>{
@@ -89,7 +89,7 @@ test('Relaxed fingertips stay near mid thigh across the guest roster',async()=>{
  }
 })
 
-test('Shortened cuffs still track the tankard through the drinking cycle and release',()=>{
+test('Shortened cuffs still track the bottle through the drinking cycle and release',()=>{
  const scene=new Scene(),wrist=new Vector3(),socket=new Vector3()
  for(let i=0;i<3;i++){
   const a=hornPatron(scene,i,{angle:0,x:0,z:0})

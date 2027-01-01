@@ -13,7 +13,7 @@ import {operativeSleeves} from './operative-arms.js'
 // The sleeves follow the gloves, with shoulders fixed in torso space.
 import * as T from './lib/three.module.min.js'
 import {batch} from './body-mesh.js'
-import {limitWrist,solveArm,fitGripPair} from './limb-ik.js'
+import {solveArm,fitGripPair} from './limb-ik.js'
 import {panelUV} from './operative-textile.js'
 import {fabric} from './uniforms.js'
 
@@ -211,8 +211,8 @@ export function bindCarrier(torso,height,variant=0,mode='patrol'){
   let rock=sin(phase)*.011
   if(idle)rock+=idle.mix*(.004*idle.follow-rock)
   if(aim)rock*=1-.78*aim.hold
-  const yaw=(pistol&&!sitting&&!leisure?0:calm)*(angle+.024*swing+.014*cos(.74*phase))
-  const slope=(pistol&&!sitting&&!leisure?pitch:calm*(low+rock+.051*walk+.021*swing)+ready*pitch)-(aim?aim.lift:.111*recoil)
+  const yaw=(pistol?0:calm)*(angle+.024*swing+.014*cos(.74*phase))
+  const slope=(pistol?pitch:calm*(low+rock+.051*walk+.021*swing)+ready*pitch)-(aim?aim.lift:.111*recoil)
   const roll=-.147*calm+.027*swing+.014*sin(.64*phase)
   gun.rotation.set(slope*(1-sitting)-.04*sitting,yaw+(1.48-yaw)*sitting,roll-.19*sitting,'YXZ')
   const high=operative?-.104:rest?-.151:watch?-.104:-.083
@@ -293,7 +293,7 @@ export function bindCarrier(torso,height,variant=0,mode='patrol'){
     gun.rotation.x+=.068*aim.arc
    }
   }
-  if(sitting)gun.position.lerp(v.set(-.421,.204,.308),sitting)
+  if(sitting)gun.position.lerp(v.set(-.321,.228,.265),sitting)
   // Leave the fore-end, cup the magazine, draw it down and toward
   // the vest, reseat it, then return to the fore-end. No accumulated time:
   // an interrupted reload or a backward seek always restores both grips.
@@ -306,7 +306,7 @@ export function bindCarrier(torso,height,variant=0,mode='patrol'){
   let open=0
   const talon=gun.userData.rifle==='val',loading=magazine&&reload>0&&reload<1&&!leisure
   const field=gun.userData.rifle==='stk47'
-  const highCarry=pistol&&!leisure?(1-sitting)*(1-smooth(0,.8,ready)):0
+  const highCarry=pistol?(1-sitting)*(1-smooth(0,.8,ready)):0
   if(pistol){
    open=pistolGrip(gun,magazine,arms[1],ready,height,raised,grasp,kbpPose(loading?reload:0,!partial,stroke),highCarry,rock,swing,motion)
   }else if(talon&&loading){
@@ -319,24 +319,25 @@ export function bindCarrier(torso,height,variant=0,mode='patrol'){
    const seconds=reload*(partial?stkTactical:guns.stk47.reload)
    open=stkGrip(gun,magazine,arms[1],height,raised,grasp,stkPose(seconds,!partial,false,0,0,stk),motion)
   }
+
   // Seat long guns farther out on the shoulder under the skull. Ease
   // out a little more on uphill shots where the comb meets the hood.
   if(!pistol&&head?.userData.appearance?.hat==='wolf')gun.position.x-=(motion?1-motion.work:1)*ready*(.081+.023*smooth(.3,.75,-pitch))
   gun.position.sub(v.copy(stock).applyQuaternion(gun.quaternion))
   // Project the stock into both reach envelopes. Preserve the receiver
   // rotation (and aim) rather than scaling either sleeve to meet a wrist.
-  if(!overrideFingers)poseGlove(support,near?open:0,undefined,pistol?stroke.braceWeight:0)
+  if(!overrideFingers&&!gun.userData.contactTrack)poseGlove(support,near?open:0,undefined,pistol?stroke.braceWeight:0)
   wrist.copy(arms[0].grip).applyQuaternion(gun.quaternion).add(gun.position)
   other.copy(grip).applyQuaternion(gun.quaternion).add(gun.position)
-  if(leisure){
-   if(limitWrist(arms[1].a.position,corrected.copy(other)))gun.position.add(corrected.sub(other))
-  }else if(fitGripPair(arms[0].a.position,wrist,arms[1].a.position,other,corrected)){
+  if(fitGripPair(arms[0].a.position,wrist,arms[1].a.position,other,corrected)){
    gun.position.add(corrected)
   }
+  const custom=gun.userData.contactTrack?.(gun,arms)
+  if(custom)poseGlove(support,custom.open)
   for(let i=0;i<2;i++){
    const {s,a,b,grip,hand}=arms[i]
    wrist.copy(grip).applyQuaternion(gun.quaternion).add(gun.position)
-   if(s<0&&leisure)wrist.copy(leisure)
+   if(s<0&&leisure)wrist.lerp(leisure.position,leisure.weight)
    pole.set(s*(.531+(operative?(s>0?-.032:-.169)*calm:0)+.235*ready+.031*swing),-1,-.176+ready*.112)
    if(aim)pole.x-=s*((s>0?.29:.21)*aim.hold+.085*aim.arc-aim.push*2)
    if(motion){
@@ -344,14 +345,14 @@ export function bindCarrier(torso,height,variant=0,mode='patrol'){
     pole.z-=.27*motion.reach+.116*motion.charge
    }
    const solution=solveArm(a,b,wrist,pole)
-   if(s<0&&leisure)leisure.copy(wrist)
+   if(s<0&&leisure)leisure.position.copy(wrist)
    else orientCuff(solution,gun,hand,a,b,s)
   }
   const active=near&&fitted&&!leisure&&!overrideFingers&&!sitting
   const pull=active&&(!loading||reload<.05)&&shotAge>=0?stkPress(shotAge)/triggerAngle('stk47'):0
   const contact=active?Math.max(pull,smooth(.52,.8,ready)*(loading?
    1-smooth(.04,.1,reload)+smooth(.935,1,reload):1)):0
-  if(fitted)poseTrigger(arms[0].hand,contact,pull)
+  if(fitted&&!custom?.release)poseTrigger(arms[0].hand,contact,pull)
   stroke.shoe=triggerAngle(fitted)*pull
   if(pistol){
    stroke.carrier=Math.max(stroke.back,near?kbpTravel(shotAge):0)

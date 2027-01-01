@@ -18,12 +18,18 @@ function asset(f){
    digest.update(name).update(readFileSync('dist/survey/'+name))
  // The audio module passes its own query string to the sample bank.
  // Replacing the samples alone must refresh that URL for existing players.
+ if(f==='stk-bank.js')digest.update(readFileSync('dist/stk47.wav'))
+ if(f==='coffee-audio.js')digest.update(readFileSync('dist/field/coffee.wav'))
+ if(f==='field-bank.js')for(const id of ['chatter.mp3','wind.mp3','forest.mp3','strikes.wav'])digest.update(readFileSync('dist/field/'+id))
  if(f==='meal-audio.js')digest.update(readFileSync('dist/field/meals.wav'))
  if(f==='canteen-audio.js')digest.update(readFileSync('dist/field/canteen.wav'))
  if(f==='player-hurt.js')digest.update(readFileSync('dist/player-hurt.wav'))
- if(f==='wunder-audio.js')digest.update(readFileSync('dist/wunders.wav'))
+ if(f==='wunder-audio.js')digest.update(readFileSync('dist/wunders.wav')).update(readFileSync('dist/blitz.wav'))
+ if(f==='obelisk.js')for(const id of ['relief','threshold','relief-surface','threshold-surface'])
+  digest.update(readFileSync('dist/blade-'+id+'.webp'))
  if(f==='barrow-hide.js')digest.update(readFileSync('dist/barrow70.webp'))
- if(f==='sound.js')for(const cue of ['ward','gateRoll','hallSlide','hallReturn','hallBump','hallStop'])
+ if(f==='sound.js')digest.update(readFileSync('dist/zweihander.wav'))
+ if(f==='sound.js')for(const cue of ['ward','gateRoll','hazeIn','hazeOut','hazeField','hallSlide','hallReturn','hallBump','hallStop'])
   digest.update(readFileSync('dist/tor-'+cue+'.wav'))
  if(f==='stray-audio.js')digest.update(readFileSync('dist/stray.wav'))
  if(f==='barrow-audio.js')digest.update(readFileSync('dist/barrow70.wav'))
@@ -57,7 +63,7 @@ if(existsSync(viewer)){
 const audio='dist/soundcheck.html'
 if(existsSync(audio)){
  const text=readFileSync(audio,'utf8')
- const imports=Object.fromEntries(['music.js','sound.js','player-hurt.js','calls.js'].map(f=>['./'+f,'./'+asset(f)]))
+ const imports=Object.fromEntries(['music.js','sound.js','player-hurt.js','calls.js','field-bank.js'].map(f=>['./'+f,'./'+asset(f)]))
  const fresh=text.replace(tag,'').replace(/<script type="module" src="soundcheck.js[^"]*">/,'<script type="importmap">'+JSON.stringify({imports})+'</script>\n<script type="module" src="'+asset('soundcheck.js')+'">')
  if(text!==fresh)writeFileSync(audio,fresh)
 }

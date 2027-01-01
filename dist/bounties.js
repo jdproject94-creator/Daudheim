@@ -57,11 +57,11 @@ export function reportRoadKill(p,shooter,s,index){
 export function reportRobbery(p,s,i,o,j,point,at,share){
  const record=s.members[i],victim=o.members[j]
  if(!share||!(victim?.hp>0)||p.life.squads[o.id]!==o)return
- const [id,count]=share
+ const [id,count,additional=[]]=share
  if(!Number.isSafeInteger(count)||count<=0||!items[id])return
  logEvent(p,'Robbery',point,victim.name,victim,record)
  report(p,{s,index:i,team:roadTeam(s,i),record,x:point.x,z:point.z},
-  'robbery',at,victim.name,roadTeam(o,j),count+' × '+items[id][0])
+  'robbery',at,victim.name,roadTeam(o,j),[[id,count],...additional].filter(([k,n])=>items[k]&&Number.isSafeInteger(n)&&n>0).map(([k,n])=>n+' × '+items[k][0]).join(', '))
 }
 // Called only at the inventory transfer frame of a successful search.
 // Several items taken from one person count once, even if interrupted.

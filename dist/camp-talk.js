@@ -1,3 +1,4 @@
+import {calendarAt,hourSeconds} from './world-clock.js'
 import {formatClock} from './display-units.js'
 import {places,inTor} from './sector.js'
 import {locality} from './atlas.js'
@@ -22,14 +23,14 @@ const duties=[
 const wireStories={
  guard:['At night, monsters sometimes come right through the gates and head up toward the Obelisk. We try to stop them at the fence.',
  'We watch the south, east and west roads. Some nights it’s raiders. Other nights we get a pack of monsters.'],
- Merc:['The Ward keeps Wunders out, but it won’t stop a pack of monsters. That’s why we still post guards at the gates.',
+ Merc:['The central area is relatively stable, but packs of monsters still come up the roads. We post guards at the gates.',
  'If you’re coming in after dark and hear shooting, look for cover first. Our patrols may be fighting raiders.'],
  Scientist:['When monsters get through the gates, they head for the steps. We still don’t know why.',
- 'The Ward only stops Wunders from forming. It does nothing to hold back an animal.'],
+ 'No one knows exactly why Wunders are rarer here. The wildlife still has to be kept out.'],
  Remnant:['The people at The Tor take turns guarding the road at night. They’ve got families there, just like we do at the mill.'],
  Seeker:['The gates are dangerous after dark. I stop and listen before I bring a delivery in.'],
  Draugr:['I’ve seen a pack run straight for the steps to the Obelisk. The guards had to get right in their way.',
- 'The Ward protects us from the Wunders. It takes people with rifles to keep the raiders out.']
+ 'We don’t see many Wunders this close to the Blade. It takes people with rifles to keep the raiders out.']
 }
 function wireAlarm(p,tor,inn){
  const wave=p.factions?.watchNight
@@ -113,9 +114,9 @@ export function conversationData(p,c,label=''){
   visit={time:p.elapsed,count:visit?visit.count+1:0}
   visits.set(key,visit)
  }
- const stable=hash(key),n=stable+visit.count+Math.floor((p.elapsed||0)/120)
+ const stable=hash(key),n=stable+visit.count+Math.floor(calendarAt(p,p.elapsed||0)/hourSeconds)
  const pick=list=>list[n%list.length]
- const inn=where==='The Eighth Horn'||c.name==='Emil'?horn:null
+ const inn=where==='The Ninth Horn'||c.name==='Emil'?horn:null
  const [question,beliefs,reasons,tips]=inn?.groups[f]||groups[f]
  const person=(!c.actor&&!arrival&&Object.hasOwn(residents,c.name))?residents[c.name]:null
  const close=inn?.tor||local[where]||(inTor(p.x,p.z)?local['The Tor']:local.Dornwald)
@@ -126,7 +127,7 @@ export function conversationData(p,c,label=''){
  const weather=inn?.skies||skies,shift=inn?.shifts||shifts
  const front=clock.blod>.5?'Blodrain':clock.pale>.5?'Niflmist':clock.weather
  const giant=f==='Remnant'&&front==='Blodrain'
- const sky=pick(weather[front]||weather['Broken cloud'])
+ const sky=pick(weather[front]||weather['Overcast'])
  const greeting=pick(shift[clock.phase]||shift.Morning)
  const sentry=lookout&&tor&&f==='Merc'
  const wire=sentry||(tor&&!visit.count&&!inn)||n%3===0
@@ -136,8 +137,13 @@ export function conversationData(p,c,label=''){
  const [first,passage]=arrivals[stable%arrivals.length]
  const lead=(p.emission&&news)||alarm||(c.returning&&person?ordinary:status(p))||(arrival?arrivalLine(c,first):!visit.count?ordinary:[ordinary,again,sky,greeting][visit.count%4])
  const report=alarm||p.emission?null:news?['Anything on the radio?',news]:null
+ const helped=c.actor?.record?.mind?.helpedAt
+ const supply=helped&&p.life?.bases?.[helped.id]?.report
+ const receipt=helped&&supply&&['Did the supplies get through?',
+  'I was at Camp '+helped.number+' when you brought the food and water.'+
+  (supply.at>=helped.at&&supply.supplies?.[0]===0?' The last count put us out of rations again.':'')]
  const topics=[
-  arrival?['What was the crossing like?',passage]:person?[person[1],person[2]]:['What keeps you here?',reasons[stable%reasons.length]],
+  receipt|| (arrival?['What was the crossing like?',passage]:person?[person[1],person[2]]:['What keeps you here?',reasons[stable%reasons.length]]),
   [inn?'What’s nearby?':'What should I know about this area?',pick(close)],
   ['Any advice for the field?',pick(tips)],
   giant?['What do you call this red rain?','We call it Ymir’s Blood. You might know it as Blodrain. '+sky]:['How’s the weather?',sky],

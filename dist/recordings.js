@@ -1,7 +1,7 @@
 // Each four-record trail works in any order. The starting point is wherever
 // the player happens across the first recording, no job or prior save needed.
 export const trails=[
- ['Birdsong','arc1','The intake sheet at Messel confirms that Rook Four got back before the eight-day cutoff. He signed with his left hand.'],
+ ['Birdsong','arc1','The intake sheet at Messel confirms that Rook Four got back before the nine-day cutoff. He signed with his left hand.'],
  ['White current','stk47','Ernst’s rifle was still in the locker. The stock smelled of pine tar.'],
  ['The bell keeper','val','The names carved into the rifle stock match the names on the new bell. Lutz is on both lists.'],
  ['Last shift','stk47','The crew found Otto’s lockout key tucked under the trigger guard of his rifle.'],

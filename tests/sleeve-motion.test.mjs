@@ -139,6 +139,12 @@ test('Procedural, authored and equipment cuffs retain both link lengths through 
     assert.ok(arm.angleTo(palm.axis.clone().transformDirection(palm.matrixWorld))<.321)
    }else if(weapon==='pm'){
     checkPistolCuff()
+   }else if(weapon==='wardbore'){
+    const glove=gun.receiver.getObjectByName('Wardbore-12').getObjectByName('Left • support hand').children[0]
+    const heel=new Vector3(),v=new Vector3()
+    for(let j=9;j<17;j++)heel.add(v.fromBufferAttribute(glove.geometry.attributes.position,j))
+    const sleeve=eye.getObjectByName('Hold').children.find(o=>o.userData.side===-1)
+    assert.ok(at(sleeve).distanceTo(glove.localToWorld(heel.divideScalar(8)))<.0015)
    }else if(weapon!=='stk47')checkPackedWrist(hand,cuff,weapon)
    assert.equal(upper.length,2)
    ray.setFromCamera(center,eye)

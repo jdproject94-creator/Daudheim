@@ -76,6 +76,32 @@ test('terrain, scenery, forest and weather follow the lens while the lamp stays 
  aim.rotation.y+=.5
  land.illumination.update(2.002)
  assert.ok(torch.shadow.needsUpdate)
+
+ const {zoneRange}=sky.material.uniforms
+ assert.equal(zoneRange,land.waterFX.material.uniforms.zoneRange)
+ view.position.set(0,25,1320)
+ land.update(3,0,false,false,climate)
+ assert.equal(zoneRange.value.z,.85)
+ assert.equal(zoneRange.value.x,1.15)
+ // Normal view now streams distant terrain and trees, without optic zoom.
+ const originalFog=climate.fog
+ view.position.set(0,3,0);view.rotation.y=0;view.fov=65;view.far=384
+ view.position.opticZoom=0;view.updateProjectionMatrix()
+ land.update(3.1,0,false,false,{...climate,fog:.011,warm:0})
+ assert.ok(land.walls.treeView.far>=256)
+ assert.ok(land.walls.treeView.fadeEnd>land.walls.treeView.fadeStart)
+ assert.ok(floor.children.some(o=>o.name==='Distant highlands'&&o.visible&&o.geometry.drawRange.count>0))
+ land.update(3.2,0,false,false,{...climate,fog:.045,warm:0})
+ assert.ok(land.walls.treeView.far<100)
+ climate.fog=originalFog
+ view.position.set(0,25,1320);land.update(3.3,0,false,false,climate)
+ const framing=zoneRange.value.clone()
+ view.position.y+=1
+ view.rotation.y+=Math.PI
+ view.fov=32
+ view.updateProjectionMatrix()
+ land.update(4,0,false,false,climate)
+ assert.ok(framing.equals(zoneRange.value))
 })
 
 test('turning culls distant Wunders without changing contact or sound',t=>{

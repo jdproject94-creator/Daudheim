@@ -1,18 +1,19 @@
 /* Clear of the centre hotbar at its widest and the acquisition feed above. */
 #hud{
- --vital-size:clamp(14em,min(19.8vw,34vh),310px);
+ --vital-size:clamp(160px,min(14vw,28vh),200px);
  --vital-left:max(1.65vw,env(safe-area-inset-left));
  --vital-base:max(2.2vh,env(safe-area-inset-bottom));
- --vital-top:calc(var(--vital-base) + var(--vital-size) * .56)
+ --vital-top:calc(var(--vital-base) + var(--vital-size) * .63)
 }
-#fieldVitals{position:absolute;left:var(--vital-left);bottom:var(--vital-base);width:var(--vital-size);height:auto;pointer-events:none}
-#hud #status{bottom:var(--vital-top);font-style:normal}
+#fieldVitals{position:absolute;left:var(--vital-left);bottom:var(--vital-base);width:var(--vital-size);height:auto;image-rendering:pixelated;pointer-events:none}
+#hud #status{position:static;font-style:normal;text-shadow:1px 1px #080b0b}
+#status:empty{display:none}
 #hud:has(#optic9:not([hidden])) #fieldVitals{opacity:.35}
 @media (max-width:880px){
- #hud{--vital-size:22vw}
+ #hud{--vital-size:min(160px,22vw)}
 }
 @media (pointer:coarse),(max-width:740px){
- #hud{--vital-left:max(1.2vw,env(safe-area-inset-left));--vital-size:min(212px,40vw);
+ #hud{--vital-left:max(1.2vw,env(safe-area-inset-left));--vital-size:min(180px,40vw);
   --vital-base:calc(var(--stick-base) + 102px)}
 }
 @media (pointer:coarse) and (orientation:landscape),(max-width:740px) and (orientation:landscape){
@@ -22,4 +23,54 @@
 @media (max-height:540px) and (orientation:landscape) and (pointer:coarse),
        (max-height:540px) and (orientation:landscape) and (max-width:740px){
  #hud{--vital-base:max(6px,env(safe-area-inset-bottom));--vital-size:min(23vw,36vh,168px,max(98px,46vw - 132px))}
+}
+
+/* Share the left edge with Watch Marks. The status line stays next to the
+   figure and pushes the identification up only while it has content. */
+#fieldReadout{
+ position:absolute;left:var(--vital-left);bottom:calc(var(--vital-top) + 4px);
+ display:grid;width:var(--vital-size);gap:4px;pointer-events:none
+}
+/* The crest carries the faction. Keep the full role and affiliation for
+   assistive readers without obscuring another line of the view. */
+#recognition{
+ --team:#d6e6b6;display:grid;align-items:center;
+ grid-template-columns:auto minmax(0,1fr) 24px max-content;gap:0 6px;
+ width:max-content;max-width:min(280px,38vw);box-sizing:border-box;
+ background:linear-gradient(90deg,#41483ff2 0%,#323933cb 55%,#27323096 86%,transparent);
+ padding:0 5px 0 0;color:#fff5d6;
+ text-shadow:1px 1px #0c1112,-1px 1px #101310,0 -1px 2px #0c1112,1px 0 2px #0c1112;
+ font:600 15px/1.05 var(--head);overflow-wrap:anywhere
+}
+#recognition[data-team=Scientist],#recognition[data-team=Wunder]{--team:#b2e6f0}
+#recognition[data-team=Remnant],#recognition[data-team=Draugr],#recognition[data-team=Altland]{--team:#ffda96}
+#recognition[data-team=enemy]{--team:#ffa181}
+#recognition div{position:relative;grid-row:1/3;color:var(--team);line-height:0}
+#recognition .sightPhoto{display:block;width:36px;height:36px;box-shadow:inset 2px 0 var(--team)}
+#recognition .contactCrest{width:24px;height:24px;display:grid;place-items:center;color:var(--team)}
+#recognition .contactCrest svg{display:block;width:24px;height:24px;shape-rendering:crispEdges;stroke:currentColor;fill:none}
+#recognition .contactCrest[hidden]{display:none}
+#recognition:has(.contactCrest[hidden]){grid-template-columns:auto minmax(0,1fr) max-content}
+#recognition .contactRange{grid-column:-2}
+#recognition .luchsMark,#recognition .undrSeal{display:block;width:24px;height:24px}
+#recognition .undrSeal{font:400 23px/1 Georgia;text-align:center}
+#recognition strong{font:800 16px/1 var(--head);text-transform:uppercase;letter-spacing:.015em}
+#recognition .contactRange{font:500 12px/1 var(--mono);white-space:nowrap}
+#recognition small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#recognition .contactAction{grid-column:2/-1;font:600 15px/1.08 var(--head);color:var(--team)}
+/* Keep the moving radius on a Wunder visible. */
+#recognition[data-team=Wunder] small{position:static;grid-column:2/-1;width:auto;height:auto;clip-path:none;font:600 14px var(--head)}
+#recognition[data-team=Wunder] div{grid-row:1/4}
+@media(max-width:540px) and (orientation:portrait){
+ #fieldReadout{width:max(var(--vital-size),min(46vw,172px))}
+ #recognition{column-gap:4px;max-width:min(248px,56vw)}
+ #recognition .sightPhoto{width:32px;height:32px}
+}
+@media(max-height:540px) and (orientation:landscape) and (pointer:coarse),
+       (max-height:540px) and (orientation:landscape) and (max-width:740px){
+ #fieldReadout{bottom:calc(var(--stick-base) + 103px);width:min(184px,36vw)}
+ #recognition{max-width:min(260px,36vw)}
+ #recognition strong{font-size:15px}
+ #recognition .contactAction{font-size:14px}
+ #hud:has(#recognition:not([hidden]))~#dispatch{max-height:calc(100dvh - var(--stick-base) - 182px - var(--inset))}
 }

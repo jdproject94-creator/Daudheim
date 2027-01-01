@@ -1,3 +1,5 @@
+import {expeditionHelmet,jacket,surveyLayers,seatMimirPatch} from './mimir-gear.js'
+import {researchCloth} from './mimir-atlas.js'
 import {hood as wolfHood,snowLayers} from './wolfshead.js'
 import {snowSuit} from './wolfshead-print.js'
 import * as T from './lib/three.module.min.js'
@@ -22,12 +24,12 @@ export const houses=[
  ['Sun Choir','choir',0x524154,0xc69d52,'Cantor cuirass|Eclipse cuirass|Choir webbing','Halo crown|Nightfall hood|Cantor helm','Reliquary|Pilgrim’s cloak|Procession frame'],
  ['Field Operatives','vest',0x46555b,0xcf7942,'Field Operative uniform|Scout harness|Bastion armor','Field Operative helmet|Warden composite helm|Marten watch cap','Field Operative backpack|Ranger pack|Smuggler rig'],
  ['Trossmen','tross',0x67674d,0x9f8052,'Trossman jacket|Marsh cloak|Trail harness','Trossman respirator|Trossman cap|Skarn scrim hood','Trossman expedition pack|Bracken ghillie mantle|Trail sling'],
- ['Mimir Institute','lab',0x8c9994,0xd37633,'Mimir field coat|Ion survey suit|Sampler harness','Survey respirator|Observer helm|Survey cap','Sample carrier|Survey frame|Instrument sling'],
- ['The Remnant','winter',0x76533f,0xc7a879,'Wolfskin hauberk|Hearth guard|Marsh cloak','Oathkeeper helm|Thorn wrap|Winter watch cap','Saga frame|Pilgrim’s cloak|Trapper sling'],
- ['Wolfshead','hounds',0xc2cbcc,0xe3e5de,'Snow smock|Tracker smock|Winter field coat','Wolfshead respirator|Wolfshead respirator|Wolfshead respirator','Winter pack|Supply pack|Day pack'],
+ ['Mimir Institute','lab',0x526a81,0xdadbd1,'Expedition jacket|Survey jacket|Field jacket','M01-EXP helmet|M01-EXP helmet|M01-EXP helmet','Research pack|Sample pack|Instrument pack'],
+ ['Daudfolk','winter',0x76533f,0xc7a879,'Wolfskin hauberk|Hearth guard|Marsh cloak','Oathkeeper helm|Thorn wrap|Winter watch cap','Saga frame|Pilgrim’s cloak|Trapper sling'],
+ ['Wulfshead','hounds',0xc2cbcc,0xe3e5de,'Snow smock|Tracker smock|Winter field coat','Wulfshead respirator|Wulfshead respirator|Wulfshead respirator','Winter pack|Supply pack|Day pack'],
  ['Draugr','watch',0x515740,0xad8859,'Tor watch coat|Ghost webbing|Gate plate','Watch helmet|Marten watch cap|Nightfall hood','Watch radio|Gate sling|Ranger pack'],
  ['Altland','heavy',0x45525f,0xa6b9bc,'Crossing guard|Clerk jacket|Bastion armor','Warden composite helm|Transit cap|Breach helmet','Gate radio|Clerk sling|Ranger pack'],
- ['Eighth Horn','shirt',0x59534c,0xaa9169,'Work shirt|Trapper coat|Scout harness','Marten watch cap|Work cap|Thorn wrap','Market sling|Saga frame|Pilgrim’s cloak']
+ ['Ninth Horn','shirt',0x59534c,0xaa9169,'Work shirt|Trapper coat|Scout harness','Marten watch cap|Work cap|Thorn wrap','Market sling|Saga frame|Pilgrim’s cloak']
 ]
 const bodies=[['rogue','ghost','scout'],['toll','bastion','heavy'],['choir','eclipse','ghost'],['vest','scout','heavy'],['tross','reeds','scout'],['lab','ion','scout'],['winter','watch','reeds'],['hounds','ghost','heavy'],['watch','ghost','bastion'],['heavy','shirt','bastion'],['shirt','winter','scout']]
 const helmets=[['steel','hood','knit'],['sealed','steel','knit'],['crown','hood','steel'],['optic','steel','knit'],['tross','cap','hood'],['sealed','steel','cap'],['steel','hood','knit'],['wolf','wolf','wolf'],['steel','knit','hood'],['steel','cap','sealed'],['knit','cap','hood']]
@@ -35,7 +37,7 @@ const packs=[['sling','bracken','cache'],['pack','cache','sling'],['reliquary','
 export function faction(row){
  if(Number.isInteger(row.team)&&houses[row.team])return row.team
  if(row.player||['Crossings','Relief pool','Bastions','Feast Hall','Barracks','Watch'].includes(row.group))return 3
- if(row.group==='Eighth Horn')return 10
+ if(row.group==='Ninth Horn')return 10
  if(row.group==='Messel')return 9
  const name=row.detail.split(' · ')[0]
  const k=houses.findIndex(([title])=>name===title)
@@ -50,7 +52,7 @@ export function issue(row){
  if(row.player||row.group==='Templates')return [1,1,1]
  if(row.group==='Barracks')return [0,0,0]
  if(row.group==='Bastions')return [3,2,0]
- if(row.group==='Feast Hall'||row.group==='Eighth Horn'&&k===3)return [1,0,0]
+ if(row.group==='Feast Hall'||row.group==='Ninth Horn'&&k===3)return [1,0,0]
  if(k===10)return [/Trapper|Tracker|Forager/.test(d)?2:1,0,0]
  if(k===9)return [2,0,0]
  if(k===8&&/Barkeep|Feast Hall/.test(d))return [1,0,0]
@@ -69,6 +71,7 @@ export function issue(row){
  return [1,1,1]
 }
 export function kitFor(k,b,h,r){
+ if(k===5)return {k,body:b?'lab':null,helmet:h?'mimir':null,pack:r?'research':null}
  return {k,body:b?bodies[k][b-1]:null,helmet:h?helmets[k][h-1]:null,pack:r?packs[k][r-1]:null}
 }
 export const sealed=h=>['tross','optic','respirator','sealed','wolf'].includes(h)
@@ -182,7 +185,7 @@ export function issued(row){
  if(entry)return entry.kit
  const team=row.team??roster.get(row.name)?.[0]?.team
  const spec={detail:'',group:'Road crews',name:'',...row,team}
- if(team==null&&!spec.detail&&!spec.player&&!['Messel','Barracks','Eighth Horn','Feast Hall','Watch','Bastions','Crossings','Relief pool'].includes(spec.group))spec.team=3
+ if(team==null&&!spec.detail&&!spec.player&&!['Messel','Barracks','Ninth Horn','Feast Hall','Watch','Bastions','Crossings','Relief pool'].includes(spec.group))spec.team=3
  return kitFor(faction(spec),...issue(spec))
 }
 export function profile(row){
@@ -217,13 +220,14 @@ export function dressFace(head,row,kit=issued(row)){
  if(!row.player&&k===3&&!row.sample&&row.name&&['Road crews','Watch','Relief pool','Raids','Hideouts'].includes(row.group))p.coat=p.seed%4===0?0:1
  const alternate=row.player?row.helmetStyle===1:!row.sample&&row.group!=='Tor staff'&&k===3&&!!row.name&&
   Array.from(row.name).reduce((a,c)=>(a*31+c.codePointAt(0))>>>0,0)%3===0
- const helmet=k===7&&kit.helmet?'wolf':kit.helmet==='optic'&&alternate?'respirator':kit.helmet
+ const helmet=k===5&&kit.helmet?'mimir':k===7&&kit.helmet?'wolf':kit.helmet==='optic'&&alternate?'respirator':kit.helmet
  const masked=sealed(helmet)
  p.hat=helmet||''
  head.clear();head.scale.setScalar(1)
  Object.assign(head.userData,{appearance:p,gender:p.gender,printName:p.name,kit})
  if(!masked)head.add(castHead(p,{covered:!!helmet,asleep:!!row.asleep,neck:row.neck!==false}))
- if(helmet){
+ if(helmet==='mimir')head.add(expeditionHelmet(p))
+ else if(helmet){
   const key=k+'/'+helmet
   if(!headCache.has(key)){
    const hat=headgear(helmet,k)
@@ -253,6 +257,7 @@ export function dressFace(head,row,kit=issued(row)){
 const packFit={pack:.041,sling:.031,bracken:.028,loden:.028,tross:-.031,cache:.025,saga:.027,reliquary:.025}
 const garments=new Map()
 export function clothFor({body,k},p){
+ if(k===5&&body)return researchCloth()
  if(k===7&&body)return snowSuit()
  if(body==='tross')return trossFabric()
  if(body==='vest')return fabric(p?.coat??'vest')
@@ -267,6 +272,7 @@ function layer(o,slot){
 // Make one reusable pattern per garment. In game each named joint is
 // already animated by the IK, stair or service solver.
 export function layers(kit,service=false,p={gender:0}){
+ if(kit.k===5)return surveyLayers(kit,p)
  const {body,pack,k}=kit,[,,dye,trim]=houses[k]
  const key=[body,pack,k,service,p.gender,k===3?p.coat:0].join('/')
  if(garments.has(key))return garments.get(key).clone()
@@ -327,6 +333,7 @@ export function layers(kit,service=false,p={gender:0}){
  return group.clone()
 }
 export function chestFor(kit,service=false,p={gender:0}){
+ if(kit.k===5&&kit.body)return jacket(p)
  const tr=kit.body==='tross'
  const core=tr?built('tross coat',trossFabric(),trossTorso):uniformChest(kit.k===7?"hounds":kit.body,service&&kit.body==='vest',chestWidth(kit.k))
  const shell=core.children.find(o=>o.isMesh&&!o.name)
@@ -360,7 +367,7 @@ export function uniformParts(row,kit=issued(row)){
  const mat=clothFor(kit,p),tr=kit.body==='tross'
  const core=chestFor(kit,true,p)
  core.name='Jacket'
- core.children.find(o=>o.isMesh&&!o.name).material=mat
+ if(kit.k!==5||!kit.body)core.children.find(o=>o.isMesh&&!o.name).material=mat
  core.scale.set(width,.953,.96)
  torso.add(layer(core,'body'))
  seatNeck(torso,head)
@@ -387,7 +394,11 @@ export function uniformParts(row,kit=issued(row)){
  }
  for(const obj of [...layers(kit,true,p).children]){
   const joint=obj.userData.joint
-  if(joint?.startsWith('arm'))arms[Number(joint.slice(3))].add(obj)
+  if(joint?.startsWith('arm')){
+   const s=Number(joint.slice(3)),arm=arms[s]
+   seatMimirPatch(obj,arm.children.find(o=>o.isMesh),s)
+   arm.add(obj)
+  }
   else {obj.scale.x*=width;torso.add(obj)}
  }
  return {p,kit,width,torso,hips,head,arms,fore}

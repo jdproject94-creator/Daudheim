@@ -1,5 +1,4 @@
 .field-plate{--glow:#96e6da}
-.field-plate.mule{--glow:#f09e6f}
 #overlay .field-plate aside{background:var(--woven),linear-gradient(#192728cc,#0d1719ff),url(grit.png),#0b1215}
 .field-plate aside svg{height:auto;width:91%;display:block;margin:0 auto 1.6em;max-height:30vh;color:var(--glow)}
 #overlay .field-plate .leaf{min-height:0;border-top:1px solid var(--iron);margin:1.2em 0;padding-top:1em}
@@ -16,3 +15,81 @@
 .tor-guide p{color:#cccec4;font:400 1em/1.5 system-ui,sans-serif;margin:0}
 @media(max-width:800px){.tor-guide{grid-template-columns:1fr;padding:1em}.tor-guide article{grid-template-columns:2.6em 1fr}}
 @media(max-height:570px),(max-width:880px){.field-plate aside svg{display:none}}
+
+/* Mule Drop · draw the plate at two screen pixels per texel. Retain the
+   frozen sight line behind it and keep the control labels at reading size. */
+#overlay:has(>.muleGuide){
+ grid-template-columns:minmax(0,1fr);place-items:safe center;padding:12px;background:#04060969;backdrop-filter:none;
+ --notches:polygon(0 8px,4px 8px,4px 4px,8px 4px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 4px) calc(100% - 8px),calc(100% - 4px) calc(100% - 4px),calc(100% - 8px) calc(100% - 4px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 8px),0 calc(100% - 8px))
+}
+.muleGuide{
+ --in:clamp(14px,4vw,24px);--gold:#e9c37d;--rule:#63543a;
+ width:min(548px,100%);font:600 20px/1.24 var(--head);color:#f1ebd9;
+ background:#101414;border:2px solid #968159;clip-path:var(--notches);
+ text-shadow:1px 2px #090b0a
+}
+.muleGuide header{position:relative;background:#0b1112;border-bottom:2px solid var(--rule)}
+.muleGuide h2{font:inherit}
+.muleGuide img{display:block;width:100%;height:auto;image-rendering:pixelated}
+.muleGuide header div,.muleGuide footer span,.muleGuide button{
+ display:flex;align-items:center;gap:10px;text-transform:uppercase;letter-spacing:.075em
+}
+.muleGuide header div{
+ position:absolute;left:4.42%;bottom:12%;font:800 clamp(14px,3.5vw,18px)/1 var(--head);
+ color:#ff8655;gap:.54em
+}
+.muleGuide header span{font:500 .85em var(--mono);color:#fff1cf;letter-spacing:0;text-transform:none}
+.muleGuide header i{width:.7em;height:.7em;background:#ff6033;box-shadow:inset 0 0 0 3px #a94222;transform:rotate(45deg)}
+#muleInfo{padding:16px var(--in) 18px;background:repeating-linear-gradient(#0001 0 1px,transparent 1px 3px)}
+#muleInfo strong{color:#ffcb67;font-weight:600}
+#muleInfo dl{
+ display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;
+ margin-top:14px;border-top:1px solid var(--rule);padding-top:14px
+}
+#muleInfo dt{text-align:center}
+#muleInfo b{margin:0 3px;color:var(--gold)}
+.muleGuide kbd{
+ display:inline-block;min-width:27px;padding:3px 5px;text-align:center;
+ font:500 15px/1.1 var(--mono);letter-spacing:0;color:var(--gold);
+ border:1px solid #b49761;border-bottom-width:3px;background:#25241d
+}
+.muleGuide footer{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;
+ padding:10px var(--in);border-top:1px solid var(--rule);background:#0a0e0e
+}
+.muleGuide footer span{color:#bab499;font:500 13px var(--mono)}
+.muleGuide footer span:before{content:'';width:10px;height:12px;border-inline:4px solid currentColor;box-sizing:border-box}
+.muleGuide button{
+ background:#e6bf78;color:#171810;text-shadow:none;font:800 18px/1 var(--head);
+ padding:8px 17px;min-height:44px;outline-offset:2px
+}
+.muleGuide button kbd{color:#fff0cc;border-color:transparent;background:#28261c}
+.muleGuide button:hover,.muleGuide button:focus-visible{background:#ffe2a2;outline-color:#ffe2a2}
+@media(min-width:1050px) and (min-height:425px){
+ #overlay:has(>.muleGuide){padding-inline:3vw}
+ .muleGuide{width:min(44vw,548px);justify-self:start}
+ .muleGuide[data-side="right"]{justify-self:end}
+}
+@media(max-width:510px),(max-height:500px){
+ .muleGuide{font-size:18px}
+ #muleInfo{padding-block:12px}
+ #muleInfo dl{gap:6px 10px;margin-top:10px;padding-top:10px}
+ .muleGuide footer{padding-block:7px}
+}
+@media(pointer:coarse){
+ #muleInfo dl{display:block}
+ #muleInfo dt,.muleGuide kbd{display:none}
+ #muleInfo dd+dd{margin-top:6px}
+ #muleInfo dd:before{content:'›';margin-right:.5em;color:var(--gold)}
+}
+@media(max-height:424px) and (min-width:540px){
+ .muleGuide{width:min(764px,100%);display:grid;grid-template-columns:38% 1fr;--in:14px}
+ .muleGuide header{display:grid;align-content:center;border:0;border-right:1px solid var(--rule)}
+ .muleGuide header div{position:static;margin:0 0 0 5%;font-size:15px}
+ .muleGuide footer{grid-column:1/-1}
+}
+/* Match the short instrument markings to the log at native pixel size. */
+#overlay .field-plate.ward :is(small,h3,button,footer span),#overlay .fieldNote header,
+#overlay .fieldNote h2{font:normal 14px/1.3 var(--muninn);letter-spacing:0}
+#overlay .field-plate.ward aside svg{shape-rendering:crispEdges;max-width:180px;color:#d8b578}
+#overlay .field-plate.ward aside{background-color:#161b18}

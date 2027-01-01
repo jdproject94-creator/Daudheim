@@ -1,7 +1,10 @@
+import {lodgeSite,lodgePoint} from './hunt-layout.js'
+const lodgeView=lodgePoint(lodgeSite,0,12)
 // Named, save-free field studies. The point beside each camera lets the
 // player enter the same scene on foot without an arbitrary teleport input.
 export const views=[
  ['bridge','Brunnen Bridge',479,-194,1.68,1,0,.09],
+ ['hunt','Forster’s Camp',lodgeView.x,lodgeView.z,1.68,-Math.sin(lodgeSite.yaw),-Math.cos(lodgeSite.yaw),-.085],
  ['north','Station Six',305,-1271,1.7,0,-1,.11],
  ['lake','The Frozen Host',-82.5,-1316.5,1.72,0,-1,1.36],
  ['east','Spur Camp',1109,28,1.66,0,-1,.1],
@@ -39,12 +42,12 @@ export function fieldEntry(key){
 
 // Cameras inside alarm perimeters. Survey only, never player spawns.
 export const patrolViews=[
- ['post-99','Wolfshead · Watch',725.4,-1345.16,.92,-1,-.008],
- ['post-99-rest','Wolfshead · Bunks',725.39,-1344.57,.92,1,.092],
- ['post-20','Rogues · White Barrens',-458.34,-946.16,-.92,-1,-.008],
- ['post-107','Black Toll · Ledger',1223.4,-1048.16,.92,-1,.014],
- ['post-63','Wolfshead · Stonefall',928.4,-291.16,.92,-1,.014],
- ['post-86','Rogues · Foothills',-435.34,1276.84,-.92,-1,-.008],
- ['post-73','Black Toll · Tallies',-1152.6,9.84,.92,-1,.014],
- ['post-16','Rogues · Dornwald',-590.34,-4.16,-.92,-1,.014]
+ ['post-99','Aid station · Niflheim Vale',725.4,-1345.16,.92,-1,-.008],
+ ['post-99-rest','Sleeping quarters',725.39,-1344.57,.92,1,.092],
+ ['post-20','Supply depot · White Barrens',-458.34,-946.16,-.92,-1,-.008],
+ ['post-107','Research post',1223.4,-1048.16,.92,-1,.014],
+ ['post-63','Checkpoint · Stonefall',928.4,-291.16,.92,-1,.014],
+ ['post-86','Salvage yard',-435.34,1276.84,-.92,-1,-.008],
+ ['post-73','Aid station',-1152.6,9.84,.92,-1,.014],
+ ['post-16','Salvage yard · Dornwald',-590.34,-4.16,-.92,-1,.014]
 ].map(([id,name,x,z,dx,dz,drop])=>({id,name,x,z,h:1.68,dx,dz,drop,observe:true}))

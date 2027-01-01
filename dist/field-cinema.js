@@ -54,7 +54,7 @@ export function fieldCinema({cam}){
    if(!active){editor.hide();return}
    timeline=camera
    editor.show(camera.lens)
-   label.textContent='The Eighth Horn  /  Camera'
+   label.textContent='The Ninth Horn  /  Camera'
    save.disabled=false
   }catch(e){
    label.textContent='Studio unavailable. Run npm run studio locally.'

@@ -74,7 +74,7 @@ export function fieldAssembly(kind,kit){
   plank=0x665240,ice=0xb5cbd1,rime=0xcbd4d0,blue=0x3e6168,lichen=0x737651,brick=0x9d6044
  const both=[-1,1]
  function pier(x,z,w,h,d,c=stone,m='masonry',y=0){
-  box(c,x,y+h/2,z,w,h,d,m);wall(x,y,z,w,h,d)
+  box(c,x,y+h/2,z,w,h,d,m);wall(x,y,z,w,h,d,m)
  }
  function sluice(cx){
   // Lifted stop boards leave the drowned orchard channel navigable. Scars

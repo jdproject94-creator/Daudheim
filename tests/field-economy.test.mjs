@@ -31,7 +31,7 @@ function reload(p){
 }
 test('registration alerts fire on crossings only and player role follows conversion',()=>{
  const p=player(),alerts=[]
- assert.equal(timeRemaining(p),'8d 0h 0m')
+ assert.equal(timeRemaining(p),'9d 0h 0m')
  for(const h of [24,6,1]){
   p.elapsed=deadline-hourSeconds*h
   registerTime(p,.025,s=>alerts.push(s))

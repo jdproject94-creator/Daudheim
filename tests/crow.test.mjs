@@ -92,3 +92,18 @@ test('audition alternates solitary call and alarm without repeating at wingbeat 
  assert.deepEqual(heard,[false,false,true,true])
  model.dispose()
 })
+
+import {roosts} from '../dist/wildlife.js'
+import {regions} from '../dist/sector.js'
+test('Forster flock is relocated to E0049 N0120 and startles only at the new roost',()=>{
+ const land=regions(),scene=new T.Scene(),calls=[]
+ const roost=roosts(scene,land,{cue(...a){calls.push(a)}})
+ const home=land.ruins[0],p={x:home.x-1.8,z:home.z+home.d*.5+2.7,yaw:0,wildlife:{},elapsed:0}
+ roost.update(p,.016,1,[],{},()=>{})
+ assert.equal(calls.length,0)
+ p.x=49;p.z=-120
+ roost.update(p,.016,2,[],{},()=>{})
+ assert.equal(calls.length,1)
+ assert.deepEqual([calls[0][4].x,calls[0][4].z],[49,-120])
+ assert.equal(p.wildlife.crows['49:-120'],360)
+})

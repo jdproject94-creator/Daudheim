@@ -1,4 +1,5 @@
-import {foodRate,waterRate,sleepRate,lodge} from './thermal.js'
+import {packSize,remaining,burnTime} from './smoking.js'
+import {foodRate,waterRate,sleepRate,lodge,thermalStep} from './thermal.js'
 import {hint as keyHint} from './key-hints.js'
 import {bounties} from './bounties.js'
 import {inventory,merchant,markup,settle} from './provisions.js'
@@ -16,16 +17,19 @@ import {guns} from './arsenal.js'
 const {hypot,max,min,floor,round,random}=Math
 const range=(a,b)=>hypot(a.x-b.x,a.z-b.z)
 const rangeTo=(p,a)=>range(p,a.vendor||a)
-const parts=['dogHide','tusk','gland','antler','pelt','fins','coil','mist','eye','deerHide','deerAntlers']
+const parts=['dogHide','tusk','gland','antler','pelt','fins','coil','mist','eye','deerHide','deerAntlers','hareHide']
+const counterGoods=['cigarettes','lighter']
 const supplies=['water','ration','stew','coffee','kit','ammo','rounds','m43']
 export const food=['ration','water','stew','coffee']
-export const units={arrows:8,ammo:20,rounds:16,m43:20}
+export const units={shells:10,arrows:8,ammo:20,rounds:16,m43:20}
 export const byId=id=>id==='rover'?rover:places.find(a=>a.id===id)
 export const equipped=(p,id)=>Object.values(p.gear).includes(id)
 export const owns=(p,id)=>equipped(p,id)||p.bag.includes(id)
 export const lots=(p,id)=>stackIds.includes(id)?p[id]||0:+owns(p,id)
 export const label=id=>id==='detector'?'Echo detector':looseName(id)
 export function initRun(p){
+ p.clockStart=0
+ p.smokeUntil=0;p.flickPending=false
  p.legalNotice=null;p.bowDraw=0;p.recorder=p.camCue=p.swap=null
  Object.assign(p,{inMessel:false,crossings:0,lastLanding:null,life:null,bivouac:null,crouch:false,cacheState:{},wildlife:{},fieldCases:{},lore:[],skin:null,warm:false,harvest:{},searched:{},drops:[],detector:1,scanning:false,find:null,hazard:null,focus:null,chosen:'',pin:null,firstTape:0,side:null,event:null,eventNo:0,nextEvent:82,work:{},reputation:{Merc:0,Seeker:0,Scientist:0,Remnant:0},calls:[],learned:[],discovered:[],alert:0,attrition:0,travel:0,scene:null,factions:undefined})
  for(const id of stackIds)p[id]??=0
@@ -88,29 +92,32 @@ const saga=['oath','winter','saga']
 const fieldParts=['holo1','arc1','brake','prong','front','rake','clip','stock']
 export function stock(p,a,tab){
  if(a.id==='broker'){
-  if(tab==='sell')return ['gameMeat','damagedMeat','frog'].filter(id=>p[id]>0)
+  if(tab==='sell')return ['gameMeat','damagedMeat','smallGameMeat','frog'].filter(id=>p[id]>0)
   if(tab==='guns')return ['bow','arrows']
-  return tab==='supply'?['porridge','stew','roast','water','coffee']:[]
+  return tab==='supply'?['porridge','stew','roast','water','coffee',...counterGoods]:[]
  }
  const arms=gunStores[a.faction],camp=a.kind==='camp'
  if(tab==='sell')return [...stackIds.filter(id=>id!=='water'&&p[id]&&!tapeById[id]),...p.bag.filter(id=>!isCartridge(id)&&!borrowed(p,id)&&!reserved(p,id))]
  if(a.kind==='patrol')return tab==='supply'?['water','ration','kit','ammo','rounds','m43']:[]
- if(a.id==='depot'&&tab==='supply')return [...food,'kit']
+ if(a.id==='depot'&&tab==='supply')return [...food,'kit',...counterGoods]
  if(a.id==='depot-ammo'&&tab==='supply')return Object.keys(units)
  if(a.faction==='Remnant'&&tab==='armor')return [...saga,'heavy','brim','cache']
  if(tab==='fittings')return camp?fieldParts.slice():Object.keys(fittings)
- if(tab==='guns')return camp?arms.slice(0,2):owns(p,'knife')?arms:[...arms,'knife']
+ if(tab==='guns'){
+  if(camp)return arms.slice(0,2)
+  return [...arms,...(a.id==='vesna'||a.id==='depot-ammo'?['wardbore']:[]),...['knife','zweihander'].filter(id=>!owns(p,id))]
+ }
  if(tab==='armor')return Object.keys(tiers).filter(id=>!saga.includes(id)&&items[id]&&!guns[id]&&tiers[id]<4&&(tiers[id]<=2||!camp&&a.kind!=='vendor'))
- return [...(p.detector<3&&!camp?['detector']:[]),...supplies]
+ return [...(p.detector<3&&!camp?['detector']:[]),...supplies,...(a.id==='vesna'&&tab==='supply'?['shells']:[]),...(tab==='supply'&&a.id!=='depot-repair'?counterGoods:[])]
 }
 export function quote(p,a,id,sell=false){
  if(tapeById[id]||isCartridge(id)||id==='water'&&(sell||p.water>=canteenCapacity))return {amount:0,cost:0}
- if(sell&&['gameMeat','damagedMeat','frog'].includes(id)){
+ if(sell&&['gameMeat','damagedMeat','smallGameMeat','frog'].includes(id)){
   const rate=a.id==='broker'?1:.52
   return {amount:min(1,lots(p,id)),cost:round(prices[id]*rate*(id==='damagedMeat'?.36:1))}
  }
  const science=a.faction==='Scientist',seeker=a.faction==='Seeker'
- const amount=min(units[id]||1,sell?lots(p,id):inventory(p,a,id)?.[id]??Infinity)
+ const amount=min(id==='cigarettes'?packSize:units[id]||1,sell?lots(p,id):inventory(p,a,id)?.[id]??Infinity)
  if(id==='water'&&!amount)return {amount:0,cost:0}
  if(sell){
   const bid=equipmentBid(p,id)
@@ -375,11 +382,16 @@ export function objectives(p,land,factions,pack){
  p.guide=p.nav?.point||broker
 }
 export function survive(p,dt,ui,sound){
- const q=(1-p.skills.survival*.01)*dt
+ const q=(1-p.skills.survival*.01)*dt/hourSeconds
  const old=[p.hunger,p.thirst,p.sleep]
- p.hunger=max(0,p.hunger-q*(.064+.028*p.sprint)*foodRate(p))
- p.thirst=max(0,p.thirst-q*(.087+.039*p.sprint)*waterRate(p))
- p.sleep=max(0,p.sleep-q*(.061+.01*p.sprint)*sleepRate(p))
+ // elapsed has already advanced. Integrate only the overlap with this burn.
+ const left=remaining(p),active=p.smokeUntil?max(0,min(dt,p.smokeUntil-p.elapsed+dt,burnTime-left)):0
+ const fraction=dt?active/dt:0
+ p.hunger=max(0,p.hunger-q*(1-.25*fraction)*(7.68+3.36*p.sprint)*foodRate(p))
+ p.thirst=max(0,p.thirst-q*(10.44+4.68*p.sprint)*waterRate(p))
+ const drain=(7.32+1.2*p.sprint)*sleepRate(p)
+ p.sleep=max(0,min(100,p.sleep+active*(p.chainSmoke?1:6)/burnTime)-q*(p.chainSmoke?1:1-fraction)*drain)
+ if(!left&&p.smokeUntil){p.smokeUntil=0;p.flickPending=true}
  if(old[0]>=20&&p.hunger<20)ui.notify('You’re hungry. Eat a ration from your pack.')
  if(old[1]>=20&&p.thirst<20)ui.notify('You’re thirsty. Drink some water from your pack.')
  if(old[2]>=20&&p.sleep<20)ui.notify('You’re exhausted. Rest at a camp or in your bed.')
@@ -407,17 +419,25 @@ export function restPlan(p,h){
  return {hours,elapsed:p.elapsed+hours*hourSeconds,hunger:p.hunger-1.7*hours*rate,
   thirst:p.thirst-2.4*hours*rate,sleep:min(100,p.sleep+12*hours)}
 }
-export function sleepFor(p,h){
+export function sleepFor(p,h,watch){
  const plan=restPlan(p,h)
  if(!plan?.hours||p.hp<=0||p.consume||p.fall||p.skin)return false
- const {hours,...values}=plan
- Object.assign(p,values)
- lodge(p)
+ const wake=watch?.(plan.elapsed)
+ const duration=wake?max(0,wake.at-p.elapsed):plan.hours*hourSeconds
+ const hours=duration/hourSeconds
+ const fraction=hours/plan.hours
+ p.smokeUntil=0;p.flickPending=false
+ p.elapsed=wake?wake.at:plan.elapsed
+ p.hunger+=(plan.hunger-p.hunger)*fraction
+ p.thirst+=(plan.thirst-p.thirst)*fraction
+ p.sleep=min(100,p.sleep+12*hours)
+ if(wake&&hours<1)thermalStep(p,duration,0,0,true)
+ else lodge(p)
  registerTime(p)
- p.restNotice=deadlineWarning(p,hours*hourSeconds)||(hours<h?'Awake after '+hours+' h. Eat and drink before resting again.':'')
- p.climate=conditions(p.elapsed,p.elapsed,p);p.st=p.maxSt
+ p.restNotice=deadlineWarning(p,hours*hourSeconds)||(!wake&&hours<h?'Awake after '+hours+' h. Eat and drink before resting again.':'')
+ p.climate=conditions(p.elapsed,p.elapsed,p);p.st=wake?min(p.maxSt,(p.st||0)+duration*12):p.maxSt
  // Leave recordings for search teams during the subsequent A-Life catch-up.
- p.drops=(p.drops||[]).filter(d=>hasStudy(d.list)&&d.until>(p.life?.at??p.elapsed))
+ p.drops=(p.drops||[]).filter(d=>(hasStudy(d.list)||watch&&d.until>p.elapsed)&&d.until>(p.life?.at??p.elapsed))
  p.event=null;p.nextEvent=p.elapsed+50+random()*76;p.hazard=p.find=null
  p.alert=0;p.lit=false;p.scanning=false
  return true

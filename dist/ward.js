@@ -2,7 +2,8 @@ import * as T from './lib/three.module.min.js'
 import {weatheredIron} from './patina.js'
 import {brush} from './pigment.js'
 import {ground} from './terrain.js'
-import {ward} from './atlas.js'
+// Retired prop retained for asset recovery only; never spawned by the game.
+const ward={x:-5,z:38}
 import {rng} from './sector.js'
 const {hypot,PI,sin,cos,exp,max}=Math,period=2.8
 // Core, suspension cage and a resonant footing tied into the slate.

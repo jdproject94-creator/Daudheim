@@ -101,3 +101,39 @@ test('the archive links all score files and six habitat loops, and lists every w
   await checkMP3(new URL('field/'+file+'.mp3',dist),file)
  }
 })
+
+test('canopy exchanges cover the mastered recording once per pass and reject short files',async()=>{
+ const {loadChatter,chatterLengths}=await import('../dist/field-bank.js')
+ await checkMP3(new URL('field/chatter.mp3',dist),'chatter')
+ const pcm=new Float32Array(38050).fill(.25)
+ const bank=new Map(),mono={numberOfChannels:1,duration:38.05,sampleRate:1000,getChannelData:()=>pcm}
+ await assert.rejects(loadChatter(null,bank,async()=>({...mono,duration:6})))
+ assert.equal(bank.size,0)
+ await loadChatter(null,bank,async()=>mono)
+ let end=0
+ for(const length of chatterLengths){
+  const start=end;end+=length
+  assert.equal(pcm[start],.25,'call attack unchanged')
+  assert.equal(pcm[end-521],.25,'body unchanged')
+  assert.ok(pcm[end-260]>.11&&pcm[end-260]<.14,'gentle middle of fade')
+  assert.ok(pcm[end-50]<.006,'fades before cut')
+  assert.equal(pcm[end-1],0,'silent endpoint')
+  for(let i=end-519;i<end;i++)assert.ok(pcm[i]<=pcm[i-1],'monotonic fade')
+ }
+ const next=bank.get('takes:chatter'),history=[]
+ for(let cycle=0;cycle<30;cycle++){
+  const pass=[]
+  for(let i=0;i<9;i++){
+   const take=next()
+   assert.ok(!history.slice(-3).includes(take.at))
+   history.push(take.at);pass.push(take)
+  }
+  let ms=0
+  for(const [i,take] of pass.sort((a,b)=>a.at-b.at).entries()){
+   assert.equal(take.at,ms/1000)
+   assert.equal(take.duration,chatterLengths[i]/1000)
+   ms+=chatterLengths[i]
+  }
+  assert.equal(ms/1000,mono.duration)
+ }
+})

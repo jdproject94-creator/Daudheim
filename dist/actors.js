@@ -162,6 +162,7 @@ export function settlement(scene,land,phys,sound){
    else if(i||hypot(p.x-x,p.z-z)<8)a.root.rotation.y+=Math.atan2(sin(turn),cos(turn))*minStep(dt*(i?2.3:1))
    a.last=t
    a.facing=a.root.rotation.y
+   if(i)a.root.userData.contact.activity=a.recoil>0?'Firing':a.target?'Aiming':walk>.08?'Patrolling':'On watch'
    a.animate(t,walk,false,a.stride??0,a)
   }
  }

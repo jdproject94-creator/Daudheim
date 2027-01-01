@@ -45,10 +45,12 @@ test('EFP and sidearm hip sockets retain centred aim through weapon switches',as
   sample({weapon,time:0})
   assert.equal(guns[weapon].zoom,1)
   const rifle=guns[weapon].slot==='val'
-  verify(root.position,rifle?{x:13.4,y:-14,z:-30.5}:{x:11.5,y:-11.25,z:-36})
-  verify(root.rotation,rifle?{x:0,y:.155,z:-.024}:{x:0,y:.16,z:-.055})
+  verify(root.position,rifle?{x:5.6,y:-11.65,z:-30.5}:{x:6.8,y:-10.5,z:-36})
+  close(root.rotation.z,rifle?-.024:-.055)
   assert.equal(eye.fov,rifle?64:62)
-  close(new Vector3(0,0,-1).transformDirection(root.matrixWorld).y,0)
+  const bore=new Vector3(0,0,-1).transformDirection(root.matrixWorld),end=gun.muzzle.getWorldPosition(new Vector3())
+  end.addScaledVector(bore,(-10-end.z)/bore.z)
+  close(end.x,0);close(end.y,0)
   assert.equal(root.rotation.order,'YXZ')
   sample({weapon,time:0,ads:1,walk:.7,stride:2.34})
   // A mounted or factory optic aligns its glass, including any offset in
@@ -230,7 +232,7 @@ test('All weapon slots project the forward ray and initial unspread velocity at 
 
 test('Hip, ADS, sprint handoff and release keep one centred world lens for every sight',()=>{
  for(const aspect of aspects)for(const fov of [60,75,95,100])for(const inMessel of [false,true]){
-  const cam=new PerspectiveCamera(fov,aspect,.045,inMessel?420:192)
+  const cam=new PerspectiveCamera(fov,aspect,.045,inMessel?420:384)
   const forward=cam.projectionMatrix.clone(),focal=cam.getFocalLength()
   for(const [id,optic] of [['pm'],['val'],['stk47'],['pm','arc1'],['val','holo1'],['val','K4'],['val','K8']]){
    const p={inMessel,gun:'slot',gear:{slot:id},mounts:{[id]:{optic}}}
@@ -265,7 +267,7 @@ test('Binoculars retain their own adjustable lens and restore the configured FOV
  frameAim(cam,p,75)
  assert.equal(cam.fov,75)
  optics(p,1/60);frameAim(cam,p,75)
- assert.equal(cam.far,192)
+ assert.equal(cam.far,384)
 })
 
 test('A physical case leaves the same visible socket at every FOV and aspect',()=>{

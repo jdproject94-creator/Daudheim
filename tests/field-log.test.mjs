@@ -5,7 +5,7 @@ import {showEntry,entryLifetime} from '../dist/field-log.js'
 import {camMeter} from '../dist/cam-hud.js'
 
 const read=name=>readFileSync(new URL('../dist/'+name,import.meta.url),'utf8')
-const main=read('main.js'),html=read('index.html')
+const main=read('main.js')+read('main-deployment.js'),html=read('index.html')
 
 test('one upper-left field log hosts transients and paid loot outside the inventory-hidden HUD',()=>{
  const start=html.indexOf('<aside id="dispatch"'),end=html.indexOf('<aside id="overlay"')
@@ -16,7 +16,8 @@ test('one upper-left field log hosts transients and paid loot outside the invent
   assert.ok(log.includes('id="'+id+'"'),id)
  }
  assert.doesNotMatch(main+html,/\binstinct\b|\.thought\b/)
- assert.ok(log.indexOf('id="logClock"')<log.indexOf('id="locationName"'))
+ assert.ok(log.indexOf('id="logClock"')<log.indexOf('id="fieldCam"'))
+ assert.ok(log.indexOf('id="fieldCam"')<log.indexOf('id="locationName"'))
  assert.ok(log.indexOf('id="locationName"')<log.indexOf('id="pulseText"'))
  const sky=html.slice(html.indexOf('id="brief"'),html.indexOf('id="awareness"'))
  assert.match(sky,/id="skyName".*id="airTemperature"/)

@@ -1,7 +1,7 @@
 // Timber trestles. One indexed batch per visible crossing, sharing a
 // paletted plank / dressed stone / iron atlas. Local U follows the deck.
 import * as T from './lib/three.module.min.js'
-import {bridges,crown} from './hydrology.js'
+import {bridges,crown,bridgeBays,pierInset} from './hydrology.js'
 import {rng} from './sector.js'
 const {abs,floor,min,max,round}=Math
 function timbers(){
@@ -14,6 +14,10 @@ function timbers(){
   if(!m){
    f+=.12*Math.sin(floor(g)*4)+.065*Math.sin(floor(g*.5)*1.2+x*.06)
    if(g%7<.54&&r()<.7)f-=.21
+   const lane=abs(abs(x-64)-18)
+   if(lane<4+Math.sin(y*.25))f*=1.32-.045*lane
+   if(x<7||x>120)f*=.65
+   if((x===9||x===118)&&abs(y-16)<2)f*=.28
    const knot=Math.hypot((x-41)*.29,(y-15)*1.2)
    if(knot<3||(knot<5&&knot>4))f*=.67
   }else if(m===1){
@@ -67,15 +71,15 @@ export function trestles(scene,walls,stairs){
   }
   for(let i=0;i<count;i++){
    const u=(i+.5)*run-L,h=crown(b,u),s=-2*b.camber*u/L**2
-   box(u,0,h-.094,run+.001,2*w,.188,0,s,.86)
+   box(u,0,h-.094,run+.001,2*w,.188,0,s,.86+.13*Math.sin(i*1.64))
   }
-  const bays=L>30?12:8,span=2*L/bays
+  const bays=bridgeBays(b),span=2*L/bays
   for(let i=0;i<=bays;i++){
    const u=i*span-L,h=crown(b,u)
    if(i%2===0){
     box(u,0,h-.49,.47,2*w+.64,.39)
     for(const side of [-1,1]){
-     const q=side*(w-.4)
+     const q=side*pierInset(b)
      box(u,q,(h-4.35)/2,1.02,1.23,h+3.23,1)
      box(u,q,h-.92,1.26,1.51,.48,1)
      for(const dir of [-1,1])if(i+dir>=0&&i+dir<=bays)box(u+dir,q,h-1.13,2.35,.26,.34,0,dir*.73)

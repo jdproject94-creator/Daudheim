@@ -95,3 +95,28 @@ test('a full impact pool reuses a bounded mesh and expires cleanly',()=>{
  assert.equal(mesh.count,9);assert.equal(scene.children.length,1)
  pool.reset();assert.equal(mesh.count,0)
 })
+
+test('free aim blur shares the final pass and clears for optics, empty hands and tablet',()=>{
+ const {cam,r,calls}=recorder()
+ const print=ashPrint(r,{water:'terrain'}),scene=new T.Scene(),hands=new T.Scene(),eye=new T.PerspectiveCamera()
+ print.resize(640,360)
+ const sweep=new T.Vector2(.001,-.003)
+ function draw(layer,offset){
+  calls.length=0
+  print.draw(scene,cam,layer,eye,.84,offset)
+  return calls.at(-1)[3].uniforms.aimSweep.value
+ }
+ assert.equal(draw(hands).length(),0)
+ const count=calls.length
+ const active=draw(hands,sweep)
+ assert.deepEqual(active,sweep)
+ assert.equal(calls.length,count)
+ draw(new T.Scene(),null)
+ assert.equal(active.length(),0)
+ draw(hands,sweep)
+ assert.equal(draw(null,sweep).length(),0)
+ draw(hands,sweep)
+ eye.userData.scopeLens={visible:true}
+ assert.equal(draw(hands,sweep).length(),0)
+ assert.ok(sweep.length()>0)
+})

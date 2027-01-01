@@ -52,7 +52,7 @@ export function habitat(sound,trees,wild,depthAt,random=rng(0x8f042)){
   const pit=!!p.inMessel,reset=p!==previous||pit!==wasPit
   elapsed+=dt
   // A short shot can begin and finish between two canopy samples.
-  if(p.kick>0)nextCall=max(nextCall,clock+elapsed+8)
+  if(p.kick>0){nextCall=max(nextCall,clock+elapsed+8);sound.stopChatter?.()}
   if(!reset&&elapsed<.3)return
   previous=p;wasPit=pit
   // Travel, load and first spawn should establish the new target immediately.
@@ -72,6 +72,10 @@ export function habitat(sound,trees,wild,depthAt,random=rng(0x8f042)){
   const outside=!pit&&!room
   const calm=outside&&life>.25&&day>.72&&!p.opening&&!p.scene&&p.hp>0&&!tension&&!wild.flockNear&&
    !inTor(p.x,p.z,8)&&rain<.24&&c.storm<.12&&c.pale<.48&&c.ashfall<.55
+  // Share the existing call clock. Clear daylight replaces a solitary call
+  // with a short exchange, never an extra loop on top of a wildlife alarm.
+  const chatter=calm&&c.weather==='Clear'&&c.light>.8&&c.rain===0&&c.ashfall===0&&c.pale<.1
+  if(!chatter||reset)sound.stopChatter?.()
   if(!calm)nextCall=max(nextCall,clock+8)
   const perch=calm&&clock>=nextCall?{}:null
   const canopy=outside?woods(p.x,p.z,trees,perch,random):0
@@ -79,25 +83,29 @@ export function habitat(sound,trees,wild,depthAt,random=rng(0x8f042)){
   if(perch){
    if(canopy>.12&&perch.x!==undefined){
     // Ambient calls never touch wildlife.crows, alert AI or trigger flight.
-    sound.crow?.(perch,life*(.13+.07*random()),.9+.18*random(),false)
+    const level=life*(.13+.07*random())
+    if(chatter&&sound.chatter)sound.chatter(perch,level)
+    else sound.crow?.(perch,level,.9+.18*random(),false)
     nextCall=clock+(23+40*random())/life
    }else nextCall=clock+6+random()*6
   }
   const clear=pit?0:(1-.83*rain)*(1-.54*c.ashfall)*(1-.72*c.pale)
   const quiet=tension?.54:1
-  const forest=canopy*(.17+.83*day)*clear*quiet*life
-  const night=outside?(1-day)*(.46+.38*canopy+.16*bank)*clear*quiet*life:0
-  let inn=!pit&&room?.name==='The Eighth Horn'?quiet:0
+  const forest=p.emission?0:canopy*(.17+.83*day)*clear*quiet*life
+  const night=outside&&!p.emission?(1-day)*(.46+.38*canopy+.16*bank)*clear*quiet*life:0
+  let inn=!pit&&room?.name==='The Ninth Horn'?quiet:0
   // Hear a little of the bar at its landing. Blend with the actual opening.
   if(doors&&!pit&&!room)for(const door of doors){
-   if(door.room.name!=='The Eighth Horn')continue
+   if(door.room.name!=='The Ninth Horn')continue
    const distance=Math.hypot(p.x-door.x,p.z-door.z)
    inn=quiet*(1-ease(.2,5,distance))*(.056+.58*door.amount)
   }
   // A roof damps rain more than wind. Full interiors muffle both.
-  const air=(.19+.81*wind)*(1-.4*canopy)*(room?.18:covered?.78:1)
+  // Exposed air loses strength under trees. Leaves move more as the
+  // front builds. Retain both recording clocks through gradual changes.
+  const air=(.28+.72*wind)*(1-.34*canopy)*(room?.14:covered?.73:1)
   const drops=rain*(room?.28:covered?.46:1)
-  mix.forest+=blend*(forest-mix.forest)
+  mix.forest+=blend*(forest*(.66+.34*wind)-mix.forest)
   mix.wind+=blend*(air-mix.wind)
   mix.inn+=blend*(inn-mix.inn)
   mix.rain+=blend*(drops-mix.rain)

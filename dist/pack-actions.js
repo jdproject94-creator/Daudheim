@@ -4,7 +4,7 @@ import {stkMode} from './stk-cycle.js'
 import {junk,reserved} from './salvage-types.js'
 import {canDrop} from './drop.js'
 
-const useLabel={kit:'First aid',coffee:'Drink',water:'Drink',ration:'Eat',stew:'Eat',porridge:'Eat',roast:'Eat'}
+const useLabel={cigarettes:'Smoke',kit:'First aid',coffee:'Drink',water:'Drink',ration:'Eat',stew:'Eat',porridge:'Eat',roast:'Eat'}
 const keys={val:'Primary',second:'Primary II',pm:'Sidearm',knife:'Melee'}
 // Each action uses the same commands as the detail pane and drag handlers.
 // The right click itself must never spend, discard or activate an item.
@@ -18,7 +18,7 @@ export function optionsFor(p,id,field,source){
  const loose=stackIds.includes(id),opening=!field&&!p.staged
  if(useLabel[id]){
   const usable=field&&canConsume(p,id)
-  add('Use',{use:id},!field?'In game':usable?useLabel[id]:id==='water'?!p.water?'Empty':'Hydrated':'Full',!usable)
+  add('Use',{use:id},!field?'In game':usable?useLabel[id]:id==='cigarettes'?'Already smoking':id==='water'?!p.water?'Empty':'Hydrated':'Full',!usable)
  }
  if(field&&base(id)==='stk47')add('Cycle fire mode',{selector:id},stkMode(p,id),!!p.reload)
  if(worn){
@@ -68,6 +68,10 @@ export function handleOptions(e){
  if(k==='Enter'||k==='Space'){e.preventDefault();if(menu.contains(document.activeElement))document.activeElement.click();return true}
  closeOptions();return false
 }
+// Both the click handler and the context menu must use the clicked side.
+export function tradeSection(target,section){
+ return target.closest?.('[data-counter]')?.dataset.counter||section
+}
 export function openOptions(e,p,mode,field,section,overlay){
  const target=e.target.closest('[data-id],[data-options],[data-remove],[data-pick],[data-trade]')
  closeOptions()
@@ -82,7 +86,7 @@ export function openOptions(e,p,mode,field,section,overlay){
   entries=[{name:'Take',hint:target.querySelector('strong').textContent,proxy:target},{name:'Take all',proxy:overlay.querySelector('[data-scoop=all]')}]
  }else if(mode==='market'&&data.trade){
   title=target.querySelector('b').textContent
-  entries=[{name:section==='sell'?'Sell':data.trade==='water'?'Refill':'Buy',hint:target.querySelector('.bid em')?.textContent||target.querySelector('span')?.textContent?.split(' · ').at(-1),proxy:target}]
+  entries=[{name:tradeSection(target,section)==='sell'?'Sell':data.trade==='water'?'Refill':'Buy',hint:target.querySelector('.bid em')?.textContent||target.querySelector('span')?.textContent?.split(' · ').at(-1),proxy:target}]
  }else return false
  e.preventDefault()
  anchor=target
