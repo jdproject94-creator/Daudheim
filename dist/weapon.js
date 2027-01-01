@@ -247,7 +247,7 @@ export function makeWeapon(camera,worldEject,cfg,tabletScene){
  function attach(name){
   const pm=guns[name].slot==='pm',root=group(base,guns[name].name)
   if(name==='wardbore'){
-   const parts=wardModel(root),right=triggerHand(root,mats,false,false,true),trigger=root.children.at(-1)
+   const parts=wardModel(root),right=triggerHand(root,mats,false,false,true,true),trigger=root.children.at(-1)
    const left=wardGrip(supportHand(root,mats,false,true,true))
    trigger.userData.heldHand=left.hand.userData.heldHand=true
    trigger.position.y-=1.45;right.y-=1.45

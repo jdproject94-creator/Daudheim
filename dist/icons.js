@@ -180,6 +180,7 @@ function illustration(id,m,w){
  if(id==='zweihander')return ['0 0 380 100','<image width="380" height="100" href="zweihander-profile.webp"/>']
  if(id==='knife')return ['0 0 380 100','<image width="380" height="100" href="fm500-profile.webp"/>']
  if(id==='stk47')return ['0 0 380 100','<image width="380" height="100" href="stk-'+(m?.optic==='holo1'?'holo':'iron')+'.webp"/>']
+ if(id==='wardbore')return ['0 0 380 100','<image width="380" height="100" href="wardbore-profile.webp"/>']
  if(id==='bow')return ['0 0 210 92',bow]
  if(!m||!Object.keys(m).length)return ['0 0 '+w+' 100',items[id]||'']
  const pistol=w===170,kbp=id==='pm',isTalon=id==='val',parts=arms[id],small=m.optic==='arc1'||m.optic==='holo1'
@@ -223,7 +224,6 @@ export function equipmentPrint(id,dye=1){
  return '<svg viewBox="0 0 96 96" aria-hidden="true" style="overflow:hidden"><image x="'+(-96*(i%6))+'" y="'+(-96*Math.floor(i/6))+'" width="576" height="576" style="image-rendering:pixelated" href="quartermaster69.webp"/></svg>'
 }
 export function icon(id,mounts){
- if(id==='wardbore')return '<svg viewBox="0 0 380 100" aria-hidden="true"><path fill="#727575" d="M4 20h155v14H4zM14 37h145v13H14zM9 14h10v7H9z"/><path fill="#67584a" stroke="#2d2826" stroke-width="3" d="M56 33h72v23H56zM244 26l42 12 15-6 74 7-5 55-68-25-18 6-18-18-25-7z"/><path fill="#555a5c" stroke="#9b9d99" stroke-width="2" d="M158 16h67l24 10-6 26h-85z"/><path fill="none" stroke="#414447" stroke-width="4" d="M201 53q26 30 35-1M365 40l-4 49M61 39v17m8-17v17m8-17v17m8-17v17m8-17v17m8-17v17m8-17v17m8-17v17"/></svg>'
  if(id!=='cap'&&plateIds.includes(id))return equipmentPrint(id)
  const width=id==='val'||id==='knife'||arms[id]?380:id==='pm'||id==='falcon'||id==='kestrel'?170:100
  const [view,art]=illustration(id,mounts,width)

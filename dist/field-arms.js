@@ -562,27 +562,34 @@ export function gloveShape(rows,wide,digits){
  return g
 }
 const talonSocket=V(4.716,-9.251,7.35)
+const wardSocket=V(4.716,-8.251,10.35)
 const rightSocket=V(4.716,-9.251,5.651),postSocket=V(-5.423,-1.82,4.213)
 const rifleSocket=V(-9.17,-6.31,7.54),pistolSocket=V(-5.359,-9.213,4.15)
 const stkSocket=V(4.67,-11.64,8.54),magSocket=V(-6.91,-2.46,7.85),boltSocket=V(-7.48,-4.35,7.82)
 const Y=[0,1,0],Z=[0,0,1],X=[1,0,0]
-function firing(stk,reach=0,press=0,talon=false){
+function firing(stk,reach=0,press=0,talon=false,ward=false){
  const g=surface(),h=stk?-3.26:0
- const socket=stk?stkSocket:talon?talonSocket:rightSocket
+ const socket=ward?wardSocket:stk?stkSocket:talon?talonSocket:rightSocket
  // Keep the heel behind the palm even on the deeper rifle backstraps.
- const u=stk?2.48:talon?1.42:0
+ const u=stk?2.48:talon?1.42:0,back=ward?3:0,flank=ward?.55:0,lift=ward?1.3:0
  sweep(g,[
   [socket.x+.86,socket.y-.44,socket.z+1.47,2.99,2.81],
   [socket.x,socket.y,socket.z,3.48,3.21],
-  [4.11,-8.63+h,stk?6.75:talon?6.13:4.94,3.82,2.89],
-  [3.71,-7.98+h,3.26+u,4.22,2.22],
-  [3.45,-7.82+h,2.12+u,4.38,2.05],
-  [3.18,-7.88+h,.84+u*.7,4.06,1.9],
-  [3.02,-7.92+h,-.07+u*.47,3.89,1.66],
-  [2.64,-7.98+h,-.65+u*.47,3.52,1.23]
+  [4.11+flank,-8.63+h+lift,(stk?6.75:talon?6.13:4.94)+back,3.82,2.89],
+  [3.71+flank,-7.98+h+lift,3.26+u+back,4.22,2.22],
+  [3.45+flank,-7.82+h+lift,2.12+u+back,4.38,2.05],
+  [3.18+flank,-7.88+h+lift,.84+u*.7+back,4.06,1.9],
+  [3.02+flank,-7.92+h+lift,-.07+u*.47+back,3.89,1.66],
+  [2.64+flank,-7.98+h+lift,-.65+u*.47+back,3.52,1.23]
  ],Y)
  const base=4.03
- if(stk){
+ if(ward){
+  // Bring the palm up to the stock wrist. Keep a short thumb bend along
+  // the near crown instead of reaching across the width of the stock.
+  thumb(g,[[4,-3.44,7.14],[3.7,-2.24,6.74],[3.3,-.94,6.24],
+   [2.7,.01,5.54],[2.2,.66,4.84],[1.7,1.36,4.14],
+   [1.45,1.61,3.49],[1.5,1.41,2.94]],1.36,Y)
+ }else if(stk){
   // The saddle folds over the top of the raked grip. Give the pad a
   // separate pitch from the heel, with the tip clear of the trigger.
   thumb(g,[[3.62,-9.84,6.45],[2.52,-8.91,6.13],[.87,-8.28,5.84],
@@ -600,14 +607,21 @@ function firing(stk,reach=0,press=0,talon=false){
   [-2.09+2.72*reach,-3.89+h,base-5.18]],1.31,Y)
  // The StK guard is below the receiver. Put the fingertip through the
  // opening and curl it against the forward face of the moving trigger.
- const y=stk?-7.78:-4.46,z=(stk?-4.66:-4.16)+press*.42-reach*.73
- digit(g,[[3.17,y-.78,stk?1.78:1],[3.21,y-.57,-.54],[2.96,y-.13,-2.08],
+ const y=ward?-6.3:stk?-7.78:-4.46,z=(ward?-3.92:stk?-4.66:-4.16)+press*.42-reach*.73
+ digit(g,[[3.17,y-.78,ward?4.3:stk?1.78:1],[3.21,y-.57,ward?1.9:-.54],[2.96,y-.13,ward?-1.6:-2.08],
   [2.28,y+.07,z+.54],[1.26,y+.13,z-.02],[.18,y+.06,z],
   [-.73,y-.01,z+.19],[-1.43,y-.05,z+.69]],.88,Y)
  for(let i=0;i<3;i++){
   const y=(stk?-10.12:-7.14)-i*(stk?1.94:1.8)
   const z=stk?.16+i*.91:-1.16+i*.43
-  if(stk){
+  if(ward){
+   // Follow the leading face of the sloped wooden neck with the three
+   // joined pads. Their return lies against the far side of the stock.
+   const front=4.35+i*1.64
+   digit(g,[[3.65,y,7.04+i*.49],[3.28,y,front+1.26],[2.6,y,front-.32],
+    [.92,y,front-1.08],[-.76,y,front-1.13],[-2.38,y-.06,front-.61],
+    [-2.8,y-.11,front+1.03],[-2.77,y-.17,front+2.77]],1.109-i*.052,Y)
+  }else if(stk){
    const heel=[3.36,3.19,2.59][i]
    digit(g,[[3.21,y,z+2.04],[2.74,y,z+.49],[2.16,y,z-.68],
     [.69,y,z-1.18-reach*.6],[-.91,y,z-1.16-reach*.52],
@@ -860,15 +874,15 @@ export function morph(hand,mats,base,poses,socket,targets,grip){
   update(u,v,w,h)
  }
 }
-export function triggerHand(root,mats,pm=false,stk=false,talon=false){
- const hand=group(root,'Right • trigger grip'),wrist=(stk?stkSocket:talon?talonSocket:rightSocket).clone()
+export function triggerHand(root,mats,pm=false,stk=false,talon=false,ward=false){
+ const hand=group(root,'Right • trigger grip'),wrist=(ward?wardSocket:stk?stkSocket:talon?talonSocket:rightSocket).clone()
  if(talon)hand.position.set(0,-.31,-.14)
  if(pm){hand.position.set(-.09,.708,-.42);hand.scale.set(.966,.92,.925)}
  // The firing hand stays fixed relative to the grip. Follow its heel
  // toward the elbow even when a reload turns the rifle across the body.
  if(stk||talon)hand.userData.wristAxis=V(.37,-.42,1).normalize()
  wrist.multiply(hand.scale).add(hand.position)
- const set=morph(hand,mats,firing(stk,0,0,talon),[firing(stk,1,0,talon),firing(stk,0,1,talon)],wrist,[wrist.clone(),wrist.clone()],(stk||talon)&&'trigger')
+ const set=morph(hand,mats,firing(stk,0,0,talon,ward),[firing(stk,1,0,talon,ward),firing(stk,0,1,talon,ward)],wrist,[wrist.clone(),wrist.clone()],(stk||talon)&&'trigger')
  hand.userData.tension=u=>set(u)
  hand.userData.press=u=>set(0,u)
  return wrist

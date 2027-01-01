@@ -27,7 +27,7 @@ const groups=[
  ['Rig and apparel','body-fit wolfshead m01-roster human-appearance packed-gloves arm-constraints sleeve-motion field-arms'],
  ['Gait and navigation','npc-handling npc-aim npc-idle npc-walk npc-run npc-crouch posture tactical-gait stair-steps step-surface guest-gait actor-contact life-native'],
  ['First-person view','muninn field-tablet camera-input player-body look-input play-pointer hotkey-input hotkey-page ballistics hall-doors patrol-shelters woodland'],
- ['EFP and combat','homecoming wardbore ward-audio wardbore-framing weapon-framing weapon-inertia equipment-transfer cover-tilt weapon-recoil shot-motion discharge combat-scheduling issued-arsenal field-issue stk-motion talon-rig kbp-rig knife-combo bow'],
+ ['EFP and combat','homecoming wardbore ward-audio wardbore-framing wardbore-grip wardbore-icon weapon-framing weapon-inertia equipment-transfer cover-tilt weapon-recoil shot-motion discharge combat-scheduling issued-arsenal field-issue stk-motion talon-rig kbp-rig knife-combo bow'],
  ['Settlement','ninth-horn-polish hall-doors horn-cycle horn-table eighth-horn-seats tor-return crowd orum-chest tor-defenses tor-fringe field-works'],
  ['A-Life and trade','field-life bounties holdup holdup-cargo camp-control camp-flags camp-hud convoy-pack convoy-risk convoy-supply can-alarms field-logistics field-command'],
  ['Recording and travel','recorder field-recorder tape-swap'],

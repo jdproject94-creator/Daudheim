@@ -557,6 +557,8 @@ Each shot sends seven pellets around the shared aim point. The support hand cycl
 
 Use the angular stock, short ribbed fore-end and worn charcoal stain to distinguish the silhouette. Keep brown grain visible at the edges. The steel carries a subdued Wardbore-12 mark. Preserve the shared Rifle Position, B.8 hands, free aim, inertia profiles and cover tilt.
 
+**Right-hand fit · v280.** The Wardbore uses its own B.8 firing-hand pose. Seat the wrist slightly back and higher along the stock, with the palm against its right flank. The compact thumb bends forward and inward along the near crown, keeping its tip above the wood. Keep each thumb section within the approved B.8 proportions. The joined lower fingers follow the sloped neck while the independent index meets the existing trigger guard. Preserve the approved glove topology, materials and UVs. Carry the fit through idle, aim-in, full aim, aim-out and action recovery without changing the receiver, sight line, animation clocks or gameplay. Check close contact at the palm, thumb and every finger pad, with no buried glove surface or detached grip.
+
 ## Zweihänder · v257
 
 The Zweihänder occupies the same melee slot as the FM-500. Established arms dealers list it under Weapons for a base 3,200 Orum. Equipping it moves the knife into the pack. Draw the knife again to dress game.
@@ -777,6 +779,8 @@ Review both rigs at low ready and while aiming. Check the planted boot against a
 
 Use the SP-Talon and StK-47 as the lighting references for the Wardbore-12. All three use a 256 × 256 nearest-filtered atlas and the same flat-shaded steel finish. Keep the narrow worn edges, dark receiver seams and recessed mark on the left face. Let brown grain show through the charcoal stain along the comb and the short ribs. Check both sides, the stock joint and the top of the receiver from the normal 64° first-person camera.
 
+**Inventory portrait · v280.** Render the approved Wardbore model and its authored atlas through the same orthographic model-rendering pipeline as the StK-47. The transparent 380 × 100 PNG master is `art/inventory/wardbore-profile.png`; its lossless runtime derivative is `dist/wardbore-profile.webp`. Preserve the stock proportions, surface grain, recessed details and muted shading. Use the StK pipeline's restrained pixel palette and check the PNG and decoded WebP for identical pixels. The portrait replaces the former flat Wardbore SVG; it changes no model or gameplay. Compare it beside `stk-iron.webp` in the actual inventory and at the smallest hotbar size.
+
 ## Bullet strikes and blood · v256
 
 Direct splinters and grit out of the struck face. A few incandescent fragments belong on metal. Avoid a universal spark burst. A stopped round striking a plate leaves no blood spray.
@@ -868,6 +872,16 @@ Put the same print in the HUD, dialogue, trade and payment screens. Named speake
 At rest, prioritize the world, health, stamina, urgent needs, compass and weapon state. Use a small reticle at the ballistic centre. Preserve that point through changes in aspect, stance and optics. Context prompts should tell the player the available action. Retain controller or touch alternatives where they exist.
 
 Use dark steel, worn canvas, ivory type and small amber accents. Keep secondary detail legible without filling every surface with borders. In inventory, render items in a consistent horizontal profile with readable calibre, condition, tier and weight where applicable. The StK and its fitted version must be distinguishable. Use one representation of money across the ledger, shops, HUD and intake.
+
+## Inventory item portraits · standing production standard
+
+**Authoritative visual reference: the StK-47 inventory portrait.** Its actual in-game inventory sprite, `stk-iron.webp`, is a 380 × 100 transparent model-derived image with a readable profile, subdued material colors, painted depth, visible texture grain, crisp low-resolution pixel edges and restrained highlights. The fitted `stk-holo.webp` variant uses the same treatment. Match the visual quality and material fidelity of these existing portraits, not the weapon silhouette.
+
+- For every physical inventory item, render the actual approved 3D game model and its authored materials as a transparent PNG master. Do not substitute a generic icon, invented vector illustration, unrelated reference image or flat silhouette. Runtime WebP or atlas derivatives are acceptable if they preserve the master’s transparency, pixels and visual fidelity.
+- Use consistent orthographic or near-orthographic presentation, a deliberate readable angle appropriate to the object, and proportionate framing. Long equipment uses its established side profile; compact objects may use a restrained three-quarter view when that makes their shape legible. Preserve actual proportions, colors, surface patterns, distinguishing parts and visible variant differences.
+- Use controlled neutral lighting, authored contact and ambient shading, restrained material highlights, and subtle grain, wear and texture grit. Downsample intentionally to the established late-PS1 pixel density; use nearest-neighbour display and avoid blur, smeared outlines, exaggerated noise, excessive pixelation or modern glossy rendering. Do not sacrifice visual identity for optimization.
+- Derive consistently framed, transparent thumbnails and larger inventory illustrations, reusing the master across the inventory, hotbar, loot, trader and equipment views. Keep the sprite readable at the smallest displayed size. Do not bake the inventory frame, labels, quantity or background into the sprite.
+- Compare each new or revised physical item beside the existing StK-47 standard and its own actual game model before approval. Verify fidelity, crop, transparency, silhouette, visual coherence and small-size readability. Update existing mismatched icons during approved art passes. This rule applies to all physical inventory items; abstract status symbols and interface glyphs remain their own UI system.
 
 | Surface | Review question |
 |---|---|
@@ -1255,6 +1269,8 @@ Run field-bottle, canteen-refill, canteen-stock and canteen-audio with hotbar, f
 ## Maintaining this edition
 The private project sources for this manual live in docs/manual. Edit the main chapters there. Keep the source workbook as a historical snapshot. Update the engine guide when a shared contract changes. Rebuild the offline edition after checking for new design decisions and reviewing changed source values. Preserve the same Library item for later revisions. A previously downloaded file remains a snapshot.
 
+**Source reconciliation.** Read `docs/manual/RECONCILIATION.md` before replacing the Library manual. The source and authoritative Library edition contain different approved additions. A successful source build alone does not establish that those additions were preserved.
+
 **Revision 01 · 28 December 2026.** Consolidates the approved 2047 setting, current systems and art direction, EFP from v164, the shared walk update from v165, and the original dossier with its decision history. This edition documents discrepancies. It applies no gameplay changes.
 
 **Revision 02 · 28 December 2026.** Establishes Astra audio production and listening checks across gameplay and films.
@@ -1463,3 +1479,5 @@ Camp tin alarm remains a localized physical cue. Its near-field gain is unchange
 **Revision 107 · 31 December 2026.** Build v278 updates the Wardbore-12 model, firing sounds, pump and reload contacts. The Model Viewer plays these cues on the animation clock. Handling, damage, ammunition transfer and the M01 and B.8 animation tracks are unchanged.
 
 **Revision 108 · 31 December 2026.** Build v279 unifies the Ninth Horn exterior with its doors, sign and taproom. Chapter 12 records the approved views as the #1 architectural reference for Daudheim. Chapters 7 and 14 and the production rules carry that standard into future work.
+
+**Revision 110 · 31 December 2026.** Build v280 corrects the Wardbore-12 firing-hand fit and replaces its flat inventory illustration with a transparent render of the approved game model. The weapon mesh, materials, sights, action timing, ammunition transfers, audio and gameplay remain unchanged. The grip regression checks the final cuff-fitted glove against the actual stock across 26 idle, ADS-transition and handling poses and limits thumb length to the approved B.8 proportions; the icon checks compare the master and lossless runtime pixels. The matching authoritative Library edition preserves the Edition 109 world guides, lore and inventory standard. Reconciliation of the repository's older manual sources remains pending, as recorded in `docs/manual/RECONCILIATION.md`; an unmerged source build must not overwrite those Library additions.
