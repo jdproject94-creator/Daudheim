@@ -1,3 +1,4 @@
+import {memoryTopic,recognizes,markMeeting} from './personal-history.js'
 import {calendarAt,hourSeconds} from './world-clock.js'
 import {formatClock} from './display-units.js'
 import {places,inTor} from './sector.js'
@@ -105,7 +106,7 @@ export function conversationData(p,c,label=''){
  const home=guard?c.actor.s?.unit:station.get(c.place)
  const where=c.where||(home==='Tor Supply'&&guard?'The Tor':home)||(!['On patrol','Switchback'].includes(label)&&label)||locality(p)
  const f=Object.hasOwn(groups,c.faction)?c.faction:'Draugr'
- const key=[c.name,f,c.actor?.s?.id,home].join('|')
+ const key=[c.name,f,c.actor?.record?.mind?.key??c.actor?.s?.members?.[c.actor.index]?.mind?.key,c.actor?.s?.id,home].join('|')
  let visits=sessions.get(p)
  if(!visits)sessions.set(p,visits=new Map())
  let visit=visits.get(key)
@@ -133,14 +134,15 @@ export function conversationData(p,c,label=''){
  const wire=sentry||(tor&&!visit.count&&!inn)||n%3===0
  const ordinary=c.enRoute||person?.[0]||(lookout?'I’ve got a minute. What do you need?':greeting)
  const name=p.identity?.nameMode==='callsign'?p.identity.name:p.identity?.name?.split(' ')[0]
- const again=name&&!['Draugr','Field Operative'].includes(p.identity.name)?'Good to see you again, '+name+'.':greeting
+ const remembered=recognizes(p,{...c,resident:!!person})
+ const again=remembered&&name&&!['Draugr','Field Operative'].includes(p.identity.name)?'Good to see you again, '+name+'.':greeting
  const [first,passage]=arrivals[stable%arrivals.length]
- const lead=(p.emission&&news)||alarm||(c.returning&&person?ordinary:status(p))||(arrival?arrivalLine(c,first):!visit.count?ordinary:[ordinary,again,sky,greeting][visit.count%4])
+ const lead=(p.emission&&news)||alarm||(c.returning&&person?ordinary:status(p))||(arrival?arrivalLine(c,first):!visit.count?(remembered&&!person?again:ordinary):[ordinary,again,sky,greeting][visit.count%4])
  const report=alarm||p.emission?null:news?['Anything on the radio?',news]:null
  const helped=c.actor?.record?.mind?.helpedAt
  const supply=helped&&p.life?.bases?.[helped.id]?.report
  const receipt=helped&&supply&&['Did the supplies get through?',
-  'I was at Camp '+helped.number+' when you brought the food and water.'+
+  'I was at Camp '+helped.number+' when you brought supplies.'+
   (supply.at>=helped.at&&supply.supplies?.[0]===0?' The last count put us out of rations again.':'')]
  const topics=[
   receipt|| (arrival?['What was the crossing like?',passage]:person?[person[1],person[2]]:['What keeps you here?',reasons[stable%reasons.length]]),
@@ -151,12 +153,17 @@ export function conversationData(p,c,label=''){
   report||(wire?['What happens at the gates after dark?',pick(wireStories[sentry?'guard':f])]:['Seen anything unusual out there?',pick(rumours)]),
   lookout?['What should I watch for on the road?',pick(duties)]:[p.job?'What’s left on my hunt?':'Where can I get work?',work(p)]
  ]
+ const memory=memoryTopic(p,{...c,resident:!!person})
+ if(memory)topics.push(memory)
+ else if(remembered)topics.push(['Have we met before?','We spoke before. Good to see you again.'])
  return {where,lead,topics,n,visits:visit.count,news,alarm,giant}
 }
 
 export function sideTalk(p,who,place,escape){
  const {topics,n,visits,news,alarm,giant}=conversationData(p,who,place)
- const selected=giant?3:news&&!alarm&&!p.emission&&visits%2===0?5:!visits&&!who.actor&&residents[who.name]?0:!visits&&local[place]?1:[1,4,0,5,3,6,2][n%7]
+ const selected=giant?3:topics.length>7&&!alarm&&!p.emission?7:news&&!alarm&&!p.emission&&visits%2===0?5:!visits&&!who.actor&&residents[who.name]?0:!visits&&local[place]?1:[1,4,0,5,3,6,2][n%7]
  const [ask,say]=p.emission?['What’s that horn?',news]:alarm?['What’s happening at The Tor?',alarm]:topics[selected]
  return '<details><summary class="answer"><span>'+escape(ask)+'</span><em>Ask</em></summary><div class="spoken"><strong>'+escape(who.name)+'</strong><p>'+escape(say)+'</p></div></details>'
 }
+
+export function rememberContact(p,c){if(c)markMeeting(p,{...c,resident:!c.actor&&Object.hasOwn(residents,c.name)})}

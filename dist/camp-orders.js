@@ -1,3 +1,4 @@
+import {rememberAid} from './personal-history.js'
 import {campsById} from './camp-sites.js'
 import {profile,dispatch,watchCamps} from './camp-watch.js'
 import {friendly} from './allegiances.js'
@@ -59,9 +60,12 @@ export function campAction(p,id,cmd,rest){
   if(job)L.brief.done=true
   b.helped=(b.helped||0)+1
   for(const s of L.squads)if(s.hp&&s.ally&&s.sortie?.home===id&&dist(s,h)<10){
-   for(const m of s.members)if(m.hp&&m.mind)m.mind.helpedAt={id,number,at:now}
+   for(const m of s.members)if(m.hp&&m.mind){
+    m.mind.helpedAt={id,number,at:now,goods:[...goods]}
+    rememberAid(m.mind,{site:id,where:name,at:now,goods})
+   }
   }
-  incident(p,'Supplies delivered',h,name)
+  incident(p,'Supplies delivered',h,name,undefined,undefined,{goods,where:name})
   return finish('Delivered '+goods.join(' + ')+'.')
  }
  if(b.contested||b.attacker!=null||p.alert>0||p.emission||!b.men||!L.squads.some(s=>s.hp&&s.team===b.owner&&s.sortie?.kind==='occupy'&&s.sortie.home===id&&dist(s,h)<=10)||L.squads.some(s=>s.hp&&!s.ally&&dist(s,h)<25))return 'Wait for the all clear and a guard on duty.'

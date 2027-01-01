@@ -1,3 +1,5 @@
+import {banners} from './allegiances.js'
+import {currentMissing,closedMissing,routeName,ALIVE_PAY,DEAD_PAY,KIT_ALLOWANCE} from './missing-persons.js'
 import {calendarAt} from './world-clock.js'
 import {formatClock} from './display-units.js'
 import {closedBounties} from './bounties.js'
@@ -45,6 +47,24 @@ function report(p,b){
   '<p class="contract-terms">'+(b.reason?b.paid?'Bounty paid. Check your wallet for the receipt.':b.reason==='dead'?'Someone else killed this outlaw. No reward due.':'The target is no longer confirmed. This bounty has been withdrawn.':rules)+'</p>'
 }
 
+const missingStates={alive:'Located alive',treated:'Treated','located-injured':'Located injured',deceased:'Deceased',returned:'Returned',invalid:'Withdrawn',unresolved:'Unresolved'}
+const amount=n=>n.toLocaleString('en-US')+' Orum'
+function missingRow(c,selected=false){
+ const value=c.result?(c.paid?amount(c.paid):'Closed'):amount(ALIVE_PAY)
+ return '<button class="missing-case-row" data-missing-case="'+c.id+'" aria-pressed="'+selected+'">'+crest(banners[c.team]||'Merc')+
+  '<span><strong>'+text(c.name)+'</strong><small>'+text(c.faction)+' · '+(missingStates[c.result]||'Missing')+'</small></span><em>'+value+'</em></button>'
+}
+function missingReport(p,c){
+ const states={...missingStates,treated:'Located and treated',deceased:'Identity confirmed · deceased',returned:'Returned independently'}
+ const route=text(routeName(c.from))+' → '+text(routeName(c.to))
+ const detail=c.result?states[c.result]:'Missing · last known route'
+ const evidence=c.evidence?'<p class="tip">Muninn FT-12 data recovered · '+text(c.evidence.name)+' · '+text(c.evidence.faction)+' · '+text(c.evidence.unit)+' · ID '+text(c.evidence.key)+' · Last data '+age(p,c.evidence.at)+'</p>':''
+ const aid=c.aid?'<p class="tip">Assistance: '+text(c.aid.state)+(c.aid.unit&&c.aid.state==='en route'?' · '+text(c.aid.unit):'')+'</p>':''
+ return '<div class="subject"><div><small>'+detail+'</small><h3>'+text(c.name)+'</h3><p>'+text(c.faction)+' · '+text(c.unit)+'</p></div>'+
+  '<strong class="reward">'+amount(c.paid??(c.result?0:ALIVE_PAY))+'</strong></div><div class="report-route"><div><small>Last recorded route · '+age(p,c.at)+'</small><b>'+route+'</b></div>'+
+  (!c.result&&/^[a-z0-9-]+$/.test(c.from)?'<button data-pin="'+c.from+'">Mark departure</button>':'')+'</div>'+
+  '<p class="contract-terms">Requested by '+text(c.requester)+'. '+(!c.result?'No confirmed arrival. Locate the named person or recover their Muninn data. No escort required.':'Record closed. '+(c.paid?'Payment recorded in Wallet.':'No payment due.'))+'</p>'+(!c.result?'<dl class="missing-terms"><div><dt>Located alive</dt><dd>'+amount(ALIVE_PAY)+'</dd></div><div><dt>Injured · report without treatment</dt><dd>'+amount(Math.round(ALIVE_PAY*.8))+'</dd></div><div><dt>Injured · use one trauma kit</dt><dd>'+amount(ALIVE_PAY)+' + '+amount(KIT_ALLOWANCE)+' allowance</dd></div><div><dt>Deceased · identity data recovered</dt><dd>'+amount(DEAD_PAY)+'</dd></div></dl>':'')+evidence+aid
+}
 function standby(){
  return '<div class="standby"><div class="badges">'+[0,1,7].map(team=>crest('enemy',{actor:{team}})).join('')+'</div>'+
   '<small>Rogues &nbsp; / &nbsp; Black Toll &nbsp; / &nbsp; Wulfshead</small><h3>No open bounties</h3>'+
@@ -53,14 +73,15 @@ function standby(){
 
 export function board(p,open,notice){
  const recent=closedBounties(p)
+ const missing=currentMissing(p),missingClosed=closedMissing(p)
  const selected=open.find(b=>b.id===p.chosen)||open[0]
  const entries=rows=>rows.map(b=>row(p,b,selected)).join('')
  const list='<div class="case-list"><h4>Open bounties <b>'+open.length+'</b></h4>'+
   (open.length?entries(open):'<p>No active cases</p>')+
-  (recent.length?'<h4>Recently closed</h4>'+entries(recent):'')+'</div>'
+  (recent.length?'<h4>Recently closed</h4>'+entries(recent):'')+'<h4>Missing Persons <b>'+missing.length+'</b></h4>'+(missing.length?missing.map((c,i)=>missingRow(c,!selected&&!i)).join(''):'<p>No active missing-person reports</p>')+(missingClosed.length?'<h4>Resolved / closed</h4>'+missingClosed.map((c,i)=>missingRow(c,!selected&&!missing.length&&!i)).join(''):'')+'</div>'
  return '<div class="cases">'+(notice?'<div class="holdup">'+text(notice)+'</div>':'')+
-  '<div class="case-layout">'+(open.length||recent.length?list:'')+
-  '<div class="case-file" aria-live="polite">'+(selected?report(p,selected):standby())+'</div></div></div>'
+  '<div class="case-layout">'+list+
+  '<div class="case-file" aria-live="polite">'+(selected?report(p,selected):missing.length?missingReport(p,missing[0]):missingClosed.length?missingReport(p,missingClosed[0]):standby())+'</div></div></div>'
 }
 export function wireBoard(overlay,p,open){
  const root=overlay.querySelector?.('.cases')
@@ -68,11 +89,18 @@ export function wireBoard(overlay,p,open){
  const files=[...open,...closedBounties(p)]
  const content=root.querySelector('.case-file')
  root.onclick=e=>{
+  const mb=e.target.closest('[data-missing-case]')
+  if(mb){
+   const c=[...currentMissing(p),...closedMissing(p)].find(c=>c.id===mb.dataset.missingCase)
+   if(!c)return
+   for(const n of root.querySelectorAll('[data-case],[data-missing-case]'))n.setAttribute('aria-pressed',String(n===mb))
+   content.innerHTML=missingReport(p,c);content.scrollTop=0;return
+  }
   const button=e.target.closest('[data-case]')
   if(!button)return
   const b=files.find(b=>b.id===button.dataset.case)
   if(!b)return
-  for(const node of root.querySelectorAll('[data-case]'))node.setAttribute('aria-pressed',String(node===button))
+  for(const node of root.querySelectorAll('[data-case],[data-missing-case]'))node.setAttribute('aria-pressed',String(node===button))
   content.innerHTML=report(p,b)
   content.scrollTop=0
  }

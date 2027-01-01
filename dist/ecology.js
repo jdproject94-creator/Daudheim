@@ -206,7 +206,7 @@ export function ecology(scene,land,phys,sound,hostiles,world,wild,stats,takeCove
   }else{
    if(!m.ally&&!attacker)m.s.red=p.elapsed+6
    if(attacker)m.s.combat=p.elapsed+5
-   injury(p,m.s,m.index,points,attacker?.human?attacker.team:undefined)
+   injury(p,m.s,m.index,points,attacker?.human?attacker.team:undefined,!attacker||attacker===p)
    m.s.brake=1.1
   }
   m.hp=m.record.hp
@@ -413,7 +413,7 @@ export function ecology(scene,land,phys,sound,hostiles,world,wild,stats,takeCove
   const m=p.contact?.actor
   if(!m?.active||m.guard||m.arrival||!m.ally||m.hp<=0||m.s.heldBy!=null||m.s.combat>p.elapsed||dist(p,m)>3.4||!phys.clear(p,m))return
   const s=m.s
-  return {what:'market',text:'Talk to '+m.name,obj:{x:m.x,z:m.z,id:'patrol'+s.id,kind:'patrol',squad:s.id,name:m.name+' · '+s.unit,faction:m.faction,stop:terminalName(s),orders:campOrder(s)||orders(s),waiting:s.wait>0||s.mimir?.phase==='rest'}}
+  return {what:'market',text:'Talk to '+m.name,obj:{x:m.x,z:m.z,id:'patrol'+s.id,kind:'patrol',squad:s.id,memberIndex:m.index,memoryKey:m.record?.mind?.key,name:m.name+' · '+s.unit,faction:m.faction,stop:terminalName(s),orders:campOrder(s)||orders(s),waiting:s.wait>0||s.mimir?.phase==='rest'}}
  }
  hostiles.road?.({list,strike},wild)
  return {list,posts,update,reset,focus,strike,alert,receive}

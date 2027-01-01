@@ -1,3 +1,5 @@
+import {bindMissingBody,recoverMuninn} from './missing-persons.js'
+import {personalNote} from './personal-history.js'
 import {calendarAt,daySeconds} from './world-clock.js'
 import {lodgePoint} from './hunt-layout.js'
 import {incident,examine} from './field-history.js'
@@ -142,6 +144,7 @@ export function field(scene,land,phys,sound,ui,unstable,factions,extras,cam){
    list.push(...mule.cargo);delete mule.cargo
   }
   const body=addRemains(p,{signal:m.ally&&m.s?.hp===0?'lost'+m.s.id:undefined,x:m.x,z:m.z,type:m.type,facing:m.facing||0,team:m.team,rifle,born:p.elapsed,list,until:p.elapsed+210,human:!!m.human,name:m.name||publicFaction(m.faction)||({dog:'Corpse Hound',hollow:'Hollow',boar:'boar'}[m.type])})
+  if(m.human){body.personalNote=personalNote(m.record||m.data);bindMissingBody(p,body,m.record||m.data)}
   body.incident=incident(p,'Killed',m,m.info?.name||body.name,m.record||m,source?.record)
   remains.fall(body,m,p)
   if(m.root)m.root.visible=false
@@ -199,7 +202,7 @@ export function field(scene,land,phys,sound,ui,unstable,factions,extras,cam){
  function open(p,f=focus(p)){
   if(!f)return null
   const {obj:o,what}=f
-  if(what==='drop')examine(p,o)
+  if(what==='drop'){examine(p,o);recoverMuninn(p,o)}
   let src=o,gain=0
   if(what==='orumChest'){
    if(!chest||o!==chest||focus(p)?.obj!==chest)return null
@@ -255,7 +258,7 @@ export function field(scene,land,phys,sound,ui,unstable,factions,extras,cam){
   if(what==='drop')claimEye(p,obj,lines)
   if(what==='cache')extras.changed(p,obj)
   if(!list.length){
-   if(what==='drop'){if(obj.signal===p.chosen)p.chosen='';obj.searched=true;obj.until=min(obj.until,p.elapsed+90)}
+   if(what==='drop'){if(obj.signal===p.chosen)p.chosen='';obj.searched=true;if(!obj.muninnData||obj.dataRecovered)obj.until=min(obj.until,p.elapsed+90)}
    if(what==='event'){p.event=null;if(p.chosen==='event')p.chosen=''}
   }
   sound.pickup();focus(p);return true

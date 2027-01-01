@@ -163,3 +163,8 @@
  #overlay .terminal .hornStrip{font:normal 12px/1.15 var(--muninn)}
 }
 #overlay.handheld .terminal nav sup,#overlay.handheld .terminal [data-order]{font:normal 12px/1.25 var(--muninn);letter-spacing:0}
+
+.case-list .missing-case-row em{font-size:.93em;white-space:nowrap}
+.missing-terms{margin:.95em 0;border-top:1px solid var(--rule);color:var(--paper);font:.93em/1.42 var(--mono)}
+.missing-terms div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.8em;border-bottom:1px solid var(--rule);padding:.7em 0}
+.missing-terms dd{margin:0;color:var(--brass);text-align:right}

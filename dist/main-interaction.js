@@ -1,5 +1,7 @@
+import {beginMissingConversation} from './missing-persons.js'
+import {rememberContact} from './camp-talk.js'
 import {fossilEntry,plaqueEntry} from './threshold.js'
-import {outstanding,settle} from './contacts.js'
+import {outstanding,settle,seller} from './contacts.js'
 import {market} from './exchange.js'
 import {thermalRelief} from './thermal.js'
 
@@ -75,7 +77,7 @@ export function createInteraction({
   if(focus.what==='refill'){app.game.refill();return}
   if(focus.what==='chat'){
    if(focus.speaker)app.p.contact=focus.speaker
-   if(app.p.contact){app.p.contact.greet?.();show('chat')}
+   if(app.p.contact){const result=beginMissingConversation(app.p,app.p.contact);app.p.contact.greet?.();show('chat');if(result?.paid)checkpoint()}
    return
   }
   if(focus.what==='lift'||focus.what==='gate'){focus.use();return}
@@ -125,7 +127,10 @@ export function createInteraction({
    const squad=focus.obj.kind==='patrol'&&app.p.life?.squads?.[focus.obj.squad]
    if(squad){squad.met=true;squad.brake=Math.max(.44,squad.brake||0)}
    app.place=focus.obj;app.section='talk'
+   const missing=squad?beginMissingConversation(app.p,app.p.contact):null
    if(!askForPayment())show('market')
+   if(missing?.paid)checkpoint()
+   rememberContact(app.p,seller(app.p,focus.obj,app.game))
   }else if(focus.what==='contract'){
    app.place=null
    if(!askForPayment())show('contract')

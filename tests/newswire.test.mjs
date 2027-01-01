@@ -4,8 +4,8 @@ import {startLife,advanceLife,injury} from '../dist/roadlife.js'
 import {conditions,places,rng} from '../dist/sector.js'
 import {crossings} from '../dist/field-command.js'
 import {inspectRoad,sighting} from '../dist/field-intel.js'
-import {stories,desk,freight} from '../dist/newswire.js'
-import {broadcast,copy} from '../dist/wire-view.js'
+import {stories,desk,freight,frontPage} from '../dist/newswire.js'
+import {broadcast,copy,edition} from '../dist/wire-view.js'
 
 function world(){
  const p={elapsed:0,drops:[],climate:conditions(0),calls:[{desc:'Secret chatter'}]}
@@ -114,4 +114,78 @@ test('simultaneous reports on two roads share a lead without losing the earlier 
  assert.match(html,/Rogues spotted near Mimir Station/)
  assert.equal(html.match(/data-section="field"/g).length,1)
  assert.equal(saved,JSON.stringify(L))
+})
+
+
+test('Latest filters routine records and limits noteworthy news to five, including old saves',()=>{
+ const now=100
+ const rows=[
+  {key:'manifest',kind:'manifest',at:100},
+  {key:'delivery',kind:'delivery',at:99},
+  {key:'bounty',kind:'bounty',at:98},
+  {key:'contact',kind:'contact',at:90,expires:300,weight:1},
+  {key:'lost',kind:'loss',at:80},
+  {key:'recovered',kind:'recovery',at:81},
+  {key:'deal',kind:'pact',at:82,mode:'truce'},
+  {key:'search',kind:'search',at:83},
+  {key:'body',kind:'remains',at:84,expires:300,weight:.6},
+  {key:'old',kind:'road',at:1,expires:20,weight:1}
+ ]
+ assert.deepEqual(new Set(frontPage(rows,now).map(r=>r.key)),new Set(['lost','recovered','deal','search','body']))
+ assert.deepEqual(frontPage(rows.slice(0,4),now),[])
+ assert.equal(frontPage(rows.concat({key:'extra',kind:'loss',at:85}),now).length,5)
+ const p=world(),html=broadcast(p)
+ assert.match(html,/data-story="freight\/[^"]+" hidden data-archive/)
+ assert.match(html,/No noteworthy recent reports/)
+})
+
+test('independent named eyewitnesses turn an isolated contact into noteworthy news',()=>{
+ const p=world(),L=p.life,[first,second]=L.squads.filter(s=>s.ally)
+ const place=places.find(a=>a.id===first.to)
+ for(const [at,s] of [[10,first],[22,second],[35,second]]){
+  L.at=p.elapsed=at
+  L.bulletins.danger={at,expires:at+230,source:s.id,via:'radio',kind:'contact',weight:.82,hops:1,team:0,x:place.x,z:place.z}
+  desk(L,crossings)
+  if(at===10)assert.equal(frontPage(stories(L),L.at).length,0)
+ }
+ const row=stories(L).find(r=>r.kind==='contact')
+ assert.deepEqual(row.witnesses,[second.unit])
+ assert.ok(frontPage(stories(L),L.at).includes(row))
+ assert.match(copy(row,p)[3],/independently reported the same faction/)
+ assert.ok(copy(row,p)[3].includes(first.unit))
+ assert.ok(copy(row,p)[3].includes(second.unit))
+ assert.equal(frontPage(stories(L),row.expires+1).length,0)
+})
+
+
+test('a routine delivery cannot replace the story of a recovered missing shipment',()=>{
+ const p=world(),L=p.life,s=L.squads[0]
+ L.at=20;L.prices[s.to]={until:500,rate:1.08};freight(L,s,'loss')
+ L.at=30;L.prices[s.to]={until:500,rate:.9};freight(L,s,'delivery')
+ L.at=200;freight(L,s,'delivery')
+ const row=stories(L).find(r=>r.key==='freight/'+s.to)
+ assert.equal(row.kind,'recovery')
+ assert.equal(row.at,30)
+ assert.equal(row.earlier[0].kind,'loss')
+})
+
+
+test('a shipment loss and its last public call form one developing story',()=>{
+ const p=world(),L=p.life,s=L.squads[0],place=places.find(q=>q.id===s.to)
+ L.at=10;L.bulletins.danger={at:10,expires:240,source:s.id,via:'radio',kind:'contact',weight:.82,hops:1,team:0,x:place.x,z:place.z};desk(L,crossings)
+ L.at=20;L.prices[s.to]={until:400,rate:1.08};freight(L,s,'loss')
+ let rows=edition(L),loss=rows.find(r=>r.kind==='loss')
+ assert.equal(rows.filter(r=>r.kind==='contact').length,0)
+ assert.ok(loss.earlier.some(r=>r.kind==='contact'))
+ L.at=40;L.prices[s.to]={until:400,rate:.9};freight(L,s,'delivery')
+ rows=edition(L);const recovery=rows.find(r=>r.kind==='recovery')
+ assert.deepEqual(recovery.earlier.map(r=>r.kind),['loss','contact'])
+})
+
+test('a freight story does not present an unrelated crew manifest as part of its history',()=>{
+ const p=world(),L=p.life,old=stories(L).find(r=>r.kind==='manifest')
+ L.at=20;L.prices[old.to]={until:400,rate:1.08}
+ freight(L,{unit:'Other crew',from:old.from,to:old.to},'loss')
+ const current=stories(L).find(r=>r.kind==='loss')
+ assert.ok(!current.earlier?.some(r=>r.kind==='manifest'&&r.unit!==current.unit))
 })

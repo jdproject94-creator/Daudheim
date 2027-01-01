@@ -45,3 +45,7 @@
 @media(max-height:580px){.salvage{font-size:11px}.salvage .spec{min-height:5em}.salvage .spec span{display:none}.salvage header{padding:.57em 1em}.salvage article{max-height:42vh}}
 @media(prefers-reduced-motion:reduce){.salvage{animation:none}}
 #pulse{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse,transparent 32%,rgb(255 52 9 / var(--storm)) 80%,rgb(86 13 5 / calc(var(--storm) * 2)));mix-blend-mode:screen}
+
+.salvage .personalFieldNote{padding:.6em .85em;border-bottom:1px solid #77766488;background:#171c17;color:#dfd8b8;font:500 .92em/1.45 var(--mono)}
+.salvage .personalFieldNote summary{cursor:pointer;color:#c1b78e}
+.salvage .personalFieldNote p{margin:.45em 0 0;max-height:6em;overflow:auto;overflow-wrap:anywhere}

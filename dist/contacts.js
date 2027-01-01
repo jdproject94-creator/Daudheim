@@ -1,3 +1,4 @@
+import {missingContact,missingGreeting} from './missing-persons.js'
 import {reportedActivity,affiliation} from './contact-activity.js'
 import {formatClock} from './display-units.js'
 import {hint as keyHint} from './key-hints.js'
@@ -27,8 +28,10 @@ export function crest(key,who){
 export function seller(p,a,game){
  if(a?.kind==='patrol'){
   const name=a.name.split(' · ')[0],s=p.life?.squads?.[a.squad]
-  const index=Math.max(0,s?.members?.findIndex(q=>q.name===name)??0)
-  return {name,faction:a.faction,actor:{s:s||{id:a.squad},index}}
+  const index=Number.isInteger(a.memberIndex)?a.memberIndex:Math.max(0,s?.members?.findIndex(q=>q.name===name)??0)
+  const q=s?.members?.[index]
+  const record=q?.hp&&(a.memoryKey==null?q.name===name:q.mind?.key===a.memoryKey)?q:null
+  return {name,faction:a.faction,actor:{s:s||{id:a.squad},index,record,memoryKey:a.memoryKey,expectedName:name}}
  }
  return game?.registry?.[a?.id||'broker']
 }
@@ -115,6 +118,15 @@ export function response(action,text,tag='',note='',urgent=false){
 }
 export function conversation(p,who,place,line,choices,question,answer){
  const faction=who.faction||'Draugr',name=escape(who.name)
+ const memory=missingGreeting(p,who)
+ const target=missingContact(p,p.contact)
+ const rec=who.actor?.record||who.actor?.s?.members?.[who.actor.index]
+ if(target?.injured&&rec===target.q){
+  choices=response('data-missing-report="'+target.c.id+'"','Report your location','80% reward')+choices
+  if(target.canTreat)choices=response('data-missing-treat="'+target.c.id+'"','Use one trauma kit','Full pay + kit allowance')+choices
+ }
+ if(memory)line=memory
+
  return '<section class="parley" role="dialog" aria-modal="true" aria-labelledby="speaker" data-team="'+teamTag(faction)+'">'+
   '<div class="speakerPrint"><i class="signalPhoto" aria-hidden="true" style="'+photoStyle(who)+'"></i><small>'+escape(place)+'</small><time>'+escape(formatClock(p.climate?.clock||''))+'</time></div>'+
   '<div class="greeting"><div class="callSign"><strong id="speaker">'+name+'</strong><span>'+crest(faction,who)+escape(publicFaction(faction))+'</span><small>'+escape(who.role||'Trader')+'</small><button data-do="back" aria-label="End conversation" title="Leave (Esc)">×</button></div>'+

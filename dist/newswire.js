@@ -31,7 +31,9 @@ function file(L,key,item){
   if(previous.at>item.at)return
   if(previous.at>item.at-life){
    const {earlier,...last}=previous
-   item.earlier=[last,...(earlier||[]).filter(r=>r.at>item.at-life)].slice(0,2)
+   const related=r=>!key.startsWith('freight/')||r.kind!=='manifest'||(r.unit===item.unit&&r.from===item.from)
+   item.earlier=[last,...(earlier||[])].filter(r=>r.at>item.at-life&&related(r)).slice(0,2)
+   if(!item.earlier.length)delete item.earlier
   }
   feed.splice(i,1)
  }
@@ -56,6 +58,7 @@ export function freight(L,s,kind,code){
  if(kind==='delivery'){
   // Routine deliveries go to the price board. A recovery always makes news.
   if(prev?.kind==='loss'&&prev.at>L.at-life)kind='recovery'
+  else if(prev?.kind==='recovery'&&prev.at>L.at-life)return
   else if(prev?.kind!=='manifest'&&L.nextFreight>L.at)return
   L.nextFreight=L.at+125
  }
@@ -78,7 +81,14 @@ function contact(L,r){
  }
  const key='contact/'+place.id,old=L.wire.find(t=>t.key===key)
  // A burst of calls about the same encounter is one story.
- if(old&&old.kind===r.kind&&r.at-old.at<130)return
+ if(old&&old.kind===r.kind&&(r.kind!=='contact'||old.team===r.team)&&r.at-old.at<130){
+  const unit=L.squads[r.source]?.unit
+  // Distinct originators count; relays of the same witness do not.
+  if(unit&&unit!==old.unit&&r.kind==='contact'&&r.team!=null&&old.team===r.team){
+   old.witnesses=[...new Set([...(old.witnesses||[]),unit])].slice(0,3)
+  }
+  return
+ }
  file(L,key,{kind:r.kind,unit:L.squads[r.source]?.unit,via:r.via,at:r.at,expires:r.expires,
   team:r.kind==='contact'?r.team:undefined,weight:r.weight,place:place.id,...offset(r,place)})
 }
@@ -112,5 +122,30 @@ export function desk(L,posts){
   deals[k]=mode
   file(L,'pair/'+k,{kind:'pact',at:L.at,a:t.a,b:t.b,mode,old})
  }
+}
+// Latest is the editorial front page. Desk records remain available in
+// their specialist sections; relevance is based on recorded consequences,
+// never on invented details or on the player's hidden simulation state.
+export function newsPriority(r,now){
+ const fresh=r.expires?confidence({...r,at:r.checked??r.at},now)>.15:true
+ switch(r.kind){
+  case 'loss': return 90
+  case 'recovery': return 85
+  case 'pact': return r.mode?76:68
+  case 'search': return 82
+  case 'road':
+   if(!fresh)return 0
+   if(r.disputed||r.before!=null&&r.owner!==r.before||r.wasDisputed)return 86
+   if(r.also)return 75
+   return 58
+  case 'remains': return fresh?66:0
+  case 'contact': return fresh&&r.witnesses?.length?72:0
+  default: return 0
+ }
+}
+export function frontPage(rows,now,limit=5){
+ return rows.filter(r=>newsPriority(r,now)>0)
+  .sort((a,b)=>(newsPriority(b,now)-newsPriority(a,now))*.01+(b.at-a.at)/life)
+  .slice(0,limit)
 }
 export {location}

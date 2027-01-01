@@ -1,3 +1,4 @@
+import {chooseMissingAid} from './missing-persons.js'
 import {hint} from './key-hints.js'
 import {handIn} from './road-news.js'
 import {handSurvey} from './survey-intake.js'
@@ -47,6 +48,11 @@ export function bindActions({
     checkpoint();back()
     if(!receipt.exchange)notify(receipt.title+'   /   +'+receipt.amount.toLocaleString('en-US'))
    }else back()
+   return
+  }
+  if(['chat','market'].includes(app.mode)&&(b.dataset.missingTreat||b.dataset.missingReport)){
+   const result=chooseMissingAid(app.p,app.p.contact,b.dataset.missingTreat||b.dataset.missingReport,b.dataset.missingTreat?'treat':'report')
+   if(result){checkpoint();if(app.mode==='chat')show('chat');else storeView(result.line)}
    return
   }
   if(app.mode==='chat'&&b.dataset.topic!=null)overlay.innerHTML=gossip(app.p,app.p.contact,+b.dataset.topic)

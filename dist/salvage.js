@@ -1,3 +1,4 @@
+import {noteText} from './personal-history.js'
 import {entryLifetime,showEntry} from './field-log.js'
 import {hint as keyHint,itemHelp} from './key-hints.js'
 import {tapeById} from './field-tapes.js'
@@ -49,6 +50,18 @@ export function lootWindow(panel,view,p,take,close){
  panel.innerHTML='<section class="salvage" role="dialog" aria-label="Search inventory"><header><div><small></small><h2></h2></div><button data-do="back" aria-label="Close">×</button></header><div class="lootledger"><div class="lootcolumns"><span>Recovered item</span><span>Qty</span><span>Pack</span></div><article aria-label="Recovered items"></article></div><div class="spec" aria-live="polite"></div><footer><button data-scoop="one"><kbd>'+keyHint('KeyF')+'</kbd> Take</button><button data-scoop="all"><kbd>'+keyHint('KeyR')+'</kbd> Take all</button><button data-do="back"><kbd>Esc</kbd> Leave</button></footer></section>'
  panel.querySelector('h2').textContent=name||'Field cache'
  const body=panel.querySelector('article'),info=panel.querySelector('.spec')
+ if(what==='drop'&&obj?.dataRecovered&&obj.muninnData){
+  const note=document.createElement('p');note.className='personalFieldNote'
+  note.textContent='Muninn FT-12 identity data recovered · '+obj.muninnData.name+' · confirmation sent'
+  panel.querySelector('.lootledger').prepend(note)
+ }
+ if(what==='drop'&&obj?.human&&obj.personalNote){
+  const details=document.createElement('details'),title=document.createElement('summary'),text=document.createElement('p')
+  details.className='personalFieldNote'
+  title.textContent='Personal field note · copied to journal'
+  text.textContent=noteText(obj.personalNote,p)
+  details.append(title,text);panel.querySelector('.lootledger').prepend(details)
+ }
  function select(i,scroll=true){
   at=Math.max(0,Math.min(list.length-1,i))
   if(!list.length){info.textContent='Nothing remaining';return}

@@ -13,6 +13,7 @@ const {sin,cos,abs,atan2}=Math
 export function campOrder(s){
  const d=s.sortie
  if(!d)return
+ if(d.kind==='missing-relief')return 'Responding to a missing-person report'
  if(d.kind==='mule')return 'Investigating a Mule Drop'
  if(d.kind==='blockade')return d.path.length?'Moving to block the road':'Blocking the trade road'
  if(d.kind==='intercept')return 'Watching the supply road'
@@ -125,6 +126,7 @@ export function march(L,s,meters,urgent){
   s.x=pt.x;s.z=pt.z;meters-=r;d.path.shift()
   if(d.path.length&&d.trace)d.trace.push(pt)
  }
+ if(d.kind==='missing-relief'&&!d.path.length){d.arrived=true;return}
  if(d.kind==='return'&&!d.path.length){delete s.sortie;s.nextTrip=L.at+95;return}
  if(d.kind==='blockade')watchRoad(L,s,d)
  if(d.kind==='relief'&&!d.path.length){

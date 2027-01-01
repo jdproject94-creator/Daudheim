@@ -170,7 +170,7 @@ export function traces(scene,land,phys){
   sight.origin.copy(aim.origin)
   let best=Infinity,found
   for(const {obj,body,drop:d} of pool){
-   if(!obj.visible||!d.list?.length||d.until<=p.elapsed||d.motion&&d.bleed==null||dist(p,d)>4.45)continue
+   if(!obj.visible||!d.list?.length&&!(d.muninnData&&!d.dataRecovered)||d.until<=p.elapsed||d.motion&&d.bleed==null||dist(p,d)>4.45)continue
    const physical=active.get(d)
    if(!physical&&!body.visible)continue
    if(!physical)body.updateWorldMatrix(true,false)

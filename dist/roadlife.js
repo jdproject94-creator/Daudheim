@@ -1,3 +1,5 @@
+import {missingInjury,missingReturned,tickMissing,bindMissingBody,missingBodyDeadline} from './missing-persons.js'
+import {rememberLoss,filePersonalNote,personalNote,remember} from './personal-history.js'
 import {calendarAt,routineScale} from './world-clock.js'
 import {roadsHome,finishWatch,reviewDuty,stairPosition,climb,fieldHealth as health,spacing} from './tor-return.js'
 import {approach} from './camp-approach.js'
@@ -222,11 +224,16 @@ export function report(L,s,desc,where,urgent=false){
  if(L.news.length>10)L.news.length=10
 }
 function arrive(L,s){
+ missingReturned(L,s)
  s.order=null
  const depot=stop(s.to)
  const search=s.to==='hall'&&L.trace
  const delivered=unload(L,s)
  if(depot&&s.ally&&(delivered||search)){
+  // A recovering crew can recall a real successful delivery, without adding
+  // routine freight to every individual's personal history.
+  if(L.wire?.some(r=>r.kind==='loss'&&r.to===s.to))
+   for(const q of s.members)if(q.hp)remember(q.mind,{kind:'freight',id:'freight/'+s.to+'/'+L.at,at:L.at,to:s.to})
   L.deliveries++
   // The standard restock covers 90 game minutes. Losses leave a genuine
   // shortage until another caravan completes the trip.
@@ -243,6 +250,7 @@ function arrive(L,s){
    L.chatter=L.at+88
   }
  }
+ for(const q of s.members)filePersonalNote(q,s,L.at)
  const extra=arriveTired(s,route(s).length)
  if(s.to==='vesna'||homeRoad.has(s.to))reviewDuty(s,delivered||search)
  s.hp=health(s)
@@ -364,10 +372,11 @@ function dispatch(L,s){
  s.brake=12;s.red=0;s.met=false;s.due=0;s.combat=0;s.hireAt=0
  locate(s,0,s)
 }
-export function injury(p,s,index,points,killer){
+export function injury(p,s,index,points,killer,playerCaused=false){
  const L=p.life,q=s.members[index]
  if(!q.hp||q.crossedAt!=null)return false
  q.hp=max(0,q.hp-points)
+ missingInjury(L,s,q,points,playerCaused)
  if(points>0){
   if(s.holdup||s.heldBy!=null)s.combat=L.at+5
   const witness=q.hp?index:s.members.findIndex(q=>q.hp&&q.crossedAt==null)
@@ -375,6 +384,7 @@ export function injury(p,s,index,points,killer){
  }
  s.hp=health(s)
  if(!q.hp){
+  rememberLoss(L,s,q)
   if(s.team===4&&!s.origin)s.hireAt=max(s.hireAt||0,L.at+2*hourSeconds)
   dropFreight(s,index)
   casualty(L,s.team,killer)
@@ -458,7 +468,7 @@ function remoteInjury(p,o,idx,damage,killer,source){
  const event=incident(p,'Killed',fieldPoint(o,idx),o.members[idx].name,o.members[idx],source)
  // The off-screen casualty and its actual possessions occupy the road until
  // the next recovery shift. Skip incidents that expired while the player slept.
- if(p.drops&&L.at+(hasStudy(o.members[idx].salvage)?2*daySeconds:235)>p.elapsed){
+ if(p.drops&&Math.max(L.at+(hasStudy(o.members[idx].salvage)?2*daySeconds:235),missingBodyDeadline(L,o.members[idx]))>p.elapsed){
   const {x,z,angle}=fieldPoint(o,idx)
   const rifle=roadIssue(o,idx),team=roadTeam(o,idx)
   const contents=team===5?[['battery',1],['sample',1]]:team===3?[['wire',1]]:team===7?[['battery',1]]:[['tobacco',1]]
@@ -467,6 +477,8 @@ function remoteInjury(p,o,idx,damage,killer,source){
   if(team===3)recoverTape(L,o.members[idx],contents)
   emptyPack(o.members[idx],contents)
   const casualty={incident:event,x,z,facing:angle,rifle,group:o.mimir?'Mimir expeditions':o.shift&&team===3?'Relief pool':'Road crews',list:contents,type:team===2?'zealot':o.ally?'outrider':'outlaw',team,born:L.at,until:L.at+235,human:true,name:o.members[idx].name+' · '+o.unit}
+  casualty.personalNote=personalNote(o.members[idx])
+  bindMissingBody(p,casualty,o.members[idx])
   if(o.ally&&!o.hp)casualty.signal='lost'+o.id
   addRemains(p,casualty)
  }
@@ -608,6 +620,7 @@ export function advanceLife(p,dt,asleep=false,handover){
  reconcileBounties(p)
  traffic(L,crossings,p.drops,asleep,p,releaseRange,nearby)
  desk(L,crossings)
+ tickMissing(L,s=>route(s).length)
 }
 export function catchUp(p){
  const L=p.life

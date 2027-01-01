@@ -1,3 +1,4 @@
+import {personalNote} from './personal-history.js'
 import {dist,publicFaction} from './sector.js'
 import {outlaws,banners,callsign,postLifetime} from './allegiances.js'
 import {campSites,campsById} from './camp-sites.js'
@@ -18,7 +19,7 @@ export function fallenPost(p,h,i,q,source,team){
  if(!p.drops||at+235<=p.elapsed)return
  const list=[]
  recoverRifle(list,rifle,q,8);emptyPack(q,list)
- addRemains(p,{incident:event,x:q.x,z:q.z,facing:q.facing,name,team:h.team,rifle,list,human:true,type:h.type,born:at,until:at+235})
+ addRemains(p,{incident:event,x:q.x,z:q.z,facing:q.facing,name,team:h.team,rifle,list,human:true,personalNote:personalNote(q),type:h.type,born:at,until:at+235})
 }
 function recruit(p,air){
  const L=p.life,choices=[]
