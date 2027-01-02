@@ -1,37 +1,35 @@
-/* Camp pennant, with the same woven ground and stamp as the field HUD. */
-#campHud{
- --ink:var(--copper);
- position:absolute;left:50%;transform:translateX(-50%);top:calc(4% + 5em);
- display:grid;grid-template-columns:auto 1fr auto;gap:.3em .8em;align-items:center;
- min-width:21em;padding:.5em .82em .76em .56em;white-space:nowrap;
- color:var(--bone);text-transform:uppercase;text-shadow:1px 1px #030404;
- background:var(--woven),linear-gradient(100deg,#0a1011ed,#131b1cee 58%,#0a1011db);
- border-left:2px solid var(--ink);box-shadow:inset 0 1px #beae874f,0 1px 3px #030404aa
+/* Camp control belongs to the Muninn dispatch, not a second screen centre HUD. */
+#fieldLog #campHud{
+ --ink:#e1c791;
+ position:relative;display:grid;grid-template-columns:2.25em minmax(0,1fr) auto;
+ gap:.3em .6em;align-items:center;width:100%;box-sizing:border-box;
+ margin:.35em 0 .35em .28em;padding:.55em .65em .72em .55em;
+ color:#f3efda;text-shadow:1px 1px #030404;
+ font:normal clamp(13px,.82vw,16px)/1.26 var(--muninn);
+ background:linear-gradient(90deg,#0b1514ef,#0b1514b5 80%,#0b151480);
+ border-left:2px solid var(--ink);box-shadow:inset 0 1px #beae8750;
+ white-space:normal
 }
-#campHud[data-tone=danger]{--ink:#ff9676}
-#campHud[data-tone=held]{--ink:#c3dba6}
-#campHud[data-tone=truce]{--ink:#a7d4da}
-#campHud i{grid-row:1/3;display:grid;place-items:center;padding-right:.57em;border-right:1px solid var(--cutline);color:var(--ink)}
-#campHud svg{width:2.1em;height:2.1em}
-#campHud b{font:400 1em/1.17 var(--stamp);letter-spacing:.07em}
-#campHud strong{font:600 1.07em/1.1 var(--head);letter-spacing:.08em;text-align:right}
-#campHud span,#campHud em{font:500 max(.84em,10px)/1.16 var(--mono);color:var(--ink);letter-spacing:.04em}
-#campHud em{text-align:right}
+#fieldLog #campHud[hidden],#fieldLog #campHud [hidden]{display:none}
+#hud[hidden]~#dispatch #fieldLog #campHud{display:none}
+#fieldLog #campHud[data-tone=danger]{--ink:#ff9676}
+#fieldLog #campHud[data-tone=held]{--ink:#c3dba6}
+#fieldLog #campHud[data-tone=truce]{--ink:#a7d4da}
+#campHud i{grid-row:1/3;display:grid;place-items:center;color:var(--ink);border-right:1px solid #ad9d7350}
+#campHud svg{width:1.8em;height:1.8em}
+#campHud b{grid-column:2/4;font-size:1.12em;font-weight:normal;color:#f4e7cf;text-transform:uppercase}
+#campHud strong{grid-column:2/4;font-weight:normal;color:#d0c6a8}
+#campHud span{grid-column:1/3;color:var(--ink)}
+#campHud em{grid-column:3;text-align:right;font-style:normal;color:var(--ink);white-space:nowrap;font-size:1.06em}
+#campHud small{grid-column:1/4;font:inherit;font-size:.88em}
+#campHud .campStock{border-top:1px solid #ad9d7350;padding-top:.35em;color:#f3efda}
+#campHud .campStatus{color:#c3dba6}
+#fieldLog #campHud[data-short=true] .campStatus{color:#e1c791}
 #campHud:after{
- content:"";position:absolute;bottom:0;left:0;right:0;height:4px;
- background:repeating-linear-gradient(90deg,transparent 0 calc(5% - 2px),#090e10 calc(5% - 2px) 5%),
- linear-gradient(90deg,var(--ink) var(--fill,0%),#786e5f60 var(--fill,0%))
+ content:"";position:absolute;bottom:0;left:0;right:0;height:3px;
+ background:repeating-linear-gradient(90deg,transparent 0 calc(5% - 1px),#090e10 calc(5% - 1px) 5%),
+ linear-gradient(90deg,var(--ink) var(--fill,0%),#786e5f45 var(--fill,0%))
 }
-#awareness:not([hidden])~#campHud{top:max(calc(4% + 5em),calc(14% + 3.15em))}
-#boss:not([hidden])~#campHud,#pulse:not([hidden])~#campHud{top:30%}
 @media(max-width:760px),(max-height:530px){
- #campHud{font-size:10px}
- #awareness:not([hidden])~#campHud{top:calc(21% + 3.25em)}
+ #fieldLog #campHud{font-size:12px;padding:.35em .45em .58em;gap:.18em .42em}
 }
-@media(max-width:680px),(max-width:710px) and (orientation:portrait){
- #campHud{top:calc(14% + 5em)}
-}
-@media(max-height:400px){
- #campHud{padding-block:.25em .6em;row-gap:.13em}
-}
-#campHud :is(span,em,strong){font:normal 12px/1.25 var(--muninn);letter-spacing:0}

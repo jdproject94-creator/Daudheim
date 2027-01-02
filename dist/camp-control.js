@@ -5,7 +5,7 @@ import {fallenPost} from './mule-trail.js'
 import {candidates} from './field-jobs.js'
 import {reportRoadKill} from './bounties.js'
 import {neighbors} from './life-native.js'
-import {campRadius,campSites,campsById} from './camp-sites.js'
+import {campRadius,campSites,campsById,reliefSeconds} from './camp-sites.js'
 import {rivals} from './field-command.js'
 import {releaseRange} from './ranging.js'
 import {dist} from './sector.js'
@@ -132,7 +132,9 @@ export function advanceCamps(p,dt,asleep,spawn,injure,roll){
    b.progress=min(1,b.progress+dt/(passing?48:12))
    if(b.progress<1-1e-8)continue
    Object.assign(b,{previous:b.owner,changes:(b.changes||0)+1,stage:0,work:0,response:L.at+145+Math.min(260,(b.changes||0)*85),cut:0,jam:0,owner:lead.team,player:here&&lead.team===3,taken:true,sent:false,
-    hold:0,waiting:0,attacker:null,progress:0,changed:L.at})
+    hold:0,waiting:0,attacker:null,progress:0,changed:L.at,
+    counterattack:here&&lead.team===3?'pending':null,counterattackUntil:0,warned:0})
+   if(b.counterattack==='pending')b.response=0
    L.watchAt=L.at
    incident(p,'Camp taken',h,banners[lead.team])
    const garrison=units?.find(s=>!s.homeward&&!s.mimir&&s.team===lead.team&&s.members.length===2&&s.ambush==null)
@@ -146,7 +148,7 @@ export function advanceCamps(p,dt,asleep,spawn,injure,roll){
   if(b.sent)continue
   b.hold+=dt
   if(here&&b.player)b.waiting+=dt
-  if(!(b.jam>L.at)&&!p.emission&&(b.hold>=120-1e-8||b.waiting>=60-1e-8)){
+  if(!(b.jam>L.at)&&!p.emission&&(b.hold>=reliefSeconds.ordinary-1e-8||b.waiting>=reliefSeconds.onsite-1e-8)){
    if(!(b.retry>L.at)){
     b.sent=spawn(L,h,b,units,p,asleep)!==false
     b.retry=L.at+6

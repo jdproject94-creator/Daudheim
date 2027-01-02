@@ -149,7 +149,7 @@ export function caches(scene,land,phys,sound,ui){
    register({x:a.x+u,z:a.z+v,kind:'camp',name:publicFaction(a.faction)+' trail pack',faction:a.faction,angle:-.75,home:a.id});break
   }
  }
- for(const a of land.features)if(a.kind==='hideout'){
+ for(const a of land.features)if(a.kind==='hideout'&&a.type!=='outlaw'){
   // Share the sentry's camp anchor, including its terrain clearance offset.
   let x=a.x,z=a.z
   for(let n=0;n<32&&phys.blocked(x,z,1.19);n++){

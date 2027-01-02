@@ -3,7 +3,7 @@ import {campSites} from './camp-sites.js'
 import {dist} from './sector.js'
 import {profile} from './camp-profile.js'
 import {friendly} from './allegiances.js'
-import {rivals} from './field-command.js'
+import {rivals,factionName} from './field-command.js'
 import {begin} from './field-detours.js'
 import {guns} from './arsenal.js'
 import {issueFor,roadIssue} from './field-issue.js'
@@ -20,6 +20,18 @@ export function dispatch(L,h,team,range=196,defend=false){
   if(!begin(L,s,defend?'relief':'raid',{x:h.x,z:h.z+2.6},h.id,dist(s,h)+120))continue
   s.lastCamp=h.id;s.retry=L.at+490
   return s
+ }
+}
+// One saved roll per player-assisted capture, only once a relief crew has
+// physically reached the post. Other faction raids remain ordinary A-Life.
+export function scheduleCounterattack(L,b,units,h){
+ if(b.counterattack!=='pending'||!b.sent||!units.some(s=>s.hp&&s.team===b.owner&&
+  s.origin===h.id&&s.sortie.kind==='occupy'&&dist(s,h)<=10))return
+ L.seed=(Math.imul(1664525,L.seed??0)+1013904223)>>>0
+ b.counterattack=L.seed<0x40000000?'scheduled':'none'
+ if(b.counterattack==='scheduled'){
+  b.response=L.at+20
+  b.counterattackUntil=L.at+320
  }
 }
 function count(p,h,b,units){
@@ -90,23 +102,30 @@ export function watchCamps(p,asleep=false,force=false){
    }
    const price=ally?(staffed?-.035:.045):.055
    L.roadFactor[hub]=Math.max(.88,Math.min(1.16,(L.roadFactor[hub]||1)+price))
+   scheduleCounterattack(L,b,units,h)
    if(b.response&&L.at>=b.response&&!b.contested&&!p.emission){
     const last={team:b.previous}
     if(rivals(last,{team:b.owner},L)&&!units.some(s=>s.hp&&s.sortie.kind==='raid')){
      const force=dispatch(L,h,last.team)
-     if(force){units.push(force);b.response=0}
-     else b.response=L.at-b.changed<480?L.at+67:0
-    }else b.response=0
+     if(force){
+      units.push(force);b.response=0
+      if(b.counterattack==='scheduled')b.counterattack='dispatched'
+     }else{
+      b.response=(b.counterattack==='scheduled'?L.at<b.counterattackUntil:L.at-b.changed<480)?L.at+(b.counterattack==='scheduled'?30:67):0
+      if(!b.response&&b.counterattack==='scheduled')b.counterattack='unavailable'
+     }
+    }else{b.response=0;if(b.counterattack==='scheduled')b.counterattack='cancelled'}
    }
    if(ally&&!b.men&&b.sent&&L.at>b.changed+142&&!(b.relieved>L.at)&&!units.some(s=>s.hp&&s.sortie.kind==='relief')&&!p.emission){
     dispatch(L,h,b.owner,role===6?280:175,true);b.relieved=L.at+90
    }
   }
   if(local||ally&&b.men&&!(b.jam>L.at)){
-   const prior=b.report?.warning
+   const prior=b.report?.owner===b.owner&&b.report?.changes===(b.changes||0)&&b.report.warning
    report(p,h,b,units,!!local)
    if(!prior&&ally&&b.report.warning&&!asleep&&!(b.warned>L.at)){
-    fieldSession(p)?.notify?.('Camp '+profile(h).number+' · Attack reported · Radio')
+    const raid=b.report.inbound.find(row=>row[0]==='raid'&&rivals({team:row[2]},{team:b.owner},L))
+    fieldSession(p)?.notify?.(h.name+' · '+(raid?(raid[2]===b.previous?'Counterattack reported: ':'Incoming attack: ')+factionName(raid[2])+' · '+raid[1]+' m':'Attack reported')+' · Radio')
     b.warned=L.at+90
    }
   }

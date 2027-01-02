@@ -88,4 +88,5 @@ export function patrolPitches(i){
  return pitches
 }
 export const campRadius=10
+export const reliefSeconds=Object.freeze({onsite:45,ordinary:120})
 export const campsById=new Map(campSites.map(h=>[h.id,h]))

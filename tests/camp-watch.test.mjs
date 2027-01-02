@@ -299,3 +299,42 @@ test('every escort checkpoint actually covers a freight segment',()=>{
  const posts=campSites.map(profile).filter(a=>a.role===1)
  assert.ok(posts.length>0&&posts.every(a=>a.gap<105))
 })
+
+test('counterattack roll occurs once at physical relief arrival and persists after reload',async()=>{
+ const {scheduleCounterattack}=await import('../dist/camp-watch.js')
+ const live={hp:100,team:3,origin:h.id,x:h.x,z:h.z,sortie:{kind:'relief'}}
+ for(const [seed,expected] of [[0,'scheduled'],[1,'scheduled'],[1000,'none'],[4000,'none']]){
+  const L={at:80,seed},b={owner:3,sent:true,counterattack:'pending'}
+  scheduleCounterattack(L,b,[live],h)
+  assert.equal(b.counterattack,'pending');assert.equal(L.seed,seed)
+  live.sortie.kind='occupy';scheduleCounterattack(L,b,[live],h)
+  assert.equal(b.counterattack,expected)
+  const saved=JSON.parse(JSON.stringify({L,b}))
+  scheduleCounterattack(saved.L,saved.b,[live],h)
+  assert.deepEqual(saved,{L,b})
+  if(expected==='scheduled')assert.equal(b.response,100)
+  live.sortie.kind='relief'
+ }
+})
+
+test('a selected counterattack waits for relief, then dispatches only the former owner',()=>{
+ const p=world(),L=p.life,b=secure(p)
+ const guard=L.squads[0];guard.origin=h.id;guard.sortie.kind='relief'
+ Object.assign(b,{player:true,previous:0,counterattack:'pending',response:0,sent:true})
+ L.seed=0
+ const former=troop(p,h,0),other=troop(p,h,1)
+ for(const s of [former,other]){delete s.sortie;s.x+=48}
+ run(p,1);assert.equal(b.counterattack,'pending');assert.equal(former.sortie,undefined)
+ guard.sortie.kind='occupy';run(p,1);assert.equal(b.counterattack,'scheduled');assert.ok(b.response>L.at)
+ run(p,6);assert.equal(former.sortie,undefined)
+ run(p,1);assert.equal(b.counterattack,'dispatched')
+ assert.equal(former.sortie.kind,'raid');assert.equal(other.sortie,undefined)
+ assert.ok(b.report.warning);assert.ok(b.report.inbound.some(a=>a[0]==='raid'&&a[2]===0))
+})
+
+test('unavailable ordinary NPC responses preserve the 67 second retry cadence',()=>{
+ const p=world(),b=secure(p)
+ b.response=1;b.previous=0
+ run(p,1)
+ assert.equal(b.response,p.life.at+67)
+})

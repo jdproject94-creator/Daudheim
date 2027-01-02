@@ -32,7 +32,7 @@ test('defenders contest, interrupted personal wait restarts, save preserves a si
  clear(p);tick(p,12);assert.equal(b.owner,3)
  tick(p,30);p.x+=14;tick(p,1);p.x-=14
  assert.equal(b.waiting,0)
- tick(p,59);assert.equal(pairs(p).length,0)
+ tick(p,44);assert.equal(pairs(p).length,0)
  const saved=JSON.parse(JSON.stringify(p))
  startLife(saved);tick(saved,1)
  const [crew]=pairs(saved)
@@ -62,7 +62,7 @@ test('relief walks in from outside the clearing and stays on guard',()=>{
  const road=ecology(scene,land,phys,sound,enemies,{}, {list:[]})
  const p=world()
  sentryGear(h,new Group(),0,land)
- clear(p);tick(p,72);road.reset(p)
+ clear(p);tick(p,57);road.reset(p)
  const live=road.list.filter(m=>m.active&&m.s?.origin===h.id)
  assert.equal(live.length,2)
  function run(n){for(let i=0;i<n*30;i++){p.elapsed+=1/30;road.update(p,1/30,p.elapsed,[])}}
