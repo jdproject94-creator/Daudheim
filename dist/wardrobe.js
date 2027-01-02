@@ -272,7 +272,10 @@ function layer(o,slot){
 // Make one reusable pattern per garment. In game each named joint is
 // already animated by the IK, stair or service solver.
 export function layers(kit,service=false,p={gender:0}){
- if(kit.k===5)return surveyLayers(kit,p)
+ // Only the issued research rig owns the expedition backpack. A player
+ // wearing Ion can still carry any of the ordinary inventory packs.
+ const survey=kit.k===5
+ if(survey&&(!kit.pack||kit.pack==='research'))return surveyLayers(kit,p)
  const {body,pack,k}=kit,[,,dye,trim]=houses[k]
  const key=[body,pack,k,service,p.gender,k===3?p.coat:0].join('/')
  if(garments.has(key))return garments.get(key).clone()
@@ -281,8 +284,8 @@ export function layers(kit,service=false,p={gender:0}){
   garments.set(key,snow)
   return snow.clone()
  }
- const group=new T.Group(),tr=body==='tross'
- if(body&&!tr&&body!=='shirt'){
+ const group=survey?surveyLayers({...kit,pack:null},p):new T.Group(),tr=body==='tross'
+ if(body&&!survey&&!tr&&body!=='shirt'){
   if(k!==4){
    for(const piece of factionCut(k,body,dye,trim,!!pack)){
     if(k===3)piece.material=fieldWeave(p.coat)
@@ -326,6 +329,7 @@ export function layers(kit,service=false,p={gender:0}){
   group.add(layer(bag,'pack'))
  }
  for(const item of group.children){
+  if(item.userData.patch)continue // Bound directly to the posed sleeve.
   const slot=item.userData.slot
   fitLayer(item,slot==='body'?'plate':slot==='mantle'?'guard':slot,p.gender)
  }

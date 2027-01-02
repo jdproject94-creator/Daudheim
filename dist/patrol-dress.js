@@ -21,6 +21,14 @@ function convoyKit(m){
  for(const item in s.cargo)if(s.cargo[item]>0)return m.index===2?'tross-grain':'tross-crate'
  return 'tross'
 }
+// Torso-local allowance in metres, after the shared garment fit. The
+// survey shell is shallower than a plated jacket. The diagonal sling
+// contacts a smaller patch of the back than the other rounded packs.
+function playerPackInset({body,pack},gender){
+ const shell=body==='ion'?.022:body==='shirt'?.004:0
+ const backing=pack==='pack'?0:pack==='sling'?.009:.006
+ return shell+backing+(gender?.002:0)
+}
 export function patrolDress(k,head,torso,resetCloth){
  const hips=torso.parent,root=hips.parent
  const arms=[],suits=[shell(hips)]
@@ -109,6 +117,7 @@ export function patrolDress(k,head,torso,resetCloth){
      torso.getObjectByName(joint).add(obj)
     }
     else{
+     if(row.player&&obj.userData.slot==='pack')obj.position.z+=playerPackInset(kit,p.gender)
      obj.scale.x*=width;obj.position.y+=.012
      torso.add(obj)
     }
