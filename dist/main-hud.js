@@ -1,3 +1,4 @@
+import {feedReadout} from './camera-feed.js'
 import {minuteSeconds} from './world-clock.js'
 import {hornAlert} from './horn-alert.js'
 import {slotActions} from './hotkeys.js'
@@ -97,6 +98,7 @@ export function createHud({
  let lastClock
  let lastDegrees
  let lastUnit
+ const drawFeed=feedReadout($('cameraFeedLine'))
  let lastFormat
  let lastHoldup
  function reportHoldup(msg){
@@ -104,6 +106,7 @@ export function createHud({
   lastHoldup=msg;notify(msg.text)
  }
  function draw(p,lightning,left,field,top=50){
+  drawFeed(p,cfg)
   if(p.opening){$('pulseText').hidden=$('pulse').hidden=true;return}
   if(p.swap){swapScene();return}
   if(p.scene)return

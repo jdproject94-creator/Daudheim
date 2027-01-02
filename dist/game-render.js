@@ -141,8 +141,8 @@ export function createRender({
    const reader=weapon.tablet.active&&!p.scene?weapon.tablet.frame(dt,eye):null
    const sweep=dt&&!reader&&!stowing&&p.ads<.1&&!p.reload&&!weapon.transfer.moving?runtime.free?.sweep:null
    const near=reader?.scene??hands
-   if(runtime.iso?.active)print.draw(scene,runtime.iso.camera,null,eye,p.climate.light,null)
-   else print.draw(scene,view,p.scene&&!p.scene.gate?null:near,reader?.camera??eye,p.climate.light,sweep)
+   if(runtime.iso?.active)print.draw(scene,runtime.iso.camera,null,eye,p.climate.light,null,runtime)
+   else print.draw(scene,view,p.scene&&!p.scene.gate?null:near,reader?.camera??eye,p.climate.light,sweep,runtime)
   }finally{packed.end();displayPatrols.end();if(runtime.iso?.active)runtime.iso.end()}
   metrics?.phase?.('render submission')
  }

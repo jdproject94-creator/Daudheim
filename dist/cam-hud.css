@@ -10,3 +10,10 @@
 .logbook .camLog{margin:.5em 0 1em;max-height:16em;overflow:auto}
 .logbook .camLog summary{color:var(--copper);cursor:pointer}
 .logbook .camLog .tip{padding:.25em .6em;margin:0}
+
+#cameraFeedLine:not([hidden]){
+ display:flex;align-items:baseline;gap:.55em;flex-wrap:wrap;row-gap:0;
+ padding-left:.32em;font:normal max(10px,.81em)/1.25 var(--muninn);color:#dfd5b9
+}
+#cameraFeedLine b{font-weight:normal;color:#e1bd82}
+#dispatch:has(~ #viewVeil:not([hidden])) #cameraFeedLine{visibility:hidden}

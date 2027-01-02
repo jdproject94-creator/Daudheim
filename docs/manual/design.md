@@ -677,6 +677,12 @@ Check the receiver and fitted bore against geometry after crouch and lean. Hold 
 
 # Bodies, hands and motion
 
+## Shared M01 facial planes
+
+Use the v311 head in the creator, on the player and across the human cast. Keep the brow, cheekbones and jaw legible as broad planes. Check the nose, sockets and temples in profile and three-quarter view under daylight and portrait lighting. A flat-shaded pass without textures should reveal deliberate contours even before the skin and blended normals are applied.
+
+Preserve the eight presets for each build, their painted features, the eye pivot, mouth attachments and collar seam. Compare bare heads with covered variants and check the hairline and beard against the same pose.
+
 ## Greatsword grip · v257
 
 Both hands stay on the wrap, 21.5 cm apart. The right leads just below the guard. Seat the left wrist toward the player’s left and keep the fingers closed around the lower wrap. The left pulls the pommel across during the cut, with its elbow tucked on the crossing. The thrust draws back beside the right ribs, extends toward the aiming point and withdraws along the same line. The rising cut comes from low left and travels up to the right, leading with the edge. The overhead strike raises both hands, turns the edge down and drops through the centre before recovering. To block, bring the lead hand about 41 cm in front of the eye, turning the blade 50 degrees across the view with the point down to the left. Keep the cuff aligned with the thumb side as the forearm turns. Check both wrists through contact and recovery at reduced speed.
@@ -780,6 +786,12 @@ Review both rigs at low ready and while aiming. Check the planted boot against a
 **Mimir fieldwork.** Watch the two researchers stagger their checks during a reading. Their escorts should scan the surroundings. During a rescue, check that one searcher can crouch while the other covers the approach. Compare the view through optics with the same action up close.
 
 # Visual direction and interface
+
+## Camera feed effects
+
+In Settings → General, **Camera feed effects** defaults to Off. Turning it on gives the F–42 a fine grain, gentle edge falloff and softer highlights. The OD-04 uses a steadier digital texture in both isometric and shoulder views. The two treatments blend during the V handoff. Judge visibility in both views with effects disabled as well as enabled.
+
+The Muninn readout identifies the active feed. REC follows the chest recorder, even when viewing the drone. STBY indicates standby. Switching feeds or disabling effects leaves the tape, its value and recording rules unchanged.
 
 ## First-person visual benchmark
 
@@ -1631,3 +1643,7 @@ Camp tin alarm remains a localized physical cue. Its near-field gain is unchange
 **Unarmed locomotion and overhead Niflmist.** In an empty action-bar slot, the visible player alone uses relaxed hands on the wrist cuffs, a restrained alternating arm swing synchronized with the existing leg stride and continuous walk/sprint blending. Keep first-person empty hands hidden and preserve equipped poses. For steep orthographic views, integrate the existing low-lying Niflmist volume over a bounded near-surface sampling window using the same 16 samples; blend back to the unchanged long-ray integration for shallow views. Do not change wind simulation, weather or survival effects. World-space coverage fades before the advection texture edge, not from the overhead optical camera boom.
 
 **Revision 138 · 1 January 2027.** All twenty wooden bridge decks retain their authored dark plank grain, without the artificial pale wheel-track bands. Bridge geometry, traversal and lighting are unchanged.
+
+**Revision 139 · 1 January 2027.** Build v310 adds optional F–42 and OD-04 image treatments and a feed readout. Existing players retain the original image until they opt in.
+
+**Revision 140 · 1 January 2027.** Build v311 refines the shared M01 head geometry and facial normals for all 16 presets. The original texture coordinates, skin artwork, rig weights and triangle count are unchanged.

@@ -51,10 +51,42 @@ export function castSkin(source,{headOnly=false,asleep=false,nightshirt=false}={
  return shared(headOnly?heads:bodies,key,headOnly?96:8,()=>{
   const spec={...p,asleep,nightshirt}
   const map=headOnly?m01HeadMap(spec,ahead?.take(key)):m01Map(spec)
-  const mat=new T.MeshLambertMaterial({map,vertexColors:true,flatShading:true,side:T.DoubleSide})
+  const mat=new T.MeshLambertMaterial({map,vertexColors:true,flatShading:!headOnly,side:T.DoubleSide})
   mat.userData.shared=true
   return mat
  },m=>{m.map.dispose();m.dispose()})
+}
+
+// M01's paint islands duplicate each corner. Compute a plane from both
+// diagonals, then share part of its normal across the original cage. Keep
+// the ear folds, jaw underside and collar on their own shading boundaries.
+function facialPlanes(g){
+ const {position,normal}=g.attributes
+ const first=832,end=1072
+ const shared=new Map(),planes=[]
+ const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3()
+ for(let q=first;q<end;q++){
+  const v=(q-first)*4
+  a.fromBufferAttribute(position,v+2).sub(c.fromBufferAttribute(position,v))
+  b.fromBufferAttribute(position,v+3).sub(c.fromBufferAttribute(position,v+1))
+  const plane=new T.Vector3().crossVectors(a,b).normalize()
+  planes.push(plane)
+  for(const id of faces[q]){
+   if(!shared.has(id))shared.set(id,new T.Vector3())
+   shared.get(id).add(plane)
+  }
+ }
+ for(const n of shared.values())n.normalize()
+ for(let q=first;q<end;q++){
+  const plane=planes[q-first]
+  for(let j=0;j<4;j++){
+   const v=(q-first)*4+j
+   const n=shared.get(faces[q][j])
+   // Preserve a harder break under the nose and at the closed lips.
+   a.copy(plane).lerp(n,plane.dot(n)<.82?.28:.58).normalize()
+   normal.setXYZ(v,a.x,a.y,a.z)
+  }
+ }
 }
 
 const EYE=1.661,DEPTH=.012
@@ -116,6 +148,7 @@ function cut(shape,covered,part){
  for(const [key,data,n] of [['position',pos,3],['uv',tex,2],['color',colors,3]])
   g.setAttribute(key,new T.Float32BufferAttribute(data,n))
  g.setIndex(ix);g.computeVertexNormals()
+ if(part!=='socket')facialPlanes(g)
  g.name='M01 '+part
  Object.assign(g.userData,{shared:true,rig:'RIG_BASE_M01_SPEC',face:shape.face,gender:shape.gender,covered})
  return g

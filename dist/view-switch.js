@@ -1,3 +1,4 @@
+import {feedName} from './camera-feed.js'
 // A field view is a presentation choice, not a second game session. The
 // short veil avoids interpolation between incompatible camera projections.
 // Only one real camera is rendered per frame; the reveal clock starts
@@ -22,9 +23,9 @@ export function canSwitchView(app){
   !p.bowDraw&&!p.tool&&!app.game.lab?.isEditing()
 }
 // The visible labels describe only the presentation, not a simulated drone.
-export function viewFeedSignal(phase,to){
+export function viewFeedSignal(phase,to,effects=false){
  const lock=phase==='out',aerial=lock?to==='isometric':to==='first'
- return {link:lock?'lock':'drop',feed:aerial?'AERIAL FEED / 02':'BODY CAM / 01',status:lock?'LINK ESTABLISHED':'SIGNAL INTERRUPTED'}
+ return {link:lock?'lock':'drop',feed:effects?feedName(aerial):aerial?'AERIAL FEED / 02':'BODY CAM / 01',status:lock?'LINK ESTABLISHED':'SIGNAL INTERRUPTED'}
 }
 export function viewSwitch({allowed,read,prepare,apply,paint,finish,signal=()=>{}}){
  let transaction

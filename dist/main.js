@@ -57,7 +57,7 @@ const $=s=>document.getElementById(s),canvas=$('world'),overlay=$('overlay'),sou
 },reflectAudio)
 const lightingModes=['compat','balanced','high']
 app.playing=''
-let cfg={viewMode:"first",...displayDefaults,hotkeys:normalizeHotkeys(),freeAim:freeMode(),ironAim:freeMode(),aimBlur:true,inertia:inertiaMode(),lighting:'compat',water:'depth',volume:62,music:70,sense:42,fov:WORLD_FOV,lines:432,softWobble:true,coldPrint:false,fpsLimit:0,exposure:100}
+let cfg={viewMode:"first",...displayDefaults,hotkeys:normalizeHotkeys(),freeAim:freeMode(),ironAim:freeMode(),aimBlur:true,inertia:inertiaMode(),lighting:'compat',water:'depth',volume:62,music:70,sense:42,fov:WORLD_FOV,lines:432,softWobble:true,coldPrint:false,cameraFeed:false,fpsLimit:0,exposure:100}
 let stored=62
 try{for(const [key,value] of Object.entries(JSON.parse(localStorage.rogueSettings||'{}'))){
  if(key==='hotkeys')cfg.hotkeys=normalizeHotkeys(value)
@@ -69,7 +69,7 @@ try{for(const [key,value] of Object.entries(JSON.parse(localStorage.rogueSetting
  else if(key==='fpsLimit'){if(frameLimits.includes(value))cfg.fpsLimit=value}
  else if(key==='water'){if(value==='depth'||value==='terrain')cfg.water=value}
  else if(key==='wobbleLines')cfg.wobbleLines=wobbleHeight(value)
- else if(key==='softWobble'||key==='coldPrint'||key==='aimBlur'){if(typeof value==='boolean')cfg[key]=value}
+ else if(key==='softWobble'||key==='coldPrint'||key==='cameraFeed'||key==='aimBlur'){if(typeof value==='boolean')cfg[key]=value}
  else if(Object.hasOwn(cfg,key)&&Number.isFinite(value))cfg[key]=value
 }}catch{}
 setDisplayUnits(cfg)
@@ -274,7 +274,7 @@ const mouse=mouseCapture(canvas,canCapture),capture=mouse.capture,unlock=mouse.r
 const cameraSwitch=viewSwitch({
  allowed:()=>!document.hidden&&canSwitchView(app),read:()=>cfg.viewMode,
  signal:(phase,to)=>{
-  const state=viewFeedSignal(phase,to)
+  const state=viewFeedSignal(phase,to,cfg.cameraFeed)
   $('viewVeil').dataset.link=state.link
   $('viewSignalFeed').textContent=state.feed
   $('viewSignalStatus').textContent=state.status
@@ -466,6 +466,7 @@ overlay.addEventListener('change',e=>{
   save()
  }
  if(e.target.id==='freeAim'||e.target.id==='ironAim'){cfg[e.target.id]=freeMode(e.target.value);save()}
+ if(e.target.id==='cameraFeed'){cfg.cameraFeed=e.target.value==='on';save()}
  if(e.target.id==='aimBlur'){cfg.aimBlur=e.target.checked;save()}
  if(e.target.id==='inertia'){cfg.inertia=inertiaMode(e.target.value);save()}
  if(e.target.id==='lighting'&&lightingModes.includes(e.target.value)){cfg.lighting=e.target.value;save()}

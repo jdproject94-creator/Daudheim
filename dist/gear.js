@@ -398,8 +398,8 @@ export function pixelOptions(cfg){
 export function settings(cfg,playing){
  const option=(id,name,desc)=>'<label class="printOption">'+name+'<small>'+desc+'</small><input type="checkbox" id="'+id+'" aria-label="'+name+'" '+(cfg[id]?'checked':'')+'></label>'
  const range=(id,n,min,max,unit='')=>'<label>'+n+'<input type="range" min="'+min+'" max="'+max+'" value="'+cfg[id]+'" data-setting="'+id+'"><output>'+cfg[id]+unit+'</output></label>'
- const displayChoice=(id,label,choices)=>{
-  const selected=choices.find(([value])=>value===cfg[id])||choices[0]
+ const displayChoice=(id,label,choices,current=cfg[id])=>{
+  const selected=choices.find(([value])=>value===current)||choices[0]
   return '<label>'+label+'<select id="'+id+'">'+choices.map(([value,name])=>'<option value="'+value+'"'+(value===selected[0]?' selected':'')+'>'+name+'</option>').join('')+'</select></label>'
  }
  return '<section class="panel settings">'+head('Settings','')+settingsTabs+'<div id="generalPage">'+
@@ -415,6 +415,7 @@ export function settings(cfg,playing){
  displayChoice('temperatureUnit','Temperature',[['C','Celsius'],['F','Fahrenheit']])+
  '<label>Frame limit<select id="fpsLimit">'+frameLimits.map(n=>'<option value="'+n+'" '+((cfg.fpsLimit||0)===n?'selected':'')+'>'+(n?n+' FPS':'Display refresh')+'</option>').join('')+'</select></label>'+
  option('softWobble','Soft wobble','Steady at range')+
+ displayChoice('cameraFeed','Camera feed effects',[['off','Off'],['on','On']],cfg.cameraFeed?'on':'off')+
  option('coldPrint','Cold print','15-bit Bayer dither')+
  '<div id="pixelOptions">'+pixelOptions(cfg)+'</div>'+
  '<label>Lighting<select id="lighting">'+[['compat','Standard'],['balanced','Half-res N8AO'],['high','Fine N8AO + shafts']].map(([mode,title])=>'<option value="'+mode+'" '+(cfg.lighting===mode?'selected':'')+'>'+title+'</option>').join('')+'</select></label>'+

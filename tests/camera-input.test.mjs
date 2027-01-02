@@ -1,3 +1,4 @@
+import {feedReadout} from '../dist/camera-feed.js'
 import {stowPhase} from '../dist/sword-timing.js'
 import {minuteSeconds} from "../dist/world-clock.js"
 import {hornAlert} from '../dist/horn-alert.js'
@@ -96,7 +97,7 @@ function session({gun,eye}={},saved){
  const phys=collision([{x:3,z:4,w:6,h:3,y:0,d:.2}])
  const cover=coverTilt(cam,eye,gun,phys)
  const rounds=magazine(phys,[],new Ray(),noop,noop,noop,ray=>shots.push(ray.clone()))
- const env={stowPhase,createMelee,hornAlert,holdupNotice,commandKey,gameplayKey,hint,normalizeHotkeys,canLook,frameLook,simulationDelta:d=>d,lookScale:()=>1,preferences:{sense:50,hotkeys:normalizeHotkeys()},p,drawSlot,slotsFor,consumable,provisions,use,guns,actions:kitActions(scene,land,phys,cam,sound,{notify:s=>notes.push(s)}),window,input,keys:new Set(),notify:s=>notes.push(s),sound,session:true,study:false,studioMode:false,authorMode:false,
+ const env={feedReadout,stowPhase,createMelee,hornAlert,holdupNotice,commandKey,gameplayKey,hint,normalizeHotkeys,canLook,frameLook,simulationDelta:d=>d,lookScale:()=>1,preferences:{sense:50,hotkeys:normalizeHotkeys()},p,drawSlot,slotsFor,consumable,provisions,use,guns,actions:kitActions(scene,land,phys,cam,sound,{notify:s=>notes.push(s)}),window,input,keys:new Set(),notify:s=>notes.push(s),sound,session:true,study:false,studioMode:false,authorMode:false,
   handleOptions:()=>false,$,xpNext,icon,itemIcon,items,base,spec,readings:fieldReadings(),indoor:null,formatClock,formatTemperature,coarse:{matches:false},talk:(id,text)=>{$(id).textContent=text},drawTape:noop,
   crossingHint:p=>p.note,crossingNotice:note=>note,forecastDial:noop,showBodies:noop,observe:noop,equipmentHUD:noop,aimLeft,frameAim,
   cam,scene,land,phys,ground,stands:null,eye,cuesFor,joystick:{x:0,y:0},cover,lightning:0,dt:.016,

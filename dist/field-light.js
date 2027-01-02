@@ -61,11 +61,11 @@ export function fieldLight(renderer,cfg,soft=false){
  return {
   uniforms:print.uniforms,prepareMaterial:print.prepareMaterial,resize:print.resize,warm:print.warm,
   prepare(){return select(cfg.lighting??'compat')},
-  draw(scene,camera,hands,eye,day,sweep){
+  draw(scene,camera,hands,eye,day,sweep,runtime){
    if(closed)return
    const mode=cfg.lighting??'compat'
    if(mode!==selected)select(mode)
-   print.draw(scene,camera,hands,eye,day,sweep)
+   print.draw(scene,camera,hands,eye,day,sweep,runtime)
   },
   setQuality(value){
    if(closed)return

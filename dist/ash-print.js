@@ -1,3 +1,4 @@
+import {sensorResponse} from './camera-feed.js'
 import {worldGrid} from './world-grid.js'
 import {printMode} from './field-style.js'
 import * as T from './lib/three.module.min.js'
@@ -40,6 +41,14 @@ uniform vec4 ventBase,ventLift,ventLens;
 uniform vec4 scope; // optical centre in UV, inverse power (zero when off), ARC window
 uniform float nearClip,farClip,exposure,uContrast,uWarmth,uTime,skyLight;
 uniform int printMode;
+#ifdef CAMERA_FEED
+ uniform vec3 sensor;
+ float feedNoise(vec2 pixel,float tick){
+  vec3 v=fract(vec3(pixel,tick)*vec3(.1031,.1030,.0973));
+  v+=dot(v,v.yzx+33.33);
+  return fract((v.x+v.y)*v.z)-.5;
+ }
+#endif
 uniform bool fieldLighting,hasAir,underwater,parallelView;
 varying vec2 st;
 const float dither[16]=float[16](-4.,0.,-3.,1., 2.,-2.,3.,-1., -3.,1.,-4.,0., 3.,-1.,2.,-2.);
@@ -139,6 +148,40 @@ void main(){
   kit.rgb*=vec3(.55,.76,.68);
  }
  vec3 dye=iron(lit*(1.-kit.a)+kit.rgb);
+ #ifdef CAMERA_FEED
+ // Sensor response in display space. No resampling, loss of pixel
+ // boundaries or feedback history. The original print still dithers last.
+ vec2 pixel=floor(gl_FragCoord.xy);
+ float level=clamp(dot(dye,vec3(.235,.671,.094)),0.,1.);
+ float activeRange=smoothstep(.018,.135,level);
+ float textureGain=activeRange*(1.-smoothstep(.62,1.,level));
+ float mid=4.*level*(1.-level);
+ vec3 field=dye,remote=dye;
+ if(sensor.z<1.){
+  // Broad sensitivity peak, soft shoulder on exposed lamps and flames.
+  // Shade the lens periphery without closing the shadow toe.
+  vec2 q=2.*st-1.;
+  float edge=dot(q,q);
+  float bright=smoothstep(.58,1.,level);
+  float lens=edge*(.034+.019*edge)*smoothstep(.06,.42,level);
+  field+=activeRange*(mid*vec3(.046,.038,.028)-.043*bright);
+  field+=dye*(sensor.y-lens*(1.-.62*bright));
+  float grain=feedNoise(pixel,sensor.x);
+  float cell=feedNoise(floor(pixel*.5),0.);
+  field+=textureGain*(.032*grain+.012*cell);
+ }
+ if(sensor.z>0.){
+  // Lift the low mids with a neutral-cool response. Shared residuals
+  // inside each 8x8 transmission block don't blur fine geometry.
+  float tick=floor(sensor.x*.5);
+  float block=feedNoise(floor(pixel*.125),tick);
+  float noise=feedNoise(pixel,tick);
+  float residual=floor(level*63.+.5+block*.42)/63.-level;
+  remote+=activeRange*(1.-level)*vec3(.024,.032,.039);
+  remote+=textureGain*(.45*residual+.012*block+.014*noise);
+ }
+ dye=mix(field,remote,sensor.z);
+ #endif
  ivec2 pt=ivec2(gl_FragCoord.xy);
  int index=(pt.x&3)+4*(pt.y&3);
  if(retina.y>0.||retina.x>0.){
@@ -212,7 +255,22 @@ export function ashPrint(renderer,cfg,lighting){
   fieldLighting:{value:false},emulsion:{value:world.texture},nearby:{value:front.texture},glow:{value:bloom.texture},
   parallelView:{value:false},zbuf:{value:world.depthTexture},stepUV:uvStep,skyLight:{value:.5},exposure:{value:1},nearClip:{value:.045},farClip:{value:192},
   uContrast:{value:.46},uWarmth:{value:.82},underwater:{value:false},uTime:{value:0},hasAir:{value:false},airBuffer:{value:null}}
- const finish=new T.ShaderMaterial({uniforms:u,vertexShader:vertex,fragmentShader:ink,depthWrite:false,depthTest:false})
+ const normalPrint=new T.ShaderMaterial({uniforms:u,vertexShader:vertex,fragmentShader:ink,depthWrite:false,depthTest:false})
+ let feedPrint,respond
+ const motion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
+ function finalMaterial(runtime,day,aerial){
+  if(!cfg.cameraFeed||!runtime){
+   respond=null
+   return normalPrint
+  }
+  if(!feedPrint){
+   const uniforms={...u,sensor:{value:new T.Vector3()}}
+   feedPrint=new T.ShaderMaterial({defines:{CAMERA_FEED:1},uniforms,vertexShader:vertex,fragmentShader:ink,depthWrite:false,depthTest:false})
+  }
+  respond??=sensorResponse()
+  respond(feedPrint.uniforms.sensor.value,runtime.t,day,runtime.p?.climate?.rain,runtime.indoor,motion?.matches,aerial)
+  return feedPrint
+ }
  const pass=new T.Mesh(new T.PlaneGeometry(2,2),plate)
  pass.frustumCulled=false
  const films=new T.Scene();films.add(pass)
@@ -224,7 +282,8 @@ export function ashPrint(renderer,cfg,lighting){
   bloom.setSize(Math.max(1,Math.ceil(w/4)),Math.max(1,Math.ceil(h/4)))
   uvStep.value.set(1/w,1/h)
  }
- function draw(scene,camera,hands,eye,day,sweep){
+ function draw(scene,camera,hands,eye,day,sweep,runtime){
+  const finish=finalMaterial(runtime,day,!!camera.isOrthographicCamera)
   u.gateShroud.value=scene.userData.gateShroud||0
   u.printMode.value=printMode(cfg)
   const player=scene.userData.retina
@@ -282,7 +341,7 @@ export function ashPrint(renderer,cfg,lighting){
  }
  function dispose(){
   grid.dispose();world.dispose();front.dispose();bloom.dispose();air.dispose()
-  plate.dispose();finish.dispose();pass.geometry.dispose()
+  plate.dispose();normalPrint.dispose();feedPrint?.dispose();pass.geometry.dispose()
  }
  return {draw,resize,warm,dispose,prepareMaterial:grid.prepare,uniforms:{uContrast:u.uContrast,uWarmth:u.uWarmth,uVolumetricIntensity:intensity}}
 }
