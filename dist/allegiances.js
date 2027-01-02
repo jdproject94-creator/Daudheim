@@ -29,6 +29,7 @@ const wolf=[
 ]
 const eclipse=[31.5,9,35,5.5,39,3,43,1.3,47.5,.6,48,6,44,6.8,40,8.5,36,12,34.5,15]
 const mirror=points=>points.map((n,i)=>i%2?n:100-n)
+import {waystar} from './waystar.js'
 export const insignia={
  0:[[13,64,5,39,20,16,45,7,60,10,51,20,43,18,28,25,17,42,21,52],
     [88,31,95,57,78,84,53,94,40,91,49,80,60,81,72,73,84,56,81,46],
@@ -38,9 +39,7 @@ export const insignia={
  2:[[47,0,53,0,51,25,49,25],[47,100,53,100,51,75,49,75],
     [0,48,25,49,25,51,0,52],[100,48,75,49,75,51,100,52]],
  3:ravenStencil,
- // Compass and horizon from the Trossmen flag.
- 4:[[50,2,59,33,94,42,59,51,50,79,41,51,6,42,41,33],
-    [12,97,24,88,37,84,50,83,63,84,76,88,88,97,74,93,62,90,50,89,38,90,26,93]],
+ 4:waystar,
  5:mimirStencil,
  7:[wolf,mirror(wolf),eclipse,mirror(eclipse)].map(path=>path.map((n,i)=>i%2?n+6:n))
 }

@@ -1,3 +1,4 @@
+import {waystar} from '../../dist/waystar.js'
 import {ravenStencil} from '../../dist/raven-mark.js'
 import {readFileSync as read,writeFileSync as write,readdirSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
@@ -43,6 +44,7 @@ const tests=readdirSync('tests').filter(s=>s.endsWith('.test.mjs'))
 const hornFrame=(key,caption)=>`<figure class="horn-frame"><img width="960" height="540" loading="lazy" src="ninth-horn/${key}.png" alt="${esc(caption)}"><figcaption>${esc(caption)}</figcaption></figure>`
 const a={
 fieldRaven:`<figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="208" height="208" role="img" aria-label="Field Operatives raven 08C" style="background:#202c37" fill="#e6dfce" fill-rule="evenodd">${ravenStencil.map(p=>'<polygon points="'+p.join(' ')+'"/>').join('')}</svg><figcaption>Field Operatives · 08C · Issued stencil</figcaption></figure>`,
+trossWaystar:`<figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="208" height="208" role="img" aria-label="Trossmen Waystar" style="background:#23302c" fill="#e9cd93" fill-rule="evenodd">${waystar.map(p=>'<polygon points="'+p.join(' ')+'"/>').join('')}</svg><figcaption>Trossmen · Waystar · Issued stencil</figcaption></figure>`,
 hornDay:hornFrame('day','Courtyard in daylight. Dark posts divide the limewash into bays. The frame remains readable from across the fire.'),
 hornAwning:hornFrame('awning','At the entrance, follow the canopy braces back to the post collars. The lantern picks out the worn door crest and the rim of the sign.'),
 hornDetails:[

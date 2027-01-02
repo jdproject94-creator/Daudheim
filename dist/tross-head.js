@@ -1,3 +1,4 @@
+import {brow} from './tross-fittings.js'
 import {panelLoft} from './operative-head.js'
 
 const {abs,atan2,cos,hypot,PI}=Math
@@ -60,21 +61,22 @@ function eyepiece(side,high){
  return g
 }
 
-export function trossHead(kit,head){
+export function trossHead(kit,head,style=0){
+ brow(kit,head,style)
  const fit=(g,x=0,y=0,z=0,rx=0,ry=0)=>kit.shape(head,white,x*mm,y*mm,z*mm,mm,mm,mm,rx,ry,0,g)
  fit(hood(),0,0,0,-PI/2)
  const valve=[[-17,-153],[17,-153],[26,-141],[33,-86],[19,-59],[-19,-59],[-33,-86],[-26,-141]]
  const snout=[[99,.9],[145,1],[155,.91]].map(([z,k])=>valve.map(([x,y])=>[x*k,-106+(y+106)*k,z+.14*(y+106)]))
  fit(panelLoft(snout,band(56,7,[155,133,143]),(x,y)=>[40.5+x*.28,178-(y+106)*.31]))
  for(const side of [-1,1]){
-  fit(eyepiece(side,true));fit(eyepiece(side,false))
+  fit(eyepiece(side,false))
   // The screw joint, drum and turned edge share the same eight rails.
-  const barrel=[[0,29],[15,39],[23,56],[70,56],[78,50]].map(([d,r])=>
+  const barrel=[[0,29],[23,56],[78,50]].map(([d,r])=>
    Array.from({length:8},(_,i)=>{
     const a=PI*(i+.5)/4
     return [r*cos(a),r*Math.sin(a),d]
    }))
-  const drum=panelLoft(barrel,band(30,33,[207,204,201,194,193]),(x,y)=>[14+side*.28*x,193-.28*y])
+  const drum=panelLoft(barrel,band(30,33,[207,201,193]),(x,y)=>[14+side*.28*x,193-.28*y])
   fit(drum.rotateX(.29),side*62,-90,23,0,side*1.19)
  }
 }

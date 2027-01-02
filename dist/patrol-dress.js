@@ -6,7 +6,7 @@ import {Group,Vector3} from './lib/three.module.min.js'
 import {sleeveFit} from './human-frame.js'
 import {convoyLoad} from './convoy-pack.js'
 import {sit} from './likeness.js'
-import {houses,issued,thighCut,playerSleeveCut,dressFace,breadth,seatNeck,chestFor,clothFor,layers,kitFor} from './wardrobe.js'
+import {houses,trossStyle,issued,thighCut,playerSleeveCut,dressFace,breadth,seatNeck,chestFor,clothFor,layers,kitFor} from './wardrobe.js'
 
 // Combat, the inventory turntable and the player shadow use the same
 // joints. Keep the arm, hand and ankle sockets alive across wardrobe swaps.
@@ -75,7 +75,7 @@ export function patrolDress(k,head,torso,resetCloth){
    sit(row.name,head)
   }
   const width=breadth(p)
-  const key=[kit.k,kit.body,kit.pack,width,p.gender,p.coat,!!row.player].join('/')
+  const key=[kit.k,kit.body,kit.pack,width,p.gender,p.coat,kit.k===4?trossStyle(p):0,!!row.player].join('/')
   root.userData.kit=kit
   root.userData.character=row.name
   if(key!==current){
@@ -109,7 +109,7 @@ export function patrolDress(k,head,torso,resetCloth){
    // Keep a separate pack key for each load in the fall/save cache, but
    // fit both to the existing Trossman expedition pack and its shoulder straps.
    const cargo=kit.pack==='tross-grain'||kit.pack==='tross-crate'
-   const gear=layers(cargo?{...kit,pack:'tross'}:kit,false,p)
+   const gear=layers(cargo?{...kit,pack:'tross',loaded:true}:kit,false,p)
    if(cargo)gear.getObjectByName('Backpack').add(convoyLoad(kit.pack))
    for(const obj of [...gear.children]){
     const joint=obj.userData.joint
@@ -150,7 +150,7 @@ export function patrolDress(k,head,torso,resetCloth){
    m.road?m.s?.shift&&k===3?'Relief pool':'Road crews':undefined)
   const row={...who,team:k,detail:who.detail??who.role??'',group}
   if(m.staging)row.sample=true
-  const kit=!convoy?issued(row):stolen?{...issued(row),pack:convoy}:convoy==='escort'?kitFor(4,1,1,0):{...kitFor(4,1,2,1),pack:convoy}
+  const kit=!convoy?issued(row):stolen?{...issued(row),pack:convoy}:convoy==='escort'?kitFor(4,1,1,0):{...kitFor(4,1,1,1),pack:convoy}
   const p=dress(row,seated?{...kit,helmet:null,pack:null}:kit)
   if(Object.isExtensible(who))who.gender=p.gender
  }

@@ -48,6 +48,9 @@ export function faction(row){
  throw new Error('Missing equipment assignment for '+row.name)
 }
 // Body, helmet, pack. Zero is an empty slot.
+// The appearance hash survives rest, streaming, pooling and save restoration.
+// Keep the zero-based study IDs for Longhouse, Freight Porter and Night Relay.
+export const trossStyle=p=>[0,2,6][(p?.seed??0)%3]
 export function issue(row){
  const k=faction(row),d=row.detail
  if(row.player||row.group==='Templates')return [1,1,1]
@@ -62,6 +65,7 @@ export function issue(row){
  if(/Quartermaster|Supplier|Provisions|Armorer|Munitions|Dispatcher|Mechanic|Gardener|Grower|Technician|Radio operator/.test(d))
   return [1,k===4?2:0,0]
  if(/trader/i.test(d))return [1,k===4?2:3,2]
+ if(k===4&&row.group==='Road crews')return [1,1,1]
  if(/Scout|Hunter/.test(d))return [2,2,3]
  if(/Hydrologist|Research lead|Angler/.test(d))return [2,1,2]
  if(row.group==='Raids'||row.group==='Hideouts'||row.group==='Road crews'){
@@ -141,10 +145,13 @@ function loft(root,c,rows,n=12){
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals()
  const obj=new T.Mesh(g,cloth(c));obj.userData.local=true;root.add(obj);return obj
 }
-function headgear(h,k){
+function headgear(h,k,style){
  const [,key,dye,trim]=houses[k],hat=new T.Group(),ink=0x282728
  if(h==='wolf')return wolfHood()
- if(h==='tross')return built('tross mask',trossFabric(),trossHead)
+ if(h==='tross'){
+  const mask=built('tross mask/'+style,trossFabric(style),(kit,part)=>trossHead(kit,part,style))
+  mask.name='tross mask';return mask
+ }
  if(sealed(h))return serviceHelmet(key,h==='respirator'?h:h==='optic')
  let knit=h==='knit',hood=h==='hood',cap=h==='cap',w=cap||knit?.091:.111
  const tilt=hood?.058:cap?.016:.028
@@ -241,9 +248,9 @@ export function dressFace(head,row,kit=issued(row)){
  if(!masked)head.add(castHead(p,{covered:!!helmet,asleep:!!row.asleep,neck:row.neck!==false}))
  if(helmet==='mimir')head.add(expeditionHelmet(p))
  else if(helmet){
-  const key=k+'/'+helmet
+  const key=k+'/'+helmet+(helmet==='tross'?'/'+trossStyle(p):'')
   if(!headCache.has(key)){
-   const hat=headgear(helmet,k)
+   const hat=headgear(helmet,k,trossStyle(p))
    hat.userData.slot='helmet'
    if(masked){
     hat.scale.set(1,.89,.93);hat.position.z=.014
@@ -272,7 +279,7 @@ const garments=new Map()
 export function clothFor({body,k},p){
  if(k===5&&body)return researchCloth()
  if(k===7&&body)return snowSuit()
- if(body==='tross')return trossFabric()
+ if(body==='tross')return trossFabric(trossStyle(p))
  if(body==='vest')return fabric(p?.coat??'vest')
  const [,,dye,trim]=houses[k]
  return dyed(body,k,dye,trim)
@@ -290,7 +297,7 @@ export function layers(kit,service=false,p={gender:0}){
  const survey=kit.k===5
  if(survey&&(!kit.pack||kit.pack==='research'))return surveyLayers(kit,p)
  const {body,pack,k}=kit,[,,dye,trim]=houses[k]
- const key=[body,pack,k,service,p.gender,k===3?p.coat:0].join('/')
+ const key=[body,pack,k,service,p.gender,k===3?p.coat:k===4||pack==='tross'?trossStyle(p):0,!!kit.loaded].join('/')
  if(garments.has(key))return garments.get(key).clone()
  if(k===7){
   const snow=snowLayers(kit,p.gender)
@@ -329,7 +336,7 @@ export function layers(kit,service=false,p={gender:0}){
   group.add(layer(plates,'body'))
  }
  if(pack){
-  const bag=pack==='tross'?built('Tross pack',trossFabric(),trossPack):fieldPack(pack,k===3)
+  const bag=pack==='tross'?built('Tross pack/'+trossStyle(p)+'/'+!!kit.loaded,trossFabric(trossStyle(p)),(b,r)=>trossPack(b,r,trossStyle(p),kit.loaded)):fieldPack(pack,k===3)
   bag.name='Backpack'
   tailorBag(bag,pack)
   if(k===3&&body==='vest'&&pack==='pack')fitRadioPack(bag,fieldWeave(p.coat))
@@ -353,7 +360,7 @@ export function layers(kit,service=false,p={gender:0}){
 export function chestFor(kit,service=false,p={gender:0}){
  if(kit.k===5&&kit.body)return jacket(p)
  const tr=kit.body==='tross'
- const core=tr?built('tross coat',trossFabric(),trossTorso):uniformChest(kit.k===7?"hounds":kit.body,service&&kit.body==='vest',chestWidth(kit.k))
+ const core=tr?built('tross coat/'+trossStyle(p),trossFabric(trossStyle(p)),(b,r)=>trossTorso(b,r,trossStyle(p))):uniformChest(kit.k===7?"hounds":kit.body,service&&kit.body==='vest',chestWidth(kit.k))
  const shell=core.children.find(o=>o.isMesh&&!o.name)
  shell.geometry=pattern(shell.geometry,'coat',p.gender)
  return core
@@ -395,7 +402,7 @@ export function uniformParts(row,kit=issued(row)){
  core.scale.set(width,.953,.96)
  torso.add(layer(core,'body'))
  seatNeck(torso,head)
- const cut=kit.body+kit.k+(kit.body==='vest'?'/'+p.coat:'')
+ const cut=kit.body+kit.k+(kit.body==='vest'?'/'+p.coat:tr?'/'+trossStyle(p):'')
  const hips=built('Service hips '+cut,mat,(batch,root)=>operativeLegs(batch,root,{...tr?leathers:{},field:kit.k===3&&!!kit.body&&kit.body!=='shirt',split:true}))
  hips.name='hips'
  fitLayer(hips,'legs',p.gender)

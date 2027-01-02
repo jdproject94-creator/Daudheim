@@ -1,3 +1,4 @@
+import {finishKit,harness} from './tross-fittings.js'
 import {torsoCut} from './m01-tailor.js'
 // The Trossman is cut on the same last, sleeves, hip and grip frames as the
 // Field Operative. One 256-square atlas per uniform, shared by all wearers.
@@ -8,8 +9,11 @@ import {paintArms} from './operative-arms.js'
 import {paintTrossHead} from './tross-head.js'
 import {paintTrossPack,trossPack} from './tross-pack.js'
 
-let fabric
-export const trossFabric=()=>fabric??=operativeFabric(paintTross)
+const fabrics=new Map()
+export function trossFabric(style=0){
+ if(!fabrics.has(style))fabrics.set(style,operativeFabric(p=>{paintTross(p);finishKit(p,style)}))
+ return fabrics.get(style)
+}
 export const leathers={yoke:0x535344,shaft:0x2d251f,toe:0x392f25}
 const ink=0x191a16,dark=0x2d2c23,crease=0x37392e,olive=0x595c4a,sage=0x737560,light=0x909178
 const hide=0x644e35,wear=0x997653,lining=0x443727,steel=0x777467,glint=0xa19d8b
@@ -129,7 +133,7 @@ function trousers(p){
   r(0,y,32,4,ink);r(0,y+1,32,2,lining);l(1,y+1,30,y+1,hide)
   r(15,y,3,4,0x272720);d(15,y+1,steel)
  }
- tape(p,0,249,32,4)
+ tape(p,0,250,32,2)
  r(0,254,32,2,0x28291e)
  r(32,208,16,21,crease);r(33,211,14,16,0x4c4e3f);r(32,209,16,6,olive)
  l(33,210,46,210,sage);r(32,214,16,2,0x343527)
@@ -155,8 +159,8 @@ function sleeves(p){
  r(167,209,9,15,crease);r(168,210,8,12,0x5f624e)
  r(167,209,9,5,0x757967);l(168,209,175,209,light);l(168,214,175,214,dark)
  l(169,216,169,221,sage)
- tape(p,144,225,32,8)
- tape(p,176,238,32,6)
+ tape(p,144,227,32,4)
+ tape(p,176,239,32,2)
  r(176,250,32,6,crease);r(176,251,32,2,sage);r(176,254,32,2,dark)
  r(198,212,10,21,crease);r(199,213,9,18,0x48473e)
  l(200,215,200,227,steel);l(201,231,207,231,ink)
@@ -188,14 +192,14 @@ export function paintTross(p){
 
 // Ring stations in mm. Only the skirt deforms against the hips. The
 // shoulders slope into a separate stand collar under the filter housings.
-export function trossTorso(kit,torso){
+export function trossTorso(kit,torso,style=0){
  kit.drape(torso,0xffffff,[[-.063,.21,.156,0,-.003,.006,.73],
   [-.043,.212,.157,0,-.003,.008],[.018,.198,.149,0,-.005,.008],
   [.087,.177,.122,0,-.008,.004]],.71,8,null,null,{caps:'none',
    uv:(row,i)=>[Math.min(i,8-i)*13.6,[127,121,105,86][row]]})
  const coat=sheet('Trossman jacket')
  const stations=torsoCut([[79,183,130,123],[199,174,133,124],[364,193,146,133],
-  [461,209,136,128],[518,191,116,118],[558,162,104,101],[576,105,89,90]],[18,16,11,10,4,null,null])
+  [461,209,136,128],[518,191,116,118],[558,162,104,101],[576,144,122,117]],[18,16,11,10,4,null,null])
  function ring([y,w,z,b]){
   return [[-.84,.75],[-.61,.94],[0,1],[.61,.94],[.84,.75],[1,.22],[.985,-.47],
    [.76,-1],[-.76,-1],[-.985,-.47],[-1,.22]].map(([u,v])=>
@@ -213,7 +217,7 @@ export function trossTorso(kit,torso){
    }
   }
  }
- const collar=rows.at(-1).map(([x,y,z])=>[x*.92,617+Math.min(0,-z*.19),z*.94+4])
+ const collar=rows.at(-1).map(([x,y,z])=>[x*.9,617+Math.min(0,-z*.19),z*.94+4])
  const neck=collar.map(([x,y,z])=>[.74*x,646,z*.75])
  for(let i=0;i<collar.length;i++){
   const j=(i+1)%collar.length,a=rows.at(-1)
@@ -223,7 +227,7 @@ export function trossTorso(kit,torso){
  coat.sew(kit,torso)
  const gear=sheet('Belt and utility pockets')
  // Continue each painted strap over the shoulder and under the roll.
- for(const x of [-95,95]){
+ if(style===0)for(const x of [-95,95]){
   const path=[[532,106],[559,87],[574,48],[577,-40],[556,-103],[527,-146]]
   for(let i=1;i<path.length;i++){
    const [y,z]=path[i-1],[v,w]=path[i]
@@ -238,15 +242,18 @@ export function trossTorso(kit,torso){
   const a=at(i,61),b=at(j,61),c=at(j,154),d=at(i,154)
   const center=i===0
   gear.face(a,b,c,d,82,0,center?127:93,18)
-  gear.face(d,c,at(j,164,.8),at(i,164,.8),82,1,93,4,.75)
-  gear.face(at(i,48,.85),at(j,48,.85),b,a,82,11,93,17,.72)
-  if(![1,3,8,10].includes(i))continue
+  if(![1,3,8,10].includes(i)){
+   gear.face(d,c,at(j,164,.8),at(i,164,.8),82,1,93,4,.75)
+   gear.face(at(i,48,.85),at(j,48,.85),b,a,82,11,93,17,.72)
+   continue
+  }
   const A=at(i,34,1.13),B=at(j,34,1.13),C=at(j,149,1.16),D=at(i,149,1.16)
   const left=at(i,42,.94),right=at(j,42,.94)
   gear.face(A,B,C,D,56,87,79,127)
   gear.face(left,A,D,d,57,94,62,125,.76);gear.face(B,right,c,C,57,94,62,125,.72)
   gear.face(D,C,c,d,56,87,79,95,1.15);gear.face(left,right,B,A,58,118,63,124,.69)
  }
+ harness(gear,style)
  gear.sew(kit,torso)
 
 }

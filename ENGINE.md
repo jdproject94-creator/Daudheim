@@ -392,11 +392,11 @@ Measurements are in metres. Width and deckWidth are half-widths. The lower edge 
 
 Run `npm test` for both directions, angled flights, single curbs, landing transitions, stop and resume, kneeling, different boot and paw shapes, and rig restoration. Inspect `/?model=npc-field-operatives&view=Stairs%20up` and `&view=Stairs%20down` for the moving reference. Stationary residents and seated customers keep their jobs and original interactions. Their gait clips activate in the model reviewer and workshop.
 
-## Trossmen · v57
+## Trossmen · Waystar
 
 Use **Trossman** for an individual and **Trossmen** for the faction. Team 4 and the internal key `Seeker` are unchanged. Saves keep their reputation, routes, ownership and identities. Legacy model links resolve to `?model=npc-trossmen`.
 
-The patrol shares eight bind geometries with the Field Operative, plus the same hand targets, gait, boot contacts and stair clearance. Per-wearer deformation stays local. One nearest-filtered 256 × 256 atlas covers the new helmet, respirator, olive field coat, webbing, travel pack, boots and wood-furnished rifle. Residents wear the coat and pack over their own working poses. Their named portraits and tools stay in place.
+The patrol shares eight bind geometries with the Field Operative, plus the same hand targets, gait, boot contacts and stair clearance. Per-wearer deformation stays local. Use trossStyle(profile(row)) for the name-stable choice of Longhouse, Freight Porter or Night Relay. Each cut shares one nearest-filtered 256 × 256 atlas across wearers. Include the style in wardrobe, head, pack and fall caches. Keep the freight socket free when grain or crates are present. The Waystar stencil in dist/waystar.js drives all scales of the same mark. Residents wear the coat and pack over their own working poses. Their named portraits and tools stay in place.
 
 Use `?model=npc-trossmen&view=Front` in the game viewer for the fixed turnaround. Left, Back, Right, Helmet and Pack are also available. Export all nine motion clips and the modular rig with the command below.
 

@@ -1,3 +1,5 @@
+import * as T from './lib/three.module.min.js'
+import {waystar} from './waystar.js'
 import {batch} from './body-mesh.js'
 import {weathered} from './oilskin.js'
 
@@ -8,7 +10,7 @@ const bundles=new Map()
 let cloth
 export function convoyLoad(type){
  if(bundles.has(type))return bundles.get(type).clone()
- const {root,part,rect,drape,finish}=batch(cloth??=weathered(),10)
+ const {root,part,rect,shape,drape,finish}=batch(cloth??=weathered(),10)
  const load=part(root,type==='tross-grain'?'Grain sacks':'Supply crate')
  const plank=(...args)=>rect(load,...args)
  // Back stays, crosspiece and iron-shod shelf pick up both loads.
@@ -48,10 +50,11 @@ export function convoyLoad(type){
    plank(0x909088,.146*s,.538,-.524,.049,.047,.011)
    plank(iron,.146*s,.538,-.53,.026,.026,.006)
   }
-  // The same compass diamond that is stencilled on the Trossmen flag.
-  for(const s of [-1,1])for(const d of [-1,1])
-   plank(hemp,.025*s,.514+.035*d,-.508,.012,.087,.006,0,0,.60*s*d)
-  plank(hemp,0,.419,-.508,.134,.012,.006)
+  for(const path of waystar){
+   const outline=new T.Shape()
+   for(let i=0;i<path.length;i+=2)outline[i?'lineTo':'moveTo'](path[i]-50,50-path[i+1])
+   shape(load,hemp,0,.505,-.507,.00178,.00178,.00178,0,Math.PI,0,new T.ShapeGeometry(outline))
+  }
  }
  finish()
  load.children[0].geometry.userData.shared=true

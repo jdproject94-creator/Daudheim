@@ -1,3 +1,4 @@
+import {drawWaystar} from './waystar.js'
 import {rng} from './sector.js'
 
 // Condensed signwriter's capitals, laid out on a ten by sixteen unit grid.
@@ -39,10 +40,8 @@ export function freightSigns(g){
   for(let i=0;i<155;i++)fill(i%3?'#996041':'#191719',r()*1014,y+(i%2?h-15:6)+r()*7,2+r()*9,1+r()*4)
  }
  panel(0,256,'#302e29')
- // A pitched loading shed enclosing a strapped crate.
  fill('#81462e',47,29,144,195)
- g.strokeStyle=ivory;g.lineWidth=12
- g.stroke(new Path2D('M59 111L119 61L179 111M72 112V183H166V112M88 130H150M119 130V180'))
+ drawWaystar(g,ivory,52,59,134)
  label('LONGHOUSE LOGISTICS',211,33,767,113)
  fill(ochre,216,158,758,4)
  g.font='900 54px sans-serif';g.textAlign='center';g.fillStyle='#ecd4aa'

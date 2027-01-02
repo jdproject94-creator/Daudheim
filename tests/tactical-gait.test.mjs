@@ -27,8 +27,9 @@ for(const {name,team,fitHead,fitTorso,boots} of uniforms)test(name+' and gloves 
  assert.equal(map.minFilter,NearestFilter)
  assert.equal(map.magFilter,NearestFilter)
  assert.equal(map.generateMipmaps,false)
- assert.equal(map.image.width,256)
- assert.equal(map.image.height,256)
+ const size=team===3?512:256 // Field finish packs two texels per base pixel.
+ assert.equal(map.image.width,size)
+ assert.equal(map.image.height,size)
  const kit=batch(m,8)
  // Intercept primitives before batching erases their provenance.
  kit.rect=kit.tube=()=>assert.fail('unexpected box or cylinder in '+name+' kit')

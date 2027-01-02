@@ -69,6 +69,7 @@ export function standards(){
     const g=cloth.getContext('2d'),w=img.width/4
     g.drawImage(img,0,0)
     fieldStandard(g,w,img.height)
+    freightStandard(g,w,img.height)
     g.globalCompositeOperation='source-atop'
     g.translate(2*w,0);g.scale(w/100,img.height/200)
     g.fillStyle='#26394c';g.fillRect(0,0,100,200)
@@ -167,4 +168,27 @@ export function raiderFlag(k){
  mesh.userData.team=k
  mesh.position.set(.53,1.613,.014)
  return mesh
+}
+
+// Sample undamaged cloth from below the former compass, preserving alpha.
+function freightStandard(g,w,h){
+ const left=Math.ceil(w),width=Math.floor(w)
+ const panel=g.getImageData(left,0,width,h),d=panel.data
+ let seed=44
+ const rand=()=>(seed=seed*16807%2147483647)/2147483647
+ for(let y=0;y<h*.686;y++)for(let x=0;x<width;x++){
+  const v=y*887/h,u=x*443/width
+  const f=Math.min(1,(v-134)/23,(608-v)/19,(u-47)/11,(409-u)/10)
+  if(f<=0)continue
+  const j=(y*width+x)*4
+  const lane=u<150?300-u:u>299?598-u:u
+  const src=(Math.floor((610+rand()*32)*h/887)*width+Math.floor(lane*width/443))*4
+  const light=(Math.cos(u*.071+v*.008)+Math.cos(u*.023-v*.012))*4
+  for(let k=0;k<3;k++)d[j+k]+=(d[src+k]+light-d[j+k])*f
+  if(u>45&&u<409&&v>172&&v<536&&inkAt(4,(u-45)/3.64,(v-172)/3.64)){
+   const l=Math.min(1.05,.39+d[j+1]*.007+rand()*.18)
+   if(rand()>.046)d.set([228*l,214*l,182*l],j)
+  }
+ }
+ g.putImageData(panel,left,0)
 }

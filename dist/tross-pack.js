@@ -1,3 +1,4 @@
+import {fittings} from './tross-fittings.js'
 import {sheet} from './operative-torso.js'
 
 const {PI,sin,cos,hypot,atan2,floor}=Math
@@ -136,7 +137,8 @@ function rim(x,y,w,h,d,b){
   [[l,a],[r,a],[r,t],[l,t]]
  return path.map(([u,v])=>point(u,v,d))
 }
-export function trossPack(kit,torso){
+export function trossPack(kit,torso,style=0,loaded=false){
+ fittings(kit,torso,style,loaded)
  const {face,panel,sew}=sheet('Pack and bedroll')
  function join(a,b,tex,tone=1){
   for(let i=0;i<a.length;i++){
@@ -188,7 +190,7 @@ export function trossPack(kit,torso){
  }
 
  // The roll cinches at each tie, puffing up between the straps.
- const roll=[[-177,53],[-167,64],[-89,56],[0,65],[89,56],[167,64],[177,53]]
+ const roll=[[-177,53],[-167,64],[-89,58],[89,58],[167,64],[177,53]]
  const rings=roll.map(([u,r])=>Array.from({length:8},(_,i)=>{
   const a=PI*(i+.5)/4
   return point(u,561+r*cos(a),184+r*sin(a))

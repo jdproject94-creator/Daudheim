@@ -206,7 +206,7 @@ Treat a faction as an organization with supplies, obligations and internal disag
 | Field Operatives | Registered exploration, recordings, patrols and route security | The 08C raven identifies the faction. Operatives wear M01 kit and a single-lens chest recorder on duty and carry a personal autonomous Mimir OD-04 observation unit. |
 | Draugr | Housing, income and a future after legal death | A legal and social status. Residents can be allies. Never infer hostility from the name. |
 | Mimir Institute | Repeatable observations, survey work and samples | Look for the pale yoke, Deep Pool emblem and chest monitor. Give researchers specific limits to their knowledge. |
-| Trossmen | Freight, resupply, road intelligence and trade | Masks, load-bearing kit and a readable distinction between guards and carriers |
+| Trossmen | Freight, resupply, road intelligence and trade | Waystar on three masked road kits. The load distinguishes carriers from escorts. |
 | The Remnant | Independent homes, shared work and the ecology supporting settlement | A dispute about land, risk and resources. Give residents practical reasons to disagree. |
 | Rogues | Raids on travellers, cargo and competitors | Split-coin insignia. Risk and likely return influence aggression. |
 | Black Toll | Control of passage and contested freight | Collection and coercion distinguish them from ordinary scavengers. |
@@ -703,6 +703,22 @@ Print in weathered ivory on dark cloth and reverse to slate on pale surfaces. Ke
 Use muted olive webbing, matching compact olive utility pouches strapped to both thighs, dark knee shells and black boots. Place the pale 08C raven above the recorder on the upper chest and on both outer sleeve pockets. Print the sleeve ravens directly on the deforming cloth. Keep faction marks off the radio pack. Retain the small equipment stencil. Use four separate front pouches and two belt bags over plain webbing. Keep the round single-lens F–42 recorder below the chest patch. Paint panel seams and edge wear along the vest and trouser cuts. Broaden the padded shoulder straps around the hood. The enlarged issued radio pack has a carry loop, a sloping lid under the hood, two buckled canvas flaps, olive webbing and an outboard radio with a slim whip. The sleeves end in unmarked dark ribbed knit with a turned seam matching the first-person jacket. Omit the old ghillie yoke and orange bands, including at distance. Preserve off-duty equipment rules and rifle sockets. Legacy Pine maps to Midnight. Other retired body dyes fall back to Slate and retired helmet overrides match the body.
 
 The alternate Respirator retains the aqua lenses and raised optics. Its rolled shell edge overlaps a separate cloth liner that tucks into the collar. Check both helmets in profile and under aim. Use stepped glass highlights, worn slate fabric, soft compression folds above the knees and flat elbow reinforcement.
+
+## Trossmen · Waystar and road gear
+
+{{trossWaystar}}
+
+Keep the four points and the two curved road segments separate. Leave the cloth visible on both sides of the lower point. Use the same cut for Muninn badges, cap icons, sleeve patches, chest and pack plates, standards, freight crates and Longhouse signage.
+
+Mix the three outfits throughout the faction. Each person keeps one outfit across journeys and reloads. Colour carries no rank or cargo information.
+
+| Issue | Field recognition |
+| --- | --- |
+| Longhouse · 01 | Deep spruce coat, leather keepers, twin-buckle satchel and short collar |
+| Freight Porter · 03 | Waxed ochre, broad load straps, padded shoulder yoke and paired front pockets |
+| Night Relay · 07 | Petrol blue, amber rain edge, shuttered helmet lamp, three pouches and a pack aerial |
+
+Keep the respirator clear of the collar. Preserve staff headwear and remove the pack and headgear at seated rest. A loaded carrier’s actual grain sacks or supply crate take precedence over the personal case. The lamp and radio are visual fittings.
 
 ## M01 human rig
 
@@ -1681,3 +1697,5 @@ Camp tin alarm remains a localized physical cue. Its near-field gain is unchange
 **Revision 148 · 2 January 2027.** The approved 08C raven becomes the Field Operatives’ official insignia. Chapters 5 and 11 identify the mark and its applications. Earlier shield references document retired artwork.
 
 **Revision 150 · 2 January 2027.** Build v321 adds Slate, Spruce and Midnight to the shared Field Operative kit and player creator. The tapered Patrol shell, revised vest and trousers, larger radio pack and fitted straps retain the 08C raven placements. Gear statistics and starting supplies are unchanged.
+
+**Revision 153 · 2 January 2027.** The Trossmen adopt Waystar. Chapters 5 and 11 record its use and the three mixed road outfits.

@@ -18,7 +18,7 @@ function player(){
  return Object.assign(p,{elapsed:0,climate:conditions(0),seen:new Set(),known:new Set([haven,rover]),ledger:[]})
 }
 
-test('team 4 keeps its settlements and shows the same Trossmen compass on Muninn, contact badge and cap',()=>{
+test('team 4 keeps its settlements and shows the same Trossmen Waystar on Muninn, contact badge and cap',()=>{
  const faction=banners[4],p=player()
  assert.equal(faction,'Seeker')
  assert.equal(haven.faction,faction)

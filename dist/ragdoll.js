@@ -1,3 +1,4 @@
+import {trossStyle} from './wardrobe.js'
 import * as T from './lib/three.module.min.js'
 import {pelts as fallenHide} from './bestiary-ink.js'
 import {ground,groundCeiling,waterline} from './terrain.js'
@@ -37,7 +38,7 @@ export function fallenLook(d){
 }
 export function fallenKey(d){
  const {row,kit}=fallenLook(d),p=profile(row)
- return JSON.stringify([kit.k,kit.body,kit.pack,p.gender,p.coat,Math.round(20*breadth(p)),d.rifle,d.optic])
+ return JSON.stringify([kit.k,kit.body,kit.pack,p.gender,p.coat,kit.k===4?trossStyle(p):0,Math.round(20*breadth(p)),d.rifle,d.optic])
 }
 const templateKey=d=>d.human?'troop'+fallenKey(d):d.type==='shambler'?'barrow'+(d.barrow||0):d.type
 const sockets=new Set(['hips','torso','weapon','mask','flash','Mule cassette','Camp glove','Roll-up','Enamel cup',
