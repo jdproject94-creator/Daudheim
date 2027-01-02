@@ -36,11 +36,10 @@ const wear={
  skarn:['hood',2,2100,'Skarn scrim hood','Strips of linen woven through the mesh keep the hood quiet as you move.',{noise:-13,ward:3}],
  salet:['hood',3,3900,'Warden composite helm','A composite shell protects your head. The low rim leaves room to shoulder a rifle.',{helm:25,armor:8,handling:4}],
  marten:['hood',2,1900,'Marten watch cap','A light merino cap with a built-in receiver. A good choice for long patrols.',{st:7,handling:2}],
- loden:['pack',2,2200,'Pilgrim’s cloak','A wool cloak that keeps your pack straps from rubbing together.',{st:15,noise:-8}],
+ loden:['pack',2,2200,'Pilgrim’s cloak','A wool cloak that guards the shoulders and keeps equipment straps quiet.',{st:15,noise:-8}],
  bracken:['pack',2,2450,'Bracken ghillie mantle','Loose fibres cover the shoulders and muffle the sound of your gear.',{noise:-14,st:9}],
  oath:['hood',3,3650,'Oathkeeper helm','A steel helmet with an oath carved inside the rim. Increases melee damage.',{helm:23,armor:9,edge:8}],
  winter:['vest',3,4950,'Wolfskin hauberk','A Daudfolk plate carrier lined with wolfskin to keep the buckles quiet.',{plate:25,armor:24,noise:-9,edge:15}],
- saga:['pack',2,2900,'Saga frame','A birch frame spreads the weight of a heavy pack across both shoulders.',{st:26,edge:8}],
  bastion:['vest',3,5950,'Rampart IV','Heavy plates offer excellent protection. The weight slows you down and the buckles rattle.',{plate:43,armor:34,speed:-11,noise:12}],
  breach:['hood',3,4350,'Breach helmet','A steel guard covers your jaw. It rattles when you run.',{helm:32,armor:12,noise:7}],
  ion:['vest',3,5350,'Ion survey suit','Mimir’s survey crews wear this suit to reduce injuries from Wunders.',{plate:18,armor:17,ward:28,st:6}],
@@ -51,15 +50,11 @@ const wear={
  brim:['hood',3,3250,'Raider helmet','A sturdy helmet. The loose fittings make it a poor choice for sneaking.',{armor:10,noise:5}],
  cowl:['hood',3,3600,'Nightfall shroud','Thick lining keeps the fabric quiet when you turn your head.',{noise:-24}],
  halo:['hood',4,5650,'Halo crown','A padded brass headpiece worn by the Sun Choir. It offers good protection without much noise.',{armor:13,noise:-8}],
- vest:['vest',1,1950,'Field Operative uniform','Ceramic carrier, field recorder, gloves and boots.',{armor:16}],
+ vest:['vest',1,1950,'Field Operative uniform','Ceramic carrier, field recorder, gloves, boots and integrated field pack.',{armor:16,st:15}],
  scout:['vest',2,2450,'Scout harness','Thin plates save weight and leave your sides exposed. Good for long runs.',{armor:7,st:30,noise:-6}],
  heavy:['vest',3,4650,'Bastion armor','Thick plates stop more damage, but slow you down and make it harder to move quietly.',{armor:32,speed:-6,noise:9}],
  ghost:['vest',3,4450,'Ghost webbing','Felt covers the buckles. Magazine pouches sit within easy reach.',{armor:14,noise:-20,handling:10}],
  eclipse:['vest',4,7650,'Eclipse cuirass','Overlapping steel plates offer excellent protection at the cost of some speed.',{armor:39,speed:-5,st:10}],
- pack:['pack',1,1150,'Field Operative backpack','A light pack with a drinking tube over one shoulder. Helps you keep running longer.',{st:15}],
- cache:['pack',2,2600,'Ranger pack','A broad waist belt takes the weight off your shoulders on long patrols.',{st:35}],
- sling:['pack',3,3400,'Smuggler rig','Elastic straps hold loose cargo in place so it won’t rattle.',{st:32,noise:-12}],
- reliquary:['pack',4,5300,'Reliquary','A steel frame and padded lining make heavy loads easier to carry.',{st:48,armor:4}],
 }
 for(const [id,value] of Object.entries({vest:19,scout:8,heavy:34,ghost:14,eclipse:46}))wear[id][5].plate=value
 for(const [id,value] of Object.entries({brim:17,halo:31}))wear[id][5].helm=value
@@ -174,7 +169,7 @@ export function itemIcon(id,mounts){
 
 }
 const patterns={
- speed:['Servo weave','Sprint',1],handling:['Quick latch','Reload',3],noise:['Felt lining','Detection',-2],armor:['Ceramic weave','Armor',1],st:['Load frame','Stamina',4]
+ speed:['Servo weave','Sprint',1],handling:['Quick latch','Reload',3],noise:['Felt lining','Detection',-2],armor:['Ceramic weave','Armor',1],st:['Reinforced lining','Stamina',4]
 }
 export function modText(p,id){
  const m=p.mods?.[id]
@@ -184,7 +179,7 @@ export function modText(p,id){
  return name+' · '+stat+' '+(n>0?'+':'−')+Math.abs(n)+(m.k==='st'?'':'%')
 }
 import {status,payout} from './registry.js'
-const initialGear={hood:'hood',vest:'vest',pack:'pack',val:issueRifle,second:null,pm:'pm',knife:'knife'}
+const initialGear={hood:'hood',vest:'vest',pack:null,val:issueRifle,second:null,pm:'pm',knife:'knife'}
 const issue=new Set(['val',...Object.values(initialGear)])
 // Base the bid on the model, including serialized guns taken out of storage.
 // Standard-issue pieces are common. Selling the starter kit must not finance
@@ -199,7 +194,7 @@ export function fresh(){
  const mag=Object.fromEntries(Object.keys(guns).map(id=>[id,id===initialGear.val||id===initialGear.pm?guns[id].cap:0]))
  const skills0=Object.fromEntries(Object.keys(skills).map(id=>[id,0]))
  return {...Object.fromEntries(stackIds.map(k=>[k,0])),
-  identity:identity(),gear:{...initialGear},
+  identity:identity(),hoodDown:false,gear:{...initialGear},
   locker:[],lensSettings:{},mounts:{},positions:{},serial:0,boltLog:{},boltFinds:{},condition:{},mods:{},bag:[],gun:'val',hotbarSlot:null,mag,m43:100,rounds:32,kit:3,water:canteenCapacity,ration:2,
   level:1,xp:0,kills:0,hp:100,thermal:newThermal(),st:115,credits:0,reload:0,skills:skills0,points:0,hunger:92,thirst:90,sleep:100}
 }
@@ -258,6 +253,7 @@ export function use(p,id,target){
   if(p.gear[slot])p.bag.push(p.gear[slot])
   p.gear[slot]=id
  }else return false
+ if(slot==='hood')p.hoodDown=false
  if(['val','second','pm','knife'].includes(slot)){
   p.tool=null;p.scanning=false;p.find=null;p.opticZoom=0;p.blade=p.queuedCut=null
   p.gun=p.gear[slot]?slot:p.gear[p.gun]?p.gun:['val','second','pm','knife'].find(k=>p.gear[k])||null
@@ -268,7 +264,7 @@ export function use(p,id,target){
  p.st=Math.min(p.maxSt,fraction*p.maxSt)
  return true
 }
-const slots={hood:'Head',vest:'Body',pack:'Backpack',val:'Primary',second:'Primary II',pm:'Sidearm',knife:'Melee'}
+const slots={hood:'Head',vest:'Body',pack:'Mantle',val:'Primary',second:'Primary II',pm:'Sidearm',knife:'Melee'}
 const close='<button class="close" data-do="back" aria-label="Close">'+svg('close')+'</button>'
 const head=(title,subtitle)=>'<header><img src="mark.svg?v=blade2" alt=""><h2>'+title+'</h2><small>'+subtitle+'</small>'+close+'</header>'
 const grade=id=>tapeById[id]?.tier||tiers[id]||({spark:3,heart:3,lens:3,relic:4})[id]||(guns[id]?1+(prices[id]>=3000)+(prices[id]>=5000)+(prices[id]>=7000):0)
@@ -379,7 +375,7 @@ export function inventory(p,selected,active){
  return '<section class="panel gear"><div class="kit9"><div class="worn9">'+head(active?'Inventory':'Loadout',(identity(p.identity).name==='Operative'?status(p):identity(p.identity).name+'   ·   '+status(p))+'   /   LVL '+p.level+(p.staged&&!active?'   ·   Applies on Continue':''))+
  '<div class="body9"><div class="figure9"><canvas tabindex="0" aria-label="Rotate your equipped character" title="Drag to rotate"></canvas><div class="poseControls"><button data-do="showface" title="Toggle headgear in preview">Show face</button>'+(active?'<button data-do="editHero">Edit character</button>':'')+'</div></div><div>'+['hood','vest','pack'].map(dock).join('')+'</div></div>'+
  '<div class="weapons9">'+weaponDocks.map(dock).join('')+'</div><div class="stats9">'+stats+'</div><footer><span>'+p.xp+' / '+xpNext(p)+' XP</span><span>Drag to arrange or equip · Right-click for actions</span><button data-do="back">Back <kbd>Esc</kbd></button></footer></div>'+
- '<div class="pack9"><h3>'+equipmentPrint(p.gear.pack||'pack')+(items[p.gear.pack]?.[0]||'Field pouch')+' <small>'+ids.length+' stacks</small><strong>'+p.credits.toLocaleString('en-US')+'</strong></h3>'+
+ '<div class="pack9"><h3>'+equipmentPrint('pack')+'Field inventory'+' <small>'+ids.length+' stacks</small><strong>'+p.credits.toLocaleString('en-US')+'</strong></h3>'+
  '<div class="grid bay9">'+cells+cargo+'</div>'+tradeRow+
  '<div class="quick9"><button data-ref="binoculars" data-drag="true">'+partIcon(12)+' '+hint('KeyZ')+' · Binoculars</button><button data-ref="echo" data-drag="true">'+partIcon(13)+' '+hint('KeyY')+' · Echo '+(p.detector||1)+'</button>'+partIcon(14)+' LMB · Bolt <button data-sort="true">Sort pack</button></div>'+
  '<article class="info9 g'+grade(sel)+'"><div><h4>'+name+'</h4><small>'+statusLine+'</small></div><em>'+details+'</em>'+

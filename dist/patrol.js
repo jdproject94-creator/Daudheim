@@ -25,6 +25,7 @@ import * as T from './lib/three.module.min.js'
 import {weathered} from './oilskin.js'
 import {fabric as outfit,pattern,uniforms} from './uniforms.js'
 import {restHand} from './hearthside.js'
+import {unarmedArms} from './unarmed-pose.js'
 import {friendly,rogueTrim} from './allegiances.js'
 
 // Four hostile and four friendly silhouettes. Distant instances share bind meshes.
@@ -120,7 +121,7 @@ export function patrolModel(k,initialRifle=issueFor(0,k)){
  const idleSample={},aimSample={},reloadSample={},guardSample={}
  const carry=bindCarrier(torso,.526,k)
  const leftGlove=get('hand1'),rightGlove=get('hand-1')
- let relax
+ let relax,emptyHands
  // Both hands are children of the receiver; hide the receiver branches,
  // not the glove meshes. The same fixed-length arm solver seats the
  // surrender wrists and playback restores the original grip.
@@ -358,6 +359,10 @@ export function patrolModel(k,initialRifle=issueFor(0,k)){
    feed.update(stroke)
   }
   if(surrender>0)surrenderPose(m,t,surrender)
+  // Only the overhead player uses this empty-slot posture. Do not change
+  // any ordinary patrol or held-item pose, and refit sleeves below as usual.
+  if(m.unarmed===true){emptyHands??=unarmedArms(torso);emptyHands.pose(m,shoulderBeat)}
+  else emptyHands?.hide()
   if(detailed){
    drape()
    near=true
@@ -430,7 +435,7 @@ export function patrolModel(k,initialRifle=issueFor(0,k)){
  function resetCloth(){if(near)steps.reset();cloth?.dispose();cloth=null;near=false}
  function clearHands(){relax?.clear()}
  function park(){
-  restoreWeapon();surrenderMix=0;surrenderTime=-Infinity;surrenderActor=undefined;clearHands();rightGlove.visible=true
+  restoreWeapon();surrenderMix=0;surrenderTime=-Infinity;surrenderActor=undefined;clearHands();rightGlove.visible=true;emptyHands?.hide()
   steps.reset();cloth?.reset();near=false
   get('Mule cassette').visible=false
  }

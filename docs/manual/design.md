@@ -100,7 +100,9 @@ A level grants two points. A rank costs one point and each skill caps at 20. The
 {{skills}}
 
 ## Carry and equipment
-Body, head and backpack define the wearable silhouette. Two long-gun slots, a sidearm and a melee slot govern carried weapons. Keep a weapon’s serial, magazine, condition and attachments together through equip, storage, sale, death and recovery. Preserve explicit zero ammunition. An empty gun is different from an uninitialized save field.
+Body and head gear define the wearable silhouette, with optional cloaks or mantles. Backpacks and load frames are visual elements of the authored body outfit, not independently lootable or equippable items. Two long-gun slots, a sidearm and a melee slot govern carried weapons. Keep a weapon’s serial, magazine, condition and attachments together through equip, storage, sale, death and recovery. Preserve explicit zero ammunition. An empty gun is different from an uninitialized save field.
+
+**Integrated packs.** Retire the issued backpack, Ranger pack, Smuggler rig, Reliquary and Saga frame from equipment, loot, caches, trade and rewards. Render the pack associated with the worn body outfit; retain separate genuine cloaks and mantles in the Mantle equipment slot, including their existing reinforced-lining workshop service. Keep crew freight, cargo packs and world pack props distinct. On old saves, reimburse acquired retired loadout packs and known invested materials once, without paying a base refund on the freely issued starter pack; convert existing unclaimed retired pack loot to salvage. Preserve other items, quests and storage. This change introduces no weight limit or carry-capacity skill.
 
 Food, water, ammunition and parts are resources with consequences. Quote quantity, cost and outcome before commitment. A unique item cannot exist in the player’s hands and a locker at the same time. Preserve the distinction between loose rounds and loaded ammunition. Check both full and nearly full packs.
 
@@ -113,6 +115,8 @@ The ten hotbar slots are shortcuts to carried items. Any position can hold a gun
 The red and ivory pack carries a falcon stamp. The thumb rests below the first two letters. The left hand holds it low with a slight left tilt and raises it as the lid opens. Tor Supply, Metzger, the depot supply stall and general traders at friendly camps sell packs of 20 and reusable pocket lighters separately under **Supplies**. The hotbar shows the total number of cigarettes carried. Select the pack and press the attack button, or choose **Smoke** in the inventory. The lighter stays in the pack and has no separate action. Without one, stay within 2.2 metres of a campfire or 1.6 metres of the edge of a Kiln until the cigarette catches. The moving Kiln can still hurt you.
 
 Lighting takes 3.6 seconds. Smoke starts at the ember after the flame clears. The cigarette swings left as the sights rise and settles back as the weapon lowers. A shorter cigarette shifts farther left. The bow needs that space even at rest. Once your hands are free, the cigarette burns at the corner of the mouth for the remainder of its 90 seconds. The green upward chevron by the moon indicates rest recovery. A full cigarette adds up to six rest points and reduces hunger loss by a quarter. If another is lit within three minutes of finishing, normal fatigue continues and the burn restores just one point. Only a full recovery burn shows the green rest chevron. Stamina recovery stays unchanged. A second cigarette cannot stack with the first. Sleeping puts it out. When the cigarette burns down, the player takes the filter from their lips, rolls the wrist outward and flicks the butt away. This waits for free hands and a break in firing, aiming or reloading.
+
+**Overhead smoking presentation.** The same cigarette remains attached to the operative’s actual lip throughout its 90-second burn and any deferred discard. During the discard gesture it transfers into the right hand and visibly separates at the flick. Equipped headgear dissolves in a short pixel-pattern transition to reveal the saved face and returns after the gesture; this is strictly visual, with no equipment or protection changes. First-person presentation remains independent.
 
 ## Tinned coffee · v214
 Drink a 250 ml tin from the hotbar or pack. The 2.75-second action restores up to 16 hydration and 18 rest. The game spends one tin when the action crosses 78%. Cancelling before that point keeps the tin. If another tin remains in the selected slot, the hand draws it sealed.
@@ -145,7 +149,9 @@ The 0.75 L Dornwald holds two drinks. It starts full in hotbar slot **6**. The e
 Orum is the unit of account. Use the circular lightning mark and an unambiguous amount. An offer, the wallet and the ledger must agree after a transaction. Reputation, shortages and Barter can affect an offer. Keep a record of the reason for a payment.
 
 ## The recorder
-The F–42 is part of the Field Operative’s chest rig. Present one lens, the indicator and a legible running total. A count on the HUD is pending value. Credit changes hands at intake.
+The Mimir-designed F–42 is part of the Field Operative’s chest rig. Altland issues and registers the recorder, while the Mimir Institute designed it as expedition instrumentation. Present one lens, the indicator and a legible running total. A count on the HUD is pending value. Credit changes hands at intake.
+
+**Mimir OD-04 observation drone (2047 canon).** Each licensed Field Operative is issued a personal OD-04 by Mimir, registered to their Muninn FT-12. Its onboard autonomous field intelligence follows its assigned operative, surveys surrounding terrain and environmental conditions, and independently documents expeditions. No remote human pilot is required. The OD-04 feeds an alternate observation perspective alongside the existing Mimir F–42 chest recorder; Mimir uses the records for research, while Altland can consult authenticated evidence for expedition oversight. Treat its viewpoint as limited observation, not omniscience: uncertain coverage or interference can leave gaps in evidence. Story events must not depend on the player enabling a cosmetic camera-feed effect. Neither feed guarantees a complete record of every event. This establishes lore and presentation, not a new drone inventory, navigation, hazard-discovery or reward mechanic.
 
 1. Bring the personal opening tape to Marta Dietz at the Field Cam Intake trailer. Its base offer is 900 Orum.
 2. A personal turn-in issues a fresh roll. Record eligible events only while active in Daudheim and outside blocked states. A sale of recovered footage alone leaves the equipped roll intact.
@@ -197,7 +203,7 @@ Treat a faction as an organization with supplies, obligations and internal disag
 
 | Group | Material interest and conduct | Visual or narrative constraint |
 |---|---|---|
-| Field Operatives | Registered exploration, recordings, patrols and route security | Institutional kit, shared M01 fit and single-lens chest recorder on duty |
+| Field Operatives | Registered exploration, recordings, patrols and route security | Institutional kit, shared M01 fit and single-lens chest recorder on duty; personal autonomous Mimir OD-04 observation unit |
 | Draugr | Housing, income and a future after legal death | A legal and social status. Residents can be allies. Never infer hostility from the name. |
 | Mimir Institute | Repeatable observations, survey work and samples | Look for the pale yoke, eclipse eye and chest monitor. Give researchers specific limits to their knowledge. |
 | Trossmen | Freight, resupply, road intelligence and trade | Masks, load-bearing kit and a readable distinction between guards and carriers |
@@ -695,9 +701,13 @@ Use the same base family for player, patrol, resident, service staff and guest. 
 
 Maintain the approved male and female face sets. Preserve European, steppe and African options in character creation and world generation. Eye colour, hair, beard and moustache are interchangeable where supported. Align pigment from scalp through brows and facial hair. Inspect hairlines, sideburns, jaw, upper lip, cap edges and the back of the head under moving light. No raised eyeballs, protruding lids or holes at the temples.
 
+**Character creator inspection.** The editable rotating mirror uses a 608–960 pixel tall, display-adaptive preview with natural interpolation; preserve original skin, hair, eye and cloth texture colors. Do not run the contact portrait’s ten-tone ink/dither treatment on the editable creator. Retain the authored low-poly geometry and nearest-filtered surface textures, and leave the gameplay render and existing HUD/contact portraits unchanged.
+
 For new base-mesh work, use the quad authoring reference, with three compact deformation loops at major joints, and triangulate at export. Keep wireframe and muted gold pivot rings for rig review. These are authoring targets. Existing runtime meshes can use different optimized topology.
 
 ## Hands and wardrobe
+**Cloth hood controls.** H toggles the visible cloth hood where the equipped headwear supports it; remappable in Settings, with H reserved to that action. The issued protective helmet is not lowered by this control. The previous H action defaults to U. Preserve the chosen hood state across saves, outfit changes and both camera modes.
+
 **Wulfshead packs.** The winter, supply and day packs share a padded backing against the ribs. Keep the shell and pockets together. Check the coat in profile on both builds while standing, walking and crouching. The backing should touch the coat and overlap it by less than 25 mm.
 
 **First person.** Check new equipment against the burning cigarette throughout the action, including all supported sights and different burn lengths. Preserve B.8 across active weapons and equipment. The cuff cinches before the glove, with a restrained strip of wrist skin and a consistent watch socket. No elbow pads. Keep a neutral forearm line. Let the support palm take the weight from below. The thumb lies forward and inward with a slight curve at its tip. Blend the thumb web into the glove and let stitched edges catch only a small highlight.
@@ -1613,3 +1623,11 @@ Camp tin alarm remains a localized physical cue. Its near-field gain is unchange
 **Revision 134 · 1 January 2027.** Build v303 caps outward isometric zoom at the ordinary 24-metre field span, keeping the overhead horizon transition inaccessible. The closest shoulder band uses a nominal 6-degree downward pitch instead of 10 degrees, maintaining the selected shoulder offset, familiar screen-space reticle, smooth zoom, and adaptive cross-slope clearance. First-person projection and gameplay rules are unchanged.
 
 **Revision 135 · 1 January 2027.** Build v304 adds nearby world-anchored doorway labels in the isometric field view and its shoulder band. Labels draw from the existing portal registry, use a bounded spatial index and short obstruction refresh, and preserve the ordinary interaction prompt and first-person interface.
+
+
+**Isometric visibility and movement refinement.** Q/E default to the shared collision-limited left/right lean; middle mouse remains free orbit. Preserve first-person control behavior and solid head-volume checks without translating planted feet. Grounded player trunk contact follows the authored, rotated and tapered bark footprint in both views; non-player/world collision retains its established path. Use a short presentation-only head follow-through across abrupt elevation changes; leave item contacts and gameplay targeting untouched. Use a bounded 72m isometric sun-shadow map and world-anchored 96m auxiliary canopy stamp, at the existing texture resolutions and caster limits; align the receiver and caster centers to the real eye and intentional view pan. Keep the ordinary first-person 55m/64m coverage unchanged; constrain fades to the new atlas edge. Do not change local lamp transitions or weather.
+
+
+**Unarmed locomotion and overhead Niflmist.** In an empty action-bar slot, the visible player alone uses relaxed hands on the wrist cuffs, a restrained alternating arm swing synchronized with the existing leg stride and continuous walk/sprint blending. Keep first-person empty hands hidden and preserve equipped poses. For steep orthographic views, integrate the existing low-lying Niflmist volume over a bounded near-surface sampling window using the same 16 samples; blend back to the unchanged long-ray integration for shallow views. Do not change wind simulation, weather or survival effects. World-space coverage fades before the advection texture edge, not from the overhead optical camera boom.
+
+**Revision 138 · 1 January 2027.** All twenty wooden bridge decks retain their authored dark plank grain, without the artificial pale wheel-track bands. Bridge geometry, traversal and lighting are unchanged.

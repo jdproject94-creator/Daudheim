@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {fresh,items,inventory,use,itemIcon} from '../dist/gear.js'
 import {labels,retireSaves,snapshot,listSaves,writeSave} from '../dist/vault.js'
 import {patrolModel} from '../dist/patrol.js'
-import {bindPlayerLook} from '../dist/field-look.js'
+import {bindPlayerLook,visualPack} from '../dist/field-look.js'
 import {dyes,identity} from '../dist/lineage.js'
 import {plateIds} from '../dist/icons.js'
 import {sentry} from '../dist/vesna-crew.js'
@@ -55,7 +55,7 @@ test('every wearable has a pixel print and fits exactly one of three equipment s
  const p=fresh()
  const slots=['hood','vest','pack']
  const wear=Object.keys(items).filter(k=>slots.includes(items[k][1]))
- assert.deepEqual(wear.sort(),[...plateIds].sort())
+ assert.deepEqual(wear.sort(),plateIds.filter(id=>!!items[id]).sort())
  const menu=inventory(p,'vest',true)
  for(const key of ['gloves','mask','boots']){
   assert.equal(items[key],undefined)
@@ -77,12 +77,13 @@ test('all player coats and packs can be changed while the IK and cloth are live'
  const b=patrolModel(3),p=fresh(),look=bindPlayerLook(b)
  t.after(b.dispose)
  const m={phase:0,hit:0,walk:1,duck:0,pitch:0,ready:0,recoil:0,death:0,stride:0,poseNear:true}
- for(const id of plateIds){
+ for(const id of plateIds.filter(id=>!!items[id])){
   const slot=items[id][1]
   p.gear[slot]=id
   look(p)
   b.pose(m,1)
-  assert.ok(b.root.getObjectByName('Backpack / '+p.gear.pack))
+  const pack=visualPack(p.gear)
+  assert.ok(b.root.getObjectByName(pack==='research'?'Backpack':'Backpack / '+pack))
   assert.equal(b.root.getObjectsByProperty('name','Backpack').length,1)
   b.root.traverseVisible(o=>{
    if(o.isMesh)assert.ok(o.geometry.attributes.position.array.every(Number.isFinite),id)
@@ -94,7 +95,7 @@ test('all player coats and packs can be changed while the IK and cloth are live'
   look(p)
   assert.equal(b.head.children[0].material,fabric(coat))
   assert.equal(b.root.getObjectByName('arm1').children.find(o=>o.isMesh).material,fabric(coat))
-  assert.ok(!b.root.getObjectByName('Backpack'))
+  assert.ok(b.root.getObjectByName('Backpack / pack'))
   p.identity=identity({coat,helmet:1});look(p)
   assert.equal(b.head.children[0].material,fabric(0))
  }

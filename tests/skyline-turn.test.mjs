@@ -63,7 +63,7 @@ test('real camera input retains normal orbit response at the new overhead zoom c
   else {for(let i=0;i<60;i++)tick({lean:-1});for(let i=0;i<90;i++)tick({})}
   return c.bearing-start
  }
- const ratioKey=measure(true,false)/measure(false,false)
+ close(measure(true,false),0,1e-10);close(measure(false,false),0,1e-10)
  const ratioDrag=measure(true,true)/measure(false,true)
- close(ratioKey,1,1e-5);close(ratioDrag,1,1e-5)
+ close(ratioDrag,1,1e-5)
 })

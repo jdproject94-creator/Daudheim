@@ -1,4 +1,4 @@
-// Altland F–42. The recorder stays on the harness; the removable Field Tape
+// Mimir-designed F–42, issued by Altland. The recorder stays on the harness; the removable Field Tape
 // is a single keyed ceramic cartridge. Same fittings on the cache and dock.
 import * as T from './lib/three.module.min.js'
 import {makeAtlas,paintRecorder} from './psx-paint.js'

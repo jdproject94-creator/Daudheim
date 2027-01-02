@@ -218,3 +218,21 @@ test('shadow-only box rejection trims elongated static batches without suppressi
  assert.ok(!frustum.intersectsObject(fixed))
  assert.ok(frustum.intersectsObject(actor))
 })
+
+test('iso sun coverage changes force a fresh map without reallocating the shadow texture',async()=>{
+ const {sunCoverage}=await import('../dist/shadow-volume.js')
+ const {rig,cam,renderer,sun,torch}=setup()
+ rig.bind(renderer);rig.update(0)
+ for(const light of [sun,torch,rig.spot])light.shadow.map={}
+ rig.update(.001);assert.equal(sun.shadow.needsUpdate,false)
+ const map=sun.shadow.map,view=new T.OrthographicCamera()
+ view.userData.fieldOverhead=true;view.userData.panOffset=new T.Vector2()
+ rig.setCoverage(sunCoverage(cam.position,view));rig.update(.002,null,null,null,true)
+ assert.ok(sun.shadow.needsUpdate);assert.equal(sun.shadow.camera.right,36)
+ rig.update(.003,null,null,null,true);assert.equal(sun.shadow.needsUpdate,false)
+ view.userData.panOffset.set(6,0)
+ rig.setCoverage(sunCoverage(cam.position,view));rig.update(.004,null,null,null,true)
+ assert.ok(sun.shadow.needsUpdate)
+ rig.update(.005,null,null,null,false)
+ assert.ok(sun.shadow.needsUpdate);assert.equal(sun.shadow.camera.right,27.5);assert.equal(sun.shadow.map,map)
+})

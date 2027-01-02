@@ -513,7 +513,7 @@ function loop(now){
   input.forward=has('KeyW')-has('KeyS')-joystick.y
   input.right=has('KeyD')-has('KeyA')+joystick.x
   input.slow=!!app.slowWalk
-  input.highReady=has('KeyH')
+  input.highReady=has('KeyU')
   input.lean=has('KeyE')-has('KeyQ')
   input.crouch=has('ControlLeft')
   input.run=has('ShiftLeft')||has('ShiftRight')||joystick.y<-.8

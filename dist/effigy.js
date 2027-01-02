@@ -2,6 +2,7 @@ import {fitActor} from './ward-carrier.js'
 import {bindPlayerLook} from './field-look.js'
 import {prepareCast} from './identities.js'
 import {inkPortrait} from './portrait-ink.js'
+import {figurePreview} from './figure-preview.js'
 import {easel,woodcut} from './likeness.js'
 import {kbpStatic} from './kbp-model.js'
 import {patrolModel} from './patrol.js'
@@ -24,7 +25,7 @@ function bodyFor(p,open){
  const native=id==='val'||id==='stk47'||id==='pm'
  const m={playerBody:true,phase:0,hit:0,walk:0,duck:0,pitch:0,ready:0,recoil:0,death:0,stride:0,poseNear:true,
   rifle:native?id:null,optic:p.mounts?.[gun]?.optic}
- bindPlayerLook(b)({identity:p.identity,gear:open?{...p.gear,hood:null}:p.gear})
+ bindPlayerLook(b)({identity:p.identity,hoodDown:p.hoodDown,gear:open?{...p.gear,hood:null}:p.gear})
  // The radio mast projects through the hair in close-up at some angles.
  if(open)chest.getObjectByName('Backpack')?.removeFromParent()
  const fitted=id==='wardbore'&&!open?fitActor(b):null
@@ -45,7 +46,7 @@ export async function showFigure(canvas,p,creating=false,close=false,unmask=fals
  cancelAnimationFrame(frame)
  close=close||unmask
  const token=++ticket
- const key=JSON.stringify([p.identity,p.gear,p.gun,p.mounts,creating,unmask,view])
+ const key=JSON.stringify([p.identity,p.gear,p.gun,p.mounts,p.hoodDown,creating,unmask,view])
  await prepareCast()
  if(token!==ticket||!canvas.isConnected)return
  if(!figure||key!==stamp){
@@ -85,12 +86,13 @@ export async function showFigure(canvas,p,creating=false,close=false,unmask=fals
   last=t
   const aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight)
   if(!aspect)return
-  const h=close?180:creating?608:356,w=Math.max(1,Math.round(h*aspect))
+  const {height:h,ink}=figurePreview({creating,close,cssHeight:canvas.clientHeight,dpr:globalThis.devicePixelRatio})
+  const w=Math.max(1,Math.round(h*aspect))
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
   const time=t*.001
   b.animate(time)
   easel()(b.root,close?1.598:.927,close?Math.max(.583,.406/aspect):Math.max(2.25,1.08/aspect),canvas,turn,close?.08:.14,close)
-  if(close){
+  if(ink){
    const g=canvas.getContext('2d'),image=g.getImageData(0,0,w,h)
    inkPortrait(image,'Merc',true)
    g.putImageData(image,0,0)

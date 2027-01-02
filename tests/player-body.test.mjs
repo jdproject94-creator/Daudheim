@@ -79,11 +79,11 @@ test('Only an active firearm casts a gun shadow and wardrobe changes survive ite
   update(.1)
   assert.equal(gun.visible,false)
  }
- p.gear.hood='cap';p.gear.vest='shirt';p.gear.pack='pack'
+ p.gear.hood='cap';p.gear.vest='shirt';p.gear.pack=null
  p.gun='pm'
  update(.2)
  assert.equal(root.userData.kit.body,'shirt')
- assert.ok(find('Backpack / pack'))
+ assert.ok(!find('Backpack / pack'))
  assert.ok(gun.visible)
  assert.equal(gun.userData.rifle,'pm')
  for(const key of ['skin','tool','consume','blade']){

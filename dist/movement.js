@@ -1,5 +1,6 @@
 import {fillRoute,width} from './field-jobs.js'
 import {timber} from './timber.js'
+import {createTrunkContact} from './trunk-contact.js'
 import * as T from './lib/three.module.min.js'
 import {ground,water} from './terrain.js'
 import {LIMIT,dist} from './sector.js'
@@ -72,7 +73,7 @@ export function collision(walls,jobs){
  const key=(x,z)=>floor(x*.2)+o+N*(floor(z*.2)+o)
  let size=walls.length*6
  if(walls.trees)for(const a of walls.trees.values())size+=a.length
- const stems=timber(walls,size)
+ const stems=timber(walls,size),playerTrunks=createTrunkContact(walls,size)
  if(walls.playerFixtures)size+=6*walls.playerFixtures.length
  const bounds=new Float32Array(size),counts=new Int32Array(cells+1)
  const fill=(slots)=>{
@@ -99,7 +100,7 @@ export function collision(walls,jobs){
    const x=a[j],z=a[j+1]
    if(abs(x)>LIMIT+1||abs(z)>LIMIT+1)continue
    const y=a[j+2],r=.27*a[j+3],n=boundCount;boundCount+=6
-   stems.record(n,a[j+4],a[j+5])
+   stems.record(n,a[j+4],a[j+5]);playerTrunks.record(n,a[j+4],a[j+5])
    bounds[n]=x-r;bounds[n+1]=y-.11;bounds[n+2]=z-r
    bounds[n+3]=x+r;bounds[n+4]=y+13*a[j+3];bounds[n+5]=z+r
   }
@@ -112,25 +113,26 @@ export function collision(walls,jobs){
  for(let i=1;i<=cells;i++)counts[i]+=counts[i-1]
  const slots=new Int32Array(counts[cells])
  fill(slots)
- function blocked(x,z,r=.315,y=0,h=1.8,end=worldEnd){
+ function blocked(x,z,r=.315,y=0,h=1.8,end=worldEnd,accuratePlayer=false){
   // Ordinary characters fit in a single padded cell. A wider clearance
   // probe (operative landing, patrol camp or drop) can reach over its edge.
-  if(r<=1)return inCell(key(x,z),x,z,r,y,h,end)
+  if(r<=1)return inCell(key(x,z),x,z,r,y,h,end,null,accuratePlayer)
   const overlap=r-1
   const lo=floor((x-overlap)*.2)+o,hi=floor((x+overlap)*.2)+o
   for(let j=floor((z-overlap)*.2)+o;j<=floor((z+overlap)*.2)+o;j++)
-   for(let k=lo+j*N;k<=hi+j*N;k++)if(inCell(k,x,z,r,y,h,end))return true
+   for(let k=lo+j*N;k<=hi+j*N;k++)if(inCell(k,x,z,r,y,h,end,null,accuratePlayer))return true
   return false
  }
- function inCell(k,x,z,r,y,h,end,contact){
+ function inCell(k,x,z,r,y,h,end,contact,accuratePlayer=false){
   if(counts[k]===counts[k+1])return false
   const high=y>.65
   let floorY
   for(let i=counts[k];i<counts[k+1];i++){
    const n=slots[i]
    if(n>=end)continue
+   const accurate=accuratePlayer&&n<worldEnd&&playerTrunks.profile(n)
    const trunk=high&&n<worldEnd&&stems.exists(n)
-   if(!trunk){
+   if(!trunk&&!accurate){
     const dx=x-clamp(x,bounds[n],bounds[n+3]),dz=z-clamp(z,bounds[n+2],bounds[n+5])
     if(dx*dx+dz*dz>=r*r)continue
     const o=oriented.get(n)
@@ -141,8 +143,8 @@ export function collision(walls,jobs){
     }
    }
    floorY??=y+ground(x,z)
-   if(bounds[n+1]>=floorY+h||bounds[n+4]<=floorY+.07)continue
-   if(!trunk||stems.brushes(n,bounds,x,floorY+h*.5,z,r)){
+   if(!accurate&&(bounds[n+1]>=floorY+h||bounds[n+4]<=floorY+.07))continue
+   if(accurate?playerTrunks.contact(n,bounds,x,floorY,z,r,h):!trunk||stems.brushes(n,bounds,x,floorY+h*.5,z,r)){
     if(!contact)return true
     if(n>=worldEnd||!stems.exists(n)){contact.solid=true;continue}
     const d=hypot(x-(bounds[n]+bounds[n+3])*.5,z-(bounds[n+2]+bounds[n+5])*.5)
@@ -154,11 +156,11 @@ export function collision(walls,jobs){
  // The optional overhead contact response uses the same conservative trunk
  // bounds as the player cylinder. It is not a path search: a square-on
  // approach stops, a glancing input can retain only its tangent component.
- const contact={solid:false,tree:-1,dist:Infinity}
+ const contact={solid:false,tree:-1,dist:Infinity},surface={nx:0,nz:0,cx:0,cz:0}
  function treeStep(p,dx,dz,r,y,h,occupied){
   const a=clamp(p.x+dx,-LIMIT,LIMIT),b=clamp(p.z+dz,-LIMIT,LIMIT)
   contact.solid=false;contact.tree=-1;contact.dist=Infinity
-  inCell(key(a,b),a,b,r,y,h,boundCount,contact)
+  inCell(key(a,b),a,b,r,y,h,boundCount,contact,true)
   // Only change the old axis-slide when the combined step contacts a tree.
   // Keep all non-tree obstacle behavior and every collider in candidate tests.
   if(contact.tree<0){
@@ -167,7 +169,7 @@ export function collision(walls,jobs){
    return
   }
   if(contact.solid)return
-  const n=contact.tree,cx=(bounds[n]+bounds[n+3])*.5,cz=(bounds[n+2]+bounds[n+5])*.5
+  const n=contact.tree;let cx=(bounds[n]+bounds[n+3])*.5,cz=(bounds[n+2]+bounds[n+5])*.5
   // Resolve up to first contact before spending the unused distance along
   // the tangent. Four probes leave at most 7.5mm of arbitrary stand-off.
   let lo=0,hi=1
@@ -178,13 +180,15 @@ export function collision(walls,jobs){
    else lo=mid
   }
   p.x=clamp(p.x+dx*lo,-LIMIT,LIMIT);p.z=clamp(p.z+dz*lo,-LIMIT,LIMIT)
+  const actual=playerTrunks.contact(n,bounds,p.x,y+ground(p.x,p.z),p.z,r,h,surface)!==null
+  if(actual){cx=surface.cx;cz=surface.cz}
   const ux=p.x-cx,uz=p.z-cz,radial=hypot(ux,uz),length=hypot(dx,dz)
   if(radial<1e-6||length<1e-6)return
   const cross=(ux*dz-uz*dx)/radial
   if(abs(cross)<.12*length)return
   // Project along the *actual* rounded bounds' tangent. The radial angle
   // chooses the side and supplies the travel budget, even on a flat face.
-  const nx=p.x-clamp(p.x,bounds[n],bounds[n+3]),nz=p.z-clamp(p.z,bounds[n+2],bounds[n+5]),norm=hypot(nx,nz)
+  const nx=actual?surface.nx:p.x-clamp(p.x,bounds[n],bounds[n+3]),nz=actual?surface.nz:p.z-clamp(p.z,bounds[n+2],bounds[n+5]),norm=hypot(nx,nz)
   if(norm<1e-6)return
   const slide=(1-lo)*cross/norm,tx=-nz*slide,tz=nx*slide
   // Test the midpoint and endpoint using all player fixtures and trunks.
@@ -217,7 +221,7 @@ export function collision(walls,jobs){
  }
  const player={
   worldBlocked:blocked,clear,
-  blocked:(x,z,r,y,h)=>blocked(x,z,r,y,h,boundCount),
+  blocked:(x,z,r,y,h)=>blocked(x,z,r,y,h,boundCount,true),
   move:(p,dx,dz,r,y,h,drift,glance)=>move(p,dx,dz,r,y,h,player.blocked,drift,glance)
  }
  const tmp=new T.Vector3(),sight=new T.Ray()

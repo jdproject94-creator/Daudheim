@@ -68,8 +68,8 @@ export function creator(el,p,confirm,leave,editing=false){
   panel.querySelector('.kitNote').textContent=editing?'You’ll keep your gear and everything you’ve earned.':kits[draft.start]
   for(const b of panel.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',view===b.dataset.view)
   const gear={...p.gear}
-  if(!editing)Object.assign(gear,{hood:'hood',vest:'vest',pack:'pack'})
-  showFigure(canvas,{identity:profile(),gear,mounts:p.mounts},true,view==='portrait',false,view)
+  if(!editing)Object.assign(gear,{hood:'hood',vest:'vest',pack:null})
+  showFigure(canvas,{identity:profile(),gear,hoodDown:editing&&p.hoodDown,mounts:p.mounts},true,view==='portrait',false,view)
  }
  function suggest(){
   const call=draft.nameMode==='callsign'

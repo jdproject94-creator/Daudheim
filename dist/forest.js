@@ -11,7 +11,7 @@ import {northAxisGLSL} from './north-wind.js'
 import {groundCover} from './ground-cover.js'
 import {clipGrove} from './field-culling.js'
 import {shoulderForegroundGLSL} from './shoulder-foreground.js'
-import {sunCasterVolume} from './shadow-volume.js'
+import {sunCasterVolume,sunCasterReach,SUN_EXTENT} from './shadow-volume.js'
 import {paths} from './routes.js'
 import {treePaint,grow,treeGeometry} from './boughs.js'
 import {LIMIT,verge,places,roadX,roadZ} from './sector.js'
@@ -573,10 +573,11 @@ export function forest(scene,walls,rooms,soft,catalog=false){
   return true
  }
  const planes=new T.Frustum(),view=new T.Matrix4(),axis=new T.Quaternion(),bounds=new T.Sphere()
- const sunVolume=sunCasterVolume(),lastKey=new T.Vector3(),lastPan=new T.Vector2()
+ const sunVolume=sunCasterVolume(),lastKey=new T.Vector3(),lastPan=new T.Vector2(),lastSunCenter=new T.Vector3()
+ let lastSunExtent=SUN_EXTENT
  let lastOverhead=false
  let oldX=Infinity,oldY=Infinity,oldZ=Infinity,lastFov=0,lastLift=0,lastAspect=0,lastFar=0,lastClose=0
- function update(x,z,day,cam,fog,t,rain,gust=0,pale=0,skyKey){
+ function update(x,z,day,cam,fog,t,rain,gust=0,pale=0,skyKey,coverage){
   wind.value.set(t,.068+.25*gust+.16*rain,pale)
   spray.color.setScalar(.07+.61*day);profiles.color.copy(spray.color)
   const anchor=cam.userData?.operatingPoint
@@ -633,7 +634,9 @@ export function forest(scene,walls,rooms,soft,catalog=false){
   treeFade.value.set(max(0,limit-min(48,limit*.22)),limit)
   const shadowRange=soft?32:40
   const hasSun=!!skyKey&&skyKey.lengthSq()>.5
-  const search=hasSun?max(far,sunVolume.reach):far
+  const shadowCenter=coverage?.center??anchor??cam.position,shadowExtent=coverage?.extent??SUN_EXTENT
+  const sunSearch=sunCasterReach(shadowExtent)+hypot(shadowCenter.x-x,shadowCenter.z-z)
+  const search=hasSun?max(far,sunSearch):far
   // Reserve three metres at either edge: the packed list can lag the
   // current camera by up to two metres per axis. Do not quantize zoom.
   const outer=(soft?50:68)+zoom*(soft?40:64)
@@ -653,13 +656,13 @@ export function forest(scene,walls,rooms,soft,catalog=false){
   const turn=overhead?.29:zoom>.45?.062:.18
   const aperture=overhead?cam.top-cam.bottom:cam.fov,lift=overhead?(cam.top+cam.bottom)*.5-crownFocus.value.y:0
   if(abs(oldX-x)<2&&abs(oldY-cam.position.y)<2&&abs(oldZ-z)<2&&lastFar===far&&lastClose===close&&lastAspect===cam.aspect&&lastOverhead===overhead&&(!overhead||!pan||lastPan.distanceToSquared(pan)<4)&&
-    (!hasSun?lastKey.lengthSq()===0:lastKey.distanceToSquared(skyKey)<.000625)&&
+    (!hasSun?lastKey.lengthSq()===0:lastKey.distanceToSquared(skyKey)<.000625&&lastSunExtent===shadowExtent&&lastSunCenter.distanceToSquared(shadowCenter)<4)&&
     abs(lastLift-lift)<1.65&&abs(lastFov-aperture)<(overhead?.85:zoom>.45?.79:2)&&abs(axis.dot(cam.quaternion))>(overhead?.989:zoom>.45?.99982:.99756))return
   const treeView=walls.treeView??={}
   treeView.x=x;treeView.z=z;treeView.close=close;treeView.far=far;treeView.fadeStart=treeFade.value.x;treeView.fadeEnd=treeFade.value.y
   oldX=x;oldY=cam.position.y;oldZ=z;lastAspect=cam.aspect;lastFov=aperture;lastLift=lift;lastFar=far;lastClose=close;axis.copy(cam.quaternion);lastOverhead=overhead
   if(pan)lastPan.copy(pan);else lastPan.set(0,0)
-  if(hasSun){lastKey.copy(skyKey);sunVolume.set(anchor||cam.position,skyKey)}else lastKey.set(0,0,0)
+  if(hasSun){lastKey.copy(skyKey);lastSunCenter.copy(shadowCenter);lastSunExtent=shadowExtent;sunVolume.set(shadowCenter,skyKey,shadowExtent)}else lastKey.set(0,0,0)
   cam.updateMatrixWorld()
   planes.setFromProjectionMatrix(view.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
   cover(x,z,planes,turn)
@@ -674,7 +677,7 @@ export function forest(scene,walls,rooms,soft,catalog=false){
    // The camera cone does not limit directional shadows. Reject sectors
    // only if they can affect neither the eye nor the light volume.
    const span=sectorBounds.get(id)
-   const sunSector=hasSun&&dist<=sunVolume.reach+23&&sunVolume.sphere(cx,span.y,cz,span.r)
+   const sunSector=hasSun&&dist<=sunSearch+23&&sunVolume.sphere(cx,span.y,cz,span.r)
    if(dist>shadowRange+23&&!sunSector){
     if(dist>far+23)continue
     bounds.center.set(cx,span.y,cz)
@@ -699,10 +702,14 @@ export function forest(scene,walls,rooms,soft,catalog=false){
     else if(visible&&!local&&dummy.position.y===0)put(part.contact)
    }
   }
+  let dropped=0,totalCasters=0
   function append(part,list){
+   const marker=part.near.find(m=>m.material!==ao)
    for(let i=0;i<list.length;i+=5){
     dummy.position.set(list[i],list[i+1],list[i+2]);dummy.scale.setScalar(list[i+3]);dummy.rotation.y=list[i+4]
-    dummy.updateMatrix();put(part.near,false)
+    dummy.updateMatrix()
+    if(marker&&marker.count>=marker.instanceMatrix.count)dropped++
+    put(part.near,false)
    }
   }
   for(const part of variants){
@@ -710,7 +717,9 @@ export function forest(scene,walls,rooms,soft,catalog=false){
    append(part,part.sunVisible)
    for(const mesh of part.near)if(mesh.material!==ao)mesh.userData.colorCount=mesh.count
    append(part,part.sunHidden)
+   totalCasters+=part.near.find(m=>m.material!==ao)?.count||0
   }
+  treeView.shadowDropped=dropped;treeView.shadowCasters=totalCasters;treeView.shadowExtent=shadowExtent
   for(const group of ranges)for(const m of group){
    m.visible=m.count>0
    if(m.visible){

@@ -14,14 +14,19 @@ const vec=()=>new T.Vector3()
 export function sunRig(scene,sun,resolution){
  const {camera,mapSize}=sun.shadow
  const key=vec(),right=vec(),up=vec()
- const texel=2*extent/resolution
+ let texel=2*extent/resolution,currentExtent=extent
  Object.assign(camera,{left:-extent,right:extent,bottom:-extent,top:extent,near:SUN_NEAR,far:SUN_FAR})
  camera.updateProjectionMatrix()
  mapSize.set(resolution,resolution)
  Object.assign(sun.shadow,{intensity:.64,bias:-.00026,normalBias:texel*.61,autoUpdate:false})
  scene.add(sun.target)
  sun.castShadow=true
- return (center,direction)=>{
+ return (center,direction,halfExtent=extent)=>{
+  if(halfExtent!==currentExtent){
+   currentExtent=halfExtent;texel=2*halfExtent/resolution
+   Object.assign(camera,{left:-halfExtent,right:halfExtent,bottom:-halfExtent,top:halfExtent})
+   camera.updateProjectionMatrix();sun.shadow.normalBias=texel*.61
+  }
   key.copy(direction).normalize()
   if(abs(key.y)>.9999)right.set(1,0,0)
   else right.set(key.z,0,-key.x).normalize()
@@ -144,13 +149,13 @@ function shadowSchedule(cam,sun,spot,torch,soft,aimEye){
  const eye=vec(),key=vec(),bulb=vec(),beam=vec()
  const facing=new T.Quaternion(),pointing=new T.Quaternion()
  const skyHz=soft?18:30,localHz=soft?10:17,beamHz=soft?15:24
- let skyAt=0,localAt=0,beamAt=0,owner,range,lit=false
- return (t,reset,direction,local,overhead=false)=>{
+ let skyAt=0,localAt=0,beamAt=0,owner,range,lit=false,lastExtent=extent
+ return (t,reset,direction,local,overhead=false,center=cam.position,halfExtent=extent)=>{
   const pooled=spot.intensity>.001,hand=torch.intensity>.001
   const skyAge=(t-skyAt)*skyHz,localAge=pooled?(t-localAt)*localHz:0,beamAge=hand?(t-beamAt)*beamHz:0
   // A full redraw is required only for stale projections. Retain the old
   // coordinates and packed depth together when reusing a map.
-  let sky=reset||!sun.shadow.map||eye.distanceToSquared(cam.position)>.25||
+  let sky=reset||!sun.shadow.map||eye.distanceToSquared(center)>.25||lastExtent!==halfExtent||
     key.distanceToSquared(direction)>.0001||!overhead&&abs(facing.dot(cam.quaternion))<.99
   let pool=!spot.shadow.map||pooled&&(reset||owner!==local||range!==spot.distance||
     bulb.distanceToSquared(spot.position)>.0016)
@@ -168,7 +173,7 @@ function shadowSchedule(cam,sun,spot,torch,soft,aimEye){
    if(localAge>=2)pool=true
    if(beamAge>=2)lamp=true
   }
-  if(sky){skyAt=t;eye.copy(cam.position);key.copy(direction);facing.copy(cam.quaternion)}
+  if(sky){skyAt=t;eye.copy(center);lastExtent=halfExtent;key.copy(direction);facing.copy(cam.quaternion)}
   if(pool){localAt=t;bulb.copy(spot.position);range=spot.distance}
   if(lamp){beamAt=t;beam.copy(aimEye.position);pointing.copy(aimEye.quaternion)}
   owner=pooled?local:null;lit=hand
@@ -242,7 +247,7 @@ export function illumination(scene,cam,U,sun,hemi,torch,lights,fields,floor,soft
  const owners=[null,null,null,null],exposure=new Float32Array(4)
  const actors=new WeakSet(),arcs=[]
  const schedule=shadowSchedule(cam,sun,spot,torch,soft,aimEye)
- let cellPass,actorLists=[],indoor=[],shadowRenderer,aim,local=null,share=0,previous,playerShadow
+ let cellPass,actorLists=[],indoor=[],shadowRenderer,aim,local=null,share=0,previous,playerShadow,coverage
  function source(l){lights.push(l);return l}
  function playerRig(root){playerShadow=root;shadowRig(root)}
  function bind(renderer,lists=[],props=[]){
@@ -339,12 +344,14 @@ export function illumination(scene,cam,U,sun,hemi,torch,lights,fields,floor,soft
  }
  function update(t,player,tip,eye,overhead=false){
   const origin=cam.position
+  const center=overhead&&coverage?.overhead?coverage.center:origin
+  const halfExtent=overhead&&coverage?.overhead?coverage.extent:extent
   const dt=t-previous,reset=previous==null||dt<0||dt>.45
   const step=reset?1:1-exp(-max(0,dt)*13)
   previous=t
   if(aim){
    key.copy(U.skyKey.value)
-   aim(origin,key)
+   aim(center,key,halfExtent)
    actorLight(player,tip,eye)
   }
   for(const l of indoor)l.source.power=l.lamp.intensity
@@ -430,10 +437,10 @@ export function illumination(scene,cam,U,sun,hemi,torch,lights,fields,floor,soft
    U.poolShare.value=part
   }
   if(shadowRenderer){
-   shadowRenderer.shadowMap.needsUpdate=schedule(t,reset,key,local,overhead)
+   shadowRenderer.shadowMap.needsUpdate=schedule(t,reset,key,local,overhead,center,halfExtent)
    shadowRenderer.getDrawingBufferSize(screen)
   }
   flare.flush(screen.y||480)
  }
- return {sun,hemi,torch,spot,slots,muzzle,U,bind,restore:attachShadows,update,playerRig,source,shadowRig,cellShadows(fn){cellPass=fn},get bound(){return !!shadowRenderer}}
+ return {sun,hemi,torch,spot,slots,muzzle,U,bind,restore:attachShadows,update,setCoverage(next){coverage=next},playerRig,source,shadowRig,cellShadows(fn){cellPass=fn},get bound(){return !!shadowRenderer}}
 }

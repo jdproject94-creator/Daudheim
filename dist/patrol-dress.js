@@ -25,6 +25,9 @@ function convoyKit(m){
 // survey shell is shallower than a plated jacket. The diagonal sling
 // contacts a smaller patch of the back than the other rounded packs.
 function playerPackInset({body,pack},gender){
+ // The integrated Mimir expedition case is a deeper authored pattern.
+ // Seat its back against the player's fitted survey shell (NPC rig unchanged).
+ if(pack==='research')return -.012+(gender?.002:0)
  const shell=body==='ion'?.022:body==='shirt'?.004:0
  const backing=pack==='pack'?0:pack==='sling'?.009:.006
  return shell+backing+(gender?.002:0)

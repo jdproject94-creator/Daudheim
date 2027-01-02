@@ -37,6 +37,7 @@ import {fallout as weatherFallout} from './fallout.js'
 import {daylight} from './daylight.js'
 import {illumination as lightRig} from './illumination.js'
 import {shadeMap} from './shade.js'
+import {sunCoverage} from './shadow-volume.js'
 import {starAtlas,orientChart} from './skychart.js'
 const {PI,sin,sqrt,random,floor,abs,max,min}=Math
 const v=(...a)=>new T.Vector3(...a)
@@ -716,7 +717,7 @@ uniform vec2 shadeOrigin;
 uniform vec3 fieldObserver;
 uniform vec3 fieldRevealOrigin;
 ${fieldRevealGLSL}
-uniform float shadeMix,shadePower,canopyFillScale;
+uniform float shadeMix,shadePower,canopyFillScale,shadeSpan;
 varying vec3 topo;
 uniform vec3 reflectionLamps[4];
 ${groundShadow}
@@ -878,9 +879,12 @@ void main(){
   col*=1.-.76*boot*sqrt(powder)*(1.-water);
  }
  col*=mix(vec3(1.),vec3(1.38,.86,.61),.46*air.y+.29*evening*amber);
- vec2 shadeUV=(p-shadeOrigin)/64.+.5;
+ vec2 shadeUV=(p-shadeOrigin)/shadeSpan+.5;
  float localShade=mix(texture2D(pastShade,shadeUV).r,texture2D(nextShade,shadeUV).r,shadeMix);
- float fade=1.-smoothstep(15.,22.,dist);
+ // Keep broad forest shade world-anchored across the overhead screen.
+ // Reject the clamped texture border rather than fading from the walker.
+ float edge=max(abs(shadeUV.x-.5),abs(shadeUV.y-.5));
+ float fade=isOrthographic?1.-smoothstep(.40,.49,edge):1.-smoothstep(15.,22.,dist);
  vec3 canopyFill=vec3(1.,.94,.81)*localShade*fade*shadePower*canopyFillScale;
 
  float flow=.5+.5*sin(.94*t+p.x*.063-p.y*.065);
@@ -1146,7 +1150,9 @@ export function* landscapeSteps(scene,cam,soft,cells=false,aimEye=cam){
  markLandscapeMaterials(scene)
  function update(t,f,lit,enclosed=false,climate=conditions(0),tuning,framing=cam){
   cam.updateMatrixWorld()
-  climate=localAir(t,climate,enclosed)
+  const coverage=sunCoverage(cam.position,framing)
+  illumination.setCoverage(coverage)
+   climate=localAir(t,climate,enclosed)
   U.fieldReveal.value.copy(landscapeReveal(framing,climate.fog,t,enclosed))
   U.fieldRevealOrigin.value.copy(framing.userData?.operatingPoint??cam.position)
   setLandscapeEdge(U.fieldFogEdge.value,framing)
@@ -1216,11 +1222,11 @@ export function* landscapeSteps(scene,cam,soft,cells=false,aimEye=cam){
   if(enclosed){gale(t,climate,true,indoors,shelterMap);return}
   const {x,y,z}=cam.position
   U.fieldObserver.value.copy(cam.position)
-  shade(x,z,a,cloud,light)
+  shade(coverage.center.x,coverage.center.z,a,cloud,light,coverage.shadeSpan)
   const reach=framing.userData?.fieldLandscapeReach??framing.far
   const fogReach=2.27/U.fog.value*(framing.userData?.fieldFogRangeScale??1)
   terrain.update(x,z,framing,min(reach,fogReach))
-  trees.update(x,z,light,framing,scene.fog.density,t,level,wind,climate.pale,U.skyKey.value)
+  trees.update(x,z,light,framing,scene.fog.density,t,level,wind,climate.pale,U.skyKey.value,coverage.overhead?coverage:null)
   gale(t,climate,enclosed,indoors,shelterMap)
   if(!rain.visible)return
   for(let i=0;i<rainPos.length;i+=6){

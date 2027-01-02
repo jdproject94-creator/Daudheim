@@ -29,7 +29,7 @@ test('all starting kits have a loaded StK-47, iron sights, 7.62×39 reserves and
   const p=player(start),id=p.gear[p.gun],g=spec(p,id)
   assert.equal(id,'stk47')
   assert.equal(p.identity.coat,1)
-  assert.deepEqual([p.gear.vest,p.gear.hood,p.gear.pack],['vest','hood','pack'])
+  assert.deepEqual([p.gear.vest,p.gear.hood,p.gear.pack],['vest','hood',null])
   for(const key of ['mask','gloves','boots'])assert.ok(!(key in p.gear))
   assert.equal(g.name,'StK-47')
   assert.equal(g.cap,30)

@@ -91,7 +91,7 @@ test('player wardrobe swaps the shared head without losing the sealed gear or ch
  const look=bindPlayerLook(body)
  const cloth=o=>o.root.getObjectByName('thigh1').children.find(o=>o.isMesh).material
  const neighbour=cloth(other)
- const p={gear:{hood:'hood',vest:'vest',pack:'pack'},identity:identity({name:'Moth',gender:1,hair:3,coat:0,face:6,eyes:4})}
+ const p={gear:{hood:'hood',vest:'vest',pack:null},identity:identity({name:'Moth',gender:1,hair:3,coat:0,face:6,eyes:4})}
  look(p)
  const helmet=body.head.getObjectByProperty('isMesh',true)
  assert.ok(helmet)
@@ -111,7 +111,7 @@ test('player wardrobe swaps the shared head without losing the sealed gear or ch
  assert.equal(trimmed.material,portrait.material)
  const high=g=>new Box3().setFromBufferAttribute(g.attributes.position).max.y
  assert.ok(high(trimmed.geometry)<high(portrait.geometry)-.01)
- p.gear={hood:'hood',vest:'vest',pack:'pack'};look(p)
+ p.gear={hood:'hood',vest:'vest',pack:null};look(p)
  assert.equal(body.head.getObjectByProperty('isMesh',true).geometry,helmet.geometry)
  assert.equal(cloth(other),neighbour)
 })

@@ -97,5 +97,7 @@
 .birth .orbit [data-view]{font:400 .76em var(--stamp);letter-spacing:.07em;text-transform:uppercase;color:#d0c6af;background:#10191ceb;border:1px solid #af93654f;padding:.76em 1.05em;width:auto;height:auto}
 .birth .orbit [aria-pressed=true]{color:#ffe0a6;border-color:#d1a46d;background:#4c3524}
 .birth .mirror small{pointer-events:none}
+/* Preserve authored texture pixels; do not magnify the whole inspection canvas. */
+.birth .mirror canvas{image-rendering:auto}
 @media (max-height:850px) and (min-width:751px){.birth{font-size:clamp(11px,1.8vh,15px)}.birth .book{padding:1.5em 2em}.birth .plates button{max-height:7vh}.birth .kitNote{min-height:2.8em}}
 @media (max-width:430px){.birth .orbit [data-view]{padding:.65em .75em}.birth .orbit{bottom:.27em}.birth .mirror{height:44vh}}

@@ -22,7 +22,7 @@ test('mouse edges, velocity easing and camera-relative travel at every angle',t=
  const start=p.yaw
  for(const dir of [1,-1])for(let i=0;i<210;i++){
   const last=v.bearing
-  tick(dir,false)
+  v.orbit(dir*.03);tick(0,false)
   assert.ok(Math.abs(v.bearing-last)<.034)
   assert.equal(p.yaw,start)
   const a=new Vector3(p.x,ground(p.x,p.z),p.z),projected=a.clone().project(v.camera)

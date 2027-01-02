@@ -86,7 +86,7 @@ void main(){
  float len=length(ray),d=z*len;
  vec3 dir=ray/len;
  float trans=contact?occlusion(z):1.;
- float wind=driftAmount(z,st,rayOrigin,ray);
+ float wind=driftAmount(z,st,rayOrigin,ray,parallelView);
  vec3 air=mistColor*wind;
  trans*=1.-wind;
  if(uVolumetricIntensity>.001){

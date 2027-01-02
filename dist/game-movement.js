@@ -130,7 +130,7 @@ export function createMovement({
   }
   // Sweep a small head volume out to either shoulder. Recheck after each
   // movement step so turning or strafing into a wall can't carry the eye through.
-  const requested=overhead||sprint||swimming||p.y>0?0:(input.lean||0)
+  const requested=sprint||swimming||p.y>0||overhead&&(p.consume||p.skin)?0:(input.lean||0)
   let lean=p.lean+(requested-p.lean)*(1-Math.exp(-dt*15))
   if(abs(lean)<.002)lean=0
   for(let i=1;i<=10&&lean;i++){
@@ -140,6 +140,9 @@ export function createMovement({
    }
   }
   p.lean=lean
+  // Both views share the same resolved, collision-limited character lean.
+  // Overhead presentation can follow it without moving the planted feet.
+  if(overhead)p.isoLean=lean
   if(p.inMessel)return
   inertia.travel(p.yaw,travel?p.x-beforeX:0,travel?p.z-beforeZ:0,speed,crouch,ads,lean,takeoff,landing,contact,sprint)
   const room=land.indoors(p.x,p.z)

@@ -9,11 +9,14 @@ import {searchPose} from './search-pose.js'
 import {npcTravel,patrolTravel} from './patrol-motion.js'
 import {base} from './rig.js'
 import {isoHeldItem} from './iso-held-item.js'
+import {isoHeadFollow} from './iso-head-follow.js'
+import {isoSmoke} from './iso-smoking.js'
 
 // First person uses the equipped rig for shadows only. The overhead
 // field pass enables its NPC pose and draws the same cached actor.
 export function playerBody(scene,cam,ground,stands,footStairs=torStairs,illumination){
  const m={playerBody:true,poseNear:true,footStairs,phase:0,death:0,id:0,walk:0,stride:0}
+ const headFollow=isoHeadFollow(),smoke=isoSmoke(scene)
  let body,last,previous,gun,look,lowerAt=0
  // A dedicated cached cast instance keeps the ordinary issue rig untouched.
  let standard,wardBody,wardPose
@@ -23,14 +26,16 @@ export function playerBody(scene,cam,ground,stands,footStairs=torStairs,illumina
  function update(p,t,visible=false,indoors){
   indoor=indoors
   if(m.playerBody === visible){
-   last=null;m.playerBody=!visible;m.run=m.runCarry=0;m.aimShots=null
+   headFollow.clear();last=null;m.playerBody=!visible;m.run=m.runCarry=0;m.aimShots=null
   }
   if(p.hp<=0||p.inMessel||p.fall){
    illumination?.playerRig(null)
-   last=null
+   headFollow.clear();smoke.hide();last=null
    return
   }
   const x=m.x,z=m.z,id=p.gear[p.gun],rifle=base(id)
+  const smokingAction=visible&&p.consume?.item==='cigarettes'
+  m.unarmed=visible&&(!id&&!p.tool&&!p.consume||smokingAction)&&!p.skin&&!p.blade&&!p.scene&&!p.opening&&!p.swap
   const ward=rifle==='wardbore'&&!p.blade&&!p.consume&&!p.tool&&!p.skin
   const fantasy=visible&&!p.consume&&!p.tool&&!p.skin&&(rifle==='bow'||rifle==='zweihander')?rifle:null
   const want=fantasy?fantasyBodies.get(fantasy):ward?wardBody:standard
@@ -81,9 +86,10 @@ export function playerBody(scene,cam,ground,stands,footStairs=torStairs,illumina
    if(!fantasy&&p.kick>(m.recoil||0))noteNpcShot(m,t)
   }
   m.searchProgress=visible&&p.skin?p.skin.age/p.skin.duration:0
-  m.itemPhase=visible&&['water','beer','cigarettes'].includes(p.consume?.item)?p.consume.phase:null
+  m.itemPhase=visible&&['water','beer'].includes(p.consume?.item)?p.consume.phase:null
   m.index=p.consume?.item==='cigarettes'?1:0
-  if(last!==p||t<previous||t-previous>.25||Math.hypot(m.x-x,m.z-z)>2){
+  const resetPose=last!==p||t<previous||t-previous>.25||Math.hypot(m.x-x,m.z-z)>2
+  if(resetPose){
    m.id++;m.run=m.runCarry=0;m.stride=0;m.walk=p.gait||0;m.travelX=m.travelZ=0
   }else if(m.footGround){
    if(visible)npcTravel(m,x,z,t-previous,p.sprint>.1)
@@ -104,7 +110,14 @@ export function playerBody(scene,cam,ground,stands,footStairs=torStairs,illumina
    wardPose({r:m.reloadProgress,n:p.wardLoad?.n,shot,equip:1,ads:p.ads||0,kick:m.recoil,walk:m.walk},t,m.stride,m)
   }else body.pose(m,t)
   if(fantasy)fantasyPoses.get(fantasy)(p,m,t,id)
-  if(visible)searchPose(m,m.searchProgress)
+  if(visible){
+   searchPose(m,m.searchProgress)
+   // Visible overhead head lean, independent of the camera and gameplay.
+   if(body.head&&p.isoLean)body.head.rotation.z-=.16*p.isoLean
+  }
+  const blended=headFollow.step(body.head,t,visible&&!p.scene&&!p.opening&&!p.consume&&!p.skin&&!p.reload,resetPose)
+  if(blended||visible&&p.isoLean)body.refit(false)
+  if(smoke.update(p,body,t,visible))body.refit(true)
  }
  return {update,actor:m}
 }

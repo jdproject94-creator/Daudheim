@@ -145,7 +145,7 @@ function workshop(p,a){
  return (a.id==='depot-repair'?'<p class="tip">We mend the armor you’re wearing at a discount here.</p>':'')+service+'<p class="tip">Equip the piece you want to change. Each fitting costs 3 scrap and the artifact shown. It replaces the previous modification. You have '+p.scrap+' scrap.</p>'+
  recipes.map(([slot,stone,k,name,effect])=>{
   const id=p.gear[slot],m=p.mods[id],fitted=m?.k===k&&m?.rank>=(stone==='relic'?7:5),held=reserved(p,stone)&&p[stone]<=reservedCount(p,stone),can=id&&p[stone]>0&&p.scrap>=3&&!fitted&&!held
-  return '<button class="job" data-fit="'+slot+'-'+k+'" '+(can?'':'disabled')+'><b>'+name+'</b><em>'+effect+'</em><p>'+(id?label(id):'Equip '+({hood:'headgear',vest:'body gear',pack:'backpack'})[slot])+(m?' · '+modText(p,id):'')+'</p><span>'+(fitted?'Fitted':held?label(stone)+' reserved for your job':(can?'Fit · ':'Requires ')+label(stone)+' × 1 + 3 scrap')+'</span></button>'
+  return '<button class="job" data-fit="'+slot+'-'+k+'" '+(can?'':'disabled')+'><b>'+name+'</b><em>'+effect+'</em><p>'+(id?label(id):'Equip '+({hood:'headgear',vest:'body gear',pack:'mantle'})[slot])+(m?' · '+modText(p,id):'')+'</p><span>'+(fitted?'Fitted':held?label(stone)+' reserved for your job':(can?'Fit · ':'Requires ')+label(stone)+' × 1 + 3 scrap')+'</span></button>'
  }).join('')
 }
 function huntingGear(p,a){

@@ -156,15 +156,20 @@ uniform vec3 mistEye, mistColor;
 uniform mat3 mistBasis;
 uniform vec2 mistCorner;
 uniform float mistAmount, mistMix;
-float driftAmount(float depth, vec2 uv, vec3 origin, vec3 ray){
+float driftAmount(float depth, vec2 uv, vec3 origin, vec3 ray, bool parallelView){
  if(mistAmount<=.001||depth<.25)return 0.;
  float scale=length(ray);
  ray/=scale;
- float reach=min(52.,depth*scale);
- float thickness=0.,start=0.;
+ // Overhead rays reach shallow vapour near the first visible surface.
+ // The old increasingly spaced intervals could skip that layer entirely.
+ float surface=depth*scale,legacyReach=min(52.,surface);
+ float overhead=parallelView?smoothstep(.32,.65,-ray.y):0.;
+ float window=min(surface,4./max(.18,-ray.y));
+ float reach=mix(legacyReach,surface,overhead);
+ float thickness=0.,start=overhead*(surface-window);
  for(int j=1;j<=16;j++){
   float i=float(j);
-  float endDist=min(reach,i*(.63+.164*i));
+  float endDist=mix(min(legacyReach,i*(.63+.164*i)),surface-window+window*i/16.,overhead);
   float d=(start+endDist)*.5;
   vec3 p=origin+ray*d;
   vec4 parcel=texture2D(valleyMist,(p.xz-mistCorner)/128.);
@@ -173,6 +178,12 @@ float driftAmount(float depth, vec2 uv, vec3 origin, vec3 ray){
   float h=y/(.72+1.46*density);
   float profile=smoothstep(-.33,.10,y)*(1.-smoothstep(.12,1.24,h));
   float cover=smoothstep(.4,3.8,d)*(1.-smoothstep(30.,52.,d));
+  // In overhead view, coverage belongs to the actual world-space advection
+  // domain, not the optical camera boom. Taper before the atlas clamp edge.
+  if(overhead>0.){
+   float radius=length(p.xz-mistCorner-vec2(64.));
+   cover=mix(cover,1.-smoothstep(30.,52.,radius),overhead);
+  }
   thickness+=density*profile*cover*(endDist-start);
   if(endDist>=reach)break;
   start=endDist;

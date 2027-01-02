@@ -50,7 +50,7 @@ for(let i=0;i<rim.count;i++){
  rim.setY(i,.5+.16*Math.sin(angle*4)+.09*Math.cos(angle*3))
 }
 ashTube.computeVertexNormals()
-function cigarette(parent){
+export function cigarette(parent){
  const stick=group(parent,'Cigarette')
  part(stick,cork,0,1,0,.395,2,.395,tube)
  part(stick,0xd2ac65,0,1.74,0,.404,.095,.404,tube)

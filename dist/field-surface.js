@@ -78,7 +78,7 @@ float groundOcclusion(vec3 world){
  float b=step(unpackRGBAToDepth(texture2D(sunShadowMap,texel+d)),z);
  float c=step(unpackRGBAToDepth(texture2D(sunShadowMap,texel+d.yx)),z);
  float e=step(unpackRGBAToDepth(texture2D(sunShadowMap,texel+d.xx)),z);
- return mix(mix(a,b,blend.x),mix(c,e,blend.x),blend.y)*(1.-smoothstep(.405,.49,extent));
+ return mix(mix(a,b,blend.x),mix(c,e,blend.x),blend.y)*(1.-smoothstep(isOrthographic ? .435 : .405,.49,extent));
 }
 vec3 groundLight(vec3 pos,vec3 normal){
  vec3 spill=vec3(0.);

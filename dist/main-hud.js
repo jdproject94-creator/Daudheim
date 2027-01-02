@@ -188,7 +188,7 @@ export function createHud({
    $('isoCompassDestination').hidden=compass.waypoint===null
    if(compass.waypoint!==null)rose.style.setProperty('--destination',compass.waypoint+'deg')
    talk('isoCompassReadout',compass.label)
-   talk('isoCompassRotateHelp',hint('KeyQ')+' / '+hint('KeyE')+' · Rotate view')
+   talk('isoCompassRotateHelp',hint('MouseMiddle')+' · Orbit view')
   }
   showBodies(p,app.game.casualties,yaw)
   $('cardinals').style.transform='translateX('+(-yaw*3.1/15)+'em)'

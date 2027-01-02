@@ -4,9 +4,10 @@ import {Raycaster,Vector3,Scene,PerspectiveCamera} from '../dist/lib/three.modul
 import {playerBody} from '../dist/player-body.js'
 import {items} from '../dist/gear.js'
 import {plateIds} from '../dist/icons.js'
+import {visualPack} from '../dist/field-look.js'
 
-const packs=plateIds.filter(id=>items[id][1]==='pack')
-const coats=[null,...plateIds.filter(id=>items[id][1]==='vest')]
+const packs=plateIds.filter(id=>items[id]?.[1]==='pack')
+const coats=[null,...plateIds.filter(id=>items[id]?.[1]==='vest')]
 
 // Shoot at the outer back of the jacket and the inner face of the pack
 // from opposite directions. Both distances use the same torso frame.
@@ -28,7 +29,7 @@ function contacts(torso,pack){
  return samples
 }
 
-test('all inventory packs follow both player builds through outfit swaps and movement',t=>{
+test('integrated body packs and available mantles follow both player builds through outfit swaps and movement',t=>{
  const rig=playerBody(new Scene(),new PerspectiveCamera(),()=>0,null,()=>null)
  const p={x:0,y:0,z:0,hp:100,vy:0,gun:'val',gear:{hood:'hood',val:'stk47'},kick:0,gait:0}
  const poses=[[0,0,0,0],[.043,0,0,0],[.085,1,0,0],[0,0,1,1]]
@@ -38,15 +39,16 @@ test('all inventory packs follow both player builds through outfit swaps and mov
   p.identity={gender,coat:gender}
   for(const vest of coats){
    p.gear.vest=vest
-   for(const pack of [...packs,null]){
-    p.gear.pack=pack
+   for(const mantle of [...packs,null]){
+    p.gear.pack=mantle
+    const pack=visualPack(p.gear)
     rig.update(p,tick++/60,true)
     const torso=rig.actor.root.getObjectByName('torso')
     const bags=torso.getObjectsByProperty('name','Backpack')
     assert.equal(bags.length,pack?1:0)
     if(!pack)continue
     const bag=bags[0]
-    assert.ok(bag.getObjectByName('Backpack / '+pack))
+    if(pack!=='research')assert.ok(bag.getObjectByName('Backpack / '+pack))
     for(const [i,[step,sprint,stance,ads]] of poses.entries()){
      Object.assign(p,{sprint,stance,ads})
      for(let j=0;j<12;j++){

@@ -43,7 +43,8 @@ export function portraitName(info){
 }
 export function assignKit(p,draft){
  p.identity=identity(draft)
- Object.assign(p.gear,{hood:'hood',vest:'vest',pack:'pack'})
+ p.hoodDown=false
+ Object.assign(p.gear,{hood:'hood',vest:'vest',pack:null})
  if(p.identity.start===0)p.scrap+=3
  if(p.identity.start===1)p.ration++
  if(p.identity.start===2){p.kit+=2;p.m43=Math.max(0,p.m43-30)}

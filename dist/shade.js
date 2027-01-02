@@ -40,7 +40,8 @@ function overhead(type){
 export function shadeMap(U,walls,rooms,soft){
  // This auxiliary mask provides broad canopy fill only. The real-time
  // shadow map already resolves the hard edges on the same 55 m footprint.
- const N=soft?128:192,width=64,scale=N/width,period=PI/480
+ const N=soft?128:192,period=PI/480
+ let width=64,scale=N/width,half=width*.5
  function buffer(){
   const mask=new Uint8Array(N*N)
   const tex=new T.DataTexture(mask,N,N,T.RedFormat)
@@ -64,18 +65,18 @@ export function shadeMap(U,walls,rooms,soft){
  let x0=Infinity,z0=Infinity
  const pivot=new T.Vector2()
  Object.assign(U,{pastShade:{value:past.tex},nextShade:{value:future.tex},
-  shadeOrigin:{value:pivot},shadeMix:{value:0},shadePower:{value:0},canopyFillScale:{value:soft?1:.58}})
+  shadeOrigin:{value:pivot},shadeSpan:{value:64},shadeMix:{value:0},shadePower:{value:0},canopyFillScale:{value:soft?1:.58}})
  function gather(x,z){
   x0=x;z0=z;pivot.set(x,z)
   local.length=canopy.length=0
-  for(const w of walls)if(abs(w.x-x)<62+w.w*.5&&abs(w.z-z)<62+w.d*.5){
+  for(const w of walls)if(abs(w.x-x)<30+half+w.w*.5&&abs(w.z-z)<30+half+w.d*.5){
    if(w.h<.36||w.h<=2.55&&max(w.w,w.d)>15)continue
    if(w.h>8&&w.w===w.d&&w.w<.8)canopy.push([w.x,w.z,w.h,3+(floor(abs(w.x))&1)])
    else local.push(w)
   }
   if(!walls.trees)return
-  for(let u=floor((x-77)/32);u<=floor((x+77)/32);u++)
-  for(let v=floor((z-66)/32);v<=floor((z+66)/32);v++){
+  for(let u=floor((x-45-half)/32);u<=floor((x+45+half)/32);u++)
+  for(let v=floor((z-34-half)/32);v<=floor((z+34+half)/32);v++){
    const set=walls.trees.get(u+2048*v)
    if(!set)continue
    for(let k=0;k<set.length;k+=6)canopy.push([set[k],set[k+1],set[k+3]*16,set[k+5]])
@@ -93,7 +94,7 @@ export function shadeMap(U,walls,rooms,soft){
   mask.fill(0)
   // Scan the swept rectangle of a trunk or wall perpendicular to Z.
   function sweep(x,z,w,d,ax,az,power){
-   const u=(x-x0+32)*scale,v=(z-z0+32)*scale
+   const u=(x-x0+half)*scale,v=(z-z0+half)*scale
    const rx=w*.5*scale,rz=d*.5*scale
    const ex=ax*scale,ez=az*scale
    if(u+rx+max(0,ex)<0||u-rx+min(0,ex)>=N)return
@@ -111,7 +112,7 @@ export function shadeMap(U,walls,rooms,soft){
   }
   for(const t of canopy){
    const x=t[0],z=t[1],H=t[2],type=t[3],h=H*(type<3?.55:.71)
-   const u=(x+h*dx-x0+32)*scale,v=(z+h*dz-z0+32)*scale
+   const u=(x+h*dx-x0+half)*scale,v=(z+h*dz-z0+half)*scale
    const r=scale*H*(type<3?.23:.212),w=stretch*r
    if(abs(u-N/2)>N/2+w+abs(h*dx)*scale||abs(v-N/2)>N/2+w+abs(h*dz)*scale)continue
    const rx=hypot(cx*w,sz*r),rz=hypot(sz*w,cx*r)
@@ -129,14 +130,14 @@ export function shadeMap(U,walls,rooms,soft){
    }
   }
   for(const b of local)sweep(b.x+dx*b.y,b.z+dz*b.y,b.w,b.d,b.h*dx,b.h*dz,255)
-  for(const q of rooms)if(abs(q.x-x0)<55&&abs(q.z-z0)<55){
+  for(const q of rooms)if(abs(q.x-x0)<23+half&&abs(q.z-z0)<23+half){
    const H=q.style===1?4.5:2.91
    sweep(q.x,q.z,q.w+.32,q.d+.32,H*dx,H*dz,255)
   }
   // Overhead wires are usually narrower than a single cell.
   for(const [p,q] of walls.wires||[]){
-   if(abs(p.x-x0)>63||abs(p.z-z0)>63)continue
-   const ux=(p.x+dx*p.y-x0+32)*scale,uz=(p.z+dz*p.y-z0+32)*scale
+   if(abs(p.x-x0)>31+half||abs(p.z-z0)>31+half)continue
+   const ux=(p.x+dx*p.y-x0+half)*scale,uz=(p.z+dz*p.y-z0+half)*scale
    const ex=(q.x-p.x+dx*(q.y-p.y))*scale,ez=(q.z-p.z+dz*(q.y-p.y))*scale
    const count=Math.ceil(max(abs(ex),abs(ez)))
    for(let k=0;k<count;k++){
@@ -146,11 +147,14 @@ export function shadeMap(U,walls,rooms,soft){
   }
   tex.needsUpdate=true
  }
- return (x,z,a,cloud,day)=>{
+ return (x,z,a,cloud,day,span=64)=>{
   const shine=min(1,abs(sin(a))*5)*(1-.92*cloud)*(.21+.39*day)
   U.shadePower.value=shine
   if(shine<.011){U.shadePower.value=0;return}
-  if(abs(x-x0)>9||abs(z-z0)>9){
+  if(span!==width){width=span;half=width*.5;scale=N/width;U.shadeSpan.value=width;x0=z0=Infinity}
+   // Twelve metres is an integer shift on both the 64 m and 96 m atlas
+   // at both resolutions. Adjacent cache windows preserve world texels.
+   if(abs(x-x0)>9||abs(z-z0)>9){
    gather(round(x/12)*12,round(z/12)*12)
    past.phase=future.phase=Infinity
   }

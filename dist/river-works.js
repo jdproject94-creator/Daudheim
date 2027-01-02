@@ -14,8 +14,6 @@ function timbers(){
   if(!m){
    f+=.12*Math.sin(floor(g)*4)+.065*Math.sin(floor(g*.5)*1.2+x*.06)
    if(g%7<.54&&r()<.7)f-=.21
-   const lane=abs(abs(x-64)-18)
-   if(lane<4+Math.sin(y*.25))f*=1.32-.045*lane
    if(x<7||x>120)f*=.65
    if((x===9||x===118)&&abs(y-16)<2)f*=.28
    const knot=Math.hypot((x-41)*.29,(y-15)*1.2)

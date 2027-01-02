@@ -64,7 +64,7 @@ export function createDeployment({
   // Edits made on the title screen are staged for Continue only. Opening
   // the loadout does not write an autosave or modify a manual checkpoint.
   if(!slot&&resume&&resume.stamp===app.preparedKit){
-   Object.assign(resume.data,{gear:app.p.gear,gun:app.p.gun,bag:app.p.bag,st:app.p.st,mounts:app.p.mounts,mag:app.p.mag,hotbar:slotsFor(app.p),positions:app.p.positions,...Object.fromEntries(stackIds.map(k=>[k,app.p[k]]))})
+   Object.assign(resume.data,{gear:app.p.gear,hoodDown:app.p.hoodDown,gun:app.p.gun,bag:app.p.bag,st:app.p.st,mounts:app.p.mounts,mag:app.p.mag,hotbar:slotsFor(app.p),positions:app.p.positions,...Object.fromEntries(stackIds.map(k=>[k,app.p[k]]))})
   }
   app.preparedKit=0
   if(!draft&&app.mode!=='menu'||resume||clean){app.p=fresh();stats(app.p)}

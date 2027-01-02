@@ -9,11 +9,11 @@ export const hotkeyGroups=[
   ['KeyC','Toggle crouch'],['ControlLeft','Hold crouch'],['KeyQ','Lean left'],['KeyE','Lean right']
  ]},
  {name:'Weapons',bindings:[
-  ['KeyJ','Fire'],['KeyR','Reload'],['KeyB','StK-47 selector'],['KeyH','High ready']
+  ['KeyJ','Fire'],['KeyR','Reload'],['KeyB','StK-47 selector'],['KeyU','High ready']
  ]},
  {name:'Field gear',bindings:[
   ['KeyF','Interact'],['KeyG','Quick first aid'],['KeyT','Flashlight'],['KeyY','Echo detector'],['KeyZ','Binoculars'],
-  ['Tab','Inventory'],['KeyI','Inventory (alternate)'],['KeyM','Muninn']
+  ['Tab','Inventory'],['KeyI','Inventory (alternate)'],['KeyM','Muninn'],['KeyH','Toggle cloth hood']
  ]},
  {name:'View',bindings:[
   ['ArrowLeft','Look left'],['ArrowRight','Look right'],['ArrowUp','Look up'],['ArrowDown','Look down'],
@@ -37,23 +37,38 @@ export function keyName(code){
  if(Object.hasOwn(names,code))return names[code]
  return code.replace(/^(Key|Digit)/,'').replace(/^Numpad/,'Num ')
 }
+const spareKeys=['KeyU','KeyK','KeyN','KeyL','KeyO',...Array.from({length:26},(_,i)=>'Key'+String.fromCharCode(65+i)),...Array.from({length:10},(_,i)=>'Numpad'+i),'Home','End','Insert','Delete','PageUp','PageDown','Backspace','F10']
+const spareKey=map=>spareKeys.find(k=>k!=='KeyH'&&!Object.values(map).includes(k))
 const canAssign=(map,action,physical)=>allowedHotkey(physical)&&
+ (physical!=='KeyH'||action==='KeyH')&&
  (physical!=='MouseMiddle'||action==='MouseMiddle')&&
  !(map[action]==='MouseMiddle'&&actions.some(k=>k!==action&&map[k]===physical))
 function assign(map,action,physical){
  const other=actions.find(k=>map[k]===physical)
- if(other)map[other]=map[action]
+ if(other&&other!==action){
+  // H belongs exclusively to the hood even when the hood is remapped.
+  // A displaced action gets an unused key rather than inheriting H.
+  map[other]=map[action]==='KeyH'&&other!=='KeyH'?spareKey(map):map[action]
+ }
  map[action]=physical
 }
 export function normalizeHotkeys(raw){
  const map=Object.fromEntries(actions.map(k=>[k,k]))
  if(!raw||typeof raw!=='object'||Array.isArray(raw))return map
+ // Before the separate hood action existed, KeyH identified High ready.
+ // Migrate a custom assignment to that action, never reclaim H for it.
+ if(!Object.hasOwn(raw,'KeyU')){
+  raw={...raw}
+  const old=raw.KeyH
+  delete raw.KeyH
+  if(old!=='KeyH'&&allowedHotkey(old))raw.KeyU=old
+ }
  // Older players may already have put free orbit on X. Keep that
  // working by finding a spare keyboard key for the new shoulder action.
  // Other occupied X assignments retain their existing swap behavior.
  if(!Object.hasOwn(raw,'KeyX')&&raw.MouseMiddle==='KeyX'){
   const occupied=new Set([...Object.values(raw),...Object.values(map)])
-  const spare=['KeyU','KeyK','KeyN','KeyL','KeyO',...Array.from({length:26},(_,i)=>'Key'+String.fromCharCode(65+i)),...Array.from({length:10},(_,i)=>'Numpad'+i),'Home','End','Insert','Delete','PageUp','PageDown','Backspace','F10'].find(key=>!occupied.has(key))
+  const spare=spareKeys.find(key=>key!=='KeyH'&&!occupied.has(key))
   if(spare)map.KeyX=spare
  }
  // Accept sparse and older layouts. The first explicit binding wins a
@@ -87,6 +102,7 @@ const contextual={
 }
 export function gameplayKey(bindings,physical){
  if(!bindings)return physical
+ if(physical==='KeyH')return bindings.KeyH==='KeyH'?'KeyH':''
  // A vacated default must stop firing, even when its new key was unassigned.
  const owner=actions.find(k=>bindings[k]===physical)
  if(owner)return owner

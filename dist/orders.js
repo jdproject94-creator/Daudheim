@@ -88,7 +88,7 @@ export function receive(p,id,n=1,mod=null){
  return (n>1?n+' × ':'')+label(id)+(mod?.mounts?'  /  '+fittingNames(mod.mounts):mod?'  /  '+modText(p,id):'')
 }
 const gunStores={Merc:['stk47','pm','val'],Scientist:['pm','val','stk47'],Seeker:['val','pm','stk47'],Remnant:['stk47','val','pm']}
-const saga=['oath','winter','saga']
+const saga=['oath','winter']
 const fieldParts=['holo1','arc1','brake','prong','front','rake','clip','stock']
 export function stock(p,a,tab){
  if(a.id==='broker'){
@@ -101,7 +101,7 @@ export function stock(p,a,tab){
  if(a.kind==='patrol')return tab==='supply'?['water','ration','kit','ammo','rounds','m43']:[]
  if(a.id==='depot'&&tab==='supply')return [...food,'kit',...counterGoods]
  if(a.id==='depot-ammo'&&tab==='supply')return Object.keys(units)
- if(a.faction==='Remnant'&&tab==='armor')return [...saga,'heavy','brim','cache']
+ if(a.faction==='Remnant'&&tab==='armor')return [...saga,'heavy','brim','reeds']
  if(tab==='fittings')return camp?fieldParts.slice():Object.keys(fittings)
  if(tab==='guns'){
   if(camp)return arms.slice(0,2)
@@ -167,7 +167,7 @@ export const recipes=[
  ['hood','lens','noise','Felt lining','Detection −10%'],
  ['vest','spark','speed','Servo weave','Sprint +5%'],
  ['vest','spark','handling','Quick latch','Reload +15%'],
- ['pack','heart','st','Load frame','Stamina +20'],
+ ['pack','heart','st','Reinforced lining','Stamina +20'],
  ['hood','relic','armor','Ceramic weave','Armor +7%']
 ]
 export function repairBill(p,a,id){

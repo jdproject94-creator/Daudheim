@@ -19,9 +19,10 @@ import {fossilEntry} from './threshold.js'
 import {northRoad,inTor,broker,conditions,GRID,LIMIT,places,publicFaction} from './sector.js'
 import {stats,stackIds,items,register,restoreReserves} from './gear.js'
 import {currentArms} from './arsenal-migration.js'
+import {currentPacks} from './pack-retirement.js'
 import {guns} from './arsenal.js'
 import {registerTime} from './registry.js'
-const keys='chainSmoke nextFullSmoke smokeUntil skyDose skyBurn burnU burnV legalNotice identity x z y vy yaw pitch st hp locker torClearUntil hollowPacks lensSettings mounts stkModes serial positions boltLog boltFinds gear bag gun hotbarSlot mag level xp kills credits lit ledger job side chosen pin elapsed hunger thirst sleep skills points firstTape recorder event nextEvent eventNo drops searched harvest detector factions work reputation calls learned discovered mods scanning attrition bivouac wildlife crouch cacheState fieldCases lore condition life inMessel rim pitTime hoist crossings lastLanding courtyard'.split(' ')
+const keys='chainSmoke nextFullSmoke smokeUntil skyDose skyBurn burnU burnV legalNotice identity hoodDown x z y vy yaw pitch st hp locker torClearUntil hollowPacks lensSettings mounts stkModes serial positions boltLog boltFinds gear bag gun hotbarSlot mag level xp kills credits lit ledger job side chosen pin elapsed hunger thirst sleep skills points firstTape recorder event nextEvent eventNo drops searched harvest detector factions work reputation calls learned discovered mods scanning attrition bivouac wildlife crouch cacheState fieldCases lore condition life inMessel rim pitTime hoist crossings lastLanding courtyard'.split(' ')
 const serialFields=['hp','shot','x','z','chase','cool','facing','walk','stride','cloak','veilTime','veilDelay','flankTime','hunting','angle','spin','reveal']
 const pick=(obj,names)=>Object.fromEntries(names.map(k=>[k,obj[k]]))
 function featureKey(o,pos=o){return (o.core?.kind!=null?'wunder':o.id||o.name)+'@'+Math.round(pos.x*10)+','+Math.round(pos.z*10)}
@@ -33,7 +34,7 @@ export function snapshot(p,land,t){
  data.thermal=newThermal(p.thermal)
  data.hotbar=readBar(p,p.hotbar)
  data.nextPulse=p.emission?.next??0
- data.daudheim=9;data.watershed=1;data.orum=1;data.equipmentRevision=2;data.healthRevision=11;data.rigRevision=1;data.armsRevision=1;data.grid=GRID;data.seen=[...p.seen]
+ data.daudheim=9;data.watershed=1;data.orum=1;data.equipmentRevision=2;data.healthRevision=11;data.rigRevision=1;data.armsRevision=1;data.packRevision=1;data.grid=GRID;data.seen=[...p.seen]
  data.known=[...p.known].map(o=>featureKey(o))
  data.animals=[]
  for(const d of land.dens)d.slots.forEach((slot,i)=>{
@@ -253,7 +254,7 @@ function lodgeRecord(data,site){
 export function restore(p,s,land,t,spawn){
  // A single checkpoint can be retried several times before the next save.
  // Never rescale a route or move a nested pin in the source checkpoint.
- const d=currentArms(lodgeRecord(s.data.watershed&&s.data.clockStart!=null?s.data:structuredClone(s.data),land.ruins[0]))
+ const d=currentPacks(currentArms(lodgeRecord(s.data.watershed&&s.data.clockStart!=null?s.data:structuredClone(s.data),land.ruins[0])))
  Object.assign(p,pick(d,[...keys,...stackIds].filter(k=>Object.hasOwn(d,k))))
  // Older snapshots contain authored place names. Leave identity and user input alone.
  for(const entry of [p.pin,p.side,p.job,p.event,p.cacheState?.parcel,...(p.calls||[]),...(p.lore||[]),
@@ -285,6 +286,7 @@ export function restore(p,s,land,t,spawn){
  if(p.pin?.name==='The Seven Voices'&&p.pin.x===42&&p.pin.z===94)Object.assign(p.pin,{x:527,z:438})
  restoreClock(p,d)
  p.identity=savedIdentity(d)
+ p.hoodDown=d.hoodDown===true
  if(p.identity.faction==='Draugr'&&!p.legalNotice)p.legalNotice='read'
  registerTime(p)
  p.firstTape=d.firstTape??2
@@ -413,7 +415,7 @@ function valid(s){
 // or an imported save. Never mutate the source or overwrite its backup.
 function checked(s){
  if(!s?.data)return null
- const save={...s,data:currentArms(s.data)}
+ const save={...s,data:currentPacks(currentArms(s.data))}
  if(save.location==='Nordfunk')save.location='Forster’s Camp'
  return valid(save)?save:null
 }

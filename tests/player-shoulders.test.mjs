@@ -42,7 +42,7 @@ test('both shoulder rings stay sealed through equipment and pose changes',()=>{
   p.identity={gender,coat}
   for(const vest of [null,'vest','scout','heavy','ghost','eclipse','winter','bastion','ion','reeds']){
    p.gear.vest=vest
-   p.gear.pack=coat?'pack':null
+   p.gear.pack=null
    for(let frame=0;frame<48;frame++){
     p.sprint=Number(frame>=16&&frame<32)
     p.ads=Number(frame>=32)

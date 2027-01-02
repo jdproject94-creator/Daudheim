@@ -310,7 +310,7 @@ test('walking owns idle facing, the pointer owns deliberate aim and the opening 
   assert.ok(rig.camera.userData.panOffset.length()<.1)
   assert.equal(look.w,1,'release resumes the look corridor')
   const oldYaw=p.yaw
-  for(let i=0;i<25;i++)rig.step(p,1/60,{lean:1})
+  rig.orbit(.6);for(let i=0;i<25;i++)rig.step(p,1/60,{})
   assert.ok(Math.abs(p.yaw-oldYaw)<1e-6,'rotating camera alone leaves world gaze unchanged')
   assert.ok(Math.abs(look.x-anchor.x+30*Math.sin(p.yaw))<1e-6)
   rig.enabled=false;rig.step(p,1/60,{})

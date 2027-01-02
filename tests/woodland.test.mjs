@@ -411,3 +411,38 @@ test('off-camera crowns beyond the old shadow radius remain in the directional p
  assert.ok(extended>100)
  t.diagnostic('Retained '+extended+' previously excluded crown samples; peak '+peak+' casters, peak directional/local ratio '+peakRatio.toFixed(2))
 })
+
+test('bounded 72m isometric directional map retains packed crowns across pan and fixed-sun motion',async t=>{
+ const {sunRig}=await import('../dist/illumination.js')
+ const {sunCoverage,sunCasterVolume}=await import('../dist/shadow-volume.js')
+ globalThis.document={createElement:canvas}
+ t.after(()=>{delete globalThis.document})
+ const walls=[],scene=new T.Scene(),trees=forest(scene,walls,[],false),sun=new T.DirectionalLight()
+ const camera=new T.OrthographicCamera(-21.3,21.3,12,-12,.18,75),eye=new T.Vector3()
+ camera.aspect=1.775;camera.userData.fieldOverhead=true;camera.userData.operatingPoint=eye;camera.userData.panOffset=new T.Vector2()
+ scene.add(sun);const follow=sunRig(scene,sun,1024),volume=sunCasterVolume()
+ let peak=0,verified=0
+ const batches=trees.root.children.filter(m=>m.name==='Dornwald • near trunks')
+ for(const [x,z] of [[-172,154],[178,84],[81,-803],[790,75],[46,748],[-919,70]])for(const [px,pz] of [[0,0],[6,4],[-6,-4]]){
+  eye.set(x,ground(x,z)+1.68,z);camera.userData.panOffset.set(px,pz)
+  camera.position.set(x+px-25,eye.y+26,z+pz+25);camera.lookAt(x+px,eye.y,z+pz);camera.updateMatrixWorld()
+  for(const elevation of [15,60]){
+   const a=elevation*Math.PI/180,key=new T.Vector3(.7*Math.cos(a),Math.sin(a),.714*Math.cos(a)).normalize(),coverage=sunCoverage(eye,camera)
+   follow(coverage.center,key,coverage.extent);scene.updateMatrixWorld(true);sun.shadow.updateMatrices(sun)
+   volume.set(coverage.center,key,coverage.extent)
+   trees.update(x,z,1,camera,.009,365,0,0,0,key,coverage)
+   assert.equal(walls.treeView.shadowDropped,0,'caster budget exhausted')
+   peak=Math.max(peak,walls.treeView.shadowCasters)
+   const packed=new Set()
+   for(const mesh of batches){assert.ok(mesh.count<=480);for(let i=0;i<mesh.count*16;i+=16)packed.add(mesh.instanceMatrix.array[i+12]+','+mesh.instanceMatrix.array[i+14])}
+   const c=coverage.center,r=volume.reach
+   for(let cx=Math.floor((c.x-r)/32);cx<=Math.floor((c.x+r)/32);cx++)for(let cz=Math.floor((c.z-r)/32);cz<=Math.floor((c.z+r)/32);cz++){
+    const cell=walls.trees.get(cx+2048*cz);if(!cell)continue
+    for(let i=0;i<cell.length;i+=6){const [u,v,h,size]=cell.subarray(i,i+4),uv=new T.Vector3(u,h+10.5*size,v).applyMatrix4(sun.shadow.matrix)
+     if(uv.toArray().every(n=>n>.02&&n<.98)){assert.ok(packed.has(u+','+v),'missing isometric crown');verified++}
+    }
+   }
+  }
+ }
+ assert.ok(verified>100);t.diagnostic('iso directional crown samples '+verified+'; peak '+peak+' retained casters at unchanged capacity')
+})

@@ -20,6 +20,20 @@ export function shoulderLookLead(mx,my,forward,right,shoulder,pointing,aiming){
  const y=(pointing?.61*edge(my):0)+.34*clamp(forward,-1,1)
  return {x:clamp(x,-1,1)*shoulder,y:clamp(y,-1,1)*shoulder}
 }
+// Lean is a temporary visual offset, never an orbit or movement of the
+// operative. Sweep the same head-sized world volume used by walking views.
+export function overheadLean(p,previous,request,dt,blocked){
+ const target=p.sprint>.1||p.vy||p.y>0||p.consume||p.skin?0:clamp(request||0,-1,1)
+ let amount=previous+(target-previous)*(1-exp(-dt*15))
+ if(abs(amount)<.002)return 0
+ if(blocked)for(let i=1;i<=10;i++){
+  const h=amount*i*.047
+  if(blocked(p.x+cos(p.yaw)*h,p.z-sin(p.yaw)*h,.14,(p.y||0)+1.45-.59*(p.stance||0),.35)){
+   amount*=(i-1)/10;break
+  }
+ }
+ return amount
+}
 export const idleHeading=(bearing,forward,right)=>bearing+atan2(-right,forward)
 // A velocity-limited turn eases into a pivot and brakes near alignment.
 // Cursor aiming still owns the existing immediate, exact look direction.
@@ -223,7 +237,7 @@ export function isometric(scene,bar,entries,body,phys,cam,canvas,land,stories,ta
  const doors=doorLabels(land,entries,stories,phys)
  const travelPivot={velocity:0}
  let shoulderSide=1,shoulderGoal=1
- let mask,orbitPending=0,turn=0,zoom=cameraSpan.start,span=zoom,mx=0,my=0,pointing=false,pointerDirty=false,cursorInside=false,tracked,previousPitch=0,aimWeight=0,clearanceExtra=0,shoulderPitchExtra=0
+ let mask,orbitPending=0,lean=0,zoom=cameraSpan.start,span=zoom,mx=0,my=0,pointing=false,pointerDirty=false,cursorInside=false,tracked,previousPitch=0,aimWeight=0,clearanceExtra=0,shoulderPitchExtra=0
  const api={camera,bearing,cursor,sight,get left(){return (mx+1)*50},get top(){return (1-my)*50},enabled:true,active:false,slow:false,motionVersion:0,
   swapShoulder(){
    if(!api.active||camera.userData.shoulderWeight<.1)return false
@@ -253,19 +267,17 @@ export function isometric(scene,bar,entries,body,phys,cam,canvas,land,stories,ta
     if(tracked)api.motionVersion++
     travelPivot.velocity=0;api.cancelOrbit()
     if(tracked===p)p.pitch=previousPitch
-    mask?.reset();sight.hide();depth.end();tracked=null;pointing=pointerDirty=cursorInside=false;api.slow=false;pan.set(0,0);panOffset.set(0,0);turn=aimWeight=aimOpening.w=foliageAim.w=foliageLook.w=camera.userData.horizonWeight=camera.userData.shoulderWeight=clearanceExtra=shoulderPitchExtra=0;api.clearFocus();doors.clear();return
+    p.isoLean=lean=0
+    mask?.reset();sight.hide();depth.end();tracked=null;pointing=pointerDirty=cursorInside=false;api.slow=false;pan.set(0,0);panOffset.set(0,0);aimWeight=aimOpening.w=foliageAim.w=foliageLook.w=camera.userData.horizonWeight=camera.userData.shoulderWeight=clearanceExtra=shoulderPitchExtra=0;api.clearFocus();doors.clear();return
    }
    anchor.set(p.x,ground(p.x,p.z)+p.y+.83-.31*(p.stance||0),p.z)
    if(tracked!==p||focus.distanceToSquared(anchor)>16){
     if(tracked!==p)previousPitch=p.pitch
-    tracked=p;api.motionVersion++;travelPivot.velocity=0;focus.copy(anchor);pan.set(0,0)
+    tracked=p;api.motionVersion++;travelPivot.velocity=0;focus.copy(anchor);pan.set(0,0);lean=0
    }
    focus.lerp(anchor,1-exp(-dt*(10+7*shoulderWeight(span))))
-   // Q/E share the remappable lean bindings only while the field view is live.
-   const desired=-(input.lean||0)*1.78*scenicOrbitScale(span)
-   const settle=1-exp(-dt*15)
-   api.bearing+=desired*dt+(turn-desired)*settle/15
-   turn+=(desired-turn)*settle
+   // Q/E retain their lean role in every view. Only free orbit rotates.
+   p.isoLean=lean=overheadLean(p,lean,input.lean,dt,phys.player?.blocked)
    const orbitStep=orbitPending*(1-exp(-dt*22))
    api.bearing+=orbitStep;orbitPending-=orbitStep
    span+=(zoom-span)*(1-exp(-dt*zoomSmoothing(span,zoom)))
@@ -326,6 +338,11 @@ export function isometric(scene,bar,entries,body,phys,cam,canvas,land,stories,ta
    camera.position.z-=s*shoulderAcross
    camera.position.x+=panOffset.x
    camera.position.z+=panOffset.y
+   // A small lateral camera glide communicates the lean without rolling
+   // the horizon, moving the feet, or changing contact/interaction rules.
+   const shoulderLean=lean*.24*(1-.60*frame.shoulder)
+   camera.position.x+=cos(p.yaw)*shoulderLean
+   camera.position.z-=sin(p.yaw)*shoulderLean
    if(frame.shoulder){
     camera.getWorldDirection(back)
     const shift=shoulderClearance(camera.position,back,frame.shoulder)

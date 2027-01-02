@@ -95,3 +95,17 @@ test('the field survey offers only named, dry playable starts',()=>{
  }
  assert.equal(fieldEntry('unknown'),undefined)
 })
+
+test('all timber decks share the darker authored grain without bright painted wheel stripes',()=>{
+ const scene=new Scene();trestles(scene,[],{register(){}})
+ assert.equal(scene.children.length,bridges.length)
+ const map=scene.children[0].material.map
+ assert.ok(scene.children.every(mesh=>mesh.material.map===map))
+ let a=0,b=0,na=0,nb=0
+ for(let y=0;y<32;y++)for(let x=0;x<128;x++){
+  const lane=Math.abs(Math.abs(x-64)-18),red=map.image.data[(y*128+x)*4]
+  if(lane<4+Math.sin(y*.25)){a+=red;na++}
+  else if(lane>=6&&lane<12){b+=red;nb++}
+ }
+ assert.ok(Math.abs(a/na-b/nb)<3,'Former wheel lane should match nearby plank grain')
+})

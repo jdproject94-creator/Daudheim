@@ -90,7 +90,7 @@ function roll(o,cycle,spoiled){
   else if(r()<.61)box(o.faction==='Merc'?'m43':'rounds',o.faction==='Merc'?10:3)
  }else if(o.kind==='patrol'){
   box(o.elite?'ammo':one(['rounds','m43','ammo']),o.elite?9:16);give(one(['ration','kit','water']));junk()
-  if(o.elite||r()<.21)give(one(['cap','scout','cache','skarn']),1,{k:one(['handling','speed','armor']),rank:1+floor(r()*2)})
+  if(o.elite||r()<.21)give(one(['cap','scout','marten','skarn']),1,{k:one(['handling','speed','armor']),rank:1+floor(r()*2)})
  }else if(o.kind==='casualty'){
   give(one(['sample','sample','watch','locket']));box('rounds',9);give('bolts',3)
   if(r()<.35)give(one(['kit','battery','coffee']))
@@ -107,7 +107,7 @@ function roll(o,cycle,spoiled){
  else if(o.kind==='air'){
   give('kit');give('water');box(o.faction==='Merc'?'m43':'ammo',15)
   if(o.faction==='Scientist'){give('sample',2);give('battery');give('coffee')}
-  if(o.faction==='Merc'){box('m43',24);give(one(['pack','scout','cap']),1,{k:'handling',rank:2})}
+  if(o.faction==='Merc'){box('m43',24);give(one(['vest','scout','cap']),1,{k:'handling',rank:2})}
   if(o.faction==='Seeker'){box('rounds',9);give('stew');give('watch');give('scrap',3)}
   if(o.faction==='Remnant'){box('m43',24);give('tusk');give('locket');give('tobacco')}
  }else if(o.kind==='trader'){give('watch');give('coffee');give('wire',3);box('ammo',6)}
