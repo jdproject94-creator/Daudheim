@@ -1,25 +1,69 @@
-// Registration in the 291 × 210 field of the supplied isolated insignia.
-// The same paths are used by the full-size SVGs, decal bake and canvas signs.
-const outline='M0 105C37 62 91 31 145.5 31S254 62 291 105C254 148 200 179 145.5 179S37 148 0 105ZM10 105C47 65 96 39 145.5 39S244 65 281 105C244 145 195 171 145.5 171S47 145 10 105Z'
-const eclipse='M149 70A35 35 0 1 0 149 140C114 129 114 81 149 70Z'
-const pupil='M145.5 62a43 43 0 1 0 0 86a43 43 0 1 0 0-86Z'
-const ring='M145.5 21.5a83.5 83.5 0 1 0 0 167a83.5 83.5 0 1 0 0-167ZM145.5 29.5a75.5 75.5 0 1 0 0 151a75.5 75.5 0 1 0 0-151Z'
-const arcs='M78.5 37A95 95 0 0 1 212.5 37L206 37A91.5 91.5 0 0 0 85 37ZM78.5 173A95 95 0 0 0 212.5 173H206A91.5 91.5 0 0 1 85 173ZM143.5 0h4v24h-4ZM143.5 186h4v24h-4Z'
-const aperture='M4 105C41 64 94 35 145.5 35S250 64 287 105C250 146 197 175 145.5 175S41 146 4 105Z'
-export function artwork(ink='#10203b',silver='#93a4b4'){
- const dial=Array.from({length:32},(_,i)=>{
-  const r=i*Math.PI/16,d=i%4?1.22:2
-  return [[68,-d],[68,d],[i%4?60:52,d],[i%4?60:52,-d]].map(([x,y],k)=>
-   (k?'L':'M')+(145.5+x*Math.cos(r)-y*Math.sin(r)).toFixed(2)+' '+(105+x*Math.sin(r)+y*Math.cos(r)).toFixed(2)).join('')+'Z'
- }).join('')
- return [[arcs,silver],[ring+dial,silver,aperture],[outline,ink],[pupil+eclipse,ink],...(silver===ink?[]:[[eclipse,silver]])]
+// Deep Pool. Keep the two curved banks continuous at inventory scale.
+const letter=[5,63,19,10,36,10,50,35,64,10,81,10,95,63,74,58,68,37,50,65,32,37,26,58]
+function bank(x,y,width,depth){
+ const points=[]
+ for(let k=1;k<=16;k++){
+  const t=k/16
+  points.push(x+width*t,y+2*t*(1-t)*depth)
+ }
+ return points
 }
-export function drawEye(ctx,ink,silver=ink){
- ctx.save();ctx.translate(0,14);ctx.scale(100/291,100/291)
- for(const [d,c,mask] of artwork(ink,silver)){
-  ctx.save()
-  if(mask)ctx.clip(new Path2D(mask))
-  ctx.fillStyle=c;ctx.fill(new Path2D(d),'evenodd');ctx.restore()
+const pool=[4,71,31,60,38,70,25,74,...bank(25,74,50,11),62,70,69,60,96,71,96,80,...bank(96,80,-92,32)]
+const sounding=[44,6,56,6,56,17,50,25,44,17]
+export const mimirStencil=[letter,pool,sounding]
+// The pack lid stretches pixels horizontally. Use the approved stepped cut.
+const label=[
+ '.....+.....','..##.+.##..','..##...##..','..###.###..','.#########.',
+ '.###.#.###.','.##..#..##.','###..#..###','##.......##','...#...#...',
+ '.####.####.','##.......##','####...####','..#######..','....###....'
+]
+export function packStamp(pixel,x,y,ink,accent){
+ label.forEach((row,j)=>[...row].forEach((c,i)=>{
+  if(c!=='.')pixel(x+i,y+j,c==='+'?accent:ink)
+ }))
+}
+export function drawMimir(ctx,ink,accent=ink,x=0,y=0,size=100){
+ ctx.save()
+ ctx.translate(x,y);ctx.scale(size/100,size/100)
+ for(const poly of mimirStencil){
+  ctx.beginPath()
+  ctx.moveTo(poly[0],poly[1])
+  for(let i=2;i<poly.length;i+=2)ctx.lineTo(poly[i],poly[i+1])
+  ctx.closePath();ctx.fillStyle=poly===sounding?accent:ink;ctx.fill()
  }
  ctx.restore()
+}
+// Pixel-centre sampling keeps the tent, case and garment prints crisp.
+// y is the top of the printed area, excluding the square stencil margin.
+export function printMimir(pixel,x,y,w,h,ink,accent=ink){
+ for(const poly of mimirStencil)for(let j=0;j<h;j++){
+  const v=(j+.5)*100/h
+  const xs=[]
+  for(let a=0,b=poly.length-2;a<poly.length;b=a,a+=2){
+   if((poly[a+1]>v)!==(poly[b+1]>v))
+    xs.push(poly[a]+(poly[b]-poly[a])*(v-poly[a+1])/(poly[b+1]-poly[a+1]))
+  }
+  xs.sort((a,b)=>a-b)
+  for(let k=0;k<xs.length;k+=2)
+   for(let i=Math.ceil(xs[k]*w/100-.5);i<xs[k+1]*w/100-.5;i++)
+    pixel(x+i,y+j,poly===sounding?accent:ink)
+ }
+}
+export function labPlate(pixel,word,title,detail,ink,secondary,accent,width=48){
+ const w=width===39?24:33
+ printMimir(pixel,8+Math.floor((width-w)/2),15,w,34,ink,accent)
+ // Five columns keep the M distinct from the H on the older crate stencil.
+ if(title==='MIMIR'){
+  const letters={M:[17,27,21,17,17],I:[7,2,2,2,7],R:[14,9,14,10,9]}
+  let x=58
+  for(const c of title){
+   const width=c==='M'?5:c==='I'?3:4
+   letters[c].forEach((row,y)=>{
+    for(let u=0;u<width;u++)if(row&(1<<(width-u-1)))
+     for(let i=0;i<2;i++)for(let j=0;j<4;j++)pixel(x+2*u+i,10+4*y+j,ink)
+   })
+   x+=width*2+5
+  }
+ }else word(title,11,ink,3,89)
+ word(detail,39,secondary,2,89)
 }

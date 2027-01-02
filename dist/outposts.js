@@ -1,3 +1,4 @@
+import {drawMimir} from './mimir-mark.js'
 import {marketWorks} from './field-works.js'
 import {campRange} from './ranging.js'
 import {residentAppearance} from './service-kit.js'
@@ -35,7 +36,10 @@ function markings(make,rnd){
    ['14  OCT  /  01',red],['15  OCT  /  02',blue],['16  OCT  /  03',coal],['17  OCT  /  04',red]]
   banners.forEach(([text,bg],i)=>tile(i,(i%4)*256,Math.floor(i/4)*64,256,64,bg,()=>{
    g.strokeStyle=ochre;g.lineWidth=2;g.strokeRect(5,5,246,54)
-   ink(text,128,34,36,216)
+   if(i===8){
+    drawMimir(g,'#ead9b6',ochre,12,3,58)
+    ink(text,158,34,32,168)
+   }else ink(text,128,34,36,216)
   }))
   tile('map',0,256,512,320,'#b0ac85',()=>{
    for(let i=0;i<4400;i++){

@@ -1,3 +1,4 @@
+import {labPlate} from './mimir-mark.js'
 // Pixel stencils shared by the work yards and their interiors. Close-up
 // clutter lives on actual surfaces. None of these plates face the camera.
 export function campPaint({tile,pixel,panel,word,R}){
@@ -120,6 +121,6 @@ export function campPaint({tile,pixel,panel,word,R}){
   word('7.62',9,paper,5);word('120 / LOS 14',40,amber,2)
  })
  tile('sample',0x475d60,()=>{
-  word('MIMIR',7,paper,5);word('FELDLABOR',41,ice,2)
+  labPlate(pixel,word,'MIMIR','FELDLABOR',paper,ice,amber,39)
  })
 }

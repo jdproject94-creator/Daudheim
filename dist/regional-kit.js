@@ -1,3 +1,4 @@
+import {labPlate} from './mimir-mark.js'
 import {watchWorks} from './watch-works.js'
 import {tradeDetail} from './trade-detail.js'
 import {six,spur} from './survey-wrecks.js'
@@ -10,7 +11,8 @@ export function fieldPaint({tile,panel,pixel,word,R}){
   ['lot','TROSS','FREIGHT / 8',0x514431],['pit','GRAT','SEIL / 02',0x394242]
  ])tile(id,colour,()=>{
   panel(6,4,116,1,0xd9cd9e);panel(6,59,116,1,0xd9cd9e)
-  word(cap,11,0xe3dec0,4);word(sub,40,0xcabf9e)
+  if(cap==='MIMIR')labPlate(pixel,word,cap,sub,0xe3dec0,0xcabf9e,0xf6b257)
+  else{word(cap,11,0xe3dec0,4);word(sub,40,0xcabf9e)}
  })
  tile('masonry',0xbcbeb1,()=>{
   for(let y=0;y<64;y+=16){

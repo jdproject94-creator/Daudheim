@@ -205,7 +205,7 @@ Treat a faction as an organization with supplies, obligations and internal disag
 |---|---|---|
 | Field Operatives | Registered exploration, recordings, patrols and route security | Institutional kit, shared M01 fit and single-lens chest recorder on duty; personal autonomous Mimir OD-04 observation unit |
 | Draugr | Housing, income and a future after legal death | A legal and social status. Residents can be allies. Never infer hostility from the name. |
-| Mimir Institute | Repeatable observations, survey work and samples | Look for the pale yoke, eclipse eye and chest monitor. Give researchers specific limits to their knowledge. |
+| Mimir Institute | Repeatable observations, survey work and samples | Look for the pale yoke, Deep Pool emblem and chest monitor. Give researchers specific limits to their knowledge. |
 | Trossmen | Freight, resupply, road intelligence and trade | Masks, load-bearing kit and a readable distinction between guards and carriers |
 | The Remnant | Independent homes, shared work and the ecology supporting settlement | A dispute about land, risk and resources. Give residents practical reasons to disagree. |
 | Rogues | Raids on travellers, cargo and competitors | Split-coin insignia. Risk and likely return influence aggression. |
@@ -700,7 +700,9 @@ The alternate Respirator retains the aqua lenses and raised optics. Its rolled s
 
 **Shared surface · v264.** The chest planes meet at a narrow sternum. Preserve the scapular planes, curved mitten with a separate thumb, tapered forearms and planted feet on both builds. The third-person hand stays distinct from the articulated B.8 hand. Clothing substitutes for covered skin. Keep the established garment measurements and sleeve fit when sculpting exposed anatomy.
 
-**Mimir field issue · v265.** The pale yoke, slate jacket, environmental monitor and specimen belt identify a researcher. Use the eclipse eye on the chest, sleeves and helmet. The open visor retains the M01 face. Keep the harness on the body when the pack comes off. Check the pack against the ribs on both builds and keep the hand reader clear during station work.
+**Mimir field issue · v313.** The pale yoke, slate jacket, environmental monitor and specimen belt identify a researcher. The padded straps follow the shoulders and carry a framed monitor above the sample cases. Paint folds and seams into the slate fabric and keep the instrument markings legible. The open visor retains the M01 face. Keep the harness on the body when the pack comes off. Check the pack against the ribs on both builds and keep the hand reader clear during station work.
+
+**Deep Pool · v313.** The Institute’s M descends into a curved well with an amber survey marker above it. Print the mark in slate on the pale yoke, both sleeves and the helmet. Reverse it to weathered ivory on the specimen pack, flags and dark station signs. Use the same silhouette on the research shelter, lab bunker, Station Six, equipment plates and contact badges. Keep the strata beside the mark on wide panels. At pack scale use the dedicated pixel stencil.
 
 **Forster.** Keep the M01 proportions and facial planes. The clouding in one eye, windburn at the cheekbones, grey hair and beard belong to this face. Keep the head bare. Check the woven edges of the blue wool at the neck, wrists and hem, the pin at the throat and the fall of cloth below the belt. Watch the wrist at the kettle lip and the scraper against the hide. The hand touching the skin should steady it as the working hand draws down. During the turn onto the pillow, keep the lower elbow in front of his chest. The free hand settles on the wool. Check both arms on the way up as well.
 Use the same base family for player, patrol, resident, service staff and guest. Fit equipment to the body. Keep shoulders broad enough to support the garment, torso depth credible in profile, elbows and wrists at comfortable reach and feet planted. Use a faceted A-pose to review front, side, back and both three-quarter views. Check head volume, front neck thickness and ears before hair hides the silhouette.
@@ -1651,3 +1653,5 @@ Camp tin alarm remains a localized physical cue. Its near-field gain is unchange
 **Revision 140 · 1 January 2027.** Build v311 refines the shared M01 head geometry and facial normals for all 16 presets. The original texture coordinates, skin artwork, rig weights and triangle count are unchanged.
 
 **Revision 141 · 1 January 2027.** Build v312 aligns Wardbore-12 viewer movement with the patrol rig and seats the sling on the fitted shoulder. Uniform checks now distinguish sewn Mimir insignia from armbands and verify wrist contact on both builds.
+
+**Revision 142 · 1 January 2027.** Build v313 introduces the Deep Pool emblem and fitted Mimir expedition kit. The detachable pack, open visor and existing equipment slots remain in use.

@@ -491,6 +491,10 @@ node tools/operative-model.mjs /absolute/path/Trossman.glb --trossman
 - The save API still accepts JSON snapshots. The storage adapter keeps small saves in JSON and compresses larger ones with the bundled zlib codec above 65,535 characters. Decode both generations before validating. Preserve the previous backup when the current slot cannot be read.
 - Run node --test tests/field-life.test.mjs and replay tools/combat-bench.mjs on both builds. Record roster, shots, death frames, poses and any differences in off-duty movement before comparing timings.
 
+## Mimir expedition gear and identity · v313
+
+Use `mimir-mark.js` for Deep Pool stencils, field signs and faction UI. Keep the legacy SVG filenames for existing references. Match the helmet and sleeve bake in `mimir/expedition.png` to the stencil. The coat and removable pack share the 256 × 256 nearest-filtered sheet in `mimir-panels.js`. Preserve the sleeve triangle bindings and keep the webbing attached to the jacket. Use `packStamp` for the 11 × 15 label on the lid. Run the Mimir identity, panel, expedition and body-fit tests on changes.
+
 ## Mimir expeditions and recovery · v198
 
 - Regenerate `dist/mimir-routes.js` with `node tools/mimir-routes.mjs` after changing approach terrain, obstacles, hazards or objectives. Check the ten approaches and the standing positions at each of the three labs. Keep the two Nadel site IDs distinct. Use the generated points in both directions and for the search.

@@ -1,4 +1,4 @@
-import {drawEye} from './mimir-mark.js'
+import {drawMimir} from './mimir-mark.js'
 // The field painters work with one sheet of stencils, battered road signs
 // and whatever planks they can pry off a door. Each site uses one draw call.
 import * as T from './lib/three.module.min.js'
@@ -70,7 +70,7 @@ export function signshop({canvas,surface,rect,beam,metal,wood}){
   }else if(type==='Remnant'){
    trace(c,8,44,97,44,3,83,37,17,74,17,23,86,90)
   }else if(type==='Scientist'){
-   drawEye(g,c,'#91a1b1')
+   drawMimir(g,c,'#eca754')
   }else if(type==='Seeker'){
    for(const polygon of insignia[4])trace(c,0,...polygon)
   }else if(type==='ahead'){

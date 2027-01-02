@@ -1,3 +1,4 @@
+import {surveyFabric,cut} from './mimir-panels.js'
 import * as T from './lib/three.module.min.js'
 import {equipment} from './mimir-atlas.js'
 import {headLimits} from './cast-face.js'
@@ -7,32 +8,33 @@ import {pattern} from './m01-patterns.mjs'
 // Bake opaque trim into the same indexed mesh as the part it follows.
 const V=(...p)=>new T.Vector3(...p)
 const ink=0x20252a,steel=0x858987,web=0x413f39,blue=0x465c71,pale=0xdadbd1
-const canvas=[238,365,53,92],leather=[297,365,51,83]
 const cache=new Map()
 const glass=new T.MeshLambertMaterial({color:0x9ebed2,transparent:true,opacity:.24,depthWrite:false,flatShading:true,side:T.DoubleSide})
 glass.forceSinglePass=true
 function build(key,paint,material=equipment()){
  if(cache.has(key))return cache.get(key).clone()
+ const carrier=material.userData.surveyPanels===true
+ const size=carrier?256:512
+ const nullUV=carrier?[254,254,0,0]:[510,510,0,0]
  const pos=[],col=[],uv=[],ix=[]
- function quad(c,a,b,d,e,[x=508,y=507,w=0,h=0]=[]){
+ function quad(c,a,b,d,e,[x,y,w,h]=carrier?nullUV:[508,507,0,0]){
   const i=pos.length/3,rgb=new T.Color(c)
   for(const p of [a,b,d,e]){pos.push(...p.map(t=>t*.001));col.push(...rgb)}
-  for(const [u,v] of Array.isArray(x)?[x,y,w,h]:[[x,y+h],[x+w,y+h],[x+w,y],[x,y]])uv.push((u+.5)/512,(v+.5)/512)
+  for(const [u,v] of Array.isArray(x)?[x,y,w,h]:[[x,y+h],[x+w,y+h],[x+w,y],[x,y]])uv.push((u+.5)/size,(v+.5)/size)
   ix.push(i,i+1,i+2,i,i+2,i+3)
  }
  function box(c,x,y,z,w,h,d,patch,rz=0,rx=0,ry=0){
   const rot=new T.Euler(rx,ry,rz)
   const v=Array.from({length:8},(_,i)=>V((i&1?.5:-.5)*w,(i&2?.5:-.5)*h,(i&4?.5:-.5)*d).applyEuler(rot).add(V(x,y,z)).toArray())
   for(const [a,b,f,g] of [[4,5,7,6],[1,0,2,3],[0,4,6,2],[5,1,3,7],[2,6,7,3],[0,1,5,4]])
-   quad(patch&&a!==4&&a!==1?(0x494941):c,v[a],v[b],v[f],v[g],a===4||a===1?patch:nullUV)
+   quad(patch&&a!==4&&a!==1?(carrier?0xbbbdba:0x494941):c,v[a],v[b],v[f],v[g],a===4||a===1?patch:carrier&&patch?cut.rubber:nullUV)
  }
- const nullUV=[510,510,0,0]
  function strap(c,a,b,w,d){
   const [x,y,z]=b.map((v,i)=>v-a[i])
   box(c,...a.map((n,i)=>(n+b[i])*.5),w,Math.hypot(x,y,z)+2,d,nullUV,-Math.atan2(x,Math.hypot(y,z)),Math.atan2(z,y))
  }
  // Chamfered case with a recessed edge and a rectified front panel.
- function casework(x,y,z,w,h,depth,bevel,patch,edge=ink,angle=0){
+ function casework(x,y,z,w,h,depth,bevel,patch,edge=0xe1e4e3,angle=0){
   const rim=[[bevel,0],[w-bevel,0],[w,bevel],[w,h-bevel],[w-bevel,h],[bevel,h],[0,h-bevel],[0,bevel]]
   const [u,v,du,dv]=patch
   const coord=([a,b])=>[u+a*du/w,v+b*dv/h]
@@ -40,8 +42,11 @@ function build(key,paint,material=equipment()){
   const pt=([a,b],d,k=1)=>V((a-w/2)*k,(h/2-b)*k,d).applyEuler(turn).add(V(x,y,z)).toArray()
   for(let i=0;i<8;i++){
    const a=rim[i],b=rim[(i+1)%8]
-   quad(edge,pt(a,-depth),pt(b,-depth),pt(b,-3),pt(a,-3))
-   quad(0x797973,pt(a,-3),pt(b,-3),pt(b,0,.95),pt(a,0,.95))
+   const span=Math.hypot(b[0]-a[0],b[1]-a[1])
+   const side=[224,0,Math.min(15,depth*.26),Math.min(63,span*.28)]
+   quad(edge,pt(a,-depth),pt(b,-depth),pt(b,-3),pt(a,-3),
+    [[224,0],[224,side[3]],[224+side[2],side[3]],[224+side[2],0]])
+   quad(a[1]+b[1]<h?0x596568:0x2c3539,pt(a,-3),pt(b,-3),pt(b,0,.95),pt(a,0,.95),[0,225,Math.min(63,span*.26),1])
   }
   for(let i=1;i<7;i+=2){
    const face=[rim[0],rim[i],rim[i+1],rim[i+2]]
@@ -70,7 +75,24 @@ function build(key,paint,material=equipment()){
    if(j>0&&j<9)quad(c,point(0,depth),point(j,depth),point(j+1,depth),point(0,depth))
   }
  }
- const split=paint({casework,quad,box,loft,strap,disc,count:()=>pos.length/3})
+ // Six corners in the plane of each webbing joint. Adjacent lengths
+ // share their end profiles even where the padded strap turns over the back.
+ function tape(a,b,print=cut.web){
+  const ring=([x,y,z,w,roll,thick=16,slope=0])=>{
+   const t=roll*Math.PI/180,sy=Math.sin(t),cz=Math.cos(t)
+   return [[-1,.54],[-.68,1],[.68,1],[1,.54],[1,-.78],[-1,-.78]].map(([i,j])=>
+    [x+i*w/2,y+j*thick*sy/2+i*slope,z+j*thick*cz/2])
+  }
+  const l=ring(a),r=ring(b)
+  const [x,y,u,v]=print,dy=Math.min(v,Math.max(5,Math.round(Math.hypot(...a.slice(0,3).map((q,i)=>q-b[i]))*.25)))
+  const cols=[0,2,u-2,u]
+  for(let i=0;i<6;i++){
+   const j=(i+1)%6
+   quad(i===1?white:i===0||i===2?0xc4ced1:0x99a2a5,l[i],l[j],r[j],r[i],
+    i<3?[x+cols[i],y,cols[i+1]-cols[i],dy]:[240,1,8,dy])
+  }
+ }
+ const split=paint({casework,quad,box,loft,strap,disc,tape,count:()=>pos.length/3})
  const g=new T.BufferGeometry()
  for(const [name,data,size] of [['position',pos,3],['color',col,3],['uv',uv,2]])g.setAttribute(name,new T.Float32BufferAttribute(data,size))
  g.setIndex(ix);g.computeVertexNormals();g.userData.shared=true
@@ -82,69 +104,91 @@ function build(key,paint,material=equipment()){
 const white=0xffffff
 export function jacket(p){
  const root=new T.Group()
- const coat=build('Mimir jacket',({loft,box,strap,count,casework,quad})=>{
-  // A slightly fuller turned hem clears the pelvis during deep search bends.
+ const coat=build('Mimir jacket',({loft,box,strap,count,casework,quad,tape})=>{
+  // These eight courses alone follow the cloth solver. The harness and
+  // instruments stay on the same fitted chest, clear of the moving hem.
   const rows=[[-19,190,140,0],[24,194,141,0],[120,176,123,0],[203,163,117,1],[301,178,129,3],[402,198,137,3],[497,209,122,1],[536,186,105,0],[568,95,87,0]]
   loft(rows.map(r=>[...r,white]),12,.74,(j,i)=>{
-   const a=(i+3)%6,b=(i+3)%12>=6?158:0
-   const v=y=>Math.max(2,Math.min(205,202-y*.355))
-   const panel=[1,12,37,78,119,144,154]
+   const a=(i+3)%6,b=(i+3)%12>=6?96:0
+   const panel=[0,10,26,48,70,86,95],v=y=>Math.max(0,Math.min(111,107-y*.188))
    return [b+panel[a],v(rows[j][0]),panel[a+1]-panel[a],v(rows[j-1][0])-v(rows[j][0])]
   })
   const end=count()
-  // A raised collar with a split placket and rolled piping.
-  // UVs register to a dedicated woven strip in the unused lower-right
-  // atlas island. Dark inner facing and rolled rim use separate texel rows.
-  const collarRows=[501,493,473,469,465,465]
-  loft([[522,120,112,0,white],[547,114,109,0,white],[601,103,98,-4,white],[608,103,99,-4,white],[608,83,78,-4,white],[560,81,76,-4,white]],12,.85,(j,i)=>[
-   435+i*5.5,collarRows[j],5.5,collarRows[j-1]-collarRows[j]
+  // A folded storm collar. Pinch the middle course and turn the upper lip in.
+  const neck=[110,102,95,85,81,80]
+  loft([[522,122,111,0,white],[546,116,113,0,white],[578,105,100,-4,0xb3bfc7],[601,109,105,-4,white],[608,99,94,-4,white],[560,81,76,-4,0x58626a]],12,.85,(j,i)=>[
+   192+(i%6)*10,neck[j],10,neck[j-1]-neck[j]
   ])
-  box(white,0,569,103,25,68,7,[438,473,12,24],0,-.21)
-  box(white,0,571,107,17,64,6,[452,473,8,23],0,-.21)
+  box(white,0,566,106,41,70,12,[196,80,11,30],0,-.18)
+  box(white,6,574,114,26,22,7,cut.clasp,0,-.18)
   for(const s of [-1,1]){
-   strap(web,[s*143,515,104],[s*125,570,9],37,23)
-   strap(web,[s*125,570,14],[s*136,515,-109],36,23)
-   strap(web,[s*132,515,-106],[s*88,172,-139],34,16)
-   strap(ink,[s*142,509,101],[s*113,403,134],40,19)
-   strap(web,[s*116,412,132],[s*66,347,153],30,18)
-   strap(web,[s*74,318,143],[s*155,202,66],24,18)
-   quad(white,[s*96,400,147],[s*132,400,147],[s*162,508,113],[s*126,508,113],[354,365,37,89])
-   strap(steel,[s*125,463,132],[s*131,482,126],41,8)
-   strap(ink,[s*125,467,137],[s*130,478,133],32,6)
-   casework(s*147,133,122,82,111,69,12,leather,web,s*.59)
+   const crown=[s*137,578,6,49,90,30],rear=[s*137,517,-116,49,142,24]
+   const front=[s*139,517,111,53,40,31],keeper=[s*119,411,137,51,13,23]
+   tape(front,crown,cut.pad)
+   tape(crown,rear,cut.pad)
+   tape(rear,[s*87,164,-139,43,180,16],cut.pad)
+   tape(keeper,front,cut.pad)
+   tape([s*70,343,151,39,0,18,15*s],keeper)
+   tape([s*148,208,94,35,0,18,11*s],[s*74,317,149,32,0,18,11*s])
+   quad(white,[s*97,408,153],[s*141,408,153],[s*155,479,135],[s*111,479,135],cut.pad)
+   box(white,s*133,478,140,53,24,9,cut.lock,0,-.22)
+   box(white,s*120,414,156,49,19,9,cut.band,0,-.19)
+   casework(s*143,133,129,88,115,69,12,s<0?cut.pouch:cut.roll,white,s*.59)
   }
-  casework(-119,421,172,49,85,32,6,[441,76,39,83])
+  // The ribs support the rack from the sides. The spine stays clear
+  // for the backpack's independent backing pad.
+  const beltUV=(j,i)=>[192+(i%2)*30,[76,65,65][j-1],30,j===2?10:2]
+  loft([[94,178,130,0,0x85898c],[104,190,142,0,white],[163,186,139,0,white],[175,174,123,0,0xbabdbf]],12,.72,beltUV)
+  loft([[181,161,118,1,0x737679],[190,177,132,1,0xbcc4c4],[241,179,134,1,white],[250,165,120,1,0xa4acad]],12,.77,
+   (j,i)=>[i%6*21,200,21,j===2?23:3])
+  for(const s of [-1,1]){
+   tape([s*118,156,122,37,0,16,6*s],[s*148,211,94,35,0,17,11*s])
+   // Rear tension slides sit on the two shoulder pads.
+   box(white,s*87,180,-149,48,29,8,cut.lock,0,0,Math.PI)
+  }
+  casework(-125,413,178,51,99,37,6,cut.radio)
   strap(ink,[-135,448,158],[-124,503,147],6,7)
-  loft([[99,181,132,0,ink],[105,187,136,0,ink],[160,185,136,0,web],[165,174,129,0,ink]],12,.72)
-  box(white,0,132,138,65,46,13,[322,171,68,36])
-  for(const x of [53,86]){
-   casework(x,130,161,32,109,32,7,[486,75,21,84],steel)
-   box(0x89857e,x,179,146,30,8,28)
+  casework(120,425,172,42,67,27,6,cut.pouch)
+  // Bellows behind the instrument and its protective corner guards.
+  casework(0,344,157,216,166,44,26,cut.case)
+  casework(0,347,187,174,122,36,14,cut.meter)
+  for(const s of [-1,1]){
+   box(white,s*91,346,171,14,92,30,[240,0,12,28])
+   box(white,s*58,412,172,38,16,25,cut.band)
+   box(white,s*59,277,164,43,24,23,cut.lock)
   }
-  casework(0,345,176,177,133,45,22,[321,75,113,88],0x686962)
-  box(web,89,341,156,14,25,18)
-  const lead=[[95,342,161],[101,273,152],[94,244,147],[81,233,146],[65,236,149],[53,254,154],[50,287,153]]
-  for(let i=1;i<lead.length;i++)strap(ink,lead[i-1],lead[i],6,6)
+  casework(0,134,156,74,44,26,8,cut.lock)
+  casework(-70,134,155,62,83,51,7,cut.pouch,white,-.24)
+  casework(70,137,149,69,85,44,8,cut.gusset,white,.24)
+  for(const x of [54,86])casework(x,141,173-(x-54)*.24,29,107,32,6,cut.tube,white,.24)
+  // A short captive line runs from the right socket to the sample pump.
+  casework(-55,215,156,89,64,41,9,cut.band,white,-.18)
+  casework(32,217,151,65,52,35,7,cut.port)
+  const lead=[[94,323,164],[107,305,160],[106,263,155],[86,231,155],[67,215,158],[46,215,155]]
+  for(let i=1;i<lead.length;i++)strap(ink,lead[i-1],lead[i],8,8)
   return end
- })
+ },surveyFabric())
  coat.name='';coat.geometry=pattern(coat.geometry,'coat',p.gender)
  root.add(coat);return root
 }
 function backpack(){
  return build('Backpack',({casework,box,loft,strap})=>{
-  loft([[115,117,52,-192,ink],[139,148,77,-192,web],[418,153,82,-192,0x595951],[475,145,76,-188,0x64645b],[505,119,60,-188,0x737269],[512,1,1,-191,web]],12,.52)
-  casework(0,310,-276,296,379,61,31,[136,381,54,16],web,Math.PI)
-  casework(0,418,-290,299,159,54,22,[115,365,116,63],web,Math.PI)
-  casework(0,241,-326,266,157,66,18,[115,437,116,70],web,Math.PI)
-  box(web,0,327,-119,251,298,40)
-  box(web,0,541,-185,80,17,27)
+  // The cooler has a separate frame, roll-over lid and narrow sample rack.
+  loft([[115,117,52,-192,0x939b9f],[139,148,77,-192,white],[418,153,82,-192,white],[475,145,76,-188,white],[505,119,60,-188,white],[512,1,1,-191,0xa6a7a7]],12,.52,
+   (j,i)=>[224,1,15,j===2?61:10])
+  casework(0,310,-279,296,379,61,31,cut.case,white,Math.PI)
+  casework(0,418,-303,299,159,54,22,cut.flap,white,Math.PI)
+  casework(0,241,-322,266,157,66,18,cut.kit,white,Math.PI)
+  box(ink,0,327,-119,251,298,40)
+  box(white,0,541,-185,80,17,27,cut.web)
   for(const s of [-1,1]){
    strap(ink,[s*36,541,-185],[s*63,500,-185],18,26)
-   casework(s*182,234,-196,121,149,56,11,canvas,web,s*Math.PI/2)
-   casework(s*154,395,-194,106,162,28,11,[441,365,66,96],web,s*Math.PI/2)
-   casework(s*81,344,-298,33,72,29,5,[397,365,37,71],web,Math.PI)
+   casework(s*182,234,-196,121,149,56,11,cut.side,white,s*Math.PI/2)
+   casework(s*154,395,-194,106,162,28,11,cut.cell,white,s*Math.PI/2)
+   casework(s*81,338,-308,36,69,29,5,cut.clasp,white,Math.PI)
+   box(white,s*138,305,-281,22,265,25,cut.pad)
   }
- })
+ },surveyFabric())
 }
 // Project the insignia onto the outer cloth triangles themselves. Clip
 // the triangles to the decal rectangle, keeping their exact slope and
@@ -185,7 +229,7 @@ export function seatMimirPatch(patch,sleeve,s){
     const weights=tri.getBarycoord(V(x,y,z),V())
     binding.push(I[j],I[j+1],I[j+2],weights.x,weights.y,weights.z)
     positions.push(x+s*.0015,y,z);colors.push(1,1,1)
-    // The crescent must face the same way when each shoulder is viewed
+    // Orient both sleeve prints consistently when each shoulder is viewed
     // from outside: positive-X view has screen right in negative Z.
     uv.push((365.5-s*z*41/halfZ)/512,(6.5+(maxY-y)*56/(maxY-minY))/512)
    }

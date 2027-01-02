@@ -1,3 +1,4 @@
+import {drawMimir} from './mimir-mark.js'
 import * as T from './lib/three.module.min.js'
 import {weatheredIron} from './patina.js'
 import {brush} from './pigment.js'
@@ -119,9 +120,8 @@ export function wardModel(){
  const canvas=document.createElement('canvas');canvas.width=160;canvas.height=26
  const g=canvas.getContext('2d')
  g.fillStyle='#cec6a8';g.fillRect(0,0,160,26)
- g.strokeStyle='#223437';g.lineWidth=2
- g.beginPath();g.moveTo(4,13);g.quadraticCurveTo(16,-6,28,13);g.quadraticCurveTo(16,32,4,13);g.stroke()
- g.fillStyle='#16292c';g.fillRect(13,10,6,6)
+ drawMimir(g,'#16292c','#984c1b',3,0,26)
+ g.fillStyle='#16292c'
  g.font='bold 14px monospace';g.fillText('MIMIR',33,13)
  g.font='bold 9px monospace';g.fillText('INSTITUTE',33,23)
  g.fillRect(88,2,70,22);g.fillStyle='#f3d8a2';g.font='bold 10px monospace';g.fillText('WARD 03-B',96,17)

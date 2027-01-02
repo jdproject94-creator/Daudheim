@@ -1,3 +1,4 @@
+import {drawMimir} from './mimir-mark.js'
 import * as T from './lib/three.module.min.js'
 import {playerRig} from './player-rig.js'
 import {equipmentHand} from './field-arms.js'
@@ -10,9 +11,9 @@ function nameplate(shell){
  plate.width=384;plate.height=38
  const c=plate.getContext('2d')
  c.fillStyle='#1b211f';c.fillRect(0,0,384,38)
- c.fillStyle='#b6b393';c.fillRect(7,5,96,28)
+ c.fillStyle='#b6b393';c.fillRect(7,5,111,28)
  c.font='bold 26px monospace'
- c.fillStyle='#191d1c';c.fillText('MIMIR',16,29)
+ c.fillStyle='#191d1c';drawMimir(c,'#191d1c','#814419',9,5,28);c.fillText('MIMIR',38,29)
  c.fillStyle='#d8d5ba';c.fillText('MUNINN FT-12',123,29)
  c.fillStyle='#bc8146'
  for(let i=0;i<3;i++)c.fillRect(337+i*13,9,7,20)
@@ -114,7 +115,8 @@ export function fieldTablet(unit,mats,{kit,group}){
   text('FIELD OPERATIVE',38,67,52,white,508)
   type('THE TOR',790,63,34,mint,195)
   line(32,92,960,58,amber)
-  text('MIMIR    /    MUNINN FT-12',51,135,43,'#141918',852)
+  drawMimir(c,'#141918','#141918',48,94,54)
+  text('MIMIR    /    MUNINN FT-12',118,135,43,'#141918',784)
   for(let i=0;i<3;i++)line(928+i*17,124-i*8,9,10+i*8,'#141918')
   for(const [i,key,hint] of [
    [0,'M','Map, journal and contracts'],

@@ -276,6 +276,7 @@ const cameraSwitch=viewSwitch({
  signal:(phase,to)=>{
   const state=viewFeedSignal(phase,to,cfg.cameraFeed)
   $('viewVeil').dataset.link=state.link
+  $('viewSignalFeed').classList.toggle('maker',!!cfg.cameraFeed)
   $('viewSignalFeed').textContent=state.feed
   $('viewSignalStatus').textContent=state.status
   sound.viewSignal(phase)

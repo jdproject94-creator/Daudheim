@@ -1,3 +1,4 @@
+import {printMimir,labPlate} from './mimir-mark.js'
 // Equipment for the crossing. Mount on y=0. The door and controls face +Z.
 // Static settlements and separately streamed camps share the same shapes,
 // single pigment atlas and independent emissive marks.
@@ -139,9 +140,12 @@ function atlas(){
   panel(0,0,34,64,red);word('+',14,ivory,7,17);word('FOAM',11,tar,4,80);word('SEAL / 12',40,tar,2,80)
  })
  tile('eye',marine,()=>{
-  for(let y=0;y<64;y++)for(let x=0;x<128;x++){
-   const e=abs(x-64)+abs(y-32)*2
-   if((e<58&&e>46)||abs(x-64)<6||Math.hypot(x-64,y-32)<14)pixel(x,y,ice)
+  printMimir(pixel,38,6,52,52,ivory,amber)
+  // Survey strata belong only on the wide station plates.
+  for(let t=0;t<31;t++)for(const i of [t,127-t]){
+   const z=33+floor(4*cos(t*.14)+t*.19)
+   for(const dy of [0,4,10])pixel(i,z+dy,dy===4?0x65848a:0x476f7a)
+   if(t>19)pixel(i,51,amber)
   }
  })
  tile('zips',tar,()=>{
@@ -154,7 +158,10 @@ function atlas(){
   ['radio','RELAIS','MESH / 12',black,ivory],['mugs','KAFFEE','06.40',ivory,red],
   ['bio','PROBEN','-18 C',ivory,marine],['day','17.10','LOG / 07',tar,amber]
  ]){
-  tile(k,bg,()=>{panel(8,5,111,1,fg);word(b,10,fg,4);word(t,40,fg,2);panel(8,56,111,1,fg)})
+  tile(k,bg,()=>{panel(8,5,111,1,fg);
+   if(k==='suite'||k==='bio')labPlate(pixel,word,b,t,fg,fg,k==='bio'?clay:amber)
+   else{word(b,10,fg,4);word(t,40,fg,2)}
+   panel(8,56,111,1,fg)})
  }
  // Looted cases still show their origin under a swipe of paint and chalk.
  tile('taken',green,()=>{

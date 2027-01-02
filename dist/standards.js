@@ -1,4 +1,4 @@
-import {drawEye} from './mimir-mark.js'
+import {drawMimir} from './mimir-mark.js'
 import * as T from './lib/three.module.min.js'
 import {inkAt,hostileTeams,rogueInk,rogueTrim,friendly as isFriendly} from './allegiances.js'
 const {sin,cos,PI}=Math
@@ -42,7 +42,7 @@ export function standards(){
     g.fillStyle='#93a4b4'
     for(const x of [6,92])g.fillRect(x,0,2,200)
     g.translate(10,40);g.scale(.8,.8)
-    drawEye(g,'#f1f4f5','#a3b6c4')
+    drawMimir(g,'#f1f4f5','#eca754')
     map.image=cloth;map.needsUpdate=true
    }
    img.src='faction-flags.webp'

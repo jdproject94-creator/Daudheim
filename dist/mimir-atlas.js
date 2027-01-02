@@ -39,7 +39,24 @@ export function researchCloth(){
    const i=(y*256+x)*4,fold=.14*Math.sin(x*.31-y*.54)+.07*Math.cos(x*.82+y*.67)
    for(let k=0;k<3;k++)data[i+k]=Math.max(0,Math.min(255,data[i+k]*(1+fold)))
   }
-
+  // Bound sleeve pocket below the Institute patch and a reinforced cuff.
+  const seam=0x738794,tab=0xb57c3b
+  line(145,209,174,209,0x788793)
+  line(152,226,167,224,edge)
+  line(152,227,167,225,seam)
+  line(152,226,153,237,edge)
+  line(153,237,167,236,edge)
+  rect(164,225,2,4,tab)
+  for(let x=154;x<166;x+=3)pixel(x,236,seam)
+  for(const y of [214,233,242]){
+   line(177,y,206,y,edge)
+   for(let x=178;x<206;x+=3)pixel(x,y+1,seam)
+  }
+  rect(186,239,10,3,edge)
+  rect(187,239,7,1,seam)
+  line(33,213,46,213,edge)
+  for(let x=34;x<46;x+=3)pixel(x,212,seam)
+  rect(43,212,2,3,tab)
  })
  return fabric
 }
@@ -47,7 +64,7 @@ export function researchCloth(){
 // harness only needs the UVs and material bindings.
 export function equipment(){
  if(surface)return surface
- const map=typeof Image==='undefined'?new T.Texture():new T.TextureLoader().load(new URL('./mimir/expedition.png',import.meta.url).href)
+ const map=typeof Image==='undefined'?new T.Texture():new T.TextureLoader().load(new URL('./mimir/expedition.png?v=deep-pool',import.meta.url).href)
  map.colorSpace=T.SRGBColorSpace
  map.flipY=false
  map.magFilter=map.minFilter=T.NearestFilter

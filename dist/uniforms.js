@@ -41,9 +41,8 @@ export function badge(p,k,x,y,w,ink){
  }else if(k===6){
   for(const u of [.19,.5,.81])line(u,.1,u,.9)
   line(.19,.1,.81,.62);line(.19,.62,.81,.1)
- }else if(k===5||k===8){
+ }else if(k===8){
   line(.5,.1,.5,.9);line(.1,.5,.9,.5)
-  if(k===5)for(let i=0;i<20;i++)p.pixel(x+w*(.5+.35*Math.sin(i*.315)),y+w*(.5+.35*Math.cos(i*.315)),ink)
  }else for(const path of insignia[k]||[]){
   for(let j=0;j<w;j++)for(let i=0;i<w;i++){
    let inside=false

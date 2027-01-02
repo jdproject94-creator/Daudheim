@@ -1,3 +1,4 @@
+import {mimirStencil} from './mimir-mark.js'
 // The first seven indices also occur in saves and on fallen patrols.
 // Merc and Seeker are save keys. publicFaction supplies their field names.
 export const banners=['Rogues','Black Toll','Sun Choir','Merc','Seeker','Scientist','Remnant','Wulfshead']
@@ -45,6 +46,7 @@ export const insignia={
  // Compass and horizon from the Trossmen flag.
  4:[[50,2,59,33,94,42,59,51,50,79,41,51,6,42,41,33],
     [12,97,24,88,37,84,50,83,63,84,76,88,88,97,74,93,62,90,50,89,38,90,26,93]],
+ 5:mimirStencil,
  7:[wolf,mirror(wolf),eclipse,mirror(eclipse)].map(path=>path.map((n,i)=>i%2?n+6:n))
 }
 for(let i=0;i<8;i++){

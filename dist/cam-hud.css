@@ -17,3 +17,10 @@
 }
 #cameraFeedLine b{font-weight:normal;color:#e1bd82}
 #dispatch:has(~ #viewVeil:not([hidden])) #cameraFeedLine{visibility:hidden}
+
+#viewSignalFeed.maker::before,
+#cameraFeedLine span::before,
+#overlay.handheld .terminal footer .flight::before{
+ content:"";display:inline-block;width:1.35em;height:1em;margin-right:.4em;
+ vertical-align:-.1em;background:currentColor;mask:url("./mimir/mimir-eye-white.svg?v=deep-pool") center/contain no-repeat
+}
