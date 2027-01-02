@@ -58,7 +58,17 @@ test('all eight heels stay planted on the mattress throughout independent breath
  update(2,{x:1,z:1});assert.ok(crew.every(o=>o.visible))
 })
 
-test('Field cuts use shield pockets, every marked cuff follows the correct sleeve',()=>{
+// The expedition jacket carries two sleeve-bound patches instead of bands.
+const banded=({k,body})=>![3,4,5,7,10].includes(k)&&body!=='shirt'
+function checkPatch(arm,s){
+ const patch=arm.getObjectByName('Institute sleeve '+s)
+ assert.equal(patch.userData.patch,5)
+ assert.equal(patch.userData.joint,'arm'+s)
+ assert.equal(patch.parent,arm)
+ assert.ok(patch.geometry.userData.sleeveBinding.length)
+ assert.ok(patch.geometry.attributes.position.array.every(Number.isFinite))
+}
+test('Field cuts use shield pockets and issued sleeve insignia match each faction',()=>{
  for(let k=0;k<=10;k++)for(let n=1;n<=3;n++){
   const kit=kitFor(k,n,n,n),clothes=layers(kit)
   const bands=clothes.children.filter(o=>o.userData.armband!==undefined)
@@ -70,7 +80,14 @@ test('Field cuts use shield pockets, every marked cuff follows the correct sleev
    for(const s of [-1,1])assert.ok(arms[s].children.some(o=>o.geometry?.userData.shield))
   }
   if(k!==3&&k!==4)assert.ok(clothes.children.every(o=>o.userData.slot!=='mantle'))
-  if(k===3||k===4||k===7||k===10||kit.body==='shirt'){
+  if(k===5){
+   assert.equal(clothes.children.filter(o=>o.userData.patch===5).length,2)
+   for(const gender of [0,1]){
+    const {arms}=uniformParts({name:'Fit',team:k,sample:true,gender},kit)
+    for(const s of [-1,1])checkPatch(arms[s],s)
+   }
+  }
+  if(!banded(kit)){
    assert.equal(bands.length,0)
    if(k===4)assert.equal(clothes.children.filter(o=>o.name==='Mantle').length,n===1?0:4)
    continue
@@ -86,14 +103,15 @@ test('Field cuts use shield pockets, every marked cuff follows the correct sleev
 test('both rigs keep cuffs attached through stride, full aim, crouch and kit changes',()=>{
  const model=patrolModel(3)
  try{
-  for(const gender of [0,1])for(let k=0;k<=9;k++)for(let cut=1;cut<=3;cut++){
+  for(const gender of [0,1])for(let k=0;k<=10;k++)for(let cut=1;cut<=3;cut++){
    const kit=kitFor(k,cut,cut,cut)
    model.dress({name:'Fit',gender,team:k,sample:true},kit)
    for(const [walk,duck,ready] of [[1,0,0],[.6,1,1],[0,0,1]]){
     model.pose({phase:.7,walk,duck,ready,stride:1.7,pitch:-.2,hit:0,recoil:0,poseNear:true},.13)
     model.root.updateMatrixWorld(true)
-    let seen=0
+    let seen=0,patches=0
     model.root.traverseVisible(o=>{
+     if(o.userData.patch===5)patches++
      if(o.userData.armband===undefined)return
      seen++
      assert.equal(o.userData.armband,k)
@@ -101,7 +119,16 @@ test('both rigs keep cuffs attached through stride, full aim, crouch and kit cha
      assert.ok(o.matrixWorld.elements.every(Number.isFinite))
      assert.ok(o.geometry.attributes.position.array.every(Number.isFinite))
     })
-    assert.equal(seen,k===3||k===4||k===7||kit.body==='shirt'?0:2)
+    assert.equal(seen,banded(kit)?2:0)
+    assert.equal(patches,k===5?2:0)
+    for(const s of [-1,1]){
+     const get=name=>model.root.getObjectByName(name+s)
+     if(k===5)checkPatch(get('arm'),s)
+     const hand=get('hand'),pivot=get('cuffPivot')
+     const wrist=new Vector3().fromArray(hand.userData.wrist).applyMatrix4(hand.matrixWorld)
+     const gap=wrist.distanceTo(pivot.getWorldPosition(new Vector3()))
+     assert.ok(gap<1e-5,JSON.stringify({gender,k,cut,walk,duck,ready,s,gap}))
+    }
    }
   }
  }finally{model.dispose()}

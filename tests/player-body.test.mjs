@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Scene,PerspectiveCamera,Vector3} from '../dist/lib/three.module.min.js'
+import {Box3,Scene,PerspectiveCamera,Vector3} from '../dist/lib/three.module.min.js'
 import {playerBody} from '../dist/player-body.js'
 import {ground} from '../dist/terrain.js'
 import {south,torStairs,stairClearance} from '../dist/stair-profile.js'
@@ -25,7 +25,7 @@ function setup(sample=()=>0,stairs=()=>null){
   return shadow
  }
  const find=name=>shadow.getObjectByName(name)
- return {scene,cam,p,update,find}
+ return {scene,cam,p,update,find,rig}
 }
 
 test('The player shadow follows the eye and detaches for death, falls and the Pit',()=>{
@@ -148,4 +148,39 @@ test('Wardbore shadow follows the equipped serial and restores the previous silh
  assert.equal(update(1.2),original)
  assert.equal(ward.parent,null)
  assert.equal(original.parent,scene)
+})
+
+test('visible Wardbore walk keeps both glove sockets in the actual cuffs on both builds',()=>{
+ for(const gender of [0,1]){
+  const {p,rig,cam}=setup()
+  p.identity={gender}
+  p.gear.second='wardbore';p.gun='second'
+  cam.rotation.set(0,Math.PI,0)
+  for(const vest of ['vest','ion']){
+   p.gear.vest=vest
+   for(let i=0;i<90;i++){
+    p.z+=1.35/30
+    p.ads=i<45?0:1
+    p.stance=i<60?0:1
+    cam.position.z=p.z;cam.updateMatrixWorld()
+    rig.update(p,p.z/1.35,true)
+    const root=rig.actor.root
+    root.updateMatrixWorld(true)
+    // The isometric render pass owns root visibility between begin and end.
+    assert.ok(root.getObjectByName('weapon').visible&&root.getObjectByName('Wardbore-12 · body').visible)
+    for(const s of [-1,1]){
+     const hand=root.getObjectByName('hand'+s)
+     const wrist=hand.localToWorld(new Vector3().fromArray(hand.userData.wrist))
+     const pivot=root.getObjectByName('cuffPivot'+s)
+     near(wrist.distanceTo(position(pivot)),0)
+     // Inspect the posed sleeve as well as its joint. The wrist must
+     // remain inside the forearm mesh bounds, including during aim.
+     const sleeve=pivot.parent.children.find(o=>o.isMesh&&!o.name)
+     const v=sleeve.geometry.attributes.position
+     const bounds=new Box3().setFromBufferAttribute(v)
+     assert.ok(bounds.containsPoint(sleeve.worldToLocal(wrist)),JSON.stringify({gender,vest,i,s}))
+    }
+   }
+  }
+ }
 })

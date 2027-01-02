@@ -764,6 +764,8 @@ The chest rises first. The shoulders, forearms and weapon follow with a slight d
 
 Check standing height across the full weight shift. The Field Operative reference in the fitted Patrol helmet stands 1.765–1.783 m tall through idle and the Trossman stands 1.76–1.80 m. Keep the chest upright and let the knees absorb the transfer. Avoid lowering the hips twice. Check the distant pose against the same ground line.
 
+The Wardbore-12 carrier in the Model Viewer uses the patrol walk, crouch, crouched aim, crouch walk and stair clips. On both player builds, check that the sling rests on the shoulder and runs down the chest clear of the jaw. Follow each glove into its cuff through the stride and as the stock rises. Check both sewn Mimir patches on the sleeves of a single jacket.
+
 Review several NPCs together at normal speed, then check each rig in profile. Watch the soles on a slope and the cuffs as the actor raises a weapon. Aiming, reloading, crouching and seated activities retain their own poses.
 
 ## Walking, running and stairs
@@ -1647,3 +1649,5 @@ Camp tin alarm remains a localized physical cue. Its near-field gain is unchange
 **Revision 139 · 1 January 2027.** Build v310 adds optional F–42 and OD-04 image treatments and a feed readout. Existing players retain the original image until they opt in.
 
 **Revision 140 · 1 January 2027.** Build v311 refines the shared M01 head geometry and facial normals for all 16 presets. The original texture coordinates, skin artwork, rig weights and triangle count are unchanged.
+
+**Revision 141 · 1 January 2027.** Build v312 aligns Wardbore-12 viewer movement with the patrol rig and seats the sling on the fitted shoulder. Uniform checks now distinguish sewn Mimir insignia from armbands and verify wrist contact on both builds.

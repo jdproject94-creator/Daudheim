@@ -735,3 +735,7 @@ Keep cameraFeed opt-in. Apply the sensor response in ash-print after the display
 ## M01 facial planes
 
 The face cage in dist/m01-mesh.js supplies the shared rest positions and triangle splits. In dist/cast-face.js, facialPlanes uses the original cage indices to blend normals across duplicated paint corners during geometry construction. Keep the ears, jaw underside and collar separate. Run tests/face-planes.test.mjs on both covered and uncovered heads after changing the cage or preset offsets.
+
+## Wardbore carrier and sleeve checks
+
+Use gaitClips and gaitPose for the Wardbore carrier in the viewer. The live player retains distance-driven stride. Route the sling from the fitted upper-arm joint in torso space. Check both wrist sockets against the cuff pivots and posed sleeve bounds. Count Mimir patches separately from armbands and from the jacket they share.

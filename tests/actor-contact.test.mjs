@@ -56,7 +56,7 @@ test('village guards, combat patrols and barkeep stay grounded through the viewe
  const patrol=cast.find(c=>c.id==='npc-trossmen')
  assert.equal(patrol?.name,'Trossmen')
  assert.equal(patrol.detail,'Trossman · Patrol')
- await clips(cast.filter(c=>['npc-pavel','npc-kestrel','npc-lynx','npc-vaska','npc-moth','npc-rogues','npc-black-toll','npc-sun-choir','npc-field-operatives','npc-trossmen','npc-mimir-institute','npc-the-remnant','npc-pale-hounds','npc-emil'].includes(c.id)),2.45)
+ await clips(cast.filter(c=>['npc-pavel','npc-kestrel','npc-lynx','npc-vaska','npc-moth','npc-rogues','npc-black-toll','npc-sun-choir','npc-field-operatives','npc-wardbore-12','npc-trossmen','npc-mimir-institute','npc-the-remnant','npc-pale-hounds','npc-emil'].includes(c.id)),2.45)
 })
 test('no sinking during charge, shamble or scripted falls, and jumps keep their flight phase',async()=>{
  for(const c of fauna.filter(x=>['brute','barrow-sword','barrow-spear','static','lurker','behemoth','dog','boar','stag','gnome'].includes(x.id))){

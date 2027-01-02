@@ -61,12 +61,17 @@ test('the entire civilian cast plants boots and a knee, then restores its origin
    assert.equal(root.userData.contact.name,entry.name)
    const group=entry.name==='Marta Dietz'?'Messel':entry.name==='Dr. Jonas Falk'?'Archive':'Residents'
    const [name,team,body,helmet,pack]=posts[group].find(row=>row[0]===entry.name)
-   const subject=profile({name,team,group}),heads=[],slots=[]
+   const subject=profile({name,team,group}),heads=[],slots=[],patches=[]
    root.traverse(o=>{
     if(o.userData.appearance)heads.push(o.userData.appearance)
-    if(o.userData.slot)slots.push(o.userData.slot)
+    // Sewn sleeve insignia share the jacket slot, not separate coats.
+    if(o.userData.patch===5){
+     assert.equal(o.userData.slot,'body',name)
+     patches.push(o.userData.joint)
+    }else if(o.userData.slot)slots.push(o.userData.slot)
    })
    assert.deepEqual(root.userData.kit,kitFor(team,body,helmet,pack),name)
+   assert.deepEqual(patches.sort(),team===5&&body?['arm-1','arm1']:[],name+' sleeve patches')
    assert.equal(heads.length,1,name+' head')
    for(const field of ['gender','skin','face','hair','color','eyes','beard','mustache']){
     assert.equal(heads[0][field],subject[field],name+' '+field)

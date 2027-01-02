@@ -1,6 +1,7 @@
 import * as T from './lib/three.module.min.js'
 import {wardModel} from './wardbore.js'
 import {wardTrack,ramp,hull,loadTime} from './ward-motion.js'
+import {gaitClips,gaitPose} from './patrol-clips.js'
 import {patrolModel} from './patrol.js'
 import {fitGripPair} from './limb-ik.js'
 import {makeAtlas} from './psx-paint.js'
@@ -46,7 +47,7 @@ export function fitActor(actor){
  piece(kit,[.027,.09,.009],V(.158,.078,.223),web)
  piece(kit,[.023,.016,.012],V(.158,.06,.228),leather)
  const straps=[0,1,2].map(()=>piece(kit,[.028,.006,1],V(),web))
- const shoulder=V(-.158,.668,.064),loop=V(.14,.546,.229)
+ const shoulder=V(),loop=V(-.075,.424,.208)
  const dir=V(),axis=V(0,0,1),target=V(),point=V(),palm=V(),inverse=new T.Quaternion(),turn=new T.Quaternion()
  function band(i,a,b){
   const m=straps[i];m.position.lerpVectors(a,b,.5)
@@ -108,6 +109,10 @@ export function fitActor(actor){
    gun.position.add(dir)
    if(shell.visible)shell.position.add(dir)
   }
+  // Follow the fitted upper arm in torso space. Route the webbing down
+  // the chest before it reaches the pump, clear of the jaw on both rigs.
+  const joint=arms[0].a.position
+  shoulder.set(joint.x*.75,joint.y+.058,.061)
   band(0,shoulder,toBody(point.set(-.087,-.061,.062)))
   band(1,shoulder,loop)
   band(2,loop,toBody(point.set(-.063,-.078,.795)))
@@ -136,13 +141,19 @@ export function fitActor(actor){
 // The Model Viewer samples the same M01 binding as the player shadow.
 export function wardOperative(){
  const actor=patrolModel(3),sample=fitActor(actor)
- const clips={Idle:4.28,Walk:3.5,Aim:2.62,Fire:1.7,Reload:loadTime(3)+.56,Stow:3.94}
+ const clips={Idle:4.28,...gaitClips,Aim:2.62,Fire:1.7,Reload:loadTime(3)+.56,Stow:3.94}
  return {root:actor.root,dispose:actor.dispose,yaw:-.46,clips,pose(clip,t=0){
   const shot=clip==='Fire'&&t>=.4?t-.4:2
   const r=clip==='Reload'?T.MathUtils.clamp((t-.28)/loadTime(3),0,1):0
-  const walk=clip==='Walk'?ramp(t,0,.52)-ramp(t,2.9,3.5):0
+  if(gaitClips[clip]){
+   // Seek the same cycle as patrols while retaining the pump grip and sling.
+   const gait={transit:false}
+   const clock=gaitPose(gait,clip,t)
+   sample({r:0,shot:2,equip:1,walk:gait.walk,ads:gait.ready,kick:0},clock,gait.stride,gait)
+   return
+  }
   const ads=clip==='Aim'?ramp(t,.27,.72)-ramp(t,1.79,2.32):0
   const equip=clip==='Stow'?1-ramp(t,.22,1.55)+ramp(t,2.18,3.43):1
-  sample({r,shot,equip,walk,ads,kick:Math.max(0,1-shot*8.4)},t,t*5)
+  sample({r,shot,equip,walk:0,ads,kick:Math.max(0,1-shot*8.4)},t,t*5)
  }}
 }
