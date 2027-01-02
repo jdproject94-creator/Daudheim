@@ -5,7 +5,9 @@ import {castHead} from './cast-face.js'
 const pixelCut=`
  uniform float smokingFaceCut;
  float smokeFacePixel(vec2 p){
-  ivec2 q=ivec2(mod(floor(p),4.));
+  // Two-pixel clusters on the native retro target; complementary reveal
+  // and conceal share precisely the same ordered cells in both directions.
+  ivec2 q=ivec2(mod(floor(p*.5),4.));
   const float b[16]=float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
   return (b[q.x+q.y*4]+.5)/16.;
  }
@@ -55,13 +57,16 @@ export function smokingFace(){
    for(const [o] of parts)treatment(o,uniform,false,materials,restore)
    treatment(face,uniform,true,materials,restore)
    head.add(face)
-   state={head,appearance,parts,face,uniform,materials,restore,last:t}
+   state={head,appearance,parts,face,uniform,materials,restore,last:t,progress:0}
   }
   const dt=MathUtils.clamp(t-state.last,0,.1)
   state.last=t
   // Lighting starts before the prop arrives at the mouth. A resumed burn
   // after a camera switch still reveals the face without changing gear.
-  state.uniform.value=MathUtils.clamp(state.uniform.value+(active?1:-1)*dt/.28,0,1)
+  state.progress=MathUtils.clamp(state.progress+(active?1:-1)*dt/.58,0,1)
+  // Soften only the pacing, never alpha: the visible shape changes in
+  // complete opaque clusters, with no double-drawn surface or noise.
+  state.uniform.value=MathUtils.smoothstep(state.progress,0,1)
   const u=state.uniform.value
   state.face.visible=u>0
   for(const [o,was] of state.parts)o.visible=was&&u<1

@@ -1,4 +1,4 @@
-import {Vector3,Vector4} from './lib/three.module.min.js'
+import {Vector3,Vector4,AlwaysStencilFunc,KeepStencilOp,ReplaceStencilOp} from './lib/three.module.min.js'
 import {fieldRevealGLSL,setLandscapeEdge} from './iso-visibility.js'
 
 // A material can be shared between views. The viewing renderer supplies the
@@ -86,13 +86,29 @@ export function readablePlayerMaterial(source){
  m.emissive.copy(source.emissive).addScalar(.035)
  return m
 }
+// Explicit game roots and contact-bearing NPCs are readable at any distance.
+export function coldPrintProtected(object){
+ for(let node=object;node;node=node.parent)
+  if(node.userData?.coldPrintProtected||node.userData?.contact||node.userData?.playerReadability)return true
+ return false
+}
+// Write the class of the closest depth-writing surface using the same draw.
+// No proxy meshes, extra character draws or alteration of visibility.
+const stencilKeys=['stencilWrite','stencilWriteMask','stencilFunc','stencilRef','stencilFuncMask','stencilFail','stencilZFail','stencilZPass']
+export function withPrintStencil(material,protectedSurface,draw){
+ const saved=stencilKeys.map(k=>material[k])
+ Object.assign(material,{stencilWrite:true,stencilWriteMask:1,stencilFunc:AlwaysStencilFunc,stencilRef:protectedSurface?1:0,stencilFuncMask:1,stencilFail:KeepStencilOp,stencilZFail:KeepStencilOp,stencilZPass:ReplaceStencilOp})
+ try{return draw()}
+ finally{for(let i=0;i<stencilKeys.length;i++)material[stencilKeys[i]]=saved[i]}
+}
+
 export function worldGrid(renderer){
  const grid={value:new Vector3(427,240,0)}
  const origin=new Vector4(0,0,0,0),reveal=new Vector4(0,0,0,1),edge=new Vector3(34,63,0)
  observers.set(renderer,{value:origin});reveals.set(renderer,{value:reveal});edges.set(renderer,{value:edge})
  grids.set(renderer,grid)
  const direct=renderer.renderBufferDirect
- let active=null
+ let active=null,masking=false
  // Cover streamed objects and material swaps without scanning the scene
  // every frame. The staging pass installs the same hook before precompiling.
  function submit(camera,scene,geometry,material,object,group){
@@ -100,13 +116,16 @@ export function worldGrid(renderer){
    prepare(material)
    if(camera?.userData?.fieldOverhead&&object.userData.playerReadability)material=readablePlayerMaterial(material)
   }
+  if(camera===active&&masking&&material.depthWrite&&material.depthTest&&!material.transparent){
+   return withPrintStencil(material,coldPrintProtected(object),()=>direct.call(this,camera,scene,geometry,material,object,group))
+  }
   return direct.call(this,camera,scene,geometry,material,object,group)
  }
  if(direct)renderer.renderBufferDirect=submit
  return {
   prepare,
-  draw(scene,camera,enabled){
-   active=camera
+  draw(scene,camera,enabled,protect=false){
+   active=camera;masking=protect
    const p=camera.userData?.operatingPoint
    if(p)origin.set(p.x,p.y,p.z,1).applyMatrix4(camera.matrixWorldInverse)
    else origin.w=0
@@ -116,7 +135,7 @@ export function worldGrid(renderer){
    setLandscapeEdge(edge,camera)
    grid.value.set(Math.max(1,Math.round(240*camera.aspect)),240,enabled?.36:0)
    try{renderer.render(scene,camera)}
-   finally{active=null;grid.value.z=origin.w=0;reveal.set(0,0,0,1);edge.z=0}
+   finally{active=null;masking=false;grid.value.z=origin.w=0;reveal.set(0,0,0,1);edge.z=0}
   },
   dispose(){
    if(renderer.renderBufferDirect===submit)renderer.renderBufferDirect=direct

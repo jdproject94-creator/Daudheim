@@ -61,6 +61,12 @@ function atlas(){
    for(let k=0;k<5;k++)for(let b=0;b<3;b++)if(rows[k]&(4>>b))panel(l+(i*4+b)*s,y+k*s,s,s,c)
   }
  }
+ function fieldPlate(title,line,ink){
+  for(let y=0;y<48;y++)for(let x=0;x<48;x++)
+   if(inkAt(3,(x+.5)*100/48,(y+.5)*100/48))pixel(6+x,8+y,ink)
+  word(title,12,ink,title.length>4?3:4,89)
+  word(line,41,ink,2,89)
+ }
  function tile(key,c,draw){
   ox=(n%4)*128;oy=floor(n/4)*64;n++
   uv[key]=[(ox+2)/N,1-(oy+62)/H,124/N,60/H]
@@ -152,7 +158,7 @@ function atlas(){
   for(let y=2;y<63;y+=4){panel(0,y,80,1,steel);panel(48,y+2,80,1,steel)}
  })
  for(const [k,b,t,bg,fg] of [
-  ['shelter','FELD 07','ISO / 2042',tar,ivory],['suite','MIMIR','LAB  04',marine,ivory],
+  ['fieldBunk','LAGER','02',0x504733,ivory],['suite','MIMIR','LAB  04',marine,ivory],
   ['cargo','MESSEL','T-07 / BERLAU',green,ivory],['fuel','KRAFT','P-04 / 3KW',tar,orange],
   ['pur','H2O','FILTER 03',marine,ivory],['meal','EPA-7','RATION',clay,tar],
   ['radio','RELAIS','MESH / 12',black,ivory],['mugs','KAFFEE','06.40',ivory,red],
@@ -160,6 +166,7 @@ function atlas(){
  ]){
   tile(k,bg,()=>{panel(8,5,111,1,fg);
    if(k==='suite'||k==='bio')labPlate(pixel,word,b,t,fg,fg,k==='bio'?clay:amber)
+   else if(k==='fieldBunk')fieldPlate(b,t,fg)
    else{word(b,10,fg,4);word(t,40,fg,2)}
    panel(8,56,111,1,fg)})
  }
@@ -207,7 +214,10 @@ function atlas(){
   ['field','FELD','07 / 2M',0x3c4531],['aid','SAN','VERBAND',0x87332a],
   ['hide','JAGD','REVIER',0x56432b],['repair','WERK','SERVICE',0x4e4443],
   ['halt','HALT','KONTROLLE',0x803626],['bunk','LAGER','02',0x504733]
- ])tile(key,bg,()=>{word(msg,8,ivory,5);word(line,42,ivory,2)})
+ ])tile(key,bg,()=>{
+  if(key==='field')fieldPlate(msg,line,ivory)
+  else{word(msg,8,ivory,5);word(line,42,ivory,2)}
+ })
  if(n*128*64>N*H)throw new Error("Expedition atlas overflow")
  const map=new T.DataTexture(new Uint8Array(d.buffer),N,H)
  map.colorSpace=T.SRGBColorSpace;map.magFilter=T.NearestFilter
@@ -218,7 +228,7 @@ function atlas(){
 
 
 const both=[-1,1],unit=[0,0,1,1]
-function make(kind,theming){
+function make(kind,theming,issued=false){
  atlas()
  const [fabric,webbing,badge]=themes[theming]
  const walls=[],lamps=[],panels=[],waterSources=[]
@@ -595,7 +605,7 @@ function make(kind,theming){
    }
   }
   const support=2.21
-  tag('bunk',-.925,1.254,1.58,.352,.181)
+  tag(issued?'fieldBunk':'bunk',-.925,1.254,1.58,.352,.181)
   if(zipped){
    front(0,.99,1.632,.065,1.972,0xffffff,'zips')
    for(const s of both)front(s*.057,.964,1.624,.029,1.882,webbing)
@@ -820,9 +830,12 @@ function make(kind,theming){
  return {panels,walls,lamps,waterSources}
 }
 function plan(kind,faction){
- if(kind.startsWith('patrol/')||kind==='tent'||kind==='zipped')faction='Merc'
- const key=kind.startsWith('patrol/')?kind:kind+'-'+colors(faction)
- if(!models.has(key))models.set(key,make(kind,colors(faction)))
+ // Keep common tent cloth and fittings identical. Only issued tents carry the raven.
+ const tent=kind==='tent'||kind==='zipped'
+ const issued=tent&&(faction==='Merc'||faction===3)
+ if(kind.startsWith('patrol/')||tent)faction='Merc'
+ const key=kind.startsWith('patrol/')?kind:kind+'-'+colors(faction)+(issued?'-issued':'')
+ if(!models.has(key))models.set(key,make(kind,colors(faction),issued))
  return models.get(key)
 }
 export function installProp(kit,kind,x=0,z=0,yaw=0,faction='Merc',y=0){

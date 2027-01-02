@@ -141,7 +141,7 @@ export function drawBatches(scene,actors,shade,residents=[]){
  // Keep consecutive visible skins under a single draw-only parent. Repeated
  // removals from the full world would scan its children once per material.
  const active=[],layer=new T.Group()
- layer.name='Patrol draws'
+ layer.name='Patrol draws';layer.userData.coldPrintProtected=true
  const point=new T.Vector3()
  function pack(root,origin){
   for(const group of prepareBatches(root,shade)){

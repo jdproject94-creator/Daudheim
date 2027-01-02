@@ -664,6 +664,7 @@ const idle=[]
 const staged=new Set()
 function makeShell(proto,geometry){
  const mesh=new T.SkinnedMesh(geometry,proto.material)
+ mesh.userData.coldPrintProtected=true
  const bones=proto.names.map(()=>new T.Bone())
  mesh.add(...bones)
  mesh.bind(new T.Skeleton(bones,bones.map(()=>new T.Matrix4())),new T.Matrix4())

@@ -66,7 +66,7 @@ export function paintArms({rect,line,pixel},field=false){
   }
   rect(222,188,5,10,0x292b25);rect(223,188,3,9,0x434637)
   rect(220,192,9,3,0x181b19);rect(222,193,5,1,0x68685a)
-  // Shield ink occupies the spare stock island on the Field atlas.
+  // Raven ink occupies the spare stock island on the Field atlas.
   rect(209,201,47,55,0x34425a)
   rect(215,213,35,30,0x1b202a)
   rect(216,214,33,28,0x485364)
@@ -118,7 +118,7 @@ export function paintArms({rect,line,pixel},field=false){
  rect(242,227,13,13,iron);rect(244,229,9,9,shadow);rect(246,231,5,5,0x090b0c)
 }
 
-// The shield lives on the actual pair of outer cloth panels. Split only
+// The raven lives on the actual pair of outer cloth panels. Split only
 // the UV seam. Original and duplicated positions follow identical folds.
 const printed=new WeakMap()
 export function printSleeve(source,s){

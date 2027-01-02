@@ -1,3 +1,4 @@
+import {drawRaven} from './raven-mark.js'
 import {drawMimir} from './mimir-mark.js'
 import * as T from './lib/three.module.min.js'
 import {inkAt,hostileTeams,rogueInk,rogueTrim,friendly as isFriendly} from './allegiances.js'
@@ -24,6 +25,37 @@ function textile(map,colors){
  }
  return m
 }
+// Print on the first standard once at atlas load. Continue the folds from
+// the unprinted strip below the old stamp, leaving the hem and repairs intact.
+function fieldStandard(g,w,h){
+ const panel=g.getImageData(0,0,Math.floor(w),h),d=panel.data
+ const stride=panel.width*4,band=Math.floor(.13*h)
+ for(let y=Math.floor(.21*h);y<.61*h;y++){
+  const row=Math.floor(.59*h)+Math.abs(y%(2*band)-band)
+  for(let x=0;x<panel.width;x++){
+   const i=y*stride+x*4
+   const margin=Math.min(y-.21*h,.61*h-y,.97*w-x,x-.07*w)
+   if(margin<=0)continue
+   // Mirror the undamaged center weave around the side stitches.
+   const u=x/w,lane=u<.41 ? .82-u : u>.68 ? 1.36-u : u
+   const src=row*stride+Math.floor(lane*w)*4,blend=Math.min(1,margin/18)
+   const yarn=d[src+3]?d[src+1]:42
+   for(let c=0;c<3;c++)d[i+c]+=(yarn+(c===0?5:c===1?0:-7)-d[i+c])*blend
+  }
+ }
+ g.putImageData(panel,0,0)
+ g.save()
+ g.globalCompositeOperation='source-atop'
+ drawRaven(g,'#e6dfce',w*.115,h*.205,w*.80)
+ g.restore()
+ const print=g.getImageData(0,0,panel.width,h)
+ for(let i=0;i<d.length;i+=4){
+  if(print.data[i]<=d[i])continue
+  const opacity=Math.min(.95,.33+d[i+1]*.009)
+  for(let j=i;j<i+3;j++)print.data[j]=d[j]+(print.data[j]-d[j])*opacity
+ }
+ g.putImageData(print,0,0)
+}
 let friendly
 export function standards(){
  if(!friendly){
@@ -31,11 +63,12 @@ export function standards(){
   if(typeof Image!=='undefined'){
    const img=new Image()
    img.onload=()=>{
-    // Retain the existing cloth alpha and the three other atlas columns.
+    // Reprint only the Field Operative and Mimir columns.
     const cloth=document.createElement('canvas')
     cloth.width=img.width;cloth.height=img.height
     const g=cloth.getContext('2d'),w=img.width/4
     g.drawImage(img,0,0)
+    fieldStandard(g,w,img.height)
     g.globalCompositeOperation='source-atop'
     g.translate(2*w,0);g.scale(w/100,img.height/200)
     g.fillStyle='#26394c';g.fillRect(0,0,100,200)

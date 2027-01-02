@@ -97,3 +97,29 @@ test('Camera kick builds and recovers across frame rates while shot climb is pre
  for(const fps of [30,60,90,240])assert.ok(Math.abs(shot(fps,1)-lift)<1e-9)
  assert.ok(Math.abs(shot(60,4)-lift/2)<1e-9)
 })
+
+test('actual gun viewmodels distinguish the Wardbore, service rifle and sidearm shot while retaining sight alignment',async t=>{
+ const {hold,pose,project}=rig(t)
+ t.mock.method(Math,'random',()=>.5)
+ await prepareArmory(...Object.keys(guns))
+ const peaks={}
+ for(const weapon of ['stk47','val','pm','wardbore']){
+  const options={weapon,mounts:{}}
+  pose(0,.5,options)
+  const front=hold.worldToLocal(new Vector3(0,0,-.8)),rear=hold.worldToLocal(new Vector3(0,0,-.24))
+  let peak=0
+  for(let i=0;i<46;i++){
+   const age=i/120
+   pose(Math.max(0,1-age*8.4),1/120,{...options,shot:i===0})
+   const a=project(front),b=project(rear)
+   assert.ok(a.distanceTo(b)<1e-3,weapon+' sights separated')
+   peak=Math.max(peak,a.y)
+  }
+  assert.ok(project(rear).length()<1e-4,weapon+' never settled')
+  peaks[weapon]=peak
+ }
+ t.diagnostic(JSON.stringify(peaks))
+ assert.ok(peaks.wardbore>peaks.stk47*1.15&&peaks.wardbore>peaks.pm)
+ assert.ok(peaks.stk47>peaks.val)
+ assert.ok(peaks.wardbore<25)
+})

@@ -233,7 +233,7 @@ export function caches(scene,land,phys,sound,ui){
    const src=cacheModel(o.kind,status,o.trap&&!record,o.kind==='stash'?0x466c6a:dyes[o.faction])
    let mesh=models.get(o.id)
    if(!mesh){
-    mesh=src.clone();models.set(o.id,mesh);scene.add(mesh)
+    mesh=src.clone();mesh.userData.coldPrintProtected=true;models.set(o.id,mesh);scene.add(mesh)
    }
    const z=o.atZ??o.z,x=o.x
    mesh.geometry=src.geometry

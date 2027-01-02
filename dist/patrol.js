@@ -114,6 +114,7 @@ function complete({part,finish},rifle){
 
 export function patrolModel(k,initialRifle=issueFor(0,k)){
  const root=(prototypes[k]??=buildTrooper(k)).clone()
+ root.userData.coldPrintProtected=true
  const get=n=>root.getObjectByName(n)
  const hips=get('hips'),torso=get('torso'),head=get('mask'),flash=get('flash')
  const weapon=get('weapon'),equip=equipFieldGun(weapon)

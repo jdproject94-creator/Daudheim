@@ -6,5 +6,5 @@ export const inertiaPresets={
  heavy:{label:'Heavy',response:1.16,hands:1.37,camera:1.37}
 }
 export function inertiaMode(key){
- return typeof key==='string'&&Object.hasOwn(inertiaPresets,key)?key:'balanced'
+ return typeof key==='string'&&Object.hasOwn(inertiaPresets,key)?key:'heavy'
 }

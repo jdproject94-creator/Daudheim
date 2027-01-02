@@ -32,6 +32,7 @@ void main(){
 }`
 const ink=/* glsl */`
 uniform sampler2D emulsion,glow,nearby,zbuf,airBuffer;
+uniform sampler2D protectedPixels;
 uniform sampler2D burnPlate;
 uniform vec4 retina;
 uniform float gateShroud;
@@ -56,6 +57,43 @@ float z(vec2 u){
  float r=texture2D(zbuf,u).r;
  if(parallelView)return mix(nearClip,farClip,r);
  return nearClip/(1.-r*(1.-nearClip/farClip));
+}
+// Study 04. Alter value at the current texel only. Interpolated lattice
+// noise follows the world, while the weapon has its own projection.
+uniform mat4 printToWorld;
+float pigmentHash(vec2 cell){
+ vec3 h=fract(cell.xyx*vec3(.1031,.1030,.0973));
+ h+=dot(h,h.yzx+33.33);
+ return fract((h.x+h.y)*h.z);
+}
+float pigmentAt(vec2 point){
+ vec2 i=floor(point),f=fract(point);
+ f=f*f*(3.-2.*f);
+ return mix(mix(pigmentHash(i),pigmentHash(i+vec2(1.,0.)),f.x),
+            mix(pigmentHash(i+vec2(0.,1.)),pigmentHash(i+1.),f.x),f.y)-.5;
+}
+vec3 paintedValue(vec3 c,vec2 uv,float kitAlpha){
+ float depth=texture2D(zbuf,uv).r;
+ vec4 pos=printToWorld*vec4(uv*2.-1.,depth*2.-1.,1.);
+ vec3 pt=pos.xyz/max(abs(pos.w),.00001);
+ vec2 grain=pt.xz*3.2+pt.xy*2.1;
+ float v=dot(c,vec3(.235,.671,.094));
+ // Ease out where a pixel crosses a silhouette or resolves fine markings.
+ float detail=smoothstep(.045,.22,fwidth(v));
+ float footprint=max(fwidth(grain.x),fwidth(grain.y));
+ float distanceFade=parallelView?1.-smoothstep(.48,1.,depth):
+                      1.-smoothstep(23.,83.,1./max(abs(pos.w),.00001));
+ float surface=depth<1.?distanceFade:0.;
+ float pigment=pigmentAt(grain)*(1.-smoothstep(.32,1.,footprint))*(1.-kitAlpha);
+ float q=clamp(v+pigment*.024,0.,1.)*9.;
+ float plane=(floor(q)+smoothstep(.33,.67,fract(q)))/9.;
+ float tone=(plane-v)*.56+pigment*.029*(1.-smoothstep(.65,.95,v));
+ float warm=smoothstep(.035,.30,c.r-c.b);
+ vec3 shift=(c-v)*(-.04+.05*warm)+vec3(.013,.007,-.013)*
+            smoothstep(.16,.55,v)*(1.-smoothstep(.70,.95,v));
+ float weight=mix(surface,.38,kitAlpha)*(1.-.70*detail)*
+              smoothstep(.034,.15,v)*(1.-smoothstep(.73,.96,v));
+ return c+weight*(vec3(tone)+shift);
 }
 // A fixed display curve. Preserve local firelight while pulling saturation
 // out of middle values. The toe stays open enough for night navigation.
@@ -148,6 +186,7 @@ void main(){
   kit.rgb*=vec3(.55,.76,.68);
  }
  vec3 dye=iron(lit*(1.-kit.a)+kit.rgb);
+ if(!underwater)dye=paintedValue(dye,p,kit.a);
  #ifdef CAMERA_FEED
  // Sensor response in display space. No resampling, loss of pixel
  // boundaries or feedback history. The original print still dithers last.
@@ -218,7 +257,11 @@ void main(){
   const float bayer[16]=float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
   float offset=printMode==2?(bayer[index]+.5)/16.-.5:(dither[index]+.5)/8.;
   vec3 quantized=clamp(floor(screen*31.+.5+offset),0.,31.)/31.;
-  gl_FragColor=vec4(quantized,1.);
+  // The original world target retains its visibility mask even when an
+  // enhanced lighting pass substitutes the color buffer. The kit is
+  // premultiplied, so partially covered edges receive partial protection.
+  float readable=printMode==2?max(texture2D(protectedPixels,p).a,clamp(kit.a,0.,1.)):0.;
+  gl_FragColor=vec4(mix(quantized,screen,readable),1.);
  }
 }`
 // Invert the planar projection of the clear aperture. Its local Z is
@@ -241,7 +284,7 @@ function projectGlass(u,m,eye){
 }
 export function ashPrint(renderer,cfg,lighting){
  const point={minFilter:T.NearestFilter,magFilter:T.NearestFilter,colorSpace:T.SRGBColorSpace}
- const layer=()=>new T.WebGLRenderTarget(1,1,{...point,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)})
+ const layer=()=>new T.WebGLRenderTarget(1,1,{...point,stencilBuffer:true,depthTexture:new T.DepthTexture(1,1,T.UnsignedInt248Type,undefined,undefined,undefined,undefined,undefined,undefined,T.DepthStencilFormat)})
  const world=layer(),front=layer(),depth=shoreDepth(renderer,world,front)
  front.texture.minFilter=front.texture.magFilter=T.LinearFilter
  const bloom=new T.WebGLRenderTarget(1,1,{depthBuffer:false})
@@ -250,7 +293,8 @@ export function ashPrint(renderer,cfg,lighting){
  const plate=new T.ShaderMaterial({uniforms:{src:{value:world.texture},stepUV:uvStep},vertexShader:vertex,fragmentShader:ember,depthWrite:false,depthTest:false})
  const lensProjection=new T.Matrix4()
  const grid=worldGrid(renderer)
- const u={gateShroud:{value:0},burnPlate:{value:null},retina:{value:new T.Vector4()},aimSweep:{value:new T.Vector2()},ventBase:{value:new T.Vector4(0,0,0,0)},ventLift:{value:new T.Vector4()},ventLens:{value:new T.Vector4()},
+ const u={protectedPixels:{value:world.texture},printToWorld:{value:new T.Matrix4()},
+  gateShroud:{value:0},burnPlate:{value:null},retina:{value:new T.Vector4()},aimSweep:{value:new T.Vector2()},ventBase:{value:new T.Vector4(0,0,0,0)},ventLift:{value:new T.Vector4()},ventLens:{value:new T.Vector4()},
   printMode:{value:printMode(cfg)},scope:{value:new T.Vector4()},pupil:{value:new T.Matrix3()},
   fieldLighting:{value:false},emulsion:{value:world.texture},nearby:{value:front.texture},glow:{value:bloom.texture},
   parallelView:{value:false},zbuf:{value:world.depthTexture},stepUV:uvStep,skyLight:{value:.5},exposure:{value:1},nearClip:{value:.045},farClip:{value:192},
@@ -274,6 +318,25 @@ export function ashPrint(renderer,cfg,lighting){
  const pass=new T.Mesh(new T.PlaneGeometry(2,2),plate)
  pass.frustumCulled=false
  const films=new T.Scene();films.add(pass)
+ // Classify the world in the existing depth/stencil attachment, then
+ // export that single bit into the otherwise unused world alpha channel.
+ // Both full-screen draws preserve RGB and never touch world depth.
+ const maskStamp=new T.ShaderMaterial({uniforms:{value:{value:0}},vertexShader:vertex,
+  fragmentShader:'uniform float value; void main(){gl_FragColor=vec4(0.,0.,0.,value);}',
+  transparent:true,depthTest:false,depthWrite:false,stencilWrite:true,stencilWriteMask:0,
+  stencilFunc:T.EqualStencilFunc,stencilFuncMask:1,stencilFail:T.KeepStencilOp,stencilZFail:T.KeepStencilOp,stencilZPass:T.KeepStencilOp,
+  blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.ZeroFactor,blendDst:T.OneFactor,
+  blendEquationAlpha:T.AddEquation,blendSrcAlpha:T.OneFactor,blendDstAlpha:T.ZeroFactor})
+ function exportPrintMask(){
+  const auto=renderer.autoClear
+  renderer.autoClear=false;pass.material=maskStamp
+  try{
+   for(let value=0;value<=1;value++){
+    maskStamp.stencilRef=value;maskStamp.uniforms.value.value=value
+    renderer.render(films,screen)
+   }
+  }finally{renderer.autoClear=auto;pass.material=plate}
+ }
  const air=airPass(renderer,films,screen,vertex,lighting?.soft)
  const intensity={value:1}
  renderer.setClearColor(0,0)
@@ -295,9 +358,12 @@ export function ashPrint(renderer,cfg,lighting){
   u.uTime.value=water?.uniforms.uTime.value||0
   depth.begin(water,cfg.water!=='terrain'&&!under)
   try{
-   renderer.setRenderTarget(world);renderer.clear();grid.draw(scene,camera,cfg.softWobble)
+   renderer.setRenderTarget(world)
+   renderer.state?.buffers.stencil.setMask(0xff)
+   renderer.clear();grid.draw(scene,camera,cfg.softWobble,u.printMode.value===2)
+   if(u.printMode.value===2)exportPrintMask()
   }finally{depth.end()}
-  renderer.setRenderTarget(front);renderer.setClearColor(0,0);renderer.clear()
+  renderer.setRenderTarget(front);renderer.state?.buffers.stencil.setMask(0xff);renderer.setClearColor(0,0);renderer.clear()
   if(hands)renderer.render(hands,eye)
   projectGlass(u,lensProjection,!u.gateShroud.value&&hands&&eye)
   if(hands&&sweep&&!eye?.userData?.scopeLens?.visible)u.aimSweep.value.copy(sweep)
@@ -313,6 +379,7 @@ export function ashPrint(renderer,cfg,lighting){
   }
   u.parallelView.value=!!camera.isOrthographicCamera
   u.skyLight.value=day;u.nearClip.value=camera.near;u.farClip.value=camera.far
+  if(!under)u.printToWorld.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
   u.exposure.value=Math.pow(2,((cfg.exposure||100)-100)*.022)
   const enhanced=lighting?.enabled?.()&&!under
   u.hasAir.value=!under&&!!(scene.userData.fieldRendering||scene.userData.valleyMist?.volume||scene.fog)
@@ -341,7 +408,7 @@ export function ashPrint(renderer,cfg,lighting){
  }
  function dispose(){
   grid.dispose();world.dispose();front.dispose();bloom.dispose();air.dispose()
-  plate.dispose();normalPrint.dispose();feedPrint?.dispose();pass.geometry.dispose()
+  maskStamp.dispose();plate.dispose();normalPrint.dispose();feedPrint?.dispose();pass.geometry.dispose()
  }
  return {draw,resize,warm,dispose,prepareMaterial:grid.prepare,uniforms:{uContrast:u.uContrast,uWarmth:u.uWarmth,uVolumetricIntensity:intensity}}
 }

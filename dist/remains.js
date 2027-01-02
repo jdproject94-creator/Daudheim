@@ -70,7 +70,7 @@ export function traces(scene,land,phys){
    shadow.position.set(0,.009,0)
    shadow.renderOrder=1
   }
-  obj.add(blood.mesh,body);scene.add(obj)
+  body.userData.coldPrintProtected=true;obj.add(blood.mesh,body);scene.add(obj)
   return {obj,blood,body,shadow}
  }
  function render(p,t,targets){

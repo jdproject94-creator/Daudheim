@@ -55,7 +55,7 @@ export function playerBody(scene,cam,ground,stands,footStairs=torStairs,illumina
    }else body=standard??=patrolModel(3)
    last=null
    look=bindPlayerLook(body)
-   m.model=body;m.root=body.root;m.root.visible=false
+   m.model=body;m.root=body.root;m.root.visible=false;m.root.userData.coldPrintProtected=true
    gun=m.root.getObjectByName('weapon')
    scene.add(m.root)
   }

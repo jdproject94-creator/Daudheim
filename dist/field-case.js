@@ -88,6 +88,7 @@ function shell(lid){
 export function caseModel(scene){
  kit??={paint:plate(),pan:shell(false),lid:shell(true)}
  const obj=new T.Group(),lid=new T.Mesh(kit.lid,kit.paint)
+ obj.userData.coldPrintProtected=true
  lid.position.set(0,.38,-.27)
  obj.add(new T.Mesh(kit.pan,kit.paint),lid);scene.add(obj);obj.visible=false
  return {obj,lid}

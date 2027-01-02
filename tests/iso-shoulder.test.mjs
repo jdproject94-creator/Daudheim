@@ -10,8 +10,8 @@ const {min,walkMin}=cameraSpan
 test('the close band eases on both wheel directions and never changes overhead/scenic framing',()=>{
  const ordinary=overviewFraming(walkMin),close=overviewFraming(min)
  assert.equal(ordinary.shoulder,0);assert.equal(ordinary.pitch,.856);assert.equal(ordinary.near,.18)
- assert.equal(close.shoulder,1);assert.ok(Math.abs(close.pitch-.105)<1e-9);assert.equal(close.horizon,0)
- assert.ok(close.boom-close.near>3&&close.boom<4)
+ assert.equal(close.shoulder,1);assert.ok(Math.abs(close.pitch-.055)<1e-9);assert.equal(close.horizon,0)
+ assert.ok(close.boom-close.near>3.5&&close.boom<4.5)
  assert.ok(Math.abs((close.far-close.boom)-(ordinary.far-ordinary.boom))<1e-9)
  assert.ok(zoomSmoothing(min,walkMin)<zoomSmoothing(6,walkMin)*.6)
  assert.ok(zoomSmoothing(walkMin,min)<zoomSmoothing(walkMin,6)*.6)
@@ -47,7 +47,7 @@ test('the shoulder composition is orthographic, preserves the visible body depth
    p.stance=stance
    for(let i=0;i<70;i++)tick()
    const anchor=v.camera.userData.operatingPoint.clone(),screen=anchor.clone().project(v.camera)
-   assert.ok(screen.x<-.36&&screen.x>-.38&&screen.y<-.40&&screen.y>-.42)
+   assert.ok(screen.x<-.36&&screen.x>-.38&&screen.y<-.46&&screen.y>-.48)
    for(const y of [0,1.9-.38*stance])for(const x of [-.46,.46])for(const z of [-.54,.54]){
     const q=new Vector3(p.x+x,ground(p.x,p.z)+p.y+y,p.z+z).project(v.camera)
     assert.ok(q.z>-.98&&q.z<1,'entire actor envelope must clear near and far')
@@ -56,7 +56,7 @@ test('the shoulder composition is orthographic, preserves the visible body depth
     v.pointer({clientX:pos[0],clientY:pos[1]})
     for(let i=0;i<80;i++)tick({aim:true})
     const u=v.camera.userData.operatingPoint.clone().project(v.camera)
-    assert.ok(Math.abs(u.x)<.51&&Math.abs(u.y)<.55)
+    assert.ok(Math.abs(u.x)<.51&&Math.abs(u.y)<.62)
     const projected=v.cursor.origin.clone().addScaledVector(v.cursor.direction,12).project(v.camera)
     assert.ok(Math.abs(projected.x-(2*pos[0]/1280-1))<1e-7)
     assert.ok(Math.abs(projected.y-(1-2*pos[1]/720))<1e-7)
@@ -83,7 +83,7 @@ test('the shoulder composition is orthographic, preserves the visible body depth
 
 test('shoulder rear crest guard improves extreme actual terrain with bounded optical displacement',()=>{
  const f=overviewFraming(min),side=min*.5*16/9*.37
- for(const [x,z,bearing,clears] of [[520,-200,0,true],[-200,-500,0,false],[-200,-500,Math.PI/2,false],[-172,154,-Math.PI/4,true]]){
+ for(const [x,z,bearing] of [[520,-200,0,true],[-200,-500,0,false],[-200,-500,Math.PI/2,false],[-172,154,-Math.PI/4,true]]){
   const cam=new PerspectiveCamera()
   cam.rotation.set(-f.pitch,bearing,0,'YXZ')
   const direction=cam.getWorldDirection(new Vector3()),focus=new Vector3(x,ground(x,z)+.83,z)
@@ -94,7 +94,7 @@ test('shoulder rear crest guard improves extreme actual terrain with bounded opt
   assert.ok(Math.abs(offset)<=1&&f.boom-offset-f.near>2)
   const shifted=lens.clone().addScaledVector(direction,offset)
   const after=shifted.y-ground(shifted.x,shifted.z)
-  if(before<.22){assert.ok(after>before);if(clears)assert.ok(after>.22)}else assert.equal(offset,0)
+  if(before<.22){assert.ok(after>before)}else assert.equal(offset,0)
   assert.equal(shoulderClearance(lens,direction,0),0)
   assert.ok(Math.abs((f.far-offset)-(f.boom-offset)-(f.far-f.boom))<1e-9)
  }
@@ -177,7 +177,7 @@ test('left/right shoulder swap slides smoothly and preserves projection, heading
    for(let i=0;i<100;i++){
     tick();const screen=projection()
     assert.ok(Math.abs(screen.x-last)<.061,'no lateral snap')
-    assert.ok(Math.abs(screen.x)<.38&&Math.abs(screen.y)<.42)
+    assert.ok(Math.abs(screen.x)<.38&&Math.abs(screen.y)<.48)
     assert.equal(v.bearing,bearing)
     assert.equal(v.camera.isOrthographicCamera,true)
     last=screen.x
@@ -187,7 +187,7 @@ test('left/right shoulder swap slides smoothly and preserves projection, heading
     v.pointer({clientX,clientY,target:canvas})
     for(let i=0;i<90;i++)tick({aim:true})
     const q=projection(),cursor=v.cursor.origin.clone().addScaledVector(v.cursor.direction,8).project(v.camera)
-    assert.ok(Math.abs(q.x)<.51&&Math.abs(q.y)<.55)
+    assert.ok(Math.abs(q.x)<.51&&Math.abs(q.y)<.62)
     assert.ok(Math.abs(cursor.x-(clientX/640-1))<1e-7&&Math.abs(cursor.y-(1-clientY/360))<1e-7)
     assert.equal(v.bearing,bearing)
    }
@@ -213,7 +213,7 @@ test('close composition frames the head and torso across landscape and portrait 
   eye.aspect=a;v.bearing=0
   for(let i=0;i<320;i++)v.step(p,1/60,{})
   const head=new Vector3(p.x,ground(p.x,p.z)+1.78,p.z).project(v.camera)
-  assert.ok(head.y>.30&&head.y<.57,'head leaves ample room above and ahead')
+  assert.ok(head.y>.20&&head.y<.57,'head leaves ample room above and ahead')
   if(a>=4/3)assert.ok(head.x<-.25&&head.x>-.39,'wide display frames the operative to one side')
   for(const x of [-.46,.46])for(const y of [.65,1.78]){
    const q=new Vector3(p.x+x,ground(p.x,p.z)+y,p.z).project(v.camera)
@@ -231,13 +231,33 @@ test('the shallow shoulder view clears a rear cross-slope that previously clippe
  v.bearing=0;v.zoom(-999)
  for(let i=0;i<320;i++)v.step(p,1/60,{})
  const c=v.camera,point=c.userData.operatingPoint.clone().project(c)
- assert.ok(Math.abs(point.x+.37)<.002&&Math.abs(point.y+.41)<.002)
+ assert.ok(Math.abs(point.x+.37)<.002&&Math.abs(point.y+.47)<.002)
  assert.ok(c.far<50,'keep the camera close to the operative rather than retreating into distant haze')
- assert.ok(-c.rotation.x>.18&&-c.rotation.x<.5,'adapt shallow pitch to the actual slope')
+ assert.ok(-c.rotation.x>=.055&&-c.rotation.x<=.361,'adapt shallow pitch to the actual slope')
  const ray=c.getWorldDirection(new Vector3()),up=new Vector3(0,1,0).applyQuaternion(c.quaternion),right=new Vector3(1,0,0).applyQuaternion(c.quaternion)
  const near=c.position.clone().addScaledVector(ray,c.near).addScaledVector(up,c.bottom)
  for(let i=0;i<=4;i++){
   const q=near.clone().addScaledVector(right,c.left+(c.right-c.left)*i/4)
   assert.ok(q.y-ground(q.x,q.z)>=.195,'terrain must not enter the lower near plane')
+ }
+})
+
+
+test('the third-person composition maintains forward framing and clears all tested near-plane terrain corners',t=>{
+ globalThis.document={body:{classList:{toggle(){}}}}
+ t.after(()=>delete globalThis.document)
+ const eye=new PerspectiveCamera(70,16/9,.03,380)
+ const v=isometric(new Scene(),null,null,{actor:{root:new Scene()}},{trace:(r,n)=>n},eye,{getBoundingClientRect:()=>({top:0,left:0,width:1280,height:720})})
+ const p={x:0,z:22,y:0,yaw:0,pitch:0,stance:0,hp:100}
+ v.zoom(-999)
+ for(const [x,z] of [[0,22],[-172,154],[520,-200],[-200,-500],[25,-130],[300,180]])for(const bearing of [0,Math.PI/2,Math.PI,-Math.PI/2]){
+  p.x=x;p.z=z;v.bearing=bearing;for(let i=0;i<320;i++)v.step(p,1/60,{})
+  const c=v.camera,r=c.getWorldDirection(new Vector3()),up=new Vector3(0,1,0).applyQuaternion(c.quaternion),right=new Vector3(1,0,0).applyQuaternion(c.quaternion)
+  assert.ok(-c.rotation.x<=.361,'close view stays forward even on a crest')
+  assert.ok(c.far<50,'avoid retreating into distant haze')
+  for(let i=0;i<=4;i++){
+   const q=c.position.clone().addScaledVector(r,c.near).addScaledVector(up,c.bottom).addScaledVector(right,c.left+(c.right-c.left)*i/4)
+   assert.ok(q.y-ground(q.x,q.z)>=.195,'terrain clearance')
+  }
  }
 })

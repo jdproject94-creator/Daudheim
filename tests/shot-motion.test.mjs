@@ -53,3 +53,26 @@ test('dropping aim after a shot cannot amplify it into a hip kick',()=>{
  assert.ok(sample(.03)[1]<.013)
  assert.ok(sample(.105).every(v=>v===0))
 })
+test('class-specific presentation layers remain distinct, restrained and reset cleanly',()=>{
+ function measure(id,hold,kg,pm){
+  const motion=shotMotion({inertia:'balanced'}),base=new Group()
+  let peakDepth=0,peakPitch=0
+  for(let i=0;i<=360;i++){
+   motion.advance(.001,i===0,0,0,kg,pm,hold,id)
+   base.position.set(0,0,0);base.rotation.set(0,0,0,'YXZ')
+   motion.apply(base,hold,1,pm,false)
+   peakDepth=Math.max(peakDepth,base.position.z)
+   peakPitch=Math.max(peakPitch,base.rotation.x)
+   if(i>=350)assert.ok(base.position.length()<1e-9&&Math.abs(base.quaternion.w-1)<1e-9)
+  }
+  return {depth:peakDepth,pitch:peakPitch}
+ }
+ const baseline=measure(undefined,0,3.8,false),rifle=measure('stk47',0,3.8,false),shotgun=measure('wardbore',0,3.8,false),talon=measure('val',0,3.8,false)
+ assert.ok(shotgun.depth>rifle.depth*1.14&&shotgun.pitch>rifle.pitch*1.1)
+ assert.ok(talon.depth>baseline.depth&&talon.pitch>baseline.pitch&&talon.depth<rifle.depth&&talon.pitch<rifle.pitch)
+ const pmHip=measure('pm',0,.92,true),plainHip=measure(undefined,0,.92,true)
+ assert.ok(pmHip.depth>plainHip.depth&&pmHip.pitch>plainHip.pitch)
+ const sight=measure('stk47',1,3.8,false),shotgunSight=measure('wardbore',1,3.8,false),sidearm=measure('pm',1,.92,true),plain=measure(undefined,1,.92,true)
+ assert.ok(shotgunSight.pitch>sight.pitch*1.15&&sidearm.pitch>plain.pitch&&sidearm.depth>plain.depth*1.1)
+ assert.ok(shotgunSight.pitch<.018)
+})

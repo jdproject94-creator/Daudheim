@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from '../dist/lib/three.module.min.js'
 import {printMode,targetLines} from '../dist/field-style.js'
-import {pixelOptions} from '../dist/gear.js'
+import {pixelOptions,settings} from '../dist/gear.js'
 import {worldGrid} from '../dist/world-grid.js'
 import {ashPrint} from '../dist/ash-print.js'
 
@@ -153,4 +153,47 @@ test('the fog observer stays with the character while panning and is released af
  grid.draw(new T.Scene(),camera,true)
  assert.equal(origin.w,0)
  grid.dispose()
+})
+
+test('painterly finish ignores legacy preferences and tracks the lens without altering print resolution',()=>{
+ const cfg={lines:432,coldPrint:false,softWobble:true}
+ const renderer={setClearColor(){},setRenderTarget(){},clear(){},render(){}}
+ let selected
+ const print=ashPrint(renderer,cfg,{enabled:()=>true,render(scene,camera,world,day,finish){
+  selected=finish
+  return true
+ }})
+ const scene=new T.Scene(),eye=new T.PerspectiveCamera(64,16/9,.045,192)
+ const overhead=new T.OrthographicCamera(-8,8,5,-5,.18,66)
+ print.resize(640,360)
+ function draw(cam){
+  cam.position.set(-19,8,41);cam.lookAt(0,0,0);cam.updateMatrixWorld()
+  print.draw(scene,cam,null,null,1,null,{t:35,p:{}})
+ }
+ draw(eye)
+ const material=selected
+ assert.doesNotMatch(settings({...cfg,painterly:false}),/painterly/i)
+ assert.match(material.fragmentShader,/if\(!underwater\)dye=paintedValue/)
+ assert.equal('painterly' in material.uniforms,false)
+ for(const cam of [eye,overhead]){
+  for(const feed of [true,false]){
+   cfg.cameraFeed=feed
+   for(const soft of [false,true])for(const cold of [false,true]){
+    cfg.softWobble=soft;cfg.coldPrint=cold
+    const lines=targetLines(cfg)
+    for(const choice of [false,true]){
+     cfg.painterly=choice;draw(cam)
+     const u=selected.uniforms
+     assert.equal('painterly' in u,false)
+     assert.equal(u.printMode.value,printMode(cfg))
+     assert.equal(u.parallelView.value,cam===overhead)
+     assert.equal(targetLines(cfg),lines)
+     if(!feed)assert.equal(selected,material)
+     const world=new T.Vector3(.8,1.4,2.5),screen=world.clone().project(cam)
+     assert.ok(screen.applyMatrix4(u.printToWorld.value).distanceTo(world)<1e-8)
+    }
+   }
+  }
+ }
+ print.dispose()
 })

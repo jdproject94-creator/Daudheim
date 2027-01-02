@@ -1,3 +1,4 @@
+import {ravenStencil} from '../../dist/raven-mark.js'
 import {readFileSync as read,writeFileSync as write,readdirSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import {guns,stkTactical} from '../../dist/arsenal.js'
@@ -24,7 +25,7 @@ const table=(h,r)=>[h,h.map(()=>'---'),...r].map(row=>'| '+row.join(' | ')+' |')
 const pos=v=>[v.x,v.y,v.z].join(', ')
 const tactical={val:talonTactical,stk47:stkTactical,pm:kbpTactical}
 const groups=[
- ['Rig and apparel','body-fit wolfshead m01-roster human-appearance packed-gloves arm-constraints sleeve-motion field-arms'],
+ ['Rig and apparel','body-fit wolfshead m01-roster human-appearance packed-gloves arm-constraints sleeve-motion field-arms field-raven'],
  ['Gait and navigation','npc-handling npc-aim npc-idle npc-walk npc-run npc-crouch posture tactical-gait stair-steps step-surface guest-gait actor-contact life-native'],
  ['First-person view','muninn field-tablet camera-input player-body look-input play-pointer hotkey-input hotkey-page ballistics hall-doors patrol-shelters woodland'],
  ['EFP and combat','homecoming wardbore ward-audio wardbore-framing wardbore-grip wardbore-icon weapon-framing weapon-inertia equipment-transfer cover-tilt weapon-recoil shot-motion discharge combat-scheduling issued-arsenal field-issue stk-motion talon-rig kbp-rig knife-combo bow'],
@@ -41,6 +42,7 @@ const tests=readdirSync('tests').filter(s=>s.endsWith('.test.mjs'))
 // Approved field frames live with the manual, outside the game download.
 const hornFrame=(key,caption)=>`<figure class="horn-frame"><img width="960" height="540" loading="lazy" src="ninth-horn/${key}.png" alt="${esc(caption)}"><figcaption>${esc(caption)}</figcaption></figure>`
 const a={
+fieldRaven:`<figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="208" height="208" role="img" aria-label="Field Operatives raven 08C" style="background:#202c37" fill="#e6dfce" fill-rule="evenodd">${ravenStencil.map(p=>'<polygon points="'+p.join(' ')+'"/>').join('')}</svg><figcaption>Field Operatives · 08C · Issued stencil</figcaption></figure>`,
 hornDay:hornFrame('day','Courtyard in daylight. Dark posts divide the limewash into bays. The frame remains readable from across the fire.'),
 hornAwning:hornFrame('awning','At the entrance, follow the canopy braces back to the post collars. The lantern picks out the worn door crest and the rim of the sign.'),
 hornDetails:[

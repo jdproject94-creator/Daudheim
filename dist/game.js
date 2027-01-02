@@ -227,6 +227,9 @@ export async function createGame(canvas,cfg,sound,ui,progress){
  const strays=enemies.filter(m=>m.type==='dog')
  targets.push(...enemies,...wild.list,...deer.list,...smallGame.list)
  await progress(50,'Building the contact index')
+ for(const actor of targets)if(actor.root)actor.root.userData.coldPrintProtected=true
+ if(stories.flight.drone?.root)stories.flight.drone.root.userData.coldPrintProtected=true
+ if(signs.stag?.root)signs.stag.root.userData.coldPrintProtected=true
  const contact=recognition(scene,phys,cam,[...targets,stories.flight.drone],land.fields),registry=contact.registry
  // Keep all local walkers in one index, independent of faction and AI update order.
  function allowed(m,x,z){

@@ -1,3 +1,4 @@
+import {ravenIcon} from './raven-mark.js'
 import {missingContact,missingGreeting} from './missing-persons.js'
 import {reportedActivity,affiliation} from './contact-activity.js'
 import {formatClock} from './display-units.js'
@@ -12,15 +13,15 @@ const teamTag=key=>key===banners[4]?publicFaction(key):key
 // contact tag. Enemy insignia come from the cloth stencils on their gear.
 const crestPaths={
  Draugr:'M50 4V96M14 24L50 60L86 24M28 88L50 66L72 88',
- Merc:'M50 4L90 25V66L50 96L10 66V25ZM50 18V79M24 36H76M24 52L50 68L76 52',
  default:'M50 5L17 86L50 69L83 86ZM50 5V69',
  Remnant:'M50 95V7L85 32L50 57L85 82M15 32L50 7M15 82L50 57',
  enemy:'M15 15L85 85M15 85L85 15'
 }
-export function crest(key,who){
+export function crest(key,who,small=false){
  const team=key==='enemy'?who.actor?.team??banners.indexOf(who.faction):banners.indexOf(key)
+ if(small&&team===3)return '<svg aria-hidden="true" viewBox="0 0 100 100">'+ravenIcon+'</svg>'
  const stamp=insignia[team]
- const art=stamp?stamp.map(pts=>'<polygon fill="currentColor" stroke="none" points="'+pts.join(' ')+'"/>').join(''):'<path d="'+(crestPaths[key]||crestPaths.default)+'" stroke-width="8"/>'
+ const art=stamp?stamp.map(pts=>'<polygon fill-rule="evenodd" fill="currentColor" stroke="none" points="'+pts.join(' ')+'"/>').join(''):'<path d="'+(crestPaths[key]||crestPaths.default)+'" stroke-width="8"/>'
  const tone=team===0?' style="color:#'+rogueInk.toString(16)+';background:#171d22"':''
  return '<svg aria-hidden="true" viewBox="0 0 100 100"'+tone+'>'+art+'</svg>'
 }
@@ -70,7 +71,7 @@ export function observe(p,tag){
   tag.dataset.team=teamTag(key)
   tag.firstChild.innerHTML=c.drone?droneSeal:c.undr?'<i class="undrSeal">ᛉ</i>':'<i class="sightPhoto" style="'+photoStyle(c)+'"></i>'
   view.crest.hidden=!!(c.drone||c.undr)
-  view.crest.innerHTML=view.crest.hidden?'':crest(key,c)
+  view.crest.innerHTML=view.crest.hidden?'':crest(key,c,true)
   const caseNumber=c.role?.match(/#\d+$/)?.[0]
   view.name.textContent=c.drone?c.name+' drone':c.name+(caseNumber?' '+caseNumber:'')
  }

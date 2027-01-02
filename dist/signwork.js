@@ -1,3 +1,4 @@
+import {drawRaven} from './raven-mark.js'
 import {drawMimir} from './mimir-mark.js'
 // The field painters work with one sheet of stencils, battered road signs
 // and whatever planks they can pry off a door. Each site uses one draw call.
@@ -65,8 +66,7 @@ export function signshop({canvas,surface,rect,beam,metal,wood}){
   if(type==='Horn'){
    drinkingHorn(g,50,50,50)
   }else if(type==='Merc'){
-   trace(c,0,50,5,99,88,64,88,58,78,81,78,50,25,19,78,42,78,36,88,1,88)
-   trace(c,0,50,38,68,68,56,68,50,58,44,68,32,68)
+   drawRaven(g,c)
   }else if(type==='Remnant'){
    trace(c,8,44,97,44,3,83,37,17,74,17,23,86,90)
   }else if(type==='Scientist'){

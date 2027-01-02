@@ -152,9 +152,9 @@ test('one transform carries every equipped model and preserves aimed sockets and
  }
 })
 
-test('settings select Balanced for absent or invalid data and restore each valid option',()=>{
+test('settings select Heavy for absent or invalid data and restore each valid option',()=>{
  for(const inertia of [undefined,null,44,'','constructor','__proto__','light','balanced','heavy']){
-  const selected=['light','balanced','heavy'].includes(inertia)?inertia:'balanced'
+  const selected=['light','balanced','heavy'].includes(inertia)?inertia:'heavy'
   assert.equal(inertiaMode(inertia),selected)
   const options=settings({inertia}).match(/Weapon inertia<select id="inertia">(.*?)<\/select>/)[1]
   assert.equal(options.match(/selected/g).length,1)
@@ -177,7 +177,7 @@ test('one running rig responds to menu changes and preserves the sight axis for 
   close(cam.position.length(),0);close(cam.quaternion.w,1)
   rig.restoreView(cam)
  }
- assert.deepEqual(results.default,results.balanced)
+ assert.deepEqual(results.default,results.heavy)
  for(let i=0;i<2;i++)assert.ok(results.light[i]<results.balanced[i]&&results.balanced[i]<results.heavy[i])
  close(results.light[1]/results.balanced[1],.35)
  close(results.heavy[1]/results.balanced[1],1.37)

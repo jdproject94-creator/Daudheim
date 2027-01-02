@@ -1,3 +1,4 @@
+import {drawRaven} from './raven-mark.js'
 import {drawMimir} from './mimir-mark.js'
 import {marketWorks} from './field-works.js'
 import {campRange} from './ranging.js'
@@ -38,6 +39,9 @@ function markings(make,rnd){
    g.strokeStyle=ochre;g.lineWidth=2;g.strokeRect(5,5,246,54)
    if(i===8){
     drawMimir(g,'#ead9b6',ochre,12,3,58)
+    ink(text,158,34,32,168)
+   }else if(i===10){
+    drawRaven(g,'#ead9b6',12,3,58)
     ink(text,158,34,32,168)
    }else ink(text,128,34,36,216)
   }))

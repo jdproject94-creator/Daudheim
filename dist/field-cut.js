@@ -12,10 +12,10 @@ export function fieldWeave(coat=1){
   const fold=.94+.17*Math.cos(x*.23+Math.sin(.13*y))+.1*Math.sin(y*.62-x*.14)
   p.pixel(x,y,c.setHex(0x414239).multiplyScalar(grain*fold).getHex())
  }
- // Embroidered shield, web tape and covered snaps.
+ // Embroidered raven, web tape and covered snaps.
  const {rect,line}=p
  rect(0,0,64,64,0x15191b);rect(2,2,60,60,0x58594e);rect(3,3,58,58,0x30332e)
- for(let y=0;y<54;y++)for(let x=0;x<54;x++)if(inkAt(3,x*100/54,y*100/54))
+ for(let y=0;y<54;y++)for(let x=0;x<54;x++)if(inkAt(3,(x+.5)*100/54,(y+.5)*100/54))
   p.pixel(x+5,y+5,(x+3*y)%7?0xdddacc:0xaba999)
  for(let i=0;i<4;i++){
   const y=65+i*15

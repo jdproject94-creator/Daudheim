@@ -10,7 +10,7 @@ const {clamp,smoothstep}=T.MathUtils
 export const bearing=-PI/4
 const elevation=.856
 const overviewPitch=.14
-const closePitch=.105,closeLift=.205,closeSide=.37
+const closePitch=.055,closeLift=.235,closeSide=.37
 const edge=x=>sign(x)*smoothstep(abs(x),.53,.98)
 // At shoulder zoom, a slight exploration lead makes the close frame read
 // like an over-the-shoulder camera without steering character heading.
@@ -84,7 +84,7 @@ export function overviewFraming(span){
   // Move the camera along its optical axis to trim remote foreground at
   // shoulder zoom, moving the far plane with it. The projected image and
   // forward reach are unchanged, while streaming caches see the actual lens.
-  boom:34+126*horizon-30.6*shoulder,far:66+282*horizon-30.6*shoulder,
+  boom:34+126*horizon-30.1*shoulder,far:66+282*horizon-30.1*shoulder,
   lift:scenicViewSpan(span,horizon)*(.25*horizon+closeLift*shoulder),near:.18}
 }
 
@@ -166,6 +166,18 @@ export function shoulderFrameClearance(camera,amount,terrain=ground){
  }
  let best=0,value=margin(0),previous=0
  if(value>=.20)return 0
+ // Prefer retaining a close third-person composition when a rear crest
+ // is behind the lens. Optical-axis shifts preserve screen composition.
+ const target=camera.userData.operatingPoint
+ if(target){
+  const depth=target.clone().sub(camera.position).dot(direction)
+  const maxForward=min(2.5*amount,max(0,depth-camera.near-1.9))
+  for(const fraction of [.2,.4,.6,.8,1]){
+   const shift=maxForward*fraction,clear=margin(shift)
+   if(clear>=.20)return shift
+   if(clear>value){best=shift;value=clear}
+  }
+ }
  for(const distance of [.5,1,2,4,8,12,20]){
   const shift=-distance*min(1,amount*3),clear=margin(shift)
   if(clear>value){best=shift;value=clear}
@@ -191,6 +203,8 @@ export function shoulderFrameClearance(camera,amount,terrain=ground){
 export function shoulderPitchGuard(frame,span,aspect,bearing,focus,lateral,verticalPan,limit,terrain=ground){
  if(!frame.shoulder)return frame.pitch
  const c=cos(bearing),s=sin(bearing),rear=frame.boom-frame.near,lower=frame.lift-span*.5,half=span*.5*aspect
+ // Near the third-person endpoint never let terrain turn the camera into an overhead view.
+ const upper=min(elevation,frame.pitch+.305*frame.shoulder+(elevation-frame.pitch)*(1-frame.shoulder))
  function margin(p){
   const sp=sin(p),cp=cos(p),back=rear*cp-lower*sp,y=focus.y+rear*sp+lower*cp
   const ahead=clamp(verticalPan/sp,-limit,limit)
@@ -205,7 +219,7 @@ export function shoulderPitchGuard(frame,span,aspect,bearing,focus,lateral,verti
  if(margin(frame.pitch)>=.24)return frame.pitch
  let low=frame.pitch
  for(let i=1;i<=10;i++){
-  let high=frame.pitch+(elevation-frame.pitch)*i/10
+  let high=frame.pitch+(upper-frame.pitch)*i/10
   if(margin(high)>=.24){
    for(let j=0;j<7;j++){
     const mid=(low+high)*.5
@@ -215,7 +229,7 @@ export function shoulderPitchGuard(frame,span,aspect,bearing,focus,lateral,verti
   }
   low=high
  }
- return elevation
+ return upper
 }
 
 // A single orientation drives the frustum, the ground axes and cursor ray.

@@ -547,7 +547,7 @@ export function makeWeapon(camera,worldEject,cfg,tabletScene){
    shotAge=0;drift=ward?.12:Math.random()-.5
   }else shotAge=min(1,shotAge+dt)
   if((ward||stk||talon||kbp)&&shotTime!==undefined)shotAge=shotTime
-  motion.advance(dt,fired,shotAge,drift,cover?.kg??(pm?.92:1.95-.026*tip),pm,hold)
+  motion.advance(dt,fired,shotAge,drift,cover?.kg??(pm?.92:1.95-.026*tip),pm,hold,weapon)
   // Fade the projected sight in only after the eye is near the optical axis.
   if(shield&&hold>.67){
    shade.visible=true
