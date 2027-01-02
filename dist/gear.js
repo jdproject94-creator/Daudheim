@@ -45,7 +45,7 @@ const wear={
  ion:['vest',3,5350,'Ion survey suit','Mimir’s survey crews wear this suit to reduce injuries from Wunders.',{plate:18,armor:17,ward:28,st:6}],
  reeds:['vest',2,3100,'Marsh cloak','Light plates sewn under reed netting let you move quickly and quietly.',{plate:10,armor:9,noise:-17,speed:4}],
  thorn:['hood',2,2350,'Thorn wrap','A soft cloth wrap dyed with bark. It makes very little noise.',{noise:-15,ward:6}],
- hood:['hood',1,1100,'Field Operative helmet','A slate shell issued with patrol goggles or a sealed respirator and folding optics.',{noise:-10,armor:4,helm:2}],
+ hood:['hood',1,1100,'Field Operative helmet','A patrol shell issued with patrol goggles or a sealed respirator and folding optics.',{noise:-10,armor:4,helm:2}],
  cap:['hood',2,2200,'Trossman cap','A light cap with a folding brim that stays clear of your sights.',{noise:-12,st:10}],
  brim:['hood',3,3250,'Raider helmet','A sturdy helmet. The loose fittings make it a poor choice for sneaking.',{armor:10,noise:5}],
  cowl:['hood',3,3600,'Nightfall shroud','Thick lining keeps the fabric quiet when you turn your head.',{noise:-24}],
@@ -194,7 +194,7 @@ export function fresh(){
  const mag=Object.fromEntries(Object.keys(guns).map(id=>[id,id===initialGear.val||id===initialGear.pm?guns[id].cap:0]))
  const skills0=Object.fromEntries(Object.keys(skills).map(id=>[id,0]))
  return {...Object.fromEntries(stackIds.map(k=>[k,0])),
-  identity:identity(),hoodDown:false,gear:{...initialGear},
+  identity:identity(),gear:{...initialGear},
   locker:[],lensSettings:{},mounts:{},positions:{},serial:0,boltLog:{},boltFinds:{},condition:{},mods:{},bag:[],gun:'val',hotbarSlot:null,mag,m43:100,rounds:32,kit:3,water:canteenCapacity,ration:2,
   level:1,xp:0,kills:0,hp:100,thermal:newThermal(),st:115,credits:0,reload:0,skills:skills0,points:0,hunger:92,thirst:90,sleep:100}
 }
@@ -253,7 +253,6 @@ export function use(p,id,target){
   if(p.gear[slot])p.bag.push(p.gear[slot])
   p.gear[slot]=id
  }else return false
- if(slot==='hood')p.hoodDown=false
  if(['val','second','pm','knife'].includes(slot)){
   p.tool=null;p.scanning=false;p.find=null;p.opticZoom=0;p.blade=p.queuedCut=null
   p.gun=p.gear[slot]?slot:p.gear[p.gun]?p.gun:['val','second','pm','knife'].find(k=>p.gear[k])||null
@@ -390,9 +389,9 @@ export function pixelOptions(cfg){
  const height=printHeight(cfg)
  if(cfg.softWobble){
   const style=cfg.coldPrint?'Bayer':'PSX'
-  return '<label>Pixel detail<select id="lines">'+wobbleHeights.map(n=>'<option value="'+n+'"'+(height===n?' selected':'')+'>'+n+'p · '+style+'</option>').join('')+'</select></label>'
+  return '<label>'+(cfg.coldPrint?'World print grid':'Pixel detail')+'<select id="lines">'+wobbleHeights.map(n=>'<option value="'+n+'"'+(height===n?' selected':'')+'>'+n+'p · '+style+'</option>').join('')+'</select></label>'
  }
- if(height)return '<label>Pixel detail<output aria-live="polite">'+height+'p · Bayer</output></label>'
+ if(height)return '<label>World print grid<output aria-live="polite">'+height+'p · Bayer</output></label>'
  return '<label>Pixel detail<select id="lines">'+[[288,'Coarse · 288p'],[432,'Classic · 536p'],[648,'Fine · 648p'],[1080,'Sharp · 1080p']].map(([n,t])=>'<option value="'+n+'" '+(cfg.lines===n?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'
 }
 export function settings(cfg,playing){
@@ -416,7 +415,7 @@ export function settings(cfg,playing){
  '<label>Frame limit<select id="fpsLimit">'+frameLimits.map(n=>'<option value="'+n+'" '+((cfg.fpsLimit||0)===n?'selected':'')+'>'+(n?n+' FPS':'Display refresh')+'</option>').join('')+'</select></label>'+
  option('softWobble','Soft wobble','Steady at range')+
  displayChoice('cameraFeed','Camera feed effects',[['off','Off'],['on','On']],cfg.cameraFeed?'on':'off')+
- option('coldPrint','Cold print','15-bit Bayer dither')+
+ option('coldPrint','Cold print','15-bit world Bayer · protected detail targets 540p+; frame budget may limit it')+
  '<div id="pixelOptions">'+pixelOptions(cfg)+'</div>'+
  '<label>Lighting<select id="lighting">'+[['compat','Standard'],['balanced','Half-res N8AO'],['high','Fine N8AO + shafts']].map(([mode,title])=>'<option value="'+mode+'" '+(cfg.lighting===mode?'selected':'')+'>'+title+'</option>').join('')+'</select></label>'+
  '<label>Shorelines<select id="shorelines"><option value="depth">Scene depth</option><option value="terrain" '+(cfg.water==='terrain'?'selected':'')+'>Terrain only</option></select></label>'+

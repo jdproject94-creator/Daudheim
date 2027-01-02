@@ -64,10 +64,10 @@ function textile(k,dye,trim){
  return m
 }
 // Batch the band, shoulder and any garnish by socket, never across a bend.
-function piece(mat){
+function piece(mat,size=128){
  const pos=[],uv=[],rgb=[],ix=[]
  function point(x,y,z,u,v,c){
-  pos.push(x,y,z);uv.push((u+.5)/128,(v+.5)/128);rgb.push(c,c,c)
+  pos.push(x,y,z);uv.push((u+.5)/size,(v+.5)/size);rgb.push(c,c,c)
   return pos.length/3-1
  }
  function grid(rows,n,fn){
@@ -126,7 +126,7 @@ export function factionCut(k,body,dye,trim,packed=true){
  if(!patterns.has(id)){
   const mat=k===3?fieldWeave():textile(k,dye,trim),parts=[]
   for(const s of k===3?[0]:[0,-1,1]){
-   const part=piece(mat)
+   const part=piece(mat,k===3?256:128)
    if(s&&k!==10&&k!==3)armband(part,s)
    if(k===3)fieldCut(part,packed)
    else if(s)guard(part,k,s,['heavy','bastion','eclipse'].includes(body))

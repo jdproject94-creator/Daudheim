@@ -713,7 +713,7 @@ uniform float powder,scour,totality;
 uniform sampler2D rainTop;
 uniform vec2 rainCorner,stormShift;
 uniform vec2 treadCenter;
-uniform vec2 shadeOrigin;
+uniform vec2 shadeOrigin,shadeCenter;
 uniform vec3 fieldObserver;
 uniform vec3 fieldRevealOrigin;
 ${fieldRevealGLSL}
@@ -881,10 +881,14 @@ void main(){
  col*=mix(vec3(1.),vec3(1.38,.86,.61),.46*air.y+.29*evening*amber);
  vec2 shadeUV=(p-shadeOrigin)/shadeSpan+.5;
  float localShade=mix(texture2D(pastShade,shadeUV).r,texture2D(nextShade,shadeUV).r,shadeMix);
- // Keep broad forest shade world-anchored across the overhead screen.
- // Reject the clamped texture border rather than fading from the walker.
- float edge=max(abs(shadeUV.x-.5),abs(shadeUV.y-.5));
- float fade=isOrthographic?1.-smoothstep(.40,.49,edge):1.-smoothstep(15.,22.,dist);
+ // Keep broad canopy fill stable under orbit, ordinary travel and the
+ // twelve-metre atlas recenter. The precise world coverage center controls
+ // the far boundary; the snapped origin only addresses world texels.
+ // The cache may lag nine metres, so reach zero ten metres before its
+ // nominal half-width, safely inside the actual sampled footprint.
+ vec2 shadowDelta=abs(p-shadeCenter);
+ float edge=max(shadowDelta.x,shadowDelta.y);
+ float fade=1.-smoothstep(shadeSpan*.5-18.,shadeSpan*.5-10.,edge);
  vec3 canopyFill=vec3(1.,.94,.81)*localShade*fade*shadePower*canopyFillScale;
 
  float flow=.5+.5*sin(.94*t+p.x*.063-p.y*.065);

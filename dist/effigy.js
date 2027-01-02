@@ -25,7 +25,7 @@ function bodyFor(p,open){
  const native=id==='val'||id==='stk47'||id==='pm'
  const m={playerBody:true,phase:0,hit:0,walk:0,duck:0,pitch:0,ready:0,recoil:0,death:0,stride:0,poseNear:true,
   rifle:native?id:null,optic:p.mounts?.[gun]?.optic}
- bindPlayerLook(b)({identity:p.identity,hoodDown:p.hoodDown,gear:open?{...p.gear,hood:null}:p.gear})
+ bindPlayerLook(b)({identity:p.identity,gear:open?{...p.gear,hood:null}:p.gear})
  // The radio mast projects through the hair in close-up at some angles.
  if(open)chest.getObjectByName('Backpack')?.removeFromParent()
  const fitted=id==='wardbore'&&!open?fitActor(b):null
@@ -46,7 +46,7 @@ export async function showFigure(canvas,p,creating=false,close=false,unmask=fals
  cancelAnimationFrame(frame)
  close=close||unmask
  const token=++ticket
- const key=JSON.stringify([p.identity,p.gear,p.gun,p.mounts,p.hoodDown,creating,unmask,view])
+ const key=JSON.stringify([p.identity,p.gear,p.gun,p.mounts,creating,unmask,view])
  await prepareCast()
  if(token!==ticket||!canvas.isConnected)return
  if(!figure||key!==stamp){

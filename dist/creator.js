@@ -1,8 +1,8 @@
-import {looks as old,identity,irises,colors,dyes,kits,cleanName} from './lineage.js'
+import {looks as old,identity,irises,colors,kits,cleanName} from './lineage.js'
 import {catalog,pool} from './m01-catalog.mjs'
 import {rollName,callsignDeck} from './names.js'
 import {showFigure} from './figure-loader.js'
-const captions={face:'Face',eyes:'Eyes',hair:'Hair',beard:'Beard',mustache:'Mustache',toneIndex:'Skin tone',hairColor:'Hair color',coat:'Body color',helmetStyle:'Helmet style',helmet:'Helmet color',start:'Starting kit'}
+const captions={face:'Face',eyes:'Eyes',hair:'Hair',beard:'Beard',mustache:'Mustache',toneIndex:'Skin tone',hairColor:'Hair color',coat:'Gear color',helmetStyle:'Helmet style',helmet:'Helmet color',start:'Starting kit'}
 // The controls index the new catalog. Save records, thumbnail tiles and
 // portrait rendering retain the edition-69 IDs used by the rest of the world.
 const {toneIndex,coat,helmetStyle,helmet,start}=old
@@ -27,7 +27,7 @@ export function creator(el,p,confirm,leave,editing=false){
  '<header><div><small>ALTLAND &nbsp; / &nbsp; FIELD OPERATIVE</small><h2>Who are you?</h2></div><button aria-label="Cancel creation" id="forget">×</button></header>'+
  '<div class="nameKind" role="group" aria-label="Name type"><button data-kind="full">Full name</button><button data-kind="callsign">Callsign</button><span id="nameHint"></span></div><div class="inkName"><input id="trueName" aria-describedby="nameHint" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Enter a name"><button id="rollName" title="Randomize name" aria-label="Randomize name"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" stroke-width="1.7"></rect><path d="M7.8 7.8h.1m8.3 0h.1M12 12h.1m-4.3 4.2h.1m8.3 0h.1" stroke-width="3.4" stroke-linecap="round"></path></svg><small>Roll</small></button></div>'+
  '<div class="chooseGender"><button data-key="gender" data-value="0">Man</button><button data-key="gender" data-value="1">Woman</button></div>'+
- '<div class="plates" role="group" aria-label="Face presets">'+looks.face.map((name,i)=>'<button data-key="face" data-value="'+i+'" title="'+name+'" aria-label="'+name+'" style="--x:'+(faceTiles[i]%4)*100/3+'%;--row:'+Math.floor(faceTiles[i]/4)+'"></button>').join('')+'</div>'+row('face')+row('toneIndex')+swatches('eyes',eyeSwatches)+row('hair')+swatches('hairColor',hairSwatches)+row('beard')+row('mustache')+swatches('coat',dyes)+row('helmetStyle')+row('helmet')+row('start')+
+ '<div class="plates" role="group" aria-label="Face presets">'+looks.face.map((name,i)=>'<button data-key="face" data-value="'+i+'" title="'+name+'" aria-label="'+name+'" style="--x:'+(faceTiles[i]%4)*100/3+'%;--row:'+Math.floor(faceTiles[i]/4)+'"></button>').join('')+'</div>'+row('face')+row('toneIndex')+swatches('eyes',eyeSwatches)+row('hair')+swatches('hairColor',hairSwatches)+row('beard')+row('mustache')+row('coat')+row('helmetStyle')+row('helmet')+row('start')+
  '<p class="kitNote"></p><footer><button id="castLots" class="secondary">Randomize</button><button id="beginRun" class="primary">Enter The Tor &nbsp; ›</button></footer></div></section>'
  const panel=el.firstChild,input=panel.querySelector('input'),canvas=panel.querySelector('canvas')
  if(editing){
@@ -69,7 +69,7 @@ export function creator(el,p,confirm,leave,editing=false){
   for(const b of panel.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',view===b.dataset.view)
   const gear={...p.gear}
   if(!editing)Object.assign(gear,{hood:'hood',vest:'vest',pack:null})
-  showFigure(canvas,{identity:profile(),gear,hoodDown:editing&&p.hoodDown,mounts:p.mounts},true,view==='portrait',false,view)
+  showFigure(canvas,{identity:profile(),gear,mounts:p.mounts},true,view==='portrait',false,view)
  }
  function suggest(){
   const call=draft.nameMode==='callsign'
@@ -99,6 +99,7 @@ export function creator(el,p,confirm,leave,editing=false){
   if(b.id==='castLots'){
    Object.assign(draft,pool.forNPC(Math.floor(Math.random()*4294967296)))
    draft.toneIndex=0
+   draft.helmet=0
    draft.coat=Math.floor(Math.random()*looks.coat.length)
    view='portrait'
    refreshGivenName()
@@ -106,6 +107,7 @@ export function creator(el,p,confirm,leave,editing=false){
   if(key){
    const len=looks[key].length,old=draft.gender
    if(key==='gender')prior[old]={hair:draft.hair,face:draft.face,beard:draft.beard,mustache:draft.mustache,toneIndex:draft.toneIndex,hairColor:draft.hairColor,eyes:draft.eyes}
+   if(key==='coat')draft.helmet=0
    draft[key]=to?(draft[key]+Number(to)+len)%len:+value
    if(key==='gender'&&old!==draft.gender){
     refreshGivenName()

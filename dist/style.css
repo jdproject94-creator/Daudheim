@@ -406,3 +406,10 @@ body.overhead:has(#aim:is(.iso-fantasy,.iso-shoulder,.iso-captured)) #world{curs
 @keyframes field-view-signal{from{background-position:0 0}to{background-position:0 100%}}
 @keyframes field-view-sweep{0%{transform:translate(-3%,-58%)}100%{transform:translate(3%,58%)}}
 @media(prefers-reduced-motion:reduce){#viewVeil:not([hidden])::before,#viewVeil .viewSignalTear{animation:none}#viewVeil .viewSignalTear{display:none}}
+
+
+/* H clears ordinary field information in both camera modes without hiding
+   environmental impairment, optical glass, touch input or pause menus. */
+#hud.hud-off > :not(#shade,#wound,#flash,#optic9,#touch){display:none!important;pointer-events:none!important}
+#hud.hud-off #optic9 > div{visibility:hidden!important}
+#hud.hud-off:not([hidden]) ~ #dispatch{display:none!important;pointer-events:none!important}

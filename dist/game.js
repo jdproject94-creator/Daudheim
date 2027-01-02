@@ -151,8 +151,8 @@ export async function createGame(canvas,cfg,sound,ui,progress){
   for(const c of [cam,view,eye]){
    c.aspect=innerWidth/innerHeight;c.updateProjectionMatrix()
   }
-  runtime.lastLines=targetLines(cfg)
-  canvas.classList.toggle('pixelPrint',!!printHeight(cfg))
+  runtime.lastLines=targetLines(cfg);runtime.lastPrintHeight=printHeight(cfg)
+  canvas.classList.toggle('pixelPrint',!!runtime.lastPrintHeight)
   const scale=min(devicePixelRatio||1,(runtime.lastLines===432?536:runtime.lastLines)/innerHeight,Math.sqrt(budget.pixels/(innerWidth*innerHeight)))
   const unit=printHeight(cfg)?1:2
   const w=max(2,unit*Math.round(innerWidth*scale/unit)),h=max(2,unit*Math.round(innerHeight*scale/unit))
@@ -230,6 +230,7 @@ export async function createGame(canvas,cfg,sound,ui,progress){
  for(const actor of targets)if(actor.root)actor.root.userData.coldPrintProtected=true
  if(stories.flight.drone?.root)stories.flight.drone.root.userData.coldPrintProtected=true
  if(signs.stag?.root)signs.stag.root.userData.coldPrintProtected=true
+ for(const sign of signs.walkers)if(sign.root)sign.root.userData.coldPrintProtected=true
  const contact=recognition(scene,phys,cam,[...targets,stories.flight.drone],land.fields),registry=contact.registry
  // Keep all local walkers in one index, independent of faction and AI update order.
  function allowed(m,x,z){

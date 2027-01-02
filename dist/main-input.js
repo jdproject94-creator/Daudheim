@@ -9,7 +9,6 @@ import {closeOptions,handleOptions} from './pack-actions.js'
 import {cycleStkMode} from './stk-cycle.js'
 import {base} from './rig.js'
 import {cycleSlot} from './hotbar.js'
-import {toggleHood} from './field-look.js'
 
 export function bindInput({
   app,benchmark,selectFront,overlay,sound,cfg,checkpoint,keys,input,
@@ -28,6 +27,11 @@ export function bindInput({
   }
   const k=commandKey(e,cfg.hotkeys,app.mode,app.session,app.p.opening||app.p.swap||app.p.scene)
   if(!k)return
+  if(app.mode==='play'&&k==='KeyH'){
+   e.preventDefault()
+   if(!e.repeat&&!app.game?.lab?.isEditing?.())app.toggleHud?.()
+   return
+  }
   if(app.mode==='play'&&k==='KeyV'){
    if(!e.repeat&&(!e.ctrlKey||e.code.startsWith('Control')))app.toggleView?.()
    return
@@ -120,11 +124,6 @@ export function bindInput({
   }
   if(k==='KeyI'&&app.mode==='menu'||(k==='KeyI'||k==='Tab')&&['gear','play'].includes(app.mode)){action('gear');return}
   if(app.mode!=='play')return
-  if(k==='KeyH'){
-   e.preventDefault()
-   if(!app.p.consume&&!app.game?.lab?.isEditing?.())notify(toggleHood(app.p))
-   return
-  }
   keys.add(k)
   if(k==='KeyB'&&!e.repeat&&!app.p.tool&&!app.p.blade&&!app.p.skin&&!app.p.consume&&!app.p.reload){
    const id=app.p.gear[app.p.gun]

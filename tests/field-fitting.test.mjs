@@ -81,7 +81,7 @@ test('Patrol shell keeps its allowance above all M01 crowns',()=>{
 
 import {identity,looks} from '../dist/lineage.js'
 test('issued hood follows coat, rests on a pack and hangs lower when removed',()=>{
- assert.deepEqual(looks.coat,['Midnight','Slate'])
+ assert.deepEqual(looks.coat,['Midnight','Slate','Spruce'])
  assert.deepEqual(looks.helmet,['Match body',...looks.coat])
  assert.equal(identity({coat:4,helmet:5}).coat,1)
  assert.equal(identity({coat:4,helmet:5}).helmet,0)
@@ -113,7 +113,7 @@ test('patrol dye assignments are stable and leave indoor uniforms slate',()=>{
   assert.equal(sample('Ninth Horn'),1)
   seen.add(dye)
  }
- assert.deepEqual(seen,new Set([0,1]))
+ assert.deepEqual(seen,new Set([0,1,2]))
 })
 
 test('field thigh pouches mirror the same cut and atlas placement',()=>{

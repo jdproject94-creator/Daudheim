@@ -1,5 +1,6 @@
 import * as T from './lib/three.module.min.js'
 import {rng} from './sector.js'
+import {CANOPY_SHADE_SPAN} from './shadow-volume.js'
 const {abs,cos,sin,min,max,hypot,floor,PI,round}=Math
 const sheet=n=>{
  const c=document.createElement('canvas')
@@ -39,9 +40,10 @@ function overhead(type){
 // This map is for terrain only. Object surfaces use the scene lights.
 export function shadeMap(U,walls,rooms,soft){
  // This auxiliary mask provides broad canopy fill only. The real-time
- // shadow map already resolves the hard edges on the same 55 m footprint.
+ // shadow map resolves hard edges independently; the broad cache extends
+ // beyond the direct shadow footprint to avoid near-viewer fade rings.
  const N=soft?128:192,period=PI/480
- let width=64,scale=N/width,half=width*.5
+ let width=CANOPY_SHADE_SPAN,scale=N/width,half=width*.5
  function buffer(){
   const mask=new Uint8Array(N*N)
   const tex=new T.DataTexture(mask,N,N,T.RedFormat)
@@ -63,9 +65,9 @@ export function shadeMap(U,walls,rooms,soft){
  }
  const local=[],canopy=[]
  let x0=Infinity,z0=Infinity
- const pivot=new T.Vector2()
+ const pivot=new T.Vector2(),center=new T.Vector2()
  Object.assign(U,{pastShade:{value:past.tex},nextShade:{value:future.tex},
-  shadeOrigin:{value:pivot},shadeSpan:{value:64},shadeMix:{value:0},shadePower:{value:0},canopyFillScale:{value:soft?1:.58}})
+  shadeOrigin:{value:pivot},shadeCenter:{value:center},shadeSpan:{value:width},shadeMix:{value:0},shadePower:{value:0},canopyFillScale:{value:soft?1:.58}})
  function gather(x,z){
   x0=x;z0=z;pivot.set(x,z)
   local.length=canopy.length=0
@@ -147,13 +149,14 @@ export function shadeMap(U,walls,rooms,soft){
   }
   tex.needsUpdate=true
  }
- return (x,z,a,cloud,day,span=64)=>{
+ return (x,z,a,cloud,day,span=CANOPY_SHADE_SPAN)=>{
+  center.set(x,z)
   const shine=min(1,abs(sin(a))*5)*(1-.92*cloud)*(.21+.39*day)
   U.shadePower.value=shine
   if(shine<.011){U.shadePower.value=0;return}
   if(span!==width){width=span;half=width*.5;scale=N/width;U.shadeSpan.value=width;x0=z0=Infinity}
-   // Twelve metres is an integer shift on both the 64 m and 96 m atlas
-   // at both resolutions. Adjacent cache windows preserve world texels.
+   // Twelve metres is an integer shift on the 96 m atlas at both
+   // resolutions. Adjacent cache windows preserve world texels.
    if(abs(x-x0)>9||abs(z-z0)>9){
    gather(round(x/12)*12,round(z/12)*12)
    past.phase=future.phase=Infinity

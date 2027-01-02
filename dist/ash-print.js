@@ -1,6 +1,6 @@
 import {sensorResponse} from './camera-feed.js'
 import {worldGrid} from './world-grid.js'
-import {printMode} from './field-style.js'
+import {printMode,coldGrid} from './field-style.js'
 import * as T from './lib/three.module.min.js'
 import {airPass} from './air-pass.js'
 import {shoreDepth,submerged} from './field-surface.js'
@@ -36,7 +36,7 @@ uniform sampler2D protectedPixels;
 uniform sampler2D burnPlate;
 uniform vec4 retina;
 uniform float gateShroud;
-uniform vec2 stepUV,aimSweep;
+uniform vec2 stepUV,aimSweep,coldRaster;
 uniform mat3 pupil;
 uniform vec4 ventBase,ventLift,ventLens;
 uniform vec4 scope; // optical centre in UV, inverse power (zero when off), ARC window
@@ -156,6 +156,14 @@ void main(){
   vec2 slip=vec2(sin(31.*uTime)+.55*sin(uTime*47.+band*.23),cos(26.*uTime));
   p=clamp(p+tremor*(.009+.007*blind)*slip,stepUV,1.-stepUV);
  }
+ // Preserve visible protected silhouettes at the actual raster. A coarse
+ // scenery sample must never borrow a character pixel across its edge.
+ // World depth, light and pigment follow the same chosen sample; hands
+ // remain on the independent native-grid foreground below.
+ if(printMode==2){
+  vec2 coarse=(floor(p*coldRaster)+.5)/coldRaster;
+  if(texture2D(protectedPixels,p).a<.5&&texture2D(protectedPixels,coarse).a<.5)p=coarse;
+ }
  vec3 raw=texture2D(emulsion,p).rgb;
  if(printMode==0){
   // Preserve hard pixel edges on cloth. Soften only strong diagonals.
@@ -221,7 +229,7 @@ void main(){
  }
  dye=mix(field,remote,sensor.z);
  #endif
- ivec2 pt=ivec2(gl_FragCoord.xy);
+ ivec2 pt=ivec2(printMode==2?floor(st*coldRaster):gl_FragCoord.xy);
  int index=(pt.x&3)+4*(pt.y&3);
  if(retina.y>0.||retina.x>0.){
   vec2 q=(st-.5)*vec2(stepUV.y/stepUV.x,1.);
@@ -293,7 +301,7 @@ export function ashPrint(renderer,cfg,lighting){
  const plate=new T.ShaderMaterial({uniforms:{src:{value:world.texture},stepUV:uvStep},vertexShader:vertex,fragmentShader:ember,depthWrite:false,depthTest:false})
  const lensProjection=new T.Matrix4()
  const grid=worldGrid(renderer)
- const u={protectedPixels:{value:world.texture},printToWorld:{value:new T.Matrix4()},
+ const u={coldRaster:{value:new T.Vector2(1,1)},protectedPixels:{value:world.texture},printToWorld:{value:new T.Matrix4()},
   gateShroud:{value:0},burnPlate:{value:null},retina:{value:new T.Vector4()},aimSweep:{value:new T.Vector2()},ventBase:{value:new T.Vector4(0,0,0,0)},ventLift:{value:new T.Vector4()},ventLens:{value:new T.Vector4()},
   printMode:{value:printMode(cfg)},scope:{value:new T.Vector4()},pupil:{value:new T.Matrix3()},
   fieldLighting:{value:false},emulsion:{value:world.texture},nearby:{value:front.texture},glow:{value:bloom.texture},
@@ -349,6 +357,7 @@ export function ashPrint(renderer,cfg,lighting){
   const finish=finalMaterial(runtime,day,!!camera.isOrthographicCamera)
   u.gateShroud.value=scene.userData.gateShroud||0
   u.printMode.value=printMode(cfg)
+  u.coldRaster.value.set(...coldGrid(cfg,world.width,world.height))
   const player=scene.userData.retina
   u.burnPlate.value=scene.userData.fieldRendering?.riftMap??null
   if(player&&(!player.fall||player.skyDose>=5.99)&&!player.inMessel)u.retina.value.set(player.skyDose||0,player.skyBurn||0,player.burnU??.5,player.burnV??.5)

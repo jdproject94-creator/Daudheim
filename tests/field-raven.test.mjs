@@ -21,7 +21,7 @@ test('08C stays open at the eye and below the breast on every FO stamp',()=>{
  paintArms({rect(){},line(){},pixel(x,y,c){if(c===0xc3c1b3)arm.add(x+y*256)}},true)
  const chest=fieldWeave(1).map.image.data
  for(const [w,h] of [[29,24],[54,54]])for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-  const actual=w===29?arm.has(218+x+(216+y)*256):chest[4*(5+x+(5+y)*128)]>70
+  const actual=w===29?arm.has(218+x+(216+y)*256):chest[4*(2*(5+x)+2*(5+y)*512)]>70
   assert.equal(actual,inkAt(3,(x+.5)*100/w,(y+.5)*100/h),[w,x,y].join('/'))
  }
 })

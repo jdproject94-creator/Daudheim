@@ -9,7 +9,7 @@ export const looks={
  beard:['Clean shaven',"Five o’clock shadow",'Short boxed','Full natural','Goatee','Balbo','Verdi','Rugged full'],
  mustache:['None','Pencil','Chevron','English','Horseshoe','Handlebar','Walrus'],
  toneIndex:['Face default','Pale','Light','Tan','Umber','Brown','Deep'],
- helmetStyle:['Patrol','Respirator'],coat:['Midnight','Slate'],helmet:['Match body','Midnight','Slate'],start:['Warden','Ranger','Medic']
+ helmetStyle:['Patrol','Respirator'],coat:['Midnight','Slate','Spruce'],helmet:['Match body','Midnight','Slate','Spruce'],start:['Warden','Ranger','Medic']
 }
 export const colors=[0x654536,0xd2ae79,0x9b8262,0xab5930,0x282321,0xbdb6aa,0x433028,0x713b27]
 export const skinTones=[undefined,0xd9bca7,0xc49d86,0xb88869,0x98664b,0x794d39,0x55392e]
@@ -21,7 +21,7 @@ export function skinColor(p){
  return skinTones[p?.toneIndex]??tones[p?.gender===1?1:0][p?.face]
 }
 export const irises=[0x5d849d,0x879599,0x648159,0x8c6c3d,0xb67942,0x69422a,0x35261d]
-export const dyes=[0x212c40,0x35425b]
+export const dyes=[0x252d3b,0x35425b,0x525c47]
 export const kits=[
  'Field Operative gear and StK-47. 100 spare rounds and 3 scrap for one workshop fitting.',
  'Field Operative gear and StK-47. 100 spare rounds and an extra ration.',
@@ -43,7 +43,6 @@ export function portraitName(info){
 }
 export function assignKit(p,draft){
  p.identity=identity(draft)
- p.hoodDown=false
  Object.assign(p.gear,{hood:'hood',vest:'vest',pack:null})
  if(p.identity.start===0)p.scrap+=3
  if(p.identity.start===1)p.ration++

@@ -3,9 +3,11 @@ import assert from 'node:assert/strict'
 import * as T from '../dist/lib/three.module.min.js'
 import {crowRig} from '../dist/monsterrigs.js'
 import {fauna} from '../dist/inspect-fauna.js'
+import {coldPrintProtected} from '../dist/world-grid.js'
 
 test('crow uses one nearest-filtered 128px atlas across grounded, mixed and airborne batches',()=>{
  const {group,bird,dispose}=crowRig()
+ assert.ok(group.children.every(coldPrintProtected))
  const map=group.children[0].material.map
  assert.equal(map.image.width,128)
  assert.equal(map.magFilter,T.NearestFilter)

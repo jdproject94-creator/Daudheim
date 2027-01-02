@@ -10,6 +10,7 @@ import {paintArms,operativeSleeves} from './operative-arms.js'
 import {paintHead,operativeHead} from './operative-head.js'
 import {insignia} from './allegiances.js'
 import {mountRecorder} from './field-hardware.js'
+import {fieldFinish} from './field-finish.js'
 import {dyes} from './lineage.js'
 
 const leather=0x312b26
@@ -151,9 +152,9 @@ export function dyed(key,k,dye,trim){
  return fabrics.get(id)
 }
 export function fabric(key='vest'){
- if(typeof key==='number'&&key!==0)key='vest'
+ if(typeof key==='number'&&(key===1||!dyes[key]))key='vest'
  if(!fabrics.has(key)){
-  const m=key==='vest'?operativeFabric():operativeFabric(p=>paint(p,key))
+  const m=key==='vest'||typeof key==='number'?operativeFabric(null,p=>fieldFinish(p,key==='vest'?1:key)):operativeFabric(p=>paint(p,key))
   m.name='Uniform / '+key
   fabrics.set(key,m)
  }

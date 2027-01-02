@@ -744,3 +744,7 @@ The face cage in dist/m01-mesh.js supplies the shared rest positions and triangl
 ## Wardbore carrier and sleeve checks
 
 Use gaitClips and gaitPose for the Wardbore carrier in the viewer. The live player retains distance-driven stride. Route the sling from the fitted upper-arm joint in torso space. Check both wrist sockets against the cuff pivots and posed sleeve bounds. Count Mimir patches separately from armbands and from the jacket they share.
+
+### Field Operative appearance
+
+Keep saved coat IDs 0 Midnight, 1 Slate (default) and 2 Spruce. Helmet 0 follows the body and overrides use coat ID plus one. Derive first-person sleeve tint from the same identity as the creator and patrol mesh. Cache the painted fabrics by dye. Fit the issued radio pack after body tailoring, preserving back contact. Changes to the issued pack topology require updating the panel ranges in field-pack.js. Check both builds with field-color, field-fitting, field-raven and player-packs.

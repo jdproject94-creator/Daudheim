@@ -78,7 +78,7 @@ function paintBase(texels){
  }
  paintTongue(texels)
 }
-export function operativeFabric(paint=null){
+export function operativeFabric(paint=null,finish=null){
  const atlas=makeAtlas(size),texels=atlas.data
  // Keep a private snapshot. Each painter gets its own writable texels.
  if(undyed)texels.set(undyed)
@@ -86,7 +86,7 @@ export function operativeFabric(paint=null){
  if(paint)paint(atlas)
  else{paintLegs(atlas,true);paintTorso(atlas,true);paintHead(atlas,true);paintArms(atlas,true);paintRadioPack(atlas);fieldWear(texels)}
  paintMitts(atlas)
- const map=atlas.texture()
+ const map=(finish?finish(atlas):atlas).texture()
  const m=weathered(map,paint?1.38:1.52)
  m.alphaTest=.5
  m.defines={...m.defines,DYED_CLOTH:1}

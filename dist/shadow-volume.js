@@ -2,7 +2,8 @@
 // visible representation crossfades to a distant card, or is off camera.
 import * as T from './lib/three.module.min.js'
 export const SUN_EXTENT=27.5,SUN_DISTANCE=60,SUN_NEAR=.25,SUN_FAR=120.25
-export const ISO_SUN_EXTENT=36,ISO_SHADE_SPAN=96
+export const ISO_SUN_EXTENT=36,CANOPY_SHADE_SPAN=96
+export const ISO_SHADE_SPAN=CANOPY_SHADE_SPAN
 // Stable isometric budget. The real eye and intentional bounded ground pan
 // determine the light volume, never the elevated optical boom or orbit yaw.
 export function sunCoverage(origin,view){
@@ -12,7 +13,7 @@ export function sunCoverage(origin,view){
   const pan=view.userData.panOffset
   if(pan){const k=Math.min(1,8/Math.max(8,Math.hypot(pan.x,pan.y)));center.x+=k*pan.x;center.z+=k*pan.y}
  }
- return {center,overhead,extent:overhead?ISO_SUN_EXTENT:SUN_EXTENT,shadeSpan:overhead?ISO_SHADE_SPAN:64}
+ return {center,overhead,extent:overhead?ISO_SUN_EXTENT:SUN_EXTENT,shadeSpan:CANOPY_SHADE_SPAN}
 }
 export const sunCasterReach=extent=>Math.ceil(Math.hypot(extent,extent,SUN_FAR-SUN_DISTANCE)+24)
 const {abs,sqrt,max,hypot}=Math

@@ -86,7 +86,7 @@ export function crystals(scene,glow){
  const point=new T.SphereGeometry(.028,6,5)
  return ids.map((id,i)=>{
   const root=new T.Group(),turn=new T.Group()
-  root.name=id;root.visible=false
+  root.name=id;root.visible=false;root.userData.coldPrintProtected=true
   scene.add(root);root.add(turn)
   const color=colors[i]
   const material=new T.MeshStandardMaterial({color,roughness:.26,flatShading:true,emissive:color,emissiveIntensity:.32})

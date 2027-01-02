@@ -490,6 +490,9 @@ overlay.addEventListener('input',e=>{
  if(!k)return
  cfg[k]=Number(e.target.value);if(k==='music'||k==='volume')wakeAudio();e.target.nextElementSibling.textContent=e.target.value+(k==='volume'||k==='music'||k==='exposure'?'%':k==='fov'?'°':'');save()
 })
+// Presentation-only: leave the interface state, interaction logic, optical
+// effects and menus running normally. A second H press restores the HUD.
+app.toggleHud=()=>{$('hud').classList.toggle('hud-off')}
 bindInput({
   app,benchmark,selectFront,overlay,sound,cfg,checkpoint,keys,input,
   notify,clear,mouse,capture,complete,interact,deploy,pause,back,pickSlot,

@@ -56,3 +56,15 @@ test('Cold Print exports the world visibility bit while respecting the premultip
  assert.equal(calls.filter(c=>c.material?.uniforms?.value).length,0)
  print.dispose()
 })
+
+
+test('materialized recoverable artifact visuals use the same protection without revealing hidden objects',async()=>{
+ const {crystals}=await import('../dist/detector.js')
+ const scene=new T.Scene(),artifacts=crystals(scene,new T.Texture())
+ assert.equal(artifacts.length,4)
+ for(const {root} of artifacts){
+  assert.equal(root.visible,false)
+  assert.equal(coldPrintProtected(root),true)
+  root.traverse(o=>{if(o.isMesh&&o.material.depthWrite)assert.equal(coldPrintProtected(o),true)})
+ }
+})

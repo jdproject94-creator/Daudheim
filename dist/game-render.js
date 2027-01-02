@@ -1,7 +1,7 @@
 import {remaining} from './smoking.js'
 import {lightDuration,recoverySpan} from './knife-combo.js'
 import {updateCampHud} from './camp-hud.js'
-import {targetLines} from './field-style.js'
+import {targetLines,printHeight} from './field-style.js'
 import {aimLeft} from './weapon-hud.js'
 import {stkMode} from './stk-cycle.js'
 import {base} from './rig.js'
@@ -26,7 +26,7 @@ export function createRender({
  function render(dt){
   const p=runtime.p
   metrics?.phase?.('physics and events')
-  if(runtime.lastLines!==targetLines(cfg))resize()
+  if(runtime.lastLines!==targetLines(cfg)||runtime.lastPrintHeight!==printHeight(cfg))resize()
   if(p.inMessel){pitFrame(dt);return}
   scene.userData.gateShroud=p.scene?.shroud||runtime.gateClear||0
   if(p.gear.val!==warmed1||p.gear.second!==warmed2||p.gear.pm!==warmed3){

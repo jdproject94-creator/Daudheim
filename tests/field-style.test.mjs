@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from '../dist/lib/three.module.min.js'
-import {printMode,targetLines} from '../dist/field-style.js'
+import {printMode,targetLines,coldGrid} from '../dist/field-style.js'
 import {pixelOptions,settings} from '../dist/gear.js'
 import {worldGrid} from '../dist/world-grid.js'
 import {ashPrint} from '../dist/ash-print.js'
@@ -9,7 +9,7 @@ import {ashPrint} from '../dist/ash-print.js'
 test('the two study settings are independent and leave manual detail intact',()=>{
  const cfg={lines:648}
  for(const [softWobble,coldPrint,height,mode] of [
-  [true,true,540,2],[true,false,540,1],[false,true,240,2],[false,false,648,0]
+  [true,true,540,2],[true,false,540,1],[false,true,648,2],[false,false,648,0]
  ]){
   Object.assign(cfg,{softWobble,coldPrint})
   assert.equal(targetLines(cfg),height)
@@ -24,14 +24,14 @@ test('wobble resolution is bounded and independent of the normal detail setting'
   const height=[360,540,720].includes(value)?value:540
   for(const bayer of [false,true]){
    cfg.coldPrint=bayer
-   assert.equal(targetLines(cfg),height)
+   assert.equal(targetLines(cfg),bayer?Math.max(540,height):height)
    const markup=pixelOptions(cfg)
    assert.equal(markup.match(/ selected/g).length,1)
    assert.ok(markup.includes('value="'+height+'" selected>'+height+'p · '+(bayer?'Bayer':'PSX')))
    assert.deepEqual([...markup.matchAll(/value="(\d+)"/g)].map(m=>+m[1]),[360,540,720])
   }
   cfg.softWobble=false
-  assert.equal(targetLines(cfg),240)
+  assert.equal(targetLines(cfg),648)
   assert.doesNotMatch(pixelOptions(cfg),/<select/)
   cfg.coldPrint=false
   assert.equal(targetLines(cfg),648)
@@ -196,4 +196,16 @@ test('painterly finish ignores legacy preferences and tracks the lens without al
   }
  }
  print.dispose()
+})
+
+
+test('Cold Print keeps a coarse world grid but reserves a finer shared raster for protected detail',()=>{
+ const cfg={lines:432,softWobble:false,coldPrint:true}
+ assert.equal(targetLines(cfg),540)
+ assert.deepEqual(coldGrid(cfg,960,540),[427,240])
+ cfg.softWobble=true;cfg.wobbleLines=360
+ assert.equal(targetLines(cfg),540);assert.deepEqual(coldGrid(cfg,960,540),[640,360])
+ assert.deepEqual(coldGrid(cfg,512,288),[512,288],'never supersample a budget-clamped raster')
+ cfg.wobbleLines=720;assert.equal(targetLines(cfg),720)
+ cfg.coldPrint=false;cfg.wobbleLines=360;assert.equal(targetLines(cfg),360)
 })

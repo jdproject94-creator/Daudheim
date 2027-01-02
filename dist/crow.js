@@ -231,6 +231,7 @@ function wing({vane,loft}){
 // to the flight body and two mirrored wing pivots on the existing clock.
 export function crowRig(){
  const group=new T.Group(),map=plumage()
+ group.userData.coldPrintProtected=true
  const material=new T.MeshLambertMaterial({map,side:T.DoubleSide,flatShading:true})
  function batch(name,g){
   const mesh=new T.InstancedMesh(g,material,8)

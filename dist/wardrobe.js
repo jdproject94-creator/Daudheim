@@ -3,6 +3,7 @@ import {researchCloth} from './mimir-atlas.js'
 import {hood as wolfHood,snowLayers} from './wolfshead.js'
 import {snowSuit} from './wolfshead-print.js'
 import * as T from './lib/three.module.min.js'
+import {fitRadioPack} from './field-pack.js'
 import {fieldWeave} from './field-cut.js'
 import {factionCut,chestWidth} from './faction-cut.js'
 import {mantle} from './shroud.js'
@@ -210,6 +211,18 @@ function fitPatrol(hat,p){
    a.setY(i,y+((crown+.039)/scale-top)*T.MathUtils.smoothstep(y,.058,top)
     +((chin-.004)/scale+.142)*jaw)
   }
+  // Lower only the Patrol dome's rear courses. Leave the visor, fittings,
+  // crown allowance and jaw socket on their existing landmarks.
+  const uv=g.attributes.uv
+  for(let i=0;i<a.count;i++){
+   const col=uv.getX(i)*256-.5,row=Math.round(uv.getY(i)*256-.5)
+   if(col>32||row<136||row>151)continue
+   const x=a.getX(i),y=a.getY(i),z=a.getZ(i)
+   const nape=1-T.MathUtils.smoothstep(z,-.138,.060)
+   const low=({136:.04,141:.26,147:.89,149:1,150:1,151:1})[row]||0
+   const flare=({141:.12,147:.54,149:1,150:1,151:.92})[row]||0
+   a.setXYZ(i,x*(1+nape*flare*.14),y-low*nape*.067,z-.023*nape*flare)
+  }
   g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere()
   fits.set(key,g)
  }
@@ -217,7 +230,7 @@ function fitPatrol(hat,p){
 }
 export function dressFace(head,row,kit=issued(row)){
  const p=profile(row),{k}=kit
- if(!row.player&&k===3&&!row.sample&&row.name&&['Road crews','Watch','Relief pool','Raids','Hideouts'].includes(row.group))p.coat=p.seed%4===0?0:1
+ if(!row.player&&k===3&&!row.sample&&row.name&&['Road crews','Watch','Relief pool','Raids','Hideouts'].includes(row.group))p.coat=[0,1,2,1][p.seed%4]
  const alternate=row.player?row.helmetStyle===1:!row.sample&&row.group!=='Tor staff'&&k===3&&!!row.name&&
   Array.from(row.name).reduce((a,c)=>(a*31+c.codePointAt(0))>>>0,0)%3===0
  const helmet=k===5&&kit.helmet?'mimir':k===7&&kit.helmet?'wolf':kit.helmet==='optic'&&alternate?'respirator':kit.helmet
@@ -246,8 +259,8 @@ export function dressFace(head,row,kit=issued(row)){
   const hat=headCache.get(key).clone()
   if(helmet==='optic')fitPatrol(hat,p)
   hat.scale.x=(p.gender?.97:1)*(helmet==='optic'?.945:1)
-  if(helmet==='optic'&&(row.player||p.coat===0))hat.material=fabric(p.helmet?p.helmet-1:p.coat)
-  if(helmet==='respirator'&&(row.player||p.coat===0))hat.material=respiratorFabric(p.helmet?p.helmet-1:p.coat)
+  if(helmet==='optic'&&(row.player||p.coat!==1))hat.material=fabric(p.helmet?p.helmet-1:p.coat)
+  if(helmet==='respirator'&&(row.player||p.coat!==1))hat.material=respiratorFabric(p.helmet?p.helmet-1:p.coat)
   head.add(hat)
  }
  return p
@@ -319,6 +332,7 @@ export function layers(kit,service=false,p={gender:0}){
   const bag=pack==='tross'?built('Tross pack',trossFabric(),trossPack):fieldPack(pack,k===3)
   bag.name='Backpack'
   tailorBag(bag,pack)
+  if(k===3&&body==='vest'&&pack==='pack')fitRadioPack(bag,fieldWeave(p.coat))
   if(!['tross','pack'].includes(pack))bag.children[0].material=packCloth(pack,k,dye,trim)
   const coatInset=tr?(pack==='tross'?.036:.041):body==='shirt'?.013:body?0:.028
   // Raise the complete frame including the cargo socket. The tall stays

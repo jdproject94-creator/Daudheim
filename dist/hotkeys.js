@@ -13,11 +13,11 @@ export const hotkeyGroups=[
  ]},
  {name:'Field gear',bindings:[
   ['KeyF','Interact'],['KeyG','Quick first aid'],['KeyT','Flashlight'],['KeyY','Echo detector'],['KeyZ','Binoculars'],
-  ['Tab','Inventory'],['KeyI','Inventory (alternate)'],['KeyM','Muninn'],['KeyH','Toggle cloth hood']
+  ['Tab','Inventory'],['KeyI','Inventory (alternate)'],['KeyM','Muninn']
  ]},
  {name:'View',bindings:[
   ['ArrowLeft','Look left'],['ArrowRight','Look right'],['ArrowUp','Look up'],['ArrowDown','Look down'],
-  ['KeyV','Switch field view'],['KeyX','Swap shoulder (close view)'],['MouseMiddle','Hold free orbit (isometric)']
+  ['KeyH','Toggle HUD'],['KeyV','Switch field view'],['KeyX','Swap shoulder (close view)'],['MouseMiddle','Hold free orbit (isometric)']
  ]},
  {name:'Game',bindings:[['KeyP','Pause'],['F5','Quick save'],['F9','Quick load']]}
 ]
@@ -46,7 +46,7 @@ const canAssign=(map,action,physical)=>allowedHotkey(physical)&&
 function assign(map,action,physical){
  const other=actions.find(k=>map[k]===physical)
  if(other&&other!==action){
-  // H belongs exclusively to the hood even when the hood is remapped.
+  // H belongs exclusively to the HUD even when the HUD is remapped.
   // A displaced action gets an unused key rather than inheriting H.
   map[other]=map[action]==='KeyH'&&other!=='KeyH'?spareKey(map):map[action]
  }
@@ -55,7 +55,7 @@ function assign(map,action,physical){
 export function normalizeHotkeys(raw){
  const map=Object.fromEntries(actions.map(k=>[k,k]))
  if(!raw||typeof raw!=='object'||Array.isArray(raw))return map
- // Before the separate hood action existed, KeyH identified High ready.
+ // Before the separate H action existed, KeyH identified High ready.
  // Migrate a custom assignment to that action, never reclaim H for it.
  if(!Object.hasOwn(raw,'KeyU')){
   raw={...raw}
@@ -130,7 +130,7 @@ export function commandKey(e,bindings,mode,session,scripted=false){
  const action=gameplayKey(bindings,code)
  // Leave browser paste and other Control combinations alone. A deliberately
  // mapped Control key is still a valid physical binding.
- if(['KeyV','KeyX','MouseMiddle'].includes(action)&&e.ctrlKey&&!code.startsWith('Control'))return ''
+ if(['KeyH','KeyV','KeyX','MouseMiddle'].includes(action)&&e.ctrlKey&&!code.startsWith('Control'))return ''
  if(shortcuts&&!shortcuts.includes(action))return shortcuts.includes(code)?'':code
  if(code!=='F5'&&(actions.includes(action)||mode==='play'&&['Tab','Space'].includes(code)))e.preventDefault()
  return action

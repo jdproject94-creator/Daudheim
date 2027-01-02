@@ -3,6 +3,7 @@ import * as T from './lib/three.module.min.js'
 import {makeAtlas} from './psx-paint.js'
 import {inkAt} from './allegiances.js'
 import {dyes} from './lineage.js'
+import {fieldFinish} from './field-finish.js'
 const materials=new Map()
 export function fieldWeave(coat=1){
  if(materials.has(coat))return materials.get(coat)
@@ -41,7 +42,7 @@ export function fieldWeave(coat=1){
    p.pixel(x,y,c.setHex(dyes[coat]??dyes[1]).multiplyScalar(light).getHex())
   }
  }
- const material=new T.MeshLambertMaterial({map:p.texture(),vertexColors:true,side:T.DoubleSide,flatShading:true})
+ const material=new T.MeshLambertMaterial({map:fieldFinish(p,coat,true).texture(),vertexColors:true,side:T.DoubleSide,flatShading:true})
  materials.set(coat,material)
  return material
 }
@@ -51,7 +52,7 @@ export function fieldCut({grid},packed=true){
  function panel(frame,w,h,depth,uv,bevel=.006){
   grid(2,4,(i,t,j)=>{
    const u=[0,1,1,0,0][j],v=[1,1,0,0,1][j],b=i===2?bevel:0
-   return [...frame((u-.5)*(w-2*b),(.5-v)*(h-2*b),[-.026,depth-bevel,depth][i]),38+j*5,70+i*8,i===0?.53:.86]
+   return [...frame((u-.5)*(w-2*b),(.5-v)*(h-2*b),[-.026,depth-bevel,depth][i]),38+j*5,122+i*2,i===0?.53:.86]
   })
   grid(1,1,(i,t)=>[...frame((t-.5)*(w-2*bevel),(i-.5)*(h-2*bevel),depth),uv[0]+t*(uv[2]-uv[0]),i?uv[1]:uv[3],1])
  }
@@ -83,10 +84,14 @@ export function fieldCut({grid},packed=true){
   return [x,y,depth,66+60*t,5+i*16,shade*(1+.12*fold*gather)]
  })
  for(const side of [-1,1]){
-  const path=[[.122,-.211,.144],[.114,-.071,.154],[.144,.007,.114],[.153,.045,.047],[.154,.042,-.071],[.148,-.023,-.131],[.115,-.181,-.145]]
+  const path=[[.121,-.211,.144],[.114,-.071,.154],[.158,.007,.114],[.161,.045,.047],[.161,.042,-.071],[.136,-.023,-.131],[.113,-.181,-.145]]
   grid(path.length-1,4,(i,t,j)=>{
-   const [x,y,z]=path[i],pad=[0,.012,.013,.012,0][j]
-   return [side*(x+(t-.5)*.06),y+pad*(i>=2&&i<=4?1:0),z+pad*Math.sign(z),2+t*28,65+(i%2)*54,j===0||j===4?.49:1]
+   const [mid,y,z]=path[i],pad=[0,.019,.022,.019,0][j]
+   const width=[.062,.077,.080,.083,.082,.072,.064][i]
+   const anchor=packed?(i===5?.024:i===6?.045:0):0
+   const course=[449,391,352,324,276,238,182][i]
+   return [side*(mid+(t-.5)*width),y+pad*(i>=2&&i<=4?1:0),z+pad*Math.sign(z)-anchor,
+    (442.5+35*t)/2-.5,(course+.5)/2-.5,j===0||j===4?.49:1]
   })
   for(let j=0;j<2;j++){
    const x=.037+j*.074

@@ -203,7 +203,7 @@ function uniform(offset){
  ]}
 }
 const upper={...uniform(0),tailor:g=>pattern(g,'thigh')},lower=uniform(.42)
-const strapped={...upper,uv:(row,i)=>[56+Math.min(i,8-i)*1.75,[255,252,249,247,242,236,233,229][row]]}
+const strapped={...upper,uv:(row,i)=>[Math.min(i,8-i)*7.75,[245,241,237,235,228,219,215,209][row]]}
 const white=0xffffff
 export function operativeLegs({part,drape,shape,tagShapes},pelvis,{field=false,yoke=null,shaft=field?0x202329:0x232320,toe=field?0x282a2d:0x302f2b,split=false}={}){
  drape(pelvis,yoke??white,[

@@ -22,7 +22,7 @@ import {currentArms} from './arsenal-migration.js'
 import {currentPacks} from './pack-retirement.js'
 import {guns} from './arsenal.js'
 import {registerTime} from './registry.js'
-const keys='chainSmoke nextFullSmoke smokeUntil skyDose skyBurn burnU burnV legalNotice identity hoodDown x z y vy yaw pitch st hp locker torClearUntil hollowPacks lensSettings mounts stkModes serial positions boltLog boltFinds gear bag gun hotbarSlot mag level xp kills credits lit ledger job side chosen pin elapsed hunger thirst sleep skills points firstTape recorder event nextEvent eventNo drops searched harvest detector factions work reputation calls learned discovered mods scanning attrition bivouac wildlife crouch cacheState fieldCases lore condition life inMessel rim pitTime hoist crossings lastLanding courtyard'.split(' ')
+const keys='chainSmoke nextFullSmoke smokeUntil skyDose skyBurn burnU burnV legalNotice identity x z y vy yaw pitch st hp locker torClearUntil hollowPacks lensSettings mounts stkModes serial positions boltLog boltFinds gear bag gun hotbarSlot mag level xp kills credits lit ledger job side chosen pin elapsed hunger thirst sleep skills points firstTape recorder event nextEvent eventNo drops searched harvest detector factions work reputation calls learned discovered mods scanning attrition bivouac wildlife crouch cacheState fieldCases lore condition life inMessel rim pitTime hoist crossings lastLanding courtyard'.split(' ')
 const serialFields=['hp','shot','x','z','chase','cool','facing','walk','stride','cloak','veilTime','veilDelay','flankTime','hunting','angle','spin','reveal']
 const pick=(obj,names)=>Object.fromEntries(names.map(k=>[k,obj[k]]))
 function featureKey(o,pos=o){return (o.core?.kind!=null?'wunder':o.id||o.name)+'@'+Math.round(pos.x*10)+','+Math.round(pos.z*10)}
@@ -286,7 +286,7 @@ export function restore(p,s,land,t,spawn){
  if(p.pin?.name==='The Seven Voices'&&p.pin.x===42&&p.pin.z===94)Object.assign(p.pin,{x:527,z:438})
  restoreClock(p,d)
  p.identity=savedIdentity(d)
- p.hoodDown=d.hoodDown===true
+ delete p.hoodDown // Old appearance flag; equipped headwear is unchanged.
  if(p.identity.faction==='Draugr'&&!p.legalNotice)p.legalNotice='read'
  registerTime(p)
  p.firstTape=d.firstTape??2
