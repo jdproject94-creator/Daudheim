@@ -77,6 +77,7 @@ test('Wardbore-12 index clears the prop end on every insert and restores the for
  const root=gun.receiver.getObjectByName('Wardbore-12')
  const hand=root.getObjectByName('Left • support hand'),shell=root.getObjectByName('Wardbore-12 · reload prop')
  const mesh=hand.children[0],p=mesh.geometry.attributes.position,ready=p.array.slice()
+ assert.ok(Math.abs(hand.position.y+4.98)<1e-6,'ready support glove is seated at the authored raised pose')
  const v=new Vector3(),local=new Matrix4()
  const {b8Pads}=mesh.userData
  assert.equal(b8Pads.length,8)

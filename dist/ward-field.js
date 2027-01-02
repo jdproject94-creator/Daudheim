@@ -2,7 +2,7 @@ import {wardStroke,wardHandling,wardInsert} from './ward-audio.js'
 import {loadTime,inserted} from './ward-motion.js'
 export const ward={name:'Wardbore-12',slot:'val',label:'PUMP · 12',bloc:'FIELD',desc:'Wardbore-12 · Loads one shell at a time.',
  ammo:'shells',caliber:'12 gauge',cap:5,weightKg:3.55,recoil:1.28,range:32,delay:.88,reload:loadTime(5),auto:false,zoom:1,
- price:3200,pellets:7,spread:1.2,dmg:13,velocity:300,pen:7,drag:.012}
+ price:3200,pellets:7,spread:1.2,dmg:18,velocity:300,pen:7,drag:.012}
 export function beginLoad(p,id,g){
  if(p.wardCycle>.22){p.wardQueued=id;return false}
  const n=Math.min(g.cap-p.mag[id],p[g.ammo])

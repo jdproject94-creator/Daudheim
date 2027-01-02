@@ -104,3 +104,11 @@ test('M01 sling keeps both hands seated through release, return, full aim and re
   }
  }finally{view.dispose()}
 })
+
+test('Wardbore damage budget is meaningful against the baseline 100-HP game character',async()=>{
+ const {guns}=await import('../dist/arsenal.js')
+ assert.equal(guns.wardbore,ward)
+ assert.equal(ward.dmg,18)
+ assert.equal(ward.pellets*ward.dmg,126)
+ assert.ok(ward.dmg*3<100)
+})

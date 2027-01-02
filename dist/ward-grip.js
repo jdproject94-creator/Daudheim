@@ -152,12 +152,12 @@ export function wardGrip(grip){
   p.needsUpdate=true
  }
 
- // Keep the original ready and pump contact. Withdraw the hand below
+ // Seat the ready glove slightly higher on the visible fore-end. Withdraw the hand below
  // the frame between shells and carry the thumb to the transfer pose.
  grip.sample=(base,s,a)=>{
   const u=a.phase,away=a.away
   s.visible=a.show
-  hand.position.set(0,-5.23,-38.4+a.stroke)
+  hand.position.set(0,-4.98,-38.4+a.stroke)
   hand.quaternion.identity()
   if(!away){curl(0,0,0,0,0);return}
   const up=ramp(u,.045,.38),down=ramp(u,.585,.86)
